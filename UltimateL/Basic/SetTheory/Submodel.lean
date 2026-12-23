@@ -112,18 +112,17 @@ theorem nat_mem {k : V} (hk : k ∈ (omega : V)) {m : V} (hm : ∀ x, x ∈ m �
   (hm k).1 (omega_induction (P := fun k => k ∈ m) (by prove_def) ((hm _).2 empty_mem)
     (fun k _ h => (hm _).2 (succ_mem ((hm k).1 h))) hk)
 
-/-- The small sets of `M` are subsets of `M`. -/
-theorem subset_of_sizeLt {κ : V} (hκ : κ ∈ M) (hsub : ∀ α, α ∈ κ → α ∈ M → ∀ ξ, ξ ∈ α → ξ ∈ M) {a : V} (ha : a ∈ M)
-    (h : SizeLt a κ) : ∀ x, x ∈ a → x ∈ M := by
+/-- A set of `M` that injects into an element and subset of `M` is a subset of `M`. -/
+theorem subset_of_leC {α : V} (hα : α ∈ M) (hsub : ∀ ξ, ξ ∈ α → ξ ∈ M) {a : V} (ha : a ∈ M) (h : a ≼ᶜ α) :
+    ∀ x, x ∈ a → x ∈ M := by
   intro x hx
-  have h1 : SizeLt (⟨a, ha⟩ : M) ⟨κ, hκ⟩ := ((by unfold SizeLt LeC IsInj IsFunc app ran prod opair; prove_same :
-    DP2 (fun c : Fin 2 → M => SizeLt (c 0) (c 1)) fun c : Fin 2 → V => SizeLt (c 0) (c 1)).map
-      (inc M) ![⟨a, ha⟩, ⟨κ, hκ⟩]).1 h
-  obtain ⟨α, hα, i, hi⟩ := h1
+  obtain ⟨i, hi⟩ := ((by unfold LeC IsInj IsFunc app ran prod opair; prove_same :
+    DP2 (fun c : Fin 2 → M => c 0 ≼ᶜ c 1) fun c : Fin 2 → V => c 0 ≼ᶜ c 1).map
+      (inc M) ![⟨a, ha⟩, ⟨α, hα⟩]).1 h
   have h2 : IsInj (i : V) a α := ((by unfold IsInj IsFunc app ran prod opair; prove_same :
     DP2 (fun c : Fin 3 → M => IsInj (c 0) (c 1) (c 2)) fun c : Fin 3 → V => IsInj (c 0) (c 1) (c 2)).map
-      (inc M) ![i, ⟨a, ha⟩, α]).2 hi
-  have h3 : app (i : V) x ∈ M := hsub α (coe_mem.2 hα) α.2 _ (h2.1.app_mem hx)
+      (inc M) ![i, ⟨a, ha⟩, ⟨α, hα⟩]).2 hi
+  have h3 : app (i : V) x ∈ M := hsub _ (h2.1.app_mem hx)
   have h4 : ∃ y : M, y ∈ (⟨a, ha⟩ : M) ∧ app i y = ⟨_, h3⟩ := ((by unfold app ran; prove_same :
     DP2 (fun c : Fin 3 → M => ∃ y, y ∈ c 0 ∧ app (c 1) y = c 2)
       fun c : Fin 3 → V => ∃ y, y ∈ c 0 ∧ app (c 1) y = c 2).map (inc M) ![⟨a, ha⟩, i, ⟨_, h3⟩]).1 ⟨x, hx, rfl⟩
@@ -133,6 +132,21 @@ theorem subset_of_sizeLt {κ : V} (hκ : κ ∈ M) (hsub : ∀ α, α ∈ κ →
       fun c : Fin 2 → V => app (c 0) (c 1)).map (inc M) ![i, y]
     exact this.trans (congrArg Subtype.val h5)
   exact h2.2 _ _ (coe_mem.2 hy) hx h6 ▸ y.2
+
+/-- The small sets of `M` are subsets of `M`. -/
+theorem subset_of_sizeLt {κ : V} (hκ : κ ∈ M) (hsub : ∀ α, α ∈ κ → α ∈ M → ∀ ξ, ξ ∈ α → ξ ∈ M) {a : V} (ha : a ∈ M)
+    (h : SizeLt a κ) : ∀ x, x ∈ a → x ∈ M := by
+  obtain ⟨α, hα, h'⟩ := ((by unfold SizeLt LeC IsInj IsFunc app ran prod opair; prove_same :
+    DP2 (fun c : Fin 2 → M => SizeLt (c 0) (c 1)) fun c : Fin 2 → V => SizeLt (c 0) (c 1)).map
+      (inc M) ![⟨a, ha⟩, ⟨κ, hκ⟩]).1 h
+  have h1 : a ≼ᶜ (α : V) := ((by unfold LeC IsInj IsFunc app ran prod opair; prove_same :
+    DP2 (fun c : Fin 2 → M => c 0 ≼ᶜ c 1) fun c : Fin 2 → V => c 0 ≼ᶜ c 1).map
+      (inc M) ![⟨a, ha⟩, α]).2 h'
+  exact subset_of_leC α.2 (hsub α (coe_mem.2 hα) α.2) ha h1
+
+/-- The countable sets of `M` are subsets of `M`. -/
+theorem subset_of_countable {m : V} (hm : ∀ x, x ∈ m ↔ x ∈ M) {a : V} (ha : a ∈ M) (h : a ≼ᶜ omega) :
+    ∀ x, x ∈ a → x ∈ M := subset_of_leC omega_mem (fun _ hξ => nat_mem hξ hm) ha h
 
 /-- The collapse of a set that lists the elements of an elementary submodel. -/
 noncomputable def colEmb (m : V) (hm : ∀ x, x ∈ m ↔ x ∈ M) : EndEmb M V :=
