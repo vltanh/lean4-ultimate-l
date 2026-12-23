@@ -300,4 +300,111 @@ elab "prove_same" : tactic => do
       else goals := (← step2 g) ++ gs
   replaceMainGoal []
 
+/-! ### The tactic `prove_sk` -/
+
+/-- The lemmas tagged `@[defn3]`, by the head symbol of the expression that they treat. -/
+initialize defn3Ext : SimplePersistentEnvExtension (Name × Name) (NameMap (Array Name)) ←
+  registerSimplePersistentEnvExtension {
+    addEntryFn := fun m (k, d) => m.insert k ((m.getD k #[]).push d)
+    addImportedFn := fun as => as.foldl (init := {}) fun m a =>
+      a.foldl (init := m) fun m (k, d) => m.insert k ((m.getD k #[]).push d) }
+
+initialize registerBuiltinAttribute {
+  name := `defn3
+  descr := "lemma used by `prove_sk`"
+  applicationTime := .afterTypeChecking
+  add := fun decl _ _ => do
+    let key ← MetaM.run' do
+      forallTelescope (← getConstInfo decl).type fun _ concl => do
+        unless concl.isAppOf `SetModel.SkP || concl.isAppOf `SetModel.SkF do
+          throwError "not a lemma for `prove_sk`"
+        lambdaTelescope (← etaExpand concl.appArg!).headBeta fun _ body => do
+          let some k := (headBeta' body).getAppFn.constName? | throwError "no head symbol"
+          return k
+    modifyEnv fun env => defn3Ext.addEntry env (key, decl) }
+
+/-- One step of `prove_sk`. -/
+def step3 (g : MVarId) : MetaM (List MVarId) := g.withContext do
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
+  let isP := tgt.isAppOf `SetModel.SkP
+  unless isP || tgt.isAppOf `SetModel.SkF do throwError "prove_sk: unexpected goal{indentExpr tgt}"
+  let .lam x dom body bi := (← etaExpand tgt.appArg!).headBeta |
+    throwError "prove_sk: unexpected goal{indentExpr tgt}"
+  let mk (b : Expr) : Expr := .lam x dom b bi
+  let body := headBeta' body
+  let g ← g.replaceTargetDefEq (mkApp tgt.appFn! (mk body))
+  let withArgs (n : Name) (as : List (Name × Expr)) : MetaM (List MVarId) := do
+    let c ← mkConstWithFreshMVarLevels n
+    let (ms, _, _) ← forallMetaTelescopeReducing (← inferType c)
+    for (a, e) in as do
+      for m in ms do
+        if (← m.mvarId!.getDecl).userName == a then
+          unless ← isDefEq m e do throwError "prove_sk: {n} does not apply"
+    g.apply (mkAppN c ms) { allowSynthFailures := false }
+  -- the matrix of a quantifier bounded by the algebra
+  let quant (n : Name) (y : Name) (A b : Expr) : MetaM (List MVarId) :=
+    withArgs n [(`P, mk (.lam y A b .default))]
+  if isP then
+    match body with
+    | .forallE y A B _ =>
+      if ← lambdaTelescope (mk A) fun _ A => isProp A then
+        return ← withArgs `SetModel.SkP.imp [(`P, mk A), (`Q, mk (B.lowerLooseBVars 1 1))]
+      else if let .forallE _ _ C _ := B then
+        return ← quant `SetModel.SkP.all y A (C.lowerLooseBVars 1 1)
+    | _ =>
+    match body.getAppFnArgs with
+    | (``Exists, #[A, .lam y _ b _]) =>
+      if let (``And, #[_, q]) := b.getAppFnArgs then return ← quant `SetModel.SkP.ex y A q
+    | (``And, #[p, q]) => return ← withArgs `SetModel.SkP.and [(`P, mk p), (`Q, mk q)]
+    | (``Or, #[p, q]) => return ← withArgs `SetModel.SkP.or [(`P, mk p), (`Q, mk q)]
+    | (``Iff, #[p, q]) => return ← withArgs `SetModel.SkP.iff [(`P, mk p), (`Q, mk q)]
+    | (``Not, #[p]) => return ← withArgs `SetModel.SkP.not [(`P, mk p)]
+    | (``Eq, #[_, a, b]) => return ← withArgs `SetModel.SkP.eq [(`F, mk a), (`G, mk b)]
+    | (``Membership.mem, #[_, _, _, b, a]) =>
+      return ← withArgs `SetModel.SkP.mem [(`F, mk a), (`G, mk b)]
+    | _ => pure ()
+  else
+    match body.getAppFnArgs with
+    | (`SetModel.opair, as) =>
+      return ← withArgs `SetModel.SkF.pair [(`F, mk as[as.size - 2]!), (`G, mk as[as.size - 1]!)]
+    | (`SetModel.pfst, as) => return ← withArgs `SetModel.SkF.fst [(`F, mk as.back!)]
+    | (`SetModel.psnd, as) => return ← withArgs `SetModel.SkF.snd [(`F, mk as.back!)]
+    | (`SetModel.app, as) =>
+      if !as[as.size - 2]!.hasLooseBVars then
+        if let some gs ← observing? (withArgs `SetModel.SkF.app
+          [(`f, as[as.size - 2]!), (`G, mk as.back!)]) then return gs
+    | _ => pure ()
+    if body == .bvar 0 then return ← applyConst g `SetModel.SkF.id
+    if let some gs ← observing? (applyConst g `SetModel.SkF.const) then return gs
+  -- a hypothesis on a local operation or predicate, or a proved one
+  let comp : MetaM (List MVarId) := do
+    if body.isApp && body.appArg! != .bvar 0 && !body.appFn!.hasLooseBVars then
+      if isP then withArgs `SetModel.SkP.comp [(`P, body.appFn!), (`G, mk body.appArg!)]
+      else withArgs `SetModel.SkF.comp [(`F, body.appFn!), (`G, mk body.appArg!)]
+    else throwError "prove_sk: no rule for{indentExpr tgt}"
+  let defn := body.getAppFn.constName?
+  if let some k := defn then
+    for r in ((defn3Ext.getState (← getEnv)).getD k #[]).reverse do
+      if let some gs ← observing? (withTransparency .instances (applyConst g r)) then return gs
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some gs ← observing? (withTransparency .instances (g.apply d.toExpr)) then return gs
+  comp
+
+/-- Proves that a predicate or an operation on the algebra of a hypothesis `hB : IsAlg B g c` is given by
+a Skolem function. -/
+elab "prove_sk" : tactic => do
+  let mut goals := [← getMainGoal]
+  let mut fuel := 20000
+  while !goals.isEmpty do
+    if fuel == 0 then throwError "prove_sk: too many steps"
+    fuel := fuel - 1
+    match goals with
+    | [] => pure ()
+    | g :: gs =>
+      if ← g.isAssigned then goals := gs
+      else if ← g.withContext g.assumptionCore then goals := gs
+      else goals := (← step3 g) ++ gs
+  replaceMainGoal []
+
 end SetModel.ProveDef
