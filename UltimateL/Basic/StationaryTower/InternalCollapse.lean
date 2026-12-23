@@ -2,7 +2,7 @@ module
 
 public import UltimateL.Basic.StationaryTower.Defs
 public import UltimateL.Basic.SetTheory.Mostowski
-public import UltimateL.Basic.SetTheory.RankAlgebra
+public import UltimateL.Basic.SetTheory.Uniform
 public import UltimateL.Basic.Forcing.Filter
 
 /-!
@@ -11,7 +11,7 @@ public import UltimateL.Basic.Forcing.Filter
 Let `P` be the set of conditions of a stationary tower and `N` a set. `fnS P N` is the set of the functions with domain in
 `P` and values in `N`. For a generic filter `g`, `Er g f f'` says that `f ∈ f'` on a member of `g`, and `IsColl g S c` that
 `c` is the Mostowski collapse of the relation `Er g` on the functions in `S` with domain in `g`. These notions are
-expressed by formulas over the generic extension.
+expressed by formulas over the generic extension, the same in all models (`UP.isColl`).
 -/
 
 @[expose] public section
@@ -141,5 +141,51 @@ theorem isColl_iff {S : V} {c : G.Ext} : IsColl G.gen (G.chkEmb S) c ↔
   exact exists_congr fun f' => and_congr_right fun _ => and_congr_left' (hd f')
 
 end Generic
+
+/-! ### The collapse is defined by one formula in all models -/
+
+namespace UT
+
+variable {f g : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+theorem kk (hf : UT f) (hg : UT g) : UT fun A c => SetModel.kk (f A c) (g A c) :=
+  hg.app (hf.inter hg.dom.sUnion)
+
+end UT
+
+namespace UP
+
+variable {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+theorem pr (hf : UT f) (hg : UT g) : UP fun A c => Pr (f A c) (g A c) :=
+  (UP.ball hg.sUnion (P := fun A c z => z ∈ SetModel.sUnion (f A c)) (UP.mem (.var _) hf.comp_init.sUnion)).and
+    (UP.ball hf (P := fun A c x => x ∩ SetModel.sUnion (g A c) ∈ g A c)
+      (UP.mem (.inter (.var _) hg.comp_init.sUnion) hg.comp_init))
+
+theorem er (hf : UT f) (hg : UT g) (hh : UT h) : UP fun A c => Er (f A c) (g A c) (h A c) :=
+  UP.ex (P := fun A c d => d ∈ f A c ∧ Pr d (SetModel.dom (g A c)) ∧ Pr d (SetModel.dom (h A c)) ∧
+    ∀ x, x ∈ d → SetModel.kk x (g A c) ∈ SetModel.kk x (h A c))
+    ((UP.mem (.var _) hf.comp_init).and ((UP.pr (.var _) hg.comp_init.dom).and ((UP.pr (.var _) hh.comp_init.dom).and
+      (UP.ball (f := fun _ c => c (Fin.last n)) (.var _)
+        (P := fun A c x => SetModel.kk x (g A (Fin.init c)) ∈ SetModel.kk x (h A (Fin.init c)))
+        (UP.mem (.kk (.var _) hg.comp_init.comp_init) (.kk (.var _) hh.comp_init.comp_init))))))
+
+/-- One formula defines the internal collapse in all models. -/
+theorem isColl : UP fun A (c : Fin 3 → A) => IsColl (c 0) (c 1) (c 2) :=
+  UP.ball (f := fun _ c => c 1) (.var _) (P := fun _ c f => SetModel.dom f ∈ c 0 → ∀ z, z ∈ SetModel.app (c 2) f ↔
+    ∃ f', f' ∈ c 1 ∧ SetModel.dom f' ∈ c 0 ∧ Er (c 0) f' f ∧ z = SetModel.app (c 2) f')
+    ((UP.mem (.dom (.var 3)) (.var 0)).imp (UP.all (P := fun _ c z => z ∈ SetModel.app (c 2) (c 3) ↔
+      ∃ f', f' ∈ c 1 ∧ SetModel.dom f' ∈ c 0 ∧ Er (c 0) f' (c 3) ∧ z = SetModel.app (c 2) f')
+      ((UP.mem (.var 4) (.app (.var 2) (.var 3))).iff
+        (UP.ex (P := fun _ c f' => f' ∈ c 1 ∧ SetModel.dom f' ∈ c 0 ∧ Er (c 0) f' (c 3) ∧
+          c 4 = SetModel.app (c 2) f')
+          ((UP.mem (.var 5) (.var 1)).and ((UP.mem (.dom (.var 5)) (.var 0)).and
+            ((UP.er (.var 0) (.var 5) (.var 3)).and (UP.eq (.var 4) (.app (.var 2) (.var 5))))))))))
+
+/-- One formula defines the value of a function in all models. -/
+theorem app_eq : UP fun A (c : Fin 3 → A) => SetModel.app (c 0) (c 1) = c 2 :=
+  UP.eq (.app (.var 0) (.var 1)) (.var 2)
+
+end UP
 
 end SetModel

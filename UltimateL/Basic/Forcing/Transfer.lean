@@ -1,7 +1,7 @@
 module
 
 public import UltimateL.Basic.Forcing.Closed
-public import UltimateL.Basic.SetTheory.Elementary
+public import UltimateL.Basic.SetTheory.Reflection
 
 /-!
 # The forcing relation in two models
@@ -19,20 +19,6 @@ namespace SetModel
 universe u v
 
 variable {V : Type u} [L.Structure V] {W : Type v} [L.Structure W]
-
-/-- A formula defines the same predicate in two models. -/
-theorem DP2.of_formula {n : ℕ} (φ : L.BoundedFormula Empty n) :
-    DP2 (fun c : Fin n → V => φ.Realize Empty.elim c) fun c : Fin n → W => φ.Realize Empty.elim c :=
-  ⟨φ, fun _ => Iff.rfl, fun _ => Iff.rfl⟩
-
-theorem DT2.tv {m n : ℕ} {v : Fin n → (Fin m → V) → V} {v' : Fin n → (Fin m → W) → W} (hv : ∀ i, DT2 (v i) (v' i))
-    (t : L.Term (Empty ⊕ Fin n)) : DT2 (fun c => SetModel.tv t fun i => v i c) fun c => SetModel.tv t fun i => v' i c := by
-  cases t with
-  | var x =>
-    cases x with
-    | inl e => exact e.elim
-    | inr i => exact hv i
-  | func f _ => exact f.elim
 
 variable [IsZT V] [IsZT W]
 
@@ -122,5 +108,33 @@ theorem box_map (e : V ↪ₑ[L] W) {n : ℕ} (φ : L.BoundedFormula Empty n) (�
     (a := fun i c => c i.castSucc) (a' := fun i c => c i.castSucc) (.var _) fun i => .var _
   have h1 := h.map e (Fin.snoc a κ)
   simpa using h1
+
+/-! ### Notions with one, two or three arguments -/
+
+namespace Emb
+
+omit [IsZT V] [IsZT W]
+
+variable (e : V ↪ₑ[L] W)
+
+theorem iff₁ {P : V → Prop} {P' : W → Prop} (h : DP2 (fun c : Fin 1 → V => P (c 0)) fun c : Fin 1 → W => P' (c 0))
+    (x : V) : P' (e x) ↔ P x := h.map e ![x]
+
+theorem iff₂ {P : V → V → Prop} {P' : W → W → Prop}
+    (h : DP2 (fun c : Fin 2 → V => P (c 0) (c 1)) fun c : Fin 2 → W => P' (c 0) (c 1)) (x y : V) :
+    P' (e x) (e y) ↔ P x y := h.map e ![x, y]
+
+theorem iff₃ {P : V → V → V → Prop} {P' : W → W → W → Prop}
+    (h : DP2 (fun c : Fin 3 → V => P (c 0) (c 1) (c 2)) fun c : Fin 3 → W => P' (c 0) (c 1) (c 2)) (x y z : V) :
+    P' (e x) (e y) (e z) ↔ P x y z := h.map e ![x, y, z]
+
+theorem eq₁ {F : V → V} {F' : W → W} (h : DT2 (fun c : Fin 1 → V => F (c 0)) fun c : Fin 1 → W => F' (c 0)) (x : V) :
+    e (F x) = F' (e x) := (h.map e ![x]).symm
+
+theorem eq₂ {F : V → V → V} {F' : W → W → W}
+    (h : DT2 (fun c : Fin 2 → V => F (c 0) (c 1)) fun c : Fin 2 → W => F' (c 0) (c 1)) (x y : V) :
+    e (F x y) = F' (e x) (e y) := (h.map e ![x, y]).symm
+
+end Emb
 
 end SetModel
