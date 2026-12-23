@@ -18,7 +18,7 @@ open SetModel FirstOrder.Language
 
 universe u
 
-/-- **Steel, Corollary 4.6**, as used in the proof of Tower Sealing: if `δ` is a Woodin cardinal, there is a proper class of Woodin
+/-- **Steel, Corollary 4.6** (`steel:cor4.6`), as used in the proof of Tower Sealing: if `δ` is a Woodin cardinal, there is a proper class of Woodin
 cardinals, and `J` is a generic filter on the countable tower `ℚ_{<δ}` with embedding `j : V → M ⊆ V[J]`, then every universally Baire
 set of `V[J]` belongs to `j(Γ^∞)`. The value `j(Γ^∞)` is `π` at the constant function on any `a ∈ J`.
 

@@ -68,7 +68,7 @@ theorem ae_endExt {X : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) :
   subst hy'
   simpa using h3 (opair f x) (opair_mem_prod.2 ⟨hf, hx⟩) (by simpa using hzV)
 
-/-- **Lemma** (`lemma:covering`). The conditions that contain a set `y ∋ x` of size less than `δ` are dense. -/
+/-- **Lemma 2.12** (`lemma:covering`). The conditions that contain a set `y ∋ x` of size less than `δ` are dense. -/
 theorem covering {X x : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) (hx : x ∈ Vs F.Θ) :
     ∃ Y, Y ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Y X ∧ ∃ y, y ∈ Y ∧ y ∈ Pk F.δ (Vs F.Θ) ∧ x ∈ y := by
   obtain ⟨hE, hs⟩ := mem_xP.1 hX

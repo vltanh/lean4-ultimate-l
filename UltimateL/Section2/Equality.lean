@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Forcing.NameRank
 public import UltimateL.Section2.KeyUltrapower
 
 /-!
@@ -9,7 +10,8 @@ The traces `X ∩ V_l` of the conditions of `K` generate a filter `H` on `𝕏_*
 (`Frame.H`). The ground model of its extension is `V_Θ`, an elementary submodel of the universe (`Frame.VΘ`).
 
 Equality `eq:diamond` compares `V_Θ[H]` and `𝒳[G]`, both embedded in `V[K]`: the first is contained in the second
-(`Frame.j`), and it contains the values of the names of `𝒳[G]` that are in `V_l` (`Frame.exists_j_eq`).
+(`Frame.j`), and it contains the values of the names of `𝒳[G]` that are in `V_l` (`Frame.exists_j_eq`). So their rank-initial segments are
+equal (`Frame.equality`).
 -/
 
 @[expose] public section
@@ -280,6 +282,14 @@ theorem exists_η_mₗ : ∃ y, η K y = mₗ K := by
     exact ⟨(H K).chkEmb x', mem_sUnion.2 ⟨_, (H K).chk_mem_gen.2 hY, (H K).chkEmb.mem_iff.2
       (Sub.coe_mem.1 (mem_inter.2 ⟨hx, hxl⟩ : (x' : V) ∈ (Y : V)))⟩, (η_chk x').symm⟩
 
+/-- **Lemma 2.14** (`lemma:computation transitive collapse`), the collapse of `𝒳_*`: the collapses of `𝒳` and of `𝒳_*` agree on `V_l`. -/
+theorem col_mₗ {x : V} (hx : inX K x) (hxl : x ∈ Vs F.l) : col (m K) (K.chkEmb x) = col (mₗ K) (K.chkEmb x) :=
+  let i := K.chkEmb
+  col_congr (T := i (Vs F.l)) (fun y hy _ z hz _ => i.isTrans_iff.2 (isTrans_Vs F.lim_l.1) y hy z hz)
+    (fun z hz => by rw [mₗ, mem_inter]; exact (and_iff_left hz).symm)
+    (fun y hy _ z hz _ => i.isTrans_iff.2 (isTrans_Vs F.lim_l.1) y hy z hz) (i.mem_iff.2 hxl)
+    (chk_mem_m.2 ⟨hx, F.Vsl_subset x hxl⟩)
+
 theorem capt_iff {a : V} (ha : a ∈ F.P) :
     Capt K a ↔ K.chkEmb a ∈ mₗ K ∧ mₗ K ∩ sUnion (K.chkEmb a) ∈ K.chkEmb a := by
   let i := K.chkEmb
@@ -309,12 +319,7 @@ theorem exists_η_eq_ε {τ : 𝒳 K} (hτ : (τ : V) ∈ Vs F.l) : ∃ y, η K 
   let t : (H K).Ext := (H K).chkEmb ⟨τ, mem_VΘ.2 τ.2.2⟩
   have hp : η K p = i F.P := η_chk _
   have ht : η K t = i τ := η_chk _
-  -- the collapses of `𝒳` and of `𝒳_*` agree on `V_l`
-  have hcol : ∀ x : V, inX K x → x ∈ Vs F.l → col (m K) (i x) = col (mₗ K) (i x) := fun x hx hxl =>
-    col_congr (T := i (Vs F.l)) (fun y hy _ z hz _ => i.isTrans_iff.2 (isTrans_Vs F.lim_l.1) y hy z hz)
-      (fun z hz => by rw [mₗ, mem_inter]; exact (and_iff_left hz).symm)
-      (fun y hy _ z hz _ => i.isTrans_iff.2 (isTrans_Vs F.lim_l.1) y hy z hz) (i.mem_iff.2 hxl)
-      (chk_mem_m.2 ⟨hx, F.Vsl_subset x hxl⟩)
+  have hcol : ∀ x : V, inX K x → x ∈ Vs F.l → col (m K) (i x) = col (mₗ K) (i x) := fun x => col_mₗ
   have hg : η K (repl (sep p fun a => a ∈ M ∧ M ∩ sUnion a ∈ a) (col M)) = repl (capt K) (col (m K)) := by
     rw [(η K).map_repl (F' := col (mₗ K)) fun w _ => by rw [(η K).map_col, hM],
       (η K).map_sep (P' := fun a => a ∈ mₗ K ∧ mₗ K ∩ sUnion a ∈ a) fun w _ => by
@@ -340,6 +345,50 @@ theorem exists_η_eq_ε {τ : 𝒳 K} (hτ : (τ : V) ∈ Vs F.l) : ∃ y, η K 
 theorem exists_j_eq {τ : 𝒳 K} (hτ : (τ : V) ∈ Vs F.l) : ∃ y, j K y = (G K).val τ := by
   obtain ⟨y, hy⟩ := exists_η_eq_ε hτ
   exact ⟨y, (ε K).inj (by rw [ε_j, hy])⟩
+
+variable (K) in
+/-- The height `l` of `𝒜_*`, as an element of `𝒳`. -/
+noncomputable def l' : 𝒳 K := ⟨F.l, F.l_sub _⟩
+
+/-- **Lemma 2.14** (`lemma:computation transitive collapse`). The collapse of `𝒳` sends `δ` to `κ`, which is `δ` for the full tower and `ω₁` for the
+countable tower. On `𝒳_*` it is the collapse map of `𝒳_*`. The collapse of `𝒳_*` is the image of the set `V_l` of `𝒳`, a rank-initial segment of
+the collapse of `𝒳`, and belongs to the collapse of `𝒳`. -/
+theorem computation_collapse : e K (δ' K) = K.chkEmb F.κ ∧ (∀ x : 𝒳 K, (x : V) ∈ Vs F.l → e K x = col (mₗ K) (K.chkEmb x)) ∧
+    col (mₗ K) (mₗ K) = e K (Vs (l' K)) := by
+  have h1 : ∀ x : 𝒳 K, (x : V) ∈ Vs F.l → e K x = col (mₗ K) (K.chkEmb x) := fun x hx => (e_apply x).trans (col_mₗ x.2.1 hx)
+  have hV : ((Vs (l' K) : 𝒳 K) : V) = Vs F.l := Sub.eq₁ (M := 𝒳 K) (F := Vs) (F' := Vs) (by prove_same) (l' K)
+  refine ⟨e_δ, h1, ext fun u => ?_⟩
+  rw [mem_col, (e K).mem_map]
+  constructor
+  · rintro ⟨x', hx', -, rfl⟩
+    obtain ⟨x, hx, hxl, rfl⟩ := exists_of_mem_mₗ hx'
+    let x₁ : 𝒳 K := ⟨x, hx, F.Vsl_subset x hxl⟩
+    exact ⟨x₁, Sub.coe_mem.1 (hV.symm ▸ hxl), (h1 x₁ hxl).symm⟩
+  · rintro ⟨x, hx, rfl⟩
+    have hxl : (x : V) ∈ Vs F.l := hV ▸ Sub.coe_mem.2 hx
+    have := mem_mₗ.2 ⟨x.2.1, hxl⟩
+    exact ⟨_, this, this, h1 x hxl⟩
+
+/-- **Equality** (`eq:diamond`), for the rank-initial segments. Let `μ ∈ 𝒳` be a regular cardinal with `δ < μ < l`, and let `μ̄` be its image under
+the collapse of `𝒳`. Then `𝒳[G]` and `V_Θ[H]` have the same elements of rank less than `μ̄` in `V[K]`. In the paper `μ` is `λ⁺⁺`. -/
+theorem equality {μ : 𝒳 K} (hμ : IsReg (μ : V)) (hδμ : F.δ ∈ (μ : V)) (hμl : (μ : V) ∈ F.l) {u : K.Ext} (hu : u ∈ Vs (e K μ)) :
+    (∃ w, ε K w = u) ↔ ∃ y, η K y = u := by
+  constructor
+  · rintro ⟨w, rfl⟩
+    have hμ' : IsReg μ := Sub.iff₁ (M := 𝒳 K) (P := IsReg) (P' := IsReg) (by
+      unfold IsReg IsLim IsOrd IsFunc app ran prod opair succ; prove_same) μ |>.2 hμ
+    have hVμ : ((Vs μ : 𝒳 K) : V) = Vs (μ : V) := Sub.eq₁ (M := 𝒳 K) (F := Vs) (F' := Vs) (by prove_same) μ
+    have hP : (P𝒳 K).P ∈ Vs μ := Sub.coe_mem.1 (by
+      rw [hVμ, show (((P𝒳 K).P : 𝒳 K) : V) = F.P from coe_condK K]
+      exact isTrans_mem_Vs hμ.1 (fun a ha => (mem_condK.1 ha).1) (Vs_mem_Vs hμ.1 hδμ))
+    have hw : w ∈ Vs ((G K).chkEmb μ) := by
+      have hO := (G K).chkEmb.isOrd_iff.2 hμ'.1.1
+      rw [show e K μ = ε K ((G K).chkEmb μ) from (ε_chk μ).symm, mem_Vs ((ε K).isOrd_iff.2 hO), ← (ε K).map_rk, (ε K).mem_iff] at hu
+      exact (mem_Vs hO).2 hu
+    obtain ⟨c, hc, rfl⟩ := (G K).exists_name_of_isReg hμ' hP hw
+    have hc' : (c : V) ∈ Vs (μ : V) := hVμ ▸ Sub.coe_mem.2 hc
+    exact exists_η_eq_ε (Vs_mono hμ.1.1 F.lim_l.1 (F.lim_l.1.1 _ hμl) _ hc')
+  · rintro ⟨y, rfl⟩; exact exists_ε_eq_η y
 
 /-- `𝕏_*` is `κ`-directed-closed in `V_Θ`. -/
 theorem dirClosed_PΘ : DirClosed (⟨F.κ, mem_VΘ.2 F.κ_memΘ⟩ : F.VΘ) F.PΘ.P F.PΘ.R :=

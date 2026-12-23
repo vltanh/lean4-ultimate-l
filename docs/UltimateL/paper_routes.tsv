@@ -24,8 +24,11 @@ lemma:preservation	lemma	1	thm:FMW
 thm:sealing	theorem	1	thm:Magidorsconjectureisfalse,lemma:closure,lemma:preservation,steel:cor4.6
 steel:cor4.6	text	0	
 woodin:weak-sealing	text	0	
-thm:sealing2	theorem	1	thm:sealing,woodin:weak-sealing
+# The filter H of the proof of Theorem 3.7, whose existence the paper asserts.
+agreement:H	text	0	
+thm:sealing2	theorem	1	thm:sealing,woodin:weak-sealing,agreement:H
 woodin:wellorder	text	0	
 cor:UltimateL	text	1	thm:sealing2,woodin:wellorder
+# Definition 3.1 has the label def:UB; the other definitions of Section 3 have none.
 # The unlabelled last corollary: the conjecture fails.
 cor:conjecture-fails	text	1	cor:UltimateL

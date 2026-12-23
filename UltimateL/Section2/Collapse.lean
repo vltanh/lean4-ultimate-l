@@ -188,7 +188,7 @@ theorem kk_mem_iff {f f' : 𝒳 K} (hf : dom f ∈ G K) (hf' : dom f' ∈ G K) :
 
 /-! ### The order type of `𝒳 ∩ δ` -/
 
-/-- **Corollary** (`cor: X*unbounded`). `𝒳 ∩ δ` is unbounded in `δ`. -/
+/-- **Corollary 2.13** (`cor: X*unbounded`). `𝒳 ∩ δ` is unbounded in `δ`. -/
 theorem unbounded {β : V} (hβ : β ∈ F.δ) : ∃ α, α ∈ 𝒳 K ∧ α ∈ F.δ ∧ β ∈ α := by
   obtain ⟨X₀, hX₀⟩ := K.exists_mem
   obtain ⟨X, hX, -, y, hy, hyP, hβy⟩ := meets (K := K) (D := fun Y => ∃ y, y ∈ Y ∧ y ∈ Pk F.δ (Vs F.Θ) ∧ β ∈ y)
@@ -202,9 +202,11 @@ theorem unbounded {β : V} (hβ : β ∈ F.δ) : ∃ α, α ∈ 𝒳 K ∧ α �
 variable (K) in
 theorem dirClosed_Xs : DirClosed F.κ F.Xs.P F.Xs.R := dirClosed_xR F.smallκ
 
-/-- For the full tower, every `ξ ∈ δ` is the order type of `X ∩ ρ` for some `X ∈ K` and `ρ ∈ X ∩ δ`. -/
-theorem exists_otp (hκ : F.κ = F.δ) {ξ : V} (hξ : ξ ∈ F.δ) :
+/-- **Lemma 2.14** (`lemma:computation transitive collapse`), the order type of `𝒳 ∩ δ`: it is not less than `κ`, because `𝕏^*` does not add
+short cofinal sequences in `δ`. Every `ξ ∈ κ` is the order type of `X ∩ ρ` for some `X ∈ K` and `ρ ∈ X ∩ δ`. -/
+theorem exists_otp {ξ : V} (hξκ : ξ ∈ F.κ) :
     ∃ X ρ, X ∈ K ∧ ρ ∈ X ∧ ρ ∈ F.δ ∧ col (X ∩ ρ) (X ∩ ρ) = ξ := by
+  have hξ : ξ ∈ F.δ := F.κ_subset ξ hξκ
   let i := K.chkEmb
   have hδO : IsOrd (i F.δ) := i.isOrd_iff.2 F.ordδ
   let A : K.Ext := m K ∩ i F.δ
@@ -219,11 +221,12 @@ theorem exists_otp (hκ : F.κ = F.δ) {ξ : V} (hξ : ξ ∈ F.δ) :
     by_contra hcon
     -- otherwise a cofinal function from an ordinal below `δ` is in the ground model
     have h1 : col A A ⊆ i ξ := (hξO.not_mem_iff (isOrd_otp hAO)).1 hcon
-    obtain ⟨θ, hθ, hθe⟩ : ∃ θ, θ ∈ F.δ ∧ col A A = i θ := by
+    obtain ⟨θ, hθκ, hθe⟩ : ∃ θ, θ ∈ F.κ ∧ col A A = i θ := by
       have h2 : col A A ∈ i (succ ξ) := by
         rw [i.map_succ]; exact ((isOrd_otp hAO).mem_succ_iff hξO).2 h1
       obtain ⟨θ, hθ, h3⟩ := i.mem_map.1 h2
-      exact ⟨θ, F.ordδ.trans hθ (F.sc.isLim.2.2 ξ hξ), h3⟩
+      exact ⟨θ, F.ordκ.trans hθ (F.limκ.2.2 ξ hξκ), h3⟩
+    have hθ : θ ∈ F.δ := F.κ_subset θ hθκ
     have hf : IsFunc (repl A fun a => opair (col A a) a) (i θ) (i F.δ) := by
       refine ⟨fun p hp => ?_, fun t ht => ?_⟩
       · obtain ⟨a, ha, rfl⟩ := (mem_repl).1 hp
@@ -234,7 +237,7 @@ theorem exists_otp (hκ : F.κ = F.δ) {ξ : V} (hξ : ξ ∈ F.δ) :
         obtain ⟨c, hc, h2⟩ := (mem_repl).1 hb
         obtain ⟨h3, rfl⟩ := opair_inj.1 h2
         exact ((isExt_of_isOrd hAO).col_inj ha hc h3).symm
-    obtain ⟨f₀, hf₀, h2⟩ := K.exists_eq_chk F.smallκ (dirClosed_Xs) (hκ ▸ ⟨θ, hθ, .refl _⟩) hf
+    obtain ⟨f₀, hf₀, h2⟩ := K.exists_eq_chk F.smallκ (dirClosed_Xs) ⟨θ, hθκ, .refl _⟩ hf
     obtain ⟨β, hβ, h3⟩ := F.smallδ.bounded (F := app f₀) ⟨θ, hθ, .refl _⟩ (by prove_def) fun t ht => hf₀.app_mem ht
     obtain ⟨α, hα, hαδ, hβα⟩ := unbounded (K := K) hβ
     have h4 : i α ∈ A := hAm.2 ⟨hα, hαδ⟩
@@ -269,32 +272,49 @@ theorem exists_otp (hκ : F.κ = F.δ) {ξ : V} (hξ : ξ ∈ F.δ) :
       exact ⟨hAm.2 ⟨mem_𝒳_of hX h4 (F.ord_memΘ (F.limΘ.1.trans h6 F.δ_memΘ)), h6⟩, i.mem_iff.2 h5⟩
   rw [h2]
 
-/-- For the full tower, the collapse fixes `δ`: the first case of the computation of `δ̄` in
-Lemma `lemma:computation transitive collapse`. -/
-theorem e_δ (hκ : F.κ = F.δ) : e K (δ' K) = K.chkEmb F.δ := by
+/-- **Lemma 2.14** (`lemma:computation transitive collapse`), the collapse of `δ`: it is `κ`, which is `δ` for the full tower and `ω₁` for the
+countable tower. -/
+theorem e_δ : e K (δ' K) = K.chkEmb F.κ := by
   let i := K.chkEmb
-  change col (m K) (i F.δ) = i F.δ
-  refine Subset.antisymm (i.isOrd_iff.2 F.ordδ).col.2 fun u hu => ?_
-  obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 hu
-  obtain ⟨X, ρ, hX, hρX, hρ, h⟩ := exists_otp (K := K) hκ hξ
-  have hρM : ρ ∈ 𝒳 K := mem_𝒳_of hX hρX (F.ord_memΘ (F.limΘ.1.trans hρ F.δ_memΘ))
-  refine mem_col.2 ⟨i ρ, i.mem_iff.2 hρ, chk_mem_m.2 hρM, ?_⟩
-  rw [(i.isOrd_iff.2 (F.ordδ.mem hρ)).col_eq_otp, ← h, i.map_col]
-  have h2 : m K ∩ i ρ = i (X ∩ ρ) := ext fun u => by
-    rw [mem_inter]
-    constructor
-    · rintro ⟨h3, h4⟩
-      obtain ⟨α, hα, rfl⟩ := mem_m.1 h3
-      have h4 : α ∈ ρ := i.mem_iff.1 h4
-      refine i.mem_iff.2 (mem_inter.2 ⟨(inX_iff hX ?_).1 hα.1, h4⟩)
-      have h7 := isOrd_dl F.ordδ X
-      exact (mem_Vs h7).2 (by
-        rw [rk_ord ((F.ordδ.mem hρ).mem h4)]; exact h7.trans h4 (F.mem_dl (isElem hX) hρX hρ))
-    · intro h3
-      obtain ⟨α, hα, rfl⟩ := i.mem_map.1 h3
-      obtain ⟨h4, h5⟩ := mem_inter.1 hα
-      exact ⟨chk_mem_m.2 (mem_𝒳_of hX h4 (F.ord_memΘ (F.limΘ.1.trans (F.ordδ.trans h5 hρ) F.δ_memΘ))), i.mem_iff.2 h5⟩
-  rw [h2]
+  change col (m K) (i F.δ) = i F.κ
+  have hotp : ∀ {X ρ : V}, X ∈ K → ρ ∈ X → ρ ∈ F.δ → col (m K) (i ρ) = i (col (X ∩ ρ) (X ∩ ρ)) := fun {X ρ} hX hρX hρ => by
+    rw [(i.isOrd_iff.2 (F.ordδ.mem hρ)).col_eq_otp, i.map_col]
+    have h2 : m K ∩ i ρ = i (X ∩ ρ) := ext fun u => by
+      rw [mem_inter]
+      constructor
+      · rintro ⟨h3, h4⟩
+        obtain ⟨α, hα, rfl⟩ := mem_m.1 h3
+        have h4 : α ∈ ρ := i.mem_iff.1 h4
+        refine i.mem_iff.2 (mem_inter.2 ⟨(inX_iff hX ?_).1 hα.1, h4⟩)
+        have h7 := isOrd_dl F.ordδ X
+        exact (mem_Vs h7).2 (by
+          rw [rk_ord ((F.ordδ.mem hρ).mem h4)]; exact h7.trans h4 (F.mem_dl (isElem hX) hρX hρ))
+      · intro h3
+        obtain ⟨α, hα, rfl⟩ := i.mem_map.1 h3
+        obtain ⟨h4, h5⟩ := mem_inter.1 hα
+        exact ⟨chk_mem_m.2 (mem_𝒳_of hX h4 (F.ord_memΘ (F.limΘ.1.trans (F.ordδ.trans h5 hρ) F.δ_memΘ))), i.mem_iff.2 h5⟩
+    rw [h2]
+  refine ext fun u => ?_
+  rw [mem_col]
+  constructor
+  · -- a proper initial segment of `𝒳 ∩ δ` is contained in a condition
+    rintro ⟨ρ', hρ', hρm, rfl⟩
+    obtain ⟨ρ, hρ, rfl⟩ := i.mem_map.1 hρ'
+    obtain ⟨⟨X, hX, hρX⟩, -⟩ := chk_mem_m.1 hρm
+    rw [hotp hX hρX hρ, i.mem_iff]
+    have hO : ∀ a, a ∈ X ∩ ρ → IsOrd a := fun a ha => (F.ordδ.mem hρ).mem (mem_inter.1 ha).2
+    have h1 : col (X ∩ ρ) (X ∩ ρ) ≼ᶜ X := by
+      refine (leC_of_surj (x := X ∩ ρ) (F := col (X ∩ ρ)) fun b hb => ?_).trans (leC_of_subset fun z hz => (mem_inter.1 hz).1)
+      obtain ⟨a, ha, -, rfl⟩ := mem_col.1 hb
+      exact ⟨a, ha, rfl⟩
+    by_contra hcon
+    exact F.cardκ.sizeLt_iff.1 (mem_xP.1 (K.mem_P hX)).2
+      ((leC_of_subset (((isOrd_otp hO).not_mem_iff F.ordκ).1 hcon)).trans h1)
+  · intro hu
+    obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 hu
+    obtain ⟨X, ρ, hX, hρX, hρ, h⟩ := exists_otp (K := K) hξ
+    have hρM : ρ ∈ 𝒳 K := mem_𝒳_of hX hρX (F.ord_memΘ (F.limΘ.1.trans hρ F.δ_memΘ))
+    exact ⟨i ρ, i.mem_iff.2 hρ, chk_mem_m.2 hρM, by rw [hotp hX hρX hρ, h]⟩
 
 /-! ### Surjectivity of the factor map -/
 
@@ -335,7 +355,7 @@ theorem exists_kk_eq {x : V} (hx : x ∈ Vs F.Θ) :
         (by unfold IsBij IsFunc app ran prod opair; prove_same) g ζ ⟨y, hy, hyΘ⟩).1 h2
       obtain ⟨ξ, hξ, h4⟩ := h3.2.2 x hxy
       exact ⟨g, g.2, ξ, F.ordδ.trans hξ (Sub.coe_mem.2 h1), h4⟩
-    obtain ⟨X₂, ρ, hX₂, hρX₂, hρ, hotp⟩ := exists_otp (K := K) hκ hξ
+    obtain ⟨X₂, ρ, hX₂, hρX₂, hρ, hotp⟩ := exists_otp (K := K) (hκ ▸ hξ)
     obtain ⟨X, hX, h1, h2⟩ := exists_common hX₁ hX₂
     have hρΘ : ρ ∈ Vs F.Θ := F.ord_memΘ (F.limΘ.1.trans hρ F.δ_memΘ)
     have hE := isElem hX

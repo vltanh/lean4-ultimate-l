@@ -410,7 +410,7 @@ theorem isUB_of_isCompl [Countable V] {A : V} (hA : A ⊆ Rl V)
     · obtain rfl := hMd U₁ U x hU₁ hU hxU₁ hxU
       exact h4 h5
 
-/-- **Theorem** (`thm:FMW`; Feng, Magidor and Woodin). A set of reals `A` is universally Baire if and only if for every
+/-- **Theorem 3.2** (`thm:FMW`; Feng, Magidor and Woodin). A set of reals `A` is universally Baire if and only if for every
 forcing notion there are trees `T₀` and `T₁` with `A = p[T₀]` and `ℝ \ A = p[T₁]` such that `p[T₀] = ℝ \ p[T₁]` in every generic
 extension. -/
 theorem isUB_iff_isCompl [Countable V] {A : V} (hA : A ⊆ Rl V) :

@@ -253,7 +253,7 @@ theorem captures_mono {X Y b : V} (hX : IsElem (Vs F.Λ) F.g F.c X) (h : EndExt 
     exact h2 y (h2 b h1 y hy) z hz]
   exact hXb.2
 
-/-- **Lemma** (`lemma:capturing`). If `A ∈ X` is predense in the tower, in particular if it is a maximal antichain,
+/-- **Lemma 2.8** (`lemma:capturing`). If `A ∈ X` is predense in the tower, in particular if it is a maximal antichain,
 then `X` has an extension that captures an element of `A`. -/
 theorem capturing {X A : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) (hA : Predense F.P A) (hAX : A ∈ X) :
     ∃ Y, Y ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Y X ∧ ∃ b, b ∈ A ∧ Captures Y b := by

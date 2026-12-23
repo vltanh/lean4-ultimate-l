@@ -118,6 +118,12 @@ theorem smallκ : SmallCard F.κ := by
   · rw [h]; exact F.smallδ
   · exact h.smallCard
 
+theorem limκ : IsLim F.κ := F.smallκ.1.1
+
+theorem ordκ : IsOrd F.κ := F.limκ.1
+
+theorem cardκ : IsCard F.κ := F.smallκ.1.isCard
+
 theorem κ_subset : F.κ ⊆ F.δ := by
   rcases F.κ_eq with h | h
   · rw [h]; exact Subset.refl _
@@ -239,7 +245,7 @@ theorem cut_subset (f x W W' : V) : cut f (opair x (opair W W')) ⊆ prod W W' :
   obtain ⟨u, h1, h2, rfl⟩ := mem_cut.1 hp
   exact opair_mem_prod.2 ⟨h1, h2⟩
 
-/-- **Lemma** (`lemma:projection`). `X ↦ X ∩ V_l` is a projection from `𝕏^*` to `𝕏_*`: every extension `Y` of
+/-- **Lemma 2.6** (`lemma:projection`). `X ↦ X ∩ V_l` is a projection from `𝕏^*` to `𝕏_*`: every extension `Y` of
 `X ∩ V_l` is the trace of an extension of `X`, the hull of `X ∪ Y`. -/
 theorem projection {X Y : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) (hY : Y ∈ xP F.κ (Vs F.l) F.g₀ F.c₀)
     (h : EndExt F.δ Y (X ∩ Vs F.l)) :

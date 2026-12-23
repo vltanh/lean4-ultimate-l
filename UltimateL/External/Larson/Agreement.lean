@@ -20,7 +20,7 @@ open SetModel
 
 universe u
 
-/-- The filter `H` of the proof of `thm:sealing2`: if `δ` is supercompact, there is a proper class of Woodin cardinals, and `J` is a
+/-- **The filter `H`** (`agreement:H`) of the proof of Theorem 3.7: if `δ` is supercompact, there is a proper class of Woodin cardinals, and `J` is a
 generic filter on the countable tower `ℚ_{<δ}`, then there is a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
 same reals and the same universally Baire sets. The filter `H` belongs to a generic extension `V[J][K]` of `V[J]`. The models are compared
 there: `k` is the inclusion of `V[J]` and `E` is the inclusion of `V[H]`.

@@ -119,7 +119,7 @@ theorem exists_π_eq_of_subset_Rl (hP : ℙ.P = condP δ) {A : J.Ext} (hA : A �
     rw [h1, hπ.mem_iff]
     exact mem_Rl.2 (hπ.emb.isReal_iff.1 (mem_Rl.1 (hA _ hx)))
 
-/-- **Tower Sealing for the full tower** (`thm:sealing`). If `δ` is a supercompact cardinal and `J` is a generic filter on the full
+/-- **Theorem 3.4** (`thm:sealing`), for the full tower. If `δ` is a supercompact cardinal and `J` is a generic filter on the full
 stationary tower at `δ`, then `j(Γ^∞) = Γ^∞` of `V[J]`. -/
 theorem towerSealing_full (hP : ℙ.P = condP δ) : π ((J.uf hℙ).j (uBs V)) = uBs J.Ext :=
   (towerSealing_iff hδ hℙ J hπ).2 fun _ hA => exists_π_eq_of_subset_Rl hδ hℙ J hπ hP hA.1

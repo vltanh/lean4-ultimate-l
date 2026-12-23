@@ -67,7 +67,7 @@ theorem exists_fnS {N : 𝒳 K} (hN : IsTrans N) {x : V} (hx : x ∈ (N : V)) :
     rw [kk_eq hX (by rwa [hdomV]) (by rw [hdomV]; exact hXc.1), K.chkEmb.eq_iff, hdomV, hcf, app_lam hXc.2, h3]
     exact sUnion_upair_inter hx
 
-/-- **Lemma** (`lemma: key ultrapower`), the values of the collapse. The factor map is the Mostowski collapse of the
+/-- **Lemma 2.17** (`lemma: key ultrapower`), the values of the collapse. The factor map is the Mostowski collapse of the
 ultrapower of the transitive set `N` by `G`. -/
 theorem isColl_value {N : 𝒳 K} (hN : IsTrans N) {c : (G K).Ext}
     (hc : IsColl (G K).gen ((G K).chkEmb (fnS (P𝒳 K).P N)) c) {f : 𝒳 K} (hf : f ∈ fnS (P𝒳 K).P N) (hfG : dom f ∈ G K) :
@@ -117,7 +117,7 @@ theorem isColl_value {N : 𝒳 K} (hN : IsTrans N) {c : (G K).Ext}
   rw [← hε]
   exact key _ _ (chk_mem_m.2 f.2) (K.chkEmb.mem_iff.2 (Sub.coe_mem.2 hf)) ((hcapt f).2 hfG) rfl
 
-/-- **Lemma** (`lemma: key ultrapower`), well-foundedness. The ultrapower by `G` of a transitive set of `𝒳` has a Mostowski
+/-- **Lemma 2.17** (`lemma: key ultrapower`), well-foundedness. The ultrapower by `G` of a transitive set of `𝒳` has a Mostowski
 collapse in `𝒳[G]`. -/
 theorem exists_isColl (N : 𝒳 K) : ∃ c, IsColl (G K).gen ((G K).chkEmb (fnS (P𝒳 K).P N)) c := by
   let S : 𝒳 K := fnS (P𝒳 K).P N

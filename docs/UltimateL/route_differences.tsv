@@ -1,0 +1,3 @@
+# Differences between the routes of the paper's proofs and those of the Lean proofs, for scripts/route_check.py.
+# label	difference	reason
+eq:diamond	+lemma:projection	The paper uses the projection lemma without citing it, when it says that the image of K is a generic filter H.

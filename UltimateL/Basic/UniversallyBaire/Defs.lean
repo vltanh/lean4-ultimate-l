@@ -63,7 +63,8 @@ def HasBP (X τ B : V) : Prop :=
 @[defn] protected theorem DP.hasBP {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
     DP fun c => HasBP (f c) (g c) (h c) := by unfold SetModel.HasBP; prove_def
 
-/-- `A` is a universally Baire set of reals. -/
+/-- `A` is a universally Baire set of reals: its preimage under every continuous function from a topological space has the property of
+Baire. -/
 def IsUB (A : V) : Prop :=
   A ⊆ Rl V ∧ ∀ X τ f, IsTop X τ → IsContR X τ f → HasBP X τ (pre X f A)
 

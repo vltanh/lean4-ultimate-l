@@ -211,14 +211,14 @@ theorem Captures.of_mem {X Z a : V} (h : Captures Z a) (ha : a ∈ F.P) (hZ : Z 
 theorem Capt.captures {a X : V} (h : Capt K a) (ha : a ∈ F.P) (hX : X ∈ K) (haX : a ∈ X) : Captures X a :=
   let ⟨_, hZ, h⟩ := h; Captures.of_mem h ha hZ hX haX
 
-/-- **Corollary**. `𝒳` is self-generic: it captures an element of every predense set `A ∈ 𝒳`. -/
+/-- **Corollary 2.9** (`cor:self-generic`). `𝒳` is self-generic: it captures an element of every predense set `A ∈ 𝒳`. -/
 theorem selfGeneric {A : V} (hA : Predense F.P A) (hAK : inX K A) : ∃ b, b ∈ A ∧ Capt K b := by
   obtain ⟨X, hX, hAX⟩ := hAK
   obtain ⟨Z, hZ, -, b, hb, h⟩ := meets (K := K) (D := fun Z => ∃ b, b ∈ A ∧ Captures Z b)
     (by unfold Captures; prove_def) hX fun Y hY hYX => F.capturing hY hA (hYX.1 A hAX)
   exact ⟨b, hb, Z, hZ, h⟩
 
-/-- **Lemma** (`lemma:generic`). The conditions that `𝒳` captures form a generic filter over `𝒳`. -/
+/-- **Lemma 2.15** (`lemma:generic`). The conditions that `𝒳` captures form a generic filter over `𝒳`. -/
 noncomputable def G (K : Generic F.Xs) : Generic (P𝒳 K) where
   carrier := {a | (a : V) ∈ F.P ∧ Capt K a}
   mem_P h := mem_condK'.2 h.1

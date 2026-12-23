@@ -132,7 +132,7 @@ theorem isElem_sUnion {D : V} (h0 : ∃ X, X ∈ D) (h : ∀ X, X ∈ D → IsEl
   · obtain ⟨X, hX, hx⟩ := mem_sUnion.1 hx
     exact mem_sUnion.2 ⟨X, hX, (h X hX).2.2.2 f hf x hx⟩
 
-/-- **Lemma** (`lemma:closure`). The poset `𝕏(𝒜)` is `κ`-directed-closed: the union of a directed set of fewer than
+/-- **Lemma 2.7** (`lemma:closure`). The poset `𝕏(𝒜)` is `κ`-directed-closed: the union of a directed set of fewer than
 `κ` conditions is a lower bound. -/
 theorem dirClosed_xR (hκ : SmallCard κ) : DirClosed κ (xP κ B g c) (xR δ (xP κ B g c)) := by
   rintro D ⟨h0, hDP, hd⟩ hD

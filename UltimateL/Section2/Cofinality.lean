@@ -271,7 +271,7 @@ def MemE (x Z : V) : Prop := ∃ z g ζ μ S, (z ∈ Z ∧ g ∈ Z ∧ ζ ∈ Z 
   (x ∈ z ∧ z ∈ Pk F.δ (Vs F.Θ) ∧ ζ ∈ F.δ ∧ IsBij g ζ z) ∧ (ζ ∈ μ ∧ μ ∈ F.δ ∧ IsMeas μ ∧ IsSplitting μ ζ S) ∧
     ∃ i, i ∈ ζ ∧ app g i = x ∧ sUnion (Z ∩ μ) ∈ app S i
 
-/-- For the countable tower, the set `E_x` is dense in `𝕏^*`. -/
+/-- **Subclaim** (`subclaim:Ex-dense`). For the countable tower, the set `E_x` is dense in `𝕏^*`. -/
 theorem dense_E (hκ : IsOmega1 F.κ) {Y x : V} (hY : Y ∈ xP F.κ (Vs F.Λ) F.g F.c) (hx : x ∈ Vs F.Θ) :
     ∃ Z, Z ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Z Y ∧ F.MemE x Z := by
   have hδO := F.ordδ

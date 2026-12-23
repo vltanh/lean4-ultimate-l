@@ -50,7 +50,7 @@ theorem box_isUB [Countable V] {φ : L.BoundedFormula Empty 1}
   obtain ⟨A, hA, rfl⟩ := G.chkEmb.mem_map.1 hy
   exact (mem_uBs.1 hA).chkEmb (noNewReals_of_dirClosed hκ hc G)
 
-/-- **The first inclusion of Tower Sealing.** For a supercompact cardinal `δ` and both towers, `j(Γ^∞) ⊆ Γ^∞` of `V[J]`. -/
+/-- **Theorem 3.4** (`thm:sealing`), the first inclusion. For a supercompact cardinal `δ` and both towers, `j(Γ^∞) ⊆ Γ^∞` of `V[J]`. -/
 theorem image_uBs_subset [Countable V] {δ : V} (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ)
     {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) : π ((J.uf hℙ).j (uBs V)) ⊆ uBs J.Ext := fun y hy => by
   obtain ⟨φ, hφ, h⟩ := exists_pi2_isUB.{u}

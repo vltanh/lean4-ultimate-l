@@ -152,7 +152,7 @@ theorem false_of_counterexample [Countable V] {X : V} (hX : X ∈ K) {p f h N c 
     · have := h4 _ hcap
       rw [e5] at this
       exact SizeLt.of_omega1 F.smallκ this hD
-    · rw [h5, ε_chk, e_δ h4, K.chkEmb.eq_iff] at e4
+    · rw [h5, ε_chk, e_δ, h4, K.chkEmb.eq_iff] at e4
       rw [← e4] at hD
       rwa [h4]
   let b : F.VΘ := ⟨kk X (f : V), mem_VΘ.2 (hNΘ _ e3)⟩

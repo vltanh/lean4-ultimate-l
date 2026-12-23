@@ -33,17 +33,17 @@ theorem Generic.NoNewReals.map_proj {ℚ : ForcingNotion V} {G : Generic ℚ} (h
   · rintro ⟨x₀, hx, rfl⟩
     exact (G.chkEmb.mem_proj_iff hT).2 hx
 
-/-- **Lemma** (`lemma:preservation`). A forcing notion that adds no reals preserves universally Baire sets. -/
+/-- **Lemma 3.3** (`lemma:preservation`). A forcing notion that adds no reals preserves universally Baire sets. -/
 theorem IsUB.chkEmb [Countable V] {A : V} (hA : IsUB A) {ℚ : ForcingNotion V} {G : Generic ℚ} (hG : G.NoNewReals) :
     IsUB (G.chkEmb A) := by
   let i := G.chkEmb
   have hAR : i A ⊆ Rl G.Ext := fun x hx => by
     obtain ⟨x, hx', rfl⟩ := i.mem_map.1 hx
     exact mem_Rl.2 (i.isReal_iff.2 (mem_Rl.1 (hA.1 x hx')))
-  refine isUB_of_isCompl hAR fun 𝕊 => ?_
+  refine (isUB_iff_isCompl hAR).2 fun 𝕊 => ?_
   -- the trees for the two-step iteration
   obtain ⟨ℙ, hℙ⟩ := G.exists_iteration 𝕊
-  obtain ⟨T₀, T₁, α, hT⟩ := hA.exists_isCompl ℙ
+  obtain ⟨T₀, T₁, α, hT⟩ := (isUB_iff_isCompl hA.1).1 hA ℙ
   have h0 : proj (i T₀) (i α) = i A := by rw [← hG.map_proj hT.tree₀, hT.proj₀]
   have h1 : proj (i T₁) (i α) = Rl G.Ext \ i A := by
     rw [← hG.map_proj hT.tree₁, hT.proj₁]

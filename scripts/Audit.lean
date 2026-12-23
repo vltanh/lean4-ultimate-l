@@ -1,0 +1,313 @@
+module
+
+public meta import Lean.Elab.Command
+public meta import Lean.DocString
+import all UltimateL.Basic.Forcing.BoxExtension
+import all UltimateL.Basic.Forcing.Closed
+import all UltimateL.Basic.Forcing.Distributive
+import all UltimateL.Basic.Forcing.Evaluate
+import all UltimateL.Basic.Forcing.Extension
+import all UltimateL.Basic.Forcing.ExtensionAxioms
+import all UltimateL.Basic.Forcing.ExtensionZFC
+import all UltimateL.Basic.Forcing.Filter
+import all UltimateL.Basic.Forcing.GenericExtension
+import all UltimateL.Basic.Forcing.Iteration
+import all UltimateL.Basic.Forcing.LevyCollapse
+import all UltimateL.Basic.Forcing.NameRank
+import all UltimateL.Basic.Forcing.Names
+import all UltimateL.Basic.Forcing.Ordinals
+import all UltimateL.Basic.Forcing.Relation
+import all UltimateL.Basic.Forcing.Transfer
+import all UltimateL.Basic.SetTheory.Axioms
+import all UltimateL.Basic.SetTheory.Cardinals
+import all UltimateL.Basic.SetTheory.Choice
+import all UltimateL.Basic.SetTheory.ClassStructure
+import all UltimateL.Basic.SetTheory.Closure
+import all UltimateL.Basic.SetTheory.Club
+import all UltimateL.Basic.SetTheory.Collapse
+import all UltimateL.Basic.SetTheory.Constructible
+import all UltimateL.Basic.SetTheory.Definability
+import all UltimateL.Basic.SetTheory.DefnAttr
+import all UltimateL.Basic.SetTheory.Delta0
+import all UltimateL.Basic.SetTheory.Elementary
+import all UltimateL.Basic.SetTheory.EndEmbedding
+import all UltimateL.Basic.SetTheory.InnerMeasures
+import all UltimateL.Basic.SetTheory.LargeCardinals
+import all UltimateL.Basic.SetTheory.Levy
+import all UltimateL.Basic.SetTheory.LevyAbsoluteness
+import all UltimateL.Basic.SetTheory.Lift
+import all UltimateL.Basic.SetTheory.Magidor
+import all UltimateL.Basic.SetTheory.Measures
+import all UltimateL.Basic.SetTheory.Mostowski
+import all UltimateL.Basic.SetTheory.Naturals
+import all UltimateL.Basic.SetTheory.OrderType
+import all UltimateL.Basic.SetTheory.Ordinals
+import all UltimateL.Basic.SetTheory.RankAlgebra
+import all UltimateL.Basic.SetTheory.Recursion
+import all UltimateL.Basic.SetTheory.ReflectingExtension
+import all UltimateL.Basic.SetTheory.Reflection
+import all UltimateL.Basic.SetTheory.Satisfaction
+import all UltimateL.Basic.SetTheory.Sets
+import all UltimateL.Basic.SetTheory.Skolem
+import all UltimateL.Basic.SetTheory.SmallSets
+import all UltimateL.Basic.SetTheory.Stationary
+import all UltimateL.Basic.SetTheory.Submodel
+import all UltimateL.Basic.SetTheory.Supercompact
+import all UltimateL.Basic.SetTheory.Uniform
+import all UltimateL.Basic.SetTheory.UniformAttr
+import all UltimateL.Basic.SetTheory.UniformRecursion
+import all UltimateL.Basic.StationaryTower.Defs
+import all UltimateL.Basic.StationaryTower.ExistsCollapse
+import all UltimateL.Basic.StationaryTower.GenericUltrapower
+import all UltimateL.Basic.StationaryTower.InternalCollapse
+import all UltimateL.Basic.StationaryTower.Ordinals
+import all UltimateL.Basic.Ultrapower.Los
+import all UltimateL.Basic.UniversallyBaire.Absoluteness
+import all UltimateL.Basic.UniversallyBaire.ClosedForcing
+import all UltimateL.Basic.UniversallyBaire.Defs
+import all UltimateL.Basic.UniversallyBaire.ExistsTrees
+import all UltimateL.Basic.UniversallyBaire.OfTrees
+import all UltimateL.Basic.UniversallyBaire.Pi2
+import all UltimateL.Basic.UniversallyBaire.Preservation
+import all UltimateL.Basic.UniversallyBaire.Trees
+import all UltimateL.External.Larson.Agreement
+import all UltimateL.External.Steel.GenericEmbedding
+import all UltimateL.External.Woodin.Defs
+import all UltimateL.External.Woodin.Sealing
+import all UltimateL.MainResults
+import all UltimateL.Section2.Capturing
+import all UltimateL.Section2.Cofinality
+import all UltimateL.Section2.Collapse
+import all UltimateL.Section2.Covering
+import all UltimateL.Section2.Equality
+import all UltimateL.Section2.ExistsFrame
+import all UltimateL.Section2.Frame
+import all UltimateL.Section2.KeyUltrapower
+import all UltimateL.Section2.MainTheorem
+import all UltimateL.Section2.Poset
+import all UltimateL.Section2.SelfGeneric
+import all UltimateL.Section2.Theorem2_1
+import all UltimateL.Section2.Transfer
+import all UltimateL.Section3.Closure
+import all UltimateL.Section3.Conjecture
+import all UltimateL.Section3.Inclusion
+import all UltimateL.Section3.Sealing
+import all UltimateL.Section3.Sealing2
+import all UltimateL.Solution
+
+/-!
+# Axiom and dependency audit
+
+Run with `lake env lean scripts/Audit.lean` after `lake build`.
+
+For every numbered result of the paper, this prints the axioms it depends on and the results from
+prior work (`External/`) that it uses, whether proved there or, in a conditional formalization,
+assumed as hypotheses of its statement. It then checks every declaration of the library and the
+theorems that Palomar's comparator checks. The run fails if any of them depends on an axiom other
+than Lean's standard `propext`, `Classical.choice` and `Quot.sound` (a `sorry` shows up as the
+axiom `sorryAx`). Its table of results is the source of the report's dependency table.
+
+It also writes the *route* of every numbered result to `.lake/route_deps.tsv`: the other
+numbered results that its proof uses, found by following the proof through the library's helper
+lemmas and stopping at numbered results, together with the TeX label that the result's docstring
+names in backticks. `route_check.py` (in the skill's `scripts/`) compares these routes with the
+results that the paper's proofs cite.
+
+The library's modules are imported with `import all`, which makes the proofs of their theorems
+available: the module system does not export them otherwise. The traversal tests membership in a
+precomputed set of the library's constants; looking up each constant's module instead
+(`Environment.getModuleIdxFor?`) makes the interpreted script take minutes.
+
+Keep one `import all` line per module of the library: a module that is missing is still imported through the others, but without its proofs, and the audit then misses the
+axioms and the routes inside them. The CI template checks the list.
+-/
+
+open Lean Elab Command
+
+namespace Audit
+
+/-- The results from prior work, with a short label: the theorems proved in `External/` or, when
+general, in `Basic/`, and, in a conditional formalization, the propositions assumed as hypotheses.
+The traversal stops at them. -/
+meta def externalResults : List (String × Name) :=
+  [("Feng, Magidor and Woodin, characterization by trees", ``SetModel.isUB_iff_isCompl),
+   ("Steel, Corollary 4.6 (assumed)", ``UltimateL.Steel.Corollary4_6),
+   ("Agreement of V[J] and V[H] (assumed)", ``UltimateL.Larson.Agreement),
+   ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
+   ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]
+
+/-- The numbered results of the paper, in the order of the paper. -/
+meta def paperResults : List (String × Name) :=
+  [("Theorem 2.1", ``UltimateL.theorem2_1),
+   ("Lemma 2.6 (projection)", ``UltimateL.Frame.projection),
+   ("Lemma 2.7 (closure)", ``UltimateL.dirClosed_xR),
+   ("Lemma 2.8 (capturing)", ``UltimateL.Frame.capturing),
+   ("Corollary 2.9 (self-generic model)", ``UltimateL.Frame.selfGeneric),
+   ("Lemma 2.12 (covering)", ``UltimateL.Frame.covering),
+   ("Corollary 2.13 (unbounded)", ``UltimateL.Frame.unbounded),
+   ("Lemma 2.14 (order type)", ``UltimateL.Frame.exists_otp),
+   ("Lemma 2.14 (collapse of δ)", ``UltimateL.Frame.e_δ),
+   ("Lemma 2.14 (collapse of 𝒳_*)", ``UltimateL.Frame.col_mₗ),
+   ("Lemma 2.14", ``UltimateL.Frame.computation_collapse),
+   ("Lemma 2.15 (generic filter)", ``UltimateL.Frame.G),
+   ("Lemma 2.17 (E_x is dense)", ``UltimateL.Frame.dense_E),
+   ("Lemma 2.17 (well-foundedness)", ``UltimateL.Frame.exists_isColl),
+   ("Lemma 2.17 (values)", ``UltimateL.Frame.isColl_value),
+   ("Equality (Υ), first inclusion", ``UltimateL.Frame.exists_ε_eq_η),
+   ("Equality (Υ), second inclusion", ``UltimateL.Frame.exists_η_eq_ε),
+   ("Equality (Υ)", ``UltimateL.Frame.equality),
+   ("Theorem 3.2", ``SetModel.isUB_iff_isCompl),
+   ("Lemma 3.3", ``SetModel.IsUB.chkEmb),
+   ("Theorem 3.4, inclusion", ``UltimateL.image_uBs_subset),
+   ("Theorem 3.4, full tower", ``UltimateL.towerSealing_full),
+   ("Theorem 3.4", ``UltimateL.theorem3_4),
+   ("Theorem 3.7", ``UltimateL.theorem3_7),
+   ("Corollary 3.8", ``UltimateL.corollary3_8),
+   ("Corollary 3.9", ``UltimateL.corollary3_9),
+   ("Steel, Corollary 4.6 (assumed)", ``UltimateL.Steel.Corollary4_6),
+   ("Agreement of V[J] and V[H] (assumed)", ``UltimateL.Larson.Agreement),
+   ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
+   ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]
+
+/-- The theorems that Palomar's comparator checks (`theorem_names` of
+`palomar/UltimateL/comparator.json`), as the Solution restates them. -/
+meta def solutionResults : List Name :=
+  [``UltimateLChallenge.exists_genExt, ``UltimateLChallenge.genExt_unique, ``UltimateLChallenge.theorem2_1,
+    ``UltimateLChallenge.towerSealing_full, ``UltimateLChallenge.theorem3_4, ``UltimateLChallenge.theorem3_7,
+    ``UltimateLChallenge.corollary3_8, ``UltimateLChallenge.corollary3_9]
+
+/-- Lean's standard axioms. -/
+meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+
+/-- Whether `m` is a module of the libraries: under the root `UltimateL` (`Basic/`, `External/`,
+the paper's library and the Solution), but not the Challenge. -/
+meta def isLibraryModule (m : Name) : Bool :=
+  (`UltimateL).isPrefixOf m && m != `UltimateL.Challenge
+
+/-- The constants declared in the library. -/
+meta def libraryConstants (env : Environment) : NameSet := Id.run do
+  let mut s : NameSet := {}
+  for m in env.header.moduleNames, d in env.header.moduleData do
+    if isLibraryModule m then
+      for c in d.constNames do
+        s := s.insert c
+  return s
+
+/-- The constants used by the type and the value of `c`. -/
+meta def usedConstants (env : Environment) (c : Name) : Array Name :=
+  match env.find? c with
+  | some (.thmInfo t) => t.type.getUsedConstants ++ t.value.getUsedConstants
+  | some (.defnInfo d) => d.type.getUsedConstants ++ d.value.getUsedConstants
+  | some (.opaqueInfo o) => o.type.getUsedConstants ++ o.value.getUsedConstants
+  | some (.inductInfo i) => i.type.getUsedConstants ++ i.ctors.toArray
+  | some ci => ci.type.getUsedConstants
+  | none => #[]
+
+/-- The external results reached from `root` through constants of the library, without looking
+inside the proofs of the external results themselves. `deps` caches the constants of the library
+that each constant uses, across calls. -/
+meta def externalUses (env : Environment) (library : NameSet) (deps : NameMap (Array Name))
+    (root : Name) :
+    List Name × NameMap (Array Name) := Id.run do
+  let externals := externalResults.map (·.2)
+  let mut deps := deps
+  let mut visited : NameSet := {}
+  let mut stack : List Name := [root]
+  let mut found : NameSet := {}
+  while true do
+    match stack with
+    | [] => break
+    | c :: rest =>
+      stack := rest
+      if visited.contains c then continue
+      visited := visited.insert c
+      if c != root && externals.contains c then
+        found := found.insert c
+        continue
+      let ds := match deps.find? c with
+        | some ds => ds
+        | none => (usedConstants env c).filter library.contains
+      deps := deps.insert c ds
+      for d in ds do
+        if !visited.contains d then stack := d :: stack
+  return (externalResults.filterMap fun (_, n) => if found.contains n then some n else none, deps)
+
+/-- Where `#audit` writes the routes, relative to the project root (`.lake/` is not committed). -/
+meta def routeFile : System.FilePath := ".lake/route_deps.tsv"
+
+/-- The numbered results that the proof of `root` uses: those reached from it through constants
+of the library, without looking inside the proofs of numbered results themselves. -/
+meta def resultUses (env : Environment) (library results : NameSet) (root : Name) :
+    Array Name := Id.run do
+  let mut visited : NameSet := {}
+  let mut stack : List Name := (usedConstants env root).toList
+  let mut found : Array Name := #[]
+  while true do
+    match stack with
+    | [] => break
+    | c :: rest =>
+      stack := rest
+      if visited.contains c || c == root then continue
+      visited := visited.insert c
+      if results.contains c then
+        found := found.push c
+        continue
+      if !library.contains c then continue
+      for d in usedConstants env c do
+        if !visited.contains d then stack := d :: stack
+  return found
+
+/-- The code spans of the docstring of `c` that contain no comma, and no space unless they begin like a label of a lemma or a
+corollary: the candidates for its TeX label. -/
+meta def docLabels (env : Environment) (c : Name) : IO (Array String) := do
+  let some doc ← findDocString? env c | return #[]
+  let mut out : Array String := #[]
+  let mut inside := false
+  for part in doc.splitOn "`" do
+    let spaces : Bool := part.toList.any (·.isWhitespace) && !("lemma:".isPrefixOf part || "cor:".isPrefixOf part)
+    if inside && !part.isEmpty && !part.toList.contains ',' && !spaces then
+      out := out.push part
+    inside := !inside
+  return out
+
+elab "#audit" : command => do
+  let env ← getEnv
+  let mut bad : Array Name := #[]
+  let library := libraryConstants env
+  let mut deps : NameMap (Array Name) := {}
+  let mut rows : Array String := #["| Result | Lean | Results from prior work used | Axioms |",
+    "| --- | --- | --- | --- |"]
+  for (label, n) in paperResults do
+    let axs ← liftCoreM <| collectAxioms n
+    if axs.any (!standardAxioms.contains ·) then bad := bad.push n
+    let (uses, deps') := externalUses env library deps n
+    deps := deps'
+    let usesStr := if uses.isEmpty then "–" else ", ".intercalate (uses.map fun u => s!"`{u}`")
+    let axStr := ", ".intercalate (axs.toList.map toString)
+    rows := rows.push s!"| {label} | `{n}` | {usesStr} | {axStr} |"
+  for n in solutionResults ++ externalResults.map (·.2) do
+    let axs ← liftCoreM <| collectAxioms n
+    if axs.any (!standardAxioms.contains ·) then bad := bad.push n
+  -- Every declaration of the library, including private and auxiliary ones.
+  for c in library do
+    let axs ← liftCoreM <| collectAxioms c
+    if axs.any (!standardAxioms.contains ·) then bad := bad.push c
+  -- The routes: for each numbered result, its docstring's labels and the results it uses.
+  let results : NameSet := paperResults.foldl (fun s p => s.insert p.2) {}
+  let mut routes : Array String := #[]
+  for (label, n) in paperResults do
+    let labels ← docLabels env n
+    let uses := resultUses env library results n
+    routes := routes.push (s!"{label}\t{n}\t{",".intercalate labels.toList}\t" ++
+      ",".intercalate (uses.map toString).toList)
+  IO.FS.createDirAll ".lake"
+  IO.FS.writeFile routeFile ("\n".intercalate routes.toList ++ "\n")
+  logInfo ("\n".intercalate rows.toList ++
+    s!"\n\nChecked {library.size} declarations of the library: " ++
+    (if bad.isEmpty then "all use only the standard axioms." else "see the error."))
+  unless bad.isEmpty do
+    throwError m!"non-standard axioms used by: {bad}"
+
+end Audit
+
+#audit

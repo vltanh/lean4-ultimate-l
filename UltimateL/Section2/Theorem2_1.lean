@@ -33,7 +33,10 @@ theorem exists_condK {δ : V} (hδ : IsInacc δ) {ℙ : ForcingNotion V} (hℙ :
 
 /-- **Theorem 2.1** (`thm:Magidorsconjectureisfalse`). Let `δ` be supercompact, `φ` a `Π₂` formula, `ℙ`
 the full or the countable stationary tower at `δ`, `J ⊆ ℙ` generic, and `a ∈ M`. If
-`M ⊨ □^{ω₁} φ(a)`, then `V[J] ⊨ φ(a)`. For the full tower, `M ⊨ □^δ φ(a)` is enough. -/
+`M ⊨ □^{ω₁} φ(a)`, then `V[J] ⊨ φ(a)`. For the full tower, `M ⊨ □^δ φ(a)` is enough.
+
+The cardinal `ω₁` is the one of `M`. The model `M` is the range of `π`, and truth in `M` is truth in the ultrapower, to which it is
+isomorphic. The ordinal `δ` belongs to `M`, so the `d` of the second part exists (`Generic.IsCollapse.exists_ord`). -/
 theorem theorem2_1 [Countable V] {δ : V} (hδ : IsSupercompact δ) {φ : L.BoundedFormula Empty 1}
     (hφ : IsPi2 φ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ)
     {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) (a : (J.uf hℙ).Ult) :
@@ -47,6 +50,24 @@ theorem theorem2_1 [Countable V] {δ : V} (hδ : IsSupercompact δ) {φ : L.Boun
   · obtain ⟨h, rfl⟩ := (J.uf hℙ).cls_surjective d
     have e := condP_eq hδ.isInacc
     exact realize_of_box_ult hδ (.inl rfl) hφ hℙ (hP'.trans e) (by rw [hR, ← hP, hP', e]) J hπ f h hbox (.inr ⟨rfl, hd⟩)
+
+/-- The box modality depends only on the class of the formula up to equivalence over ZFC. -/
+theorem _root_.SetModel.box_congr [Countable V] {φ φ' : L.BoundedFormula Empty 1}
+    (h : ∀ (M : Type u) [L.Structure M] [IsZFC M] (x : Fin 1 → M), φ.Realize Empty.elim x ↔ φ'.Realize Empty.elim x)
+    {κ : V} {a : Fin 1 → V} : Box κ φ a ↔ Box κ φ' a := by
+  rw [box_iff, box_iff]
+  exact forall_congr' fun ℙ => imp_congr_right fun _ => forall_congr' fun G => h G.Ext _
+
+/-- **Theorem 2.1** for a formula `φ` that is equivalent over ZFC to a `Π₂` formula `φ'`. Several parameters are coded by one tuple. -/
+theorem theorem2_1_of_iff [Countable V] {δ : V} (hδ : IsSupercompact δ) {φ φ' : L.BoundedFormula Empty 1} (hφ : IsPi2 φ')
+    (h : ∀ (M : Type u) [L.Structure M] [IsZFC M] (x : Fin 1 → M), φ.Realize Empty.elim x ↔ φ'.Realize Empty.elim x)
+    {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ) {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) (a : (J.uf hℙ).Ult) :
+    (∀ κ, IsOmega1 κ → Box κ φ ![a] → φ.Realize Empty.elim ![π a]) ∧
+      (ℙ.P = condP δ → ∀ d, π d = J.val (chk δ) → Box d φ ![a] → φ.Realize Empty.elim ![π a]) := by
+  have : Countable (J.uf hℙ).Fnc := Subtype.countable
+  have : Countable (J.uf hℙ).Ult := (J.uf hℙ).cls_surjective.countable
+  obtain ⟨h1, h2⟩ := theorem2_1 hδ hφ hℙ J hπ a
+  exact ⟨fun κ hκ hb => (h _ _).2 (h1 κ hκ ((box_congr h).1 hb)), fun hP d hd hb => (h _ _).2 (h2 hP d hd ((box_congr h).1 hb))⟩
 
 /-- The internal collapse of the ultrapower of a transitive set exists in every generic extension by a tower. -/
 theorem exists_isColl_gen [Countable V] {δ : V} (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ)
