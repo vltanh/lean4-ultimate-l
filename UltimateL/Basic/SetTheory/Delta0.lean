@@ -1,6 +1,6 @@
 module
 
-public import UltimateL.Basic.SetTheory.Levy
+public import UltimateL.Basic.SetTheory.LevyAbsoluteness
 public import UltimateL.Basic.SetTheory.Uniform
 
 /-!
@@ -194,6 +194,8 @@ macro "d0_step" : tactic => `(tactic| first
   | refine D0.ball ?_ ?_
   | refine D0.bex ?_ ?_
   | refine D0.isOmega ?_
+  | refine D0.isOpair ?_ ?_ ?_
+  | refine D0.isUpair ?_ ?_ ?_
   | refine D0.isFunc ?_ ?_ ?_
   | refine D0.opairMem ?_ ?_ ?_
   | refine D0.memApp ?_ ?_ ?_
@@ -207,6 +209,15 @@ macro "d0_step" : tactic => `(tactic| first
 
 /-- Proves goals `D0 P` for predicates with quantifiers that are bounded by variables. -/
 macro "prove_d0" : tactic => `(tactic| repeat' d0_step)
+
+/-- Predicates with bounded quantifiers are absolute for end embeddings. -/
+theorem D0.endEmb {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : D0 P) {W U : Type u} [L.Structure W] [L.Structure U]
+    [IsZFC W] [IsZFC U] (e : EndEmb W U) (c : Fin n → W) : P ⟨U⟩ (fun i => e (c i)) ↔ P ⟨W⟩ c := by
+  obtain ⟨φ, hφ, h1⟩ := h
+  obtain ⟨ψ, hψ, h2⟩ := D0.not ⟨φ, hφ, h1⟩
+  have h3 : P ⟨W⟩ c → P ⟨U⟩ fun i => e (c i) := fun h => (h1 _ _).2 (e.realize_sigma1 (.delta0 hφ) c ((h1 _ _).1 h))
+  have h4 : ¬ P ⟨W⟩ c → ¬ P ⟨U⟩ fun i => e (c i) := fun h => (h2 _ _).2 (e.realize_sigma1 (.delta0 hψ) c ((h2 _ _).1 h))
+  exact ⟨fun h => by_contra fun h' => h4 h' h, h3⟩
 
 theorem S1.of_d0 {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : D0 P) : S1 P :=
   let ⟨φ, hφ, h⟩ := h; ⟨φ, .delta0 hφ, h⟩
