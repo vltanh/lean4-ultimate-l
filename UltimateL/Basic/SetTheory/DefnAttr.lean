@@ -69,13 +69,15 @@ def applyConst (g : MVarId) (n : Name) : MetaM (List MVarId) := do
 
 /-- One step of `prove_def`. -/
 def step (g : MVarId) : MetaM (List MVarId) := g.withContext do
-  let tgt ← instantiateMVars (← g.getType)
+  let tgt := (← instantiateMVars (← g.getType)).consumeMData
+  if tgt.isForall then return [(← g.intro1).2]
   let some (isP, lam) ← target? tgt | throwError "prove_def: unexpected goal{indentExpr tgt}"
   let .lam x dom body bi := lam | throwError "prove_def: unexpected goal{indentExpr tgt}"
   let mk (b : Expr) : Expr := .lam x dom b bi
   let body := headBeta' body
   if !body.hasLooseBVars then
     return ← applyConst g (if isP then `SetModel.DP.const else `SetModel.DT.const)
+  let g ← g.replaceTargetDefEq (mkApp tgt.appFn! (mk body))
   -- apply a lemma with its explicit predicates given
   let withArgs (n : Name) (as : List (Name × Expr)) : MetaM (List MVarId) := do
     let c ← mkConstWithFreshMVarLevels n
@@ -85,7 +87,6 @@ def step (g : MVarId) : MetaM (List MVarId) := g.withContext do
         if (← m.mvarId!.getDecl).userName == a then
           unless ← isDefEq m e do throwError "prove_def: {n} does not apply"
     g.apply (mkAppN c ms) { allowSynthFailures := false }
-  let g ← g.replaceTargetDefEq (mkApp tgt.appFn! (mk body))
   if isP then
     match body with
     | .forallE y A B _ =>
@@ -123,8 +124,23 @@ def step (g : MVarId) : MetaM (List MVarId) := g.withContext do
     | _ => return hs
   for h in hyps do
     if let some gs ← observing? (withTransparency .instances (g.apply h)) then return gs
-  if !isP && fn.isFVar then
-    if let some gs ← observing? (applyConst g `SetModel.DT.comp_init) then return gs
+  -- a local definition
+  if let .fvar id := fn then
+    if let some v ← id.getValue? then
+      let body' := headBeta' (mkAppN v body.getAppArgs)
+      return [← g.replaceTargetDefEq (mkApp tgt.appFn! (mk body'))]
+  -- an expression in all variables but the last one
+  let weaken? ← lambdaTelescope (mk body) fun xs b => do
+    let c := xs[0]!
+    let some ic := b.find? fun e => e.isAppOfArity `Fin.init 3 && e.appArg! == c | return none
+    let b' ← kabstract b ic
+    if b'.containsFVar c.fvarId! then return none
+    let ty ← Core.betaReduce (← inferType ic)
+    return some (Expr.lam x ty b' bi)
+  if let some f := weaken? then
+    if fn.isFVar then
+      return ← withArgs (if isP then `SetModel.DP.init else `SetModel.DT.comp_init)
+        [(if isP then `P else `f, f)]
   if let some body' ← lambdaTelescope (mk body) fun xs b => do
       match ← delta? b with
       | some b' => return some (← mkLambdaFVars xs (headBeta' b'))

@@ -186,6 +186,26 @@ theorem comp₅ {P : V → V → V → V → V → Prop}
     DP fun c => P (f c) (g c) (h c) (k c) (l c) :=
   hP.subst (t := ![f, g, h, k, l]) fun i => by fin_cases i <;> assumption
 
+/-- A definable predicate of parameters and one more variable, after substitution. -/
+theorem closed₁ {k : ℕ} {P : (Fin k → V) → V → Prop}
+    (hP : DP fun c : Fin (k + 1) → V => P (Fin.init c) (c (Fin.last k))) {m : ℕ}
+    {t : Fin k → (Fin m → V) → V} {g : (Fin m → V) → V} (ht : ∀ i, DT (t i)) (hg : DT g) :
+    DP fun c => P (fun i => t i c) (g c) := by
+  have h := hP.subst (t := Fin.snoc (α := fun _ => (Fin m → V) → V) t g)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i)
+  simpa [Fin.init_def] using h
+
+/-- A definable predicate of parameters and two more variables, after substitution. -/
+theorem closed₂ {k : ℕ} {P : (Fin k → V) → V → V → Prop}
+    (hP : DP fun c : Fin (k + 2) → V =>
+      P (Fin.init (Fin.init c)) (Fin.init c (Fin.last k)) (c (Fin.last (k + 1)))) {m : ℕ}
+    {t : Fin k → (Fin m → V) → V} {g h : (Fin m → V) → V} (ht : ∀ i, DT (t i)) (hg : DT g)
+    (hh : DT h) : DP fun c => P (fun i => t i c) (g c) (h c) := by
+  have h' := closed₁ (k := k + 1) (P := fun c y => P (Fin.init c) (c (Fin.last k)) y) hP
+    (t := Fin.snoc (α := fun _ => (Fin m → V) → V) t g) (g := h)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i) hh
+  simpa [Fin.init_def] using h'
+
 end DP
 
 namespace DT
@@ -206,6 +226,31 @@ theorem of_graph (h : DP fun c : Fin (n + 1) → V => c (Fin.last n) = f (Fin.in
     simp only [Set.mem_preimage, Set.mem_ofPred_eq, hw, Function.tupleGraph]
     simp [e, eq_comm]
   exact (congrArg _ hset).mpr he
+
+/-- Substitution of definable functions in a definable function. -/
+theorem subst {k : ℕ} {f : (Fin k → V) → V} (hf : DT f) {t : Fin k → (Fin n → V) → V}
+    (ht : ∀ i, DT (t i)) : DT fun c => f fun i => t i c :=
+  Set.DefinableFun.comp (g := fun c i => t i c) ht hf
+
+/-- A definable function of parameters and one more variable, after substitution. -/
+theorem closed₁ {k : ℕ} {F : (Fin k → V) → V → V}
+    (hF : DT fun c : Fin (k + 1) → V => F (Fin.init c) (c (Fin.last k))) {m : ℕ}
+    {t : Fin k → (Fin m → V) → V} {g : (Fin m → V) → V} (ht : ∀ i, DT (t i)) (hg : DT g) :
+    DT fun c => F (fun i => t i c) (g c) := by
+  have h := hF.subst (t := Fin.snoc (α := fun _ => (Fin m → V) → V) t g)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i)
+  simpa [Fin.init_def] using h
+
+/-- A definable function of parameters and two more variables, after substitution. -/
+theorem closed₂ {k : ℕ} {F : (Fin k → V) → V → V → V}
+    (hF : DT fun c : Fin (k + 2) → V =>
+      F (Fin.init (Fin.init c)) (Fin.init c (Fin.last k)) (c (Fin.last (k + 1)))) {m : ℕ}
+    {t : Fin k → (Fin m → V) → V} {g h : (Fin m → V) → V} (ht : ∀ i, DT (t i)) (hg : DT g)
+    (hh : DT h) : DT fun c => F (fun i => t i c) (g c) (h c) := by
+  have h' := closed₁ (k := k + 1) (F := fun c y => F (Fin.init c) (c (Fin.last k)) y) hF
+    (t := Fin.snoc (α := fun _ => (Fin m → V) → V) t g) (g := h)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i) hh
+  simpa [Fin.init_def] using h'
 
 /-- An operation of one variable applied to a definable function. -/
 theorem comp₁ {F : V → V} (hF : DP fun c : Fin 2 → V => c 1 = F (c 0)) (hf : DT f) :
