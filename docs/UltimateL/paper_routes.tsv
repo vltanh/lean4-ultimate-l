@@ -1,0 +1,31 @@
+# label	environment	proved	cited statements
+# Rows marked "text" are statements that the paper gives without a label, or labels that the
+# extraction does not read; their labels are assigned here and used in the Lean docstrings.
+# The proof of the main technical theorem is section 2.1 together with the end of section 2.2.
+thm:Magidorsconjectureisfalse	theorem	1	lemma:projection,lemma:closure,lemma:generic,lemma: key ultrapower,eq:diamond
+# eq:diamond is the second conclusion of the key ultrapower lemma.
+eq:diamond	text	1	lemma: key ultrapower,lemma:covering,lemma:computation transitive collapse
+lemma:projection	lemma	1	
+lemma:closure	lemma	1	
+lemma:capturing	lemma	1	
+# The unlabelled corollary after the capturing lemma: the generic structure is self-generic.
+cor:self-generic	text	1	lemma:capturing
+lemma:covering	lemma	1	
+cor: X*unbounded	text	1	lemma:covering
+lemma:computation transitive collapse	lemma	1	lemma:closure,cor: X*unbounded
+lemma:generic	lemma	1	cor:self-generic
+# The subclaim that E_x is dense, in the countable-tower case of the key ultrapower lemma.
+subclaim:Ex-dense	text	1	lemma:covering
+lemma: key ultrapower	lemma	1	lemma:computation transitive collapse,lemma:covering,lemma:generic,subclaim:Ex-dense
+# The unlabelled Feng-Magidor-Woodin characterization, cited.
+thm:FMW	text	0	
+lemma:preservation	lemma	1	thm:FMW
+# Proved in the running text after its statement, with Steel's Corollary 4.6.
+thm:sealing	theorem	1	thm:Magidorsconjectureisfalse,lemma:closure,lemma:preservation,steel:cor4.6
+steel:cor4.6	text	0	
+woodin:weak-sealing	text	0	
+thm:sealing2	theorem	1	thm:sealing,woodin:weak-sealing
+woodin:wellorder	text	0	
+cor:UltimateL	text	1	thm:sealing2,woodin:wellorder
+# The unlabelled last corollary: the conjecture fails.
+cor:conjecture-fails	text	1	cor:UltimateL

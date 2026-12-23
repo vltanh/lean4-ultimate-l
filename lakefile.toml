@@ -1,0 +1,31 @@
+name = "UltimateL"
+version = "0.1.0"
+keywords = ["math", "set theory", "forcing", "large cardinals"]
+defaultTargets = ["UltimateL", "Palomar"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+maxSynthPendingDepth = 3
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[require]]
+name = "ZFCForcingLean"
+git = "https://github.com/xccElephant/zfc-forcing-lean"
+rev = "4839a99fe7b0afa2ac5d9332e8f09bc7f34e6d0b"
+
+[[lean_lib]]
+name = "UltimateL"
+globs = ["UltimateL.+"]
+
+# Last: Lake gives a module to the last library whose patterns match it, and UltimateL.+ also
+# matches the Challenge and the Solution.
+[[lean_lib]]
+name = "Palomar"
+srcDir = "palomar"
+roots = ["UltimateL.Challenge", "UltimateL.Solution"]
