@@ -312,6 +312,86 @@ theorem exists_restrict [Countable V] (hsup : ∀ ρ, ρ ∈ δ → ∃ η, η �
     exact ⟨q, le_towerRel.2 ⟨h3, hp, h4⟩, η, hηs.1.1.1, hη, h2, h5, h6⟩
   exact ⟨η, h1, h2, h3, J.restrict h1 h2 hq h4 h5, fun b => Iff.rfl⟩
 
+/-- **Countable sequences come from small towers.** Every sequence `ω → V` in `V[J]` belongs to `V[J ∩ V_η]`, where `J ∩ V_η` is generic for `ℚ_{<η}`, for arbitrarily large `η < δ`. -/
+theorem exists_mem_restrict [Countable V] (hδ : HasStrongEmb δ) (hsup : ∀ ρ, ρ ∈ δ → ∃ η, η ∈ δ ∧ ρ ∈ η ∧ HasStrongEmb η) {F : J.Ext} (hF : IsFn F omega)
+    (hFv : ∀ n, n ∈ (omega : J.Ext) → ∃ v, app F n = J.chkEmb v) {ρ : V} (hρ : ρ ∈ δ) :
+    ∃ η, ∃ hη : IsLim η, η ∈ δ ∧ ρ ∈ η ∧ ∃ (k : Generic (towerQ η hη)) (g : J.Ext) (hg : ∀ q, J.chkEmb q ∈ g ↔ q ∈ k) (y : k.Ext), evEmb J.chkEmb hg y = F := by
+  let i := J.chkEmb
+  -- a set of values
+  obtain ⟨β, hβ⟩ := J.exists_eq_chk_of_isOrd (isOrd_rk (repl omega (app F)))
+  have hβO : IsOrd β := i.isOrd_iff.1 (by rw [show i β = _ from hβ]; exact isOrd_rk _)
+  have hv : ∀ n, n ∈ (omega : J.Ext) → ∃ v, v ∈ Vs β ∧ app F n = i v := fun n hn => by
+    obtain ⟨v, h1⟩ := hFv n hn
+    have h2 := rk_mem (mem_repl_of_mem (F := app F) hn)
+    rw [← hβ, h1, ← i.map_rk] at h2
+    exact ⟨v, (mem_Vs hβO).2 (i.mem_iff.1 h2), h1⟩
+  let F' : J.Ext := lam omega fun n => cstF (app F n)
+  have hF' : ∀ n, n ∈ (omega : J.Ext) → ∀ v, app F n = i v → app F' n = i (cstF v) := fun n hn v h => by
+    rw [show app F' n = cstF (app F n) from app_lam hn, h, i.map_cstF]
+  obtain ⟨q, B, E, hq, hcap⟩ := exists_captured hl hδ J (S := repl (Vs β) cstF) (F := F') ((isFn_lam _).isFunc fun n hn => by
+    obtain ⟨v, h1, h2⟩ := hv n hn
+    rw [hF' n hn v h2]; exact i.mem_iff.2 (mem_repl_of_mem h1)) fun n hn f hf => by
+      obtain ⟨v, h1, h2⟩ := hv (i n) (i.mem_omega_iff.2 hn)
+      rw [hF' _ (i.mem_omega_iff.2 hn) v h2, i.eq_iff] at hf
+      rw [← hf, dom_cstF]; exact one_mem_of_isTower (.countable hl) J
+  have hqV := (mem_condQ.1 (J.mem_P hq)).1
+  obtain ⟨η, hη, hηδ, hρη, k, hk⟩ := J.exists_restrict hsup (hl.1.union_mem hρ ((mem_Vs hl.1).1 hqV))
+  have hρ' : ρ ∈ η := (hl.1.mem hρ).mem_of_subset_of_mem hη.1 (fun z hz => mem_union.2 (.inl hz)) hρη
+  have hqη : q ∈ Vs η := (mem_Vs hη.1).2 ((isOrd_rk q).mem_of_subset_of_mem hη.1 (fun z hz => mem_union.2 (.inr hz)) hρη)
+  have hg : ∀ b, i b ∈ J.gen ∩ i (Vs η) ↔ b ∈ k := fun b => by rw [mem_inter, i.mem_iff, hk]; exact and_congr_left fun _ => J.chk_mem_gen
+  refine ⟨η, hη, hηδ, hρ', k, J.gen ∩ i (Vs η), hg, ?_⟩
+  -- the part of `q` that decides a value
+  let c : V → V → V := fun n v => sep q fun x => app (app E (opair n (app B (opair n x)))) ∅ = v
+  have hcm : ∀ n v x, x ∈ c n v ↔ x ∈ q ∧ app (app E (opair n (app B (opair n x)))) ∅ = v := fun n v x => mem_sep
+  have hc : ∀ {n v}, n ∈ (omega : V) → (app F (i n) = i v ↔ c n v ∈ J ∧ sUnion (c n v) = sUnion q) := fun {n v} hn => by
+    obtain ⟨r, b, hr, hrq, hb, hE, -⟩ := hcap n hn
+    obtain ⟨w, -, h1⟩ := hv (i n) (i.mem_omega_iff.2 hn)
+    rw [hF' _ (i.mem_omega_iff.2 hn) w h1, i.eq_iff] at hE
+    have h2 : ∀ x, x ∈ r → x ∩ sUnion q ∈ c n w := fun x hx => (hcm _ _ _).2 ⟨hrq.2 x hx, by rw [hb x hx, ← hE, app_cstF]⟩
+    constructor
+    · intro h
+      obtain rfl : w = v := i.eq_iff.1 (h1.symm.trans h)
+      have h3 : sUnion (c n w) = sUnion q := SetModel.ext fun z => ⟨fun hz => by
+        obtain ⟨x, hx, hz⟩ := mem_sUnion.1 hz; exact mem_sUnion.2 ⟨x, ((hcm _ _ _).1 hx).1, hz⟩, fun hz => by
+        obtain ⟨x, hx, hzx⟩ := mem_sUnion.1 (hrq.1 z hz)
+        exact mem_sUnion.2 ⟨_, h2 x hx, mem_inter.2 ⟨hzx, hz⟩⟩⟩
+      refine ⟨J.mem_of_pr hr (isTrans_mem_Vs hl (fun x hx => ((hcm _ _ _).1 hx).1) hqV) (fun x hx => (mem_condQ.1 (J.mem_P hq)).2.2 x ((hcm _ _ _).1 hx).1)
+        ⟨by rw [h3]; exact hrq.1, fun x hx => by rw [h3]; exact h2 x hx⟩, h3⟩
+    · rintro ⟨h3, h4⟩
+      obtain ⟨t, ht, h5, h6⟩ := J.dir h3 hr
+      obtain ⟨x, hx⟩ := (mem_condQ.1 (J.mem_P ht)).2.1.nonempty
+      have h7 := (le_towerRel.1 h5).2.2.2 x hx
+      have h8 := h2 _ ((le_towerRel.1 h6).2.2.2 x hx)
+      rw [h4] at h7
+      rw [inter_inter_of hrq.1] at h8
+      rw [h1, ← ((hcm _ _ _).1 h7).2, ← ((hcm _ _ _).1 h8).2]
+  let τ : V := repl (sep (prod omega (Vs β)) fun z => sUnion (c (pfst z) (psnd z)) = sUnion q) fun z => opair z (c (pfst z) (psnd z))
+  have hτ : ∀ z b, opair z b ∈ τ ↔ ∃ n v, n ∈ (omega : V) ∧ v ∈ Vs β ∧ sUnion (c n v) = sUnion q ∧ z = opair n v ∧ b = c n v := fun z b => by
+    rw [mem_repl]
+    constructor
+    · rintro ⟨w, hw, h⟩
+      obtain ⟨rfl, rfl⟩ := opair_inj.1 h
+      obtain ⟨hw, h1⟩ := (mem_sep).1 hw
+      obtain ⟨n, v, hn, hv, rfl⟩ := mem_prod.1 hw
+      simp only [pfst_opair, psnd_opair] at h1 ⊢
+      exact ⟨n, v, hn, hv, h1, rfl, rfl⟩
+    · rintro ⟨n, v, hn, hv, h1, rfl, rfl⟩
+      exact ⟨_, (mem_sep).2 ⟨opair_mem_prod.2 ⟨hn, hv⟩, by simpa using h1⟩, by simp⟩
+  refine ⟨k.sel τ, SetModel.ext fun z => ?_⟩
+  rw [EndEmb.mem_map, hF.mem_iff]
+  constructor
+  · rintro ⟨w, hw, rfl⟩
+    obtain ⟨x, b, h1, h2, rfl⟩ := k.mem_sel.1 hw
+    obtain ⟨n, v, hn, hvβ, h3, rfl, rfl⟩ := (hτ _ _).1 h1
+    refine ⟨i n, i.mem_omega_iff.2 hn, ?_⟩
+    rw [evEmb_chk, (hc hn).2 ⟨((hk _).1 h2).1, h3⟩, i.map_opair]
+  · rintro ⟨n', hn', rfl⟩
+    obtain ⟨n, hn, rfl⟩ := i.exists_omega hn'
+    obtain ⟨v, hvβ, h1⟩ := hv _ hn'
+    obtain ⟨h2, h3⟩ := (hc hn).1 h1
+    refine ⟨_, k.mem_sel.2 ⟨_, _, (hτ _ _).2 ⟨n, v, hn, hvβ, h3, rfl, rfl⟩, (hk _).2 ⟨h2, isTrans_mem_Vs hη (fun x hx => ((hcm _ _ _).1 hx).1) hqη⟩, rfl⟩, ?_⟩
+    rw [evEmb_chk, h1, i.map_opair]
+
 end Generic
 
 end SetModel
