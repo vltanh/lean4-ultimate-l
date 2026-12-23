@@ -2,6 +2,7 @@ module
 
 public import UltimateL.Section3.Inclusion
 public import UltimateL.Section3.Closure
+public import UltimateL.Basic.StationaryTower.Ordinals
 public import UltimateL.Basic.UniversallyBaire.ClosedForcing
 
 /-!
@@ -26,24 +27,9 @@ universe u
 
 variable {V : Type u} [L.Structure V] [IsZFC V]
 
-section Collapse
-
-variable {δ : V} {ℙ : ForcingNotion V} {hℙ : IsTower δ ℙ} {J : Generic ℙ} {π : (J.uf hℙ).Ult → J.Ext}
-
-/-- The collapse of the generic ultrapower, as an embedding onto an initial segment. -/
-def _root_.SetModel.Generic.IsCollapse.emb (hπ : J.IsCollapse hℙ π) : EndEmb (J.uf hℙ).Ult J.Ext where
-  toFun := π
-  mem_iff' := hπ.mem_iff
-  inj x y h := SetModel.ext fun z => by rw [← hπ.mem_iff, ← hπ.mem_iff z y, h]
-  exists_eq' x u hu := hπ.trans x u hu
-
-@[simp] theorem emb_apply (hπ : J.IsCollapse hℙ π) (x : (J.uf hℙ).Ult) : hπ.emb x = π x := rfl
-
 instance [Countable V] (J : TowerUF V) : Countable J.Ult :=
   have : Countable J.Fnc := inferInstanceAs (Countable {f : V // ∃ a, a ∈ J.J ∧ IsFn f a})
   J.cls_surjective.countable
-
-end Collapse
 
 variable [Countable V] {δ : V} (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ)
   {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π)
@@ -59,7 +45,7 @@ theorem exists_π_eq_real {x : J.Ext} (hx : IsFunc x omega omega) : ∃ a, π a 
   refine exists_π_eq_of_subset hδ hκ hℙ hP hR J hπ hω fun z hz => ?_
   have h1 : (J.uf hℙ).j (prod omega omega) = prod omega omega :=
     (up_j_iff (P := fun _ c => c 0 = prod omega omega) (by prove_up) (J.uf hℙ) ![prod omega omega]).2 rfl
-  rw [h1, ← emb_apply hπ, hπ.emb.map_prod, hπ.emb.map_omega]
+  rw [h1, ← hπ.emb_apply, hπ.emb.map_prod, hπ.emb.map_omega]
   exact hx.1 z hz
 
 /-- A set of the generic ultrapower whose image is universally Baire is universally Baire in the ultrapower. -/
