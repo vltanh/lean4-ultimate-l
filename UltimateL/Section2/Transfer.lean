@@ -1,14 +1,14 @@
 module
 
 public import UltimateL.Section2.MainTheorem
+public import UltimateL.Basic.StationaryTower.ExistsCollapse
 
 /-!
 # From the generic ultrapower to a reflecting model
 
-`J` is a generic filter on one of the towers and `π` the collapse of its ultrapower. The restriction of `π` to the functions
-with values in a transitive set is the internal collapse of `V[J]` (`IsCollapse.exists_isColl`). A counterexample to the main
-theorem in `V[J]` is forced by a condition in `J`, and is transferred to an elementary extension of `V` with a reflecting
-stage, where `false_of_forced` applies (`realize_of_box_ult`).
+`J` is a generic filter on one of the towers and `π` the collapse of its ultrapower. A counterexample to the main theorem in
+`V[J]` is forced by a condition in `J`, and is transferred to an elementary extension of `V` with a reflecting stage, where
+`false_of_forced` applies (`realize_of_box_ult`).
 -/
 
 @[expose] public section
@@ -38,50 +38,6 @@ theorem exists_forces₃ (J : Generic ℙ) (χ : L.BoundedFormula Empty 3) {a b 
   (J.realize_iff χ ![a, b, c]).1 (by
     rwa [show (fun i => J.val ((![a, b, c] : Fin 3 → V) i)) = ![J.val a, J.val b, J.val c] from by
       funext i; fin_cases i <;> rfl])
-
-/-- The Mostowski collapse of the generic ultrapower, restricted to the functions with values in a transitive set, is the
-internal collapse of the generic extension. -/
-theorem IsCollapse.exists_isColl {J : Generic ℙ} {h : IsTower δ ℙ} {π : (J.uf h).Ult → J.Ext} (hπ : J.IsCollapse h π)
-    {N : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) : ∃ c : J.Ext, IsColl J.gen (J.chkEmb (fnS ℙ.P N)) c ∧
-      ∀ f : (J.uf h).Fnc, f.1 ∈ fnS ℙ.P N → app c (J.chkEmb f.1) = π ((J.uf h).cls f) := by
-  obtain ⟨g, hg⟩ := hπ.amenable (fnS ℙ.P N)
-  have key : ∀ f : (J.uf h).Fnc, f.1 ∈ fnS ℙ.P N → app g (J.chkEmb f.1) = π ((J.uf h).cls f) := fun f hf =>
-    ext fun z => by
-      rw [mem_app]
-      exact ⟨fun ⟨y, h1, h2⟩ => (hg f hf y).1 h1 ▸ h2, fun h1 => ⟨_, (hg f hf _).2 rfl, h1⟩⟩
-  refine ⟨g, J.isColl_iff.2 fun f hf hfJ z => ?_, key⟩
-  let f₀ : (J.uf h).Fnc := ⟨f, dom f, hfJ, (mem_fnS.1 hf).2.1⟩
-  rw [show app g (J.chkEmb f) = _ from key f₀ hf]
-  constructor
-  · intro hz
-    obtain ⟨y, rfl⟩ := hπ.trans _ z hz
-    obtain ⟨f₁, rfl⟩ := (J.uf h).cls_surjective y
-    obtain ⟨c, hc, h1, h2, h3⟩ := TowerUF.cls_mem.1 ((hπ.mem_iff _ _).1 hz)
-    -- a function with values in `N` that represents the same element
-    let k : V := lam (dom f₁.1) fun x => sUnion (upair (app f₁.1 x) (app f₁.1 x) ∩ N)
-    have hk : IsFn k (dom f₁.1) := isFn_lam _
-    let f₂ : (J.uf h).Fnc := ⟨k, _, f₁.dm_mem, hk⟩
-    have hdm : f₂.dm = f₁.dm := hk.dom_eq
-    have h4 : ∀ x, x ∈ c → f₂.ev x = f₁.ev x := fun x hx => by
-      have h5 : f₁.ev x ∈ N := hN _ ((mem_fnS.1 hf).2.2 _ (h2.2 x hx)) _ (h3 x hx)
-      rw [TowerUF.Fnc.ev, hdm]
-      exact (app_lam (h1.2 x hx)).trans (sUnion_upair_inter h5)
-    have h5 : (J.uf h).cls f₂ = (J.uf h).cls f₁ := TowerUF.cls_eq.2 ⟨c, hc, hdm ▸ h1, h1, h4⟩
-    have h6 : k ∈ fnS ℙ.P N := mem_fnS.2 ⟨hk.dom_eq ▸ J.mem_P f₁.dm_mem, hk.dom_eq ▸ hk, fun x hx => by
-      rw [hk.dom_eq] at hx
-      rw [show app k x = _ from app_lam hx]
-      by_cases h7 : app f₁.1 x ∈ N
-      · rwa [sUnion_upair_inter h7]
-      · rw [sUnion_upair_inter_of_notMem h7]; exact hN.empty_mem h0⟩
-    refine ⟨k, h6, hk.dom_eq ▸ f₁.dm_mem, J.er_gen.2 ⟨c, hc, by
-      rw [show dom k = _ from hk.dom_eq]; exact h1, h2, fun x hx => ?_⟩, ?_⟩
-    · change f₂.ev x ∈ f₀.ev x
-      rw [h4 x hx]; exact h3 x hx
-    · rw [← h5]; exact (key f₂ h6).symm
-  · rintro ⟨f', h1, h2, h3, rfl⟩
-    let f₁ : (J.uf h).Fnc := ⟨f', dom f', h2, (mem_fnS.1 h1).2.1⟩
-    rw [show app g (J.chkEmb f') = _ from key f₁ h1]
-    exact (hπ.mem_iff _ _).2 (TowerUF.cls_mem.2 (J.er_gen.1 h3))
 
 end Generic
 

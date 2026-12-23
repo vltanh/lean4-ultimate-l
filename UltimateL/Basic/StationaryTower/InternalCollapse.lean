@@ -28,6 +28,22 @@ theorem IsTrans.empty_mem {N : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) : ∅ �
   obtain ⟨y, hy, h⟩ := exists_disjoint (nonempty_iff.2 h0)
   rwa [show y = ∅ from eq_empty_iff.2 fun z hz => h z hz (hN y hy z hz)] at hy
 
+omit [IsZFC V] in
+theorem sUnion_upair_inter [IsZ V] {v N : V} (h : v ∈ N) : sUnion (upair v v ∩ N) = v := ext fun w => by
+  rw [mem_sUnion]
+  constructor
+  · rintro ⟨y, hy, hw⟩
+    rw [mem_inter, mem_upair, or_self] at hy
+    exact hy.1 ▸ hw
+  · exact fun hw => ⟨v, mem_inter.2 ⟨by simp, h⟩, hw⟩
+
+omit [IsZFC V] in
+theorem sUnion_upair_inter_of_notMem [IsZ V] {v N : V} (h : v ∉ N) : sUnion (upair v v ∩ N) = ∅ :=
+  eq_empty_iff.2 fun w hw => by
+    obtain ⟨y, hy, -⟩ := mem_sUnion.1 hw
+    rw [mem_inter, mem_upair, or_self] at hy
+    exact h (hy.1 ▸ hy.2)
+
 /-- The value of the function `f` at the trace of `m`. -/
 noncomputable def kk (m f : V) : V := app f (m ∩ sUnion (dom f))
 

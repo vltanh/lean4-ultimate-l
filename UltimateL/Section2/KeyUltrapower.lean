@@ -28,22 +28,6 @@ namespace Frame
 
 variable {F : Frame V} {K : Generic F.Xs}
 
-omit [IsZFC V] in
-theorem _root_.SetModel.sUnion_upair_inter [IsZ V] {v N : V} (h : v ∈ N) : sUnion (upair v v ∩ N) = v := ext fun w => by
-  rw [mem_sUnion]
-  constructor
-  · rintro ⟨y, hy, hw⟩
-    rw [mem_inter, mem_upair, or_self] at hy
-    exact hy.1 ▸ hw
-  · exact fun hw => ⟨v, mem_inter.2 ⟨by simp, h⟩, hw⟩
-
-omit [IsZFC V] in
-theorem _root_.SetModel.sUnion_upair_inter_of_notMem [IsZ V] {v N : V} (h : v ∉ N) : sUnion (upair v v ∩ N) = ∅ :=
-  eq_empty_iff.2 fun w hw => by
-    obtain ⟨y, hy, -⟩ := mem_sUnion.1 hw
-    rw [mem_inter, mem_upair, or_self] at hy
-    exact h (hy.1 ▸ hy.2)
-
 /-- The relation `f ∈ f'` modulo `G`, in terms of the factor map. -/
 theorem er_iff {f f' : 𝒳 K} (hf : dom f ∈ G K) (hf' : dom f' ∈ G K) :
     Er (G K).gen ((G K).chkEmb f) ((G K).chkEmb f') ↔ kk (m K) (K.chkEmb f) ∈ kk (m K) (K.chkEmb f') :=
