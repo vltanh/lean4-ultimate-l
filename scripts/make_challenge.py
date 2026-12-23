@@ -19,6 +19,7 @@ CHALLENGE = ROOT / 'palomar/UltimateL/Challenge.lean'
 LIST = ROOT / '.lake/challenge_defs.tsv'
 
 DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable )?(def|structure|class|inductive|instance)\s+(\S+)')
+NOTATION = re.compile(r'^@\[inherit_doc\] scoped (?:infix|prefix|notation)\S* ".*" => (\S+)$')
 SCOPE = re.compile(r'^(?:noncomputable )?(namespace|section)\b\s*(\S*)')
 
 
@@ -73,6 +74,9 @@ def declarations(module: str, wanted: set[str]):
                 a = i
                 while a > 0 and lines[a - 1].strip():
                     a -= 1
+                    if lines[a].rstrip().endswith('-/'):
+                        while not lines[a].startswith('/--'):
+                            a -= 1
                 b = i + 1
                 while b < len(lines) and lines[b].strip():
                     b += 1
@@ -82,32 +86,42 @@ def declarations(module: str, wanted: set[str]):
     return out
 
 
+def notations() -> dict[str, str]:
+    """The notations of the library, by the name of the definition that they abbreviate."""
+    out = {}
+    for path in sorted((ROOT / 'UltimateL').rglob('*.lean')):
+        for line in path.read_text().splitlines():
+            hit = NOTATION.match(line)
+            if hit:
+                out[hit.group(1)] = line
+    return out
+
+
 def definitions() -> str:
     rows = [r.split('\t') for r in LIST.read_text().splitlines() if r]
-    kinds = {n: k for k, n, _ in rows}
-    inductives = {n for n, k in kinds.items() if k == 'inductive'}
     wanted: dict[str, set[str]] = {}
     for kind, name, module in rows:
-        parent, _, last = name.rpartition('.')
-        generated = parent in inductives or re.search(r'\.(match_\d+|_\w+|_proof_\d+|_auto_\d+)$', name)
-        if kind in ('def', 'inductive') and not generated:
+        if kind in ('def', 'inductive'):
             wanted.setdefault(module, set()).add(name)
-        elif kind not in ('def', 'inductive', 'constructor', 'recursor') and not generated and last != '_proof_1':
+        elif kind not in ('generated', 'constructor', 'recursor'):
             sys.exit(f'{name} ({module}) is a {kind}: the Challenge cannot repeat it')
-    out, last = [], None
+    out, last, symbols = [], None, notations()
     for module in module_order(set(wanted)):
         found = declarations(module, wanted[module])
         missing = wanted[module] - {f[0] for f in found}
         if missing:
             sys.exit(f'{module}: no source found for {sorted(missing)}')
-        for _, ns, ctx, text in found:
+        for full, ns, ctx, text in found:
             head = (ns, tuple(ctx))
             if head != last:
                 if last is not None:
-                    out += ['end', f'end {last[0]}', '']
-                out += [f'namespace {ns}', 'section', '', *ctx, '']
+                    out += ['end', ''] if last[0] == ns else ['end', '', f'end {last[0]}', '']
+                out += ([] if last is not None and last[0] == ns else [f'namespace {ns}', '']) + ['section', '', *ctx, '']
                 last = head
             out += [text, '']
+            symbol = symbols.get(full.removeprefix(f'{ns}.'))
+            if symbol:
+                out += [symbol, '']
     out += ['end', f'end {last[0]}']
     return '\n'.join(out)
 

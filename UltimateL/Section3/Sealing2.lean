@@ -74,7 +74,7 @@ theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hW 
   cases hℙ with
   | full h => exact towerSealing_full hδ _ J hπ rfl
   | countable h =>
-    exact Subset.antisymm (image_uBs_subset hδ _ J hπ) (h46 V δ hδ.isWoodin hW h J π hπ)
+    exact Subset.antisymm (image_uBs_subset hδ _ J hπ) (h46.of_isCollapse hδ.isWoodin hW h J hπ)
 
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. The three results that the proof cites are hypotheses. -/
@@ -84,16 +84,18 @@ theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (h
   have hl := hδ.isInacc.1.1
   obtain ⟨J, -⟩ := exists_generic (towerQ δ hl) (towerQ δ hl).isPoset.1.choose_spec
   obtain ⟨π, hπ, -⟩ := existsUnique_isCollapse hδ (.countable hl) J
-  obtain ⟨H, 𝕊, K, E, hE, hR, hΓ⟩ := hH V δ hδ hW hl J
-  have hJO : ∀ α : J.Ext, IsOrd α → ∃ β, J.chkEmb β = α := fun α => J.exists_eq_chk_of_isOrd
-  have hKO : ∀ α : K.Ext, IsOrd α → ∃ β, K.chkEmb β = α := fun α => K.exists_eq_chk_of_isOrd
-  have hEO : ∀ α : K.Ext, IsOrd α → ∃ β, E β = α := fun α hα => by
-    obtain ⟨β, rfl⟩ := hKO α hα
-    obtain ⟨γ, rfl⟩ := hJO β (K.chkEmb.isOrd_iff.1 hα)
-    exact ⟨_, hE γ⟩
+  obtain ⟨H, W₁, _, _, i₁, P, R, K, W₂, _, _, k, E, hHg, hW₁, hP, hK, hW₂, hE, hEt, hEk, hR, hΓ⟩ :=
+    hH V δ hδ hW J.carrier J.isGen J.Ext J.chkEmb J.isGenExt
+  let E' : EndEmb W₁ W₂ := ⟨E, hE, fun x y h => SetModel.ext fun z => by rw [← hE, ← hE z y, h], hEt⟩
+  have hkO : ∀ α : W₂, IsOrd α → ∃ β, hW₂.emb β = α := fun α hα => IsGenExt.exists_eq_of_isOrd hP hK hW₂ hα
+  have hEO : ∀ α : W₂, IsOrd α → ∃ β, E' β = α := fun α hα => by
+    obtain ⟨β, rfl⟩ := hkO α hα
+    obtain ⟨γ, rfl⟩ := J.exists_eq_chk_of_isOrd (hW₂.emb.isOrd_iff.1 hα)
+    exact ⟨_, hEk γ⟩
   -- Weak Sealing in `V[H]`, then in `V[J]`
-  have h1 := sealed_iff.1 (hWS V δ hδ hW H)
-  rw [← sealedAt_iff E hEO, hR, hΓ, sealedAt_iff K.chkEmb hKO] at h1
+  have h1 := sealed_iff.1 (hWS V δ hδ hW H hHg W₁ i₁ hW₁)
+  rw [← sealedAt_iff E' hEO, show E' (Rl W₁) = hW₂.emb (Rl _) from hR, show E' (uBs W₁) = hW₂.emb (uBs _) from hΓ,
+    sealedAt_iff hW₂.emb hkO] at h1
   -- Tower Sealing gives the equality in `M`
   rw [← theorem3_4 h46 hδ hW (.countable hl) J hπ, ← image_Rl hδ (.countable hl) J hπ, ← hπ.emb_apply, ← hπ.emb_apply,
     sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd] at h1

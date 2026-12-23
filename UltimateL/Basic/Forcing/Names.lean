@@ -23,15 +23,32 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZT V]
+section Definitions
 
-/-! ### Names -/
+variable {V : Type u} [L.Structure V] [IsZ V]
 
 /-- The name of the element `x` of the ground model. -/
 noncomputable def chk (x : V) : V := opair ∅ x
 
 /-- The name whose possible elements are listed, with their conditions, in `τ`. -/
 noncomputable def nm (τ : V) : V := opair (succ ∅) τ
+
+/-- `c` is an element of the name `a` under the condition `s`. -/
+def NE (P a c s : V) : Prop :=
+  s ∈ P ∧ ((∃ τ, a = nm τ ∧ opair c s ∈ τ) ∨ ∃ x y, a = chk x ∧ c = chk y ∧ y ∈ x)
+
+/-- `q ≤ p` for the relation `R` on `P`. -/
+def Le (P R q p : V) : Prop := q ∈ P ∧ p ∈ P ∧ opair q p ∈ R
+
+/-- `(P, R)` is a forcing notion: `R` is reflexive and transitive on the nonempty set `P`. -/
+def IsPoset (P R : V) : Prop :=
+  (∃ p, p ∈ P) ∧ (∀ p, p ∈ P → Le P R p p) ∧ ∀ p q r, Le P R p q → Le P R q r → Le P R p r
+
+end Definitions
+
+variable {V : Type u} [L.Structure V] [IsZT V]
+
+/-! ### Names -/
 
 @[defn] protected theorem DT.chk {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) :
     DT fun c => chk (f c) := (DT.const ∅).opair hf
@@ -47,10 +64,6 @@ noncomputable def nm (τ : V) : V := opair (succ ∅) τ
   succ_ne_empty (∅ : V) (opair_inj.1 h).1.symm
 
 @[simp] theorem nm_ne_chk (x y : V) : nm x ≠ chk y := (chk_ne_nm y x).symm
-
-/-- `c` is an element of the name `a` under the condition `s`. -/
-def NE (P a c s : V) : Prop :=
-  s ∈ P ∧ ((∃ τ, a = nm τ ∧ opair c s ∈ τ) ∨ ∃ x y, a = chk x ∧ c = chk y ∧ y ∈ x)
 
 @[defn] protected theorem DP.NE {n : ℕ} {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g)
     (hh : DT h) (hk : DT k) : DP fun c => NE (f c) (g c) (h c) (k c) :=
@@ -106,17 +119,10 @@ theorem name_induction {P : V} {Q : V → Prop} (hQ : DP fun c : Fin 1 → V => 
 
 /-! ### Forcing notions -/
 
-/-- `q ≤ p` for the relation `R` on `P`. -/
-def Le (P R q p : V) : Prop := q ∈ P ∧ p ∈ P ∧ opair q p ∈ R
-
 @[defn] protected theorem DP.Le {n : ℕ} {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g)
     (hh : DT h) (hk : DT k) : DP fun c => Le (f c) (g c) (h c) (k c) :=
   DP.comp₄ (P := Le) ((by prove_def : DP fun c : Fin 4 → V => c 2 ∈ c 0 ∧ c 3 ∈ c 0 ∧
     opair (c 2) (c 3) ∈ c 1).congr fun _ => Iff.rfl) hf hg hh hk
-
-/-- `(P, R)` is a forcing notion: `R` is reflexive and transitive on the nonempty set `P`. -/
-def IsPoset (P R : V) : Prop :=
-  (∃ p, p ∈ P) ∧ (∀ p, p ∈ P → Le P R p p) ∧ ∀ p q r, Le P R p q → Le P R q r → Le P R p r
 
 @[defn] protected theorem DP.isPoset {n : ℕ} {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) :
     DP fun c => IsPoset (f c) (g c) :=

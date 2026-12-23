@@ -1,0 +1,125 @@
+module
+
+public import Mathlib.ModelTheory.Definability
+public import Mathlib.ModelTheory.ElementaryMaps
+public import Mathlib.ModelTheory.Satisfiability
+
+/-!
+# The failure of the Ultimate-L Conjecture: statements
+
+A. Poveda, *The failure of the Ultimate-L conjecture*, arXiv:2612.36019v1.
+
+**Setting.** `V` is an arbitrary model of ZFC: a structure for the language `L` with one binary relation symbol `∈` that satisfies `IsZFC`, which lists the
+axioms of ZFC as statements about `V`. Separation and replacement range over the predicates that first-order formulas with parameters in `V` define (`DP`).
+Where the paper takes a generic filter over the universe, `V` is countable, so that generic filters exist. A theorem about all countable models of ZFC is a
+theorem of ZFC, by the completeness theorem.
+
+Every notion of set theory is defined inside `V`: `x ∈ y`, `x ⊆ y`, `opair x y`, `power x`, `omega` and so on are the pair, the power set and the
+natural numbers of `V`, not of Lean.
+
+**Conventions.**
+
+* `IsGen P R J`: `J` is a `V`-generic filter on the poset `(P, R)` of `V`. `IsGenExt J W i`: the model `W`, with the embedding `i : V → W`, is the generic
+  extension `V[J]`, the least transitive model of ZFC that contains `V` and `J`. `exists_genExt` and `genExt_unique` say that it exists and is unique.
+* `condP δ` and `condQ δ` are the conditions of the full stationary tower `ℙ_{<δ}` and of the countable tower `ℚ_{<δ}`, with the order `towerRel`.
+* `IsUltMap J i π`: `π` sends each function `f` of `V` with domain in `J` to the point that represents `[f]` in the transitive collapse `M ⊆ V[J]` of the generic
+  ultrapower. `ultM J π` is the model `M`. The embedding `j : V → M` sends `x` to the value of `π` at the function with constant value `x` on any `a ∈ J`.
+* `IsPi2 φ`: `φ` has the form `∀ x ∃ y ψ` with `ψ` a formula with bounded quantifiers.
+* `BoxExt κ φ a`: `φ(a)` is true in every extension by a `κ`-directed-closed poset; this is `□^κ φ(a)`.
+* `Rl V` is the set of the reals `ω → ω`, and `uBs V` is the set `Γ^∞` of the universally Baire sets of reals: the sets whose preimages under continuous
+  functions from every topological space of `V` have the property of Baire. `Sealed V` says that `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
+* `IsUltimateL V` is the axiom `V = Ultimate-L`.
+
+**Theorems.**
+
+* `theorem2_1`: the paper's Theorem 2.1, for both towers. The generic ultrapower has a unique collapse, and for a `Π₂` formula `φ` and `a ∈ M`, if
+  `M ⊨ □^{ω₁} φ(a)`, or `M ⊨ □^δ φ(a)` for the full tower, then `V[J] ⊨ φ(a)`.
+* `towerSealing_full`: Tower Sealing for the full tower, `j(Γ^∞) = Γ^∞` of `V[J]`, from a supercompact cardinal.
+* `theorem3_4`: the paper's Theorem 3.4, Tower Sealing for both towers.
+* `theorem3_7`: the paper's Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
+* `corollary3_8`: the paper's Corollary 3.8. If `V = Ultimate-L`, there is no supercompact cardinal.
+* `corollary3_9`: the paper's Corollary 3.9. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. The paper omits the
+  hypothesis of consistency, without which the conjecture is true for a trivial reason.
+
+**Assumed results.** `theorem2_1` and `towerSealing_full` assume nothing. The other theorems are conditional: each result of the literature that their proofs
+use, and that is not proved here, is a hypothesis.
+
+* `Steel.Corollary4_6`: J. R. Steel, *The derived model theorem*, Corollary 4.6. Used by all the conditional theorems.
+* `Larson.Agreement`: for a generic filter `J` on the countable tower there is a generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
+  same reals and the same universally Baire sets. The paper asserts this; the part on the reals is in P. B. Larson, *Six lectures on the stationary
+  tower*, Theorem 6.2 and its proof. Used from `theorem3_7` on.
+* `Woodin.WeakSealing`: W. H. Woodin, *The Ultimate-L Conjecture* (lectures, 2019), Theorem 4.9(2), stated there without proof. Used from `theorem3_7` on.
+* `Woodin.NotSealed`: the same lectures, Remark 4.4, stated there without proof. Used by `corollary3_8` and `corollary3_9`.
+-/
+
+@[expose] public section
+
+open FirstOrder FirstOrder.Language
+
+universe u
+
+/-! ### Definitions -/
+
+-- DEFINITIONS
+
+/-! ### Theorems -/
+
+namespace UltimateLChallenge
+
+open SetModel UltimateL
+
+/-- Over a countable model every condition `p` of a poset belongs to a generic filter `G`, and the extension `V[G]` exists. -/
+theorem exists_genExt {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {P R p : V} (hP : IsPoset P R) (hp : p ∈ P) :
+    ∃ G : Set V, IsGen P R G ∧ p ∈ G ∧ ∃ (W : Type u) (_ : L.Structure W) (_ : IsZFC W) (i : V → W), IsGenExt G W i := by
+  sorry
+
+/-- Two generic extensions by the same filter are isomorphic over the ground model. -/
+theorem genExt_unique {V : Type u} [L.Structure V] [IsZFC V] {P R : V} {G : Set V} (hP : IsPoset P R) (hG : IsGen P R G)
+    {W U : Type u} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] {i : V → W} {k : V → U} (hi : IsGenExt G W i) (hk : IsGenExt G U k) :
+    ∃ e : W ≃[L] U, ∀ x, e (i x) = k x := by
+  sorry
+
+/-- **Theorem 2.1.** Let `δ` be supercompact, let `P` be the set of conditions of one of the two stationary towers at `δ`, let `J` be a `V`-generic filter,
+and `W = V[J]`. The generic ultrapower has a collapse `π`, unique on the functions with domain in `J`. Its range `M` is a model of ZFC. Let `φ` be a `Π₂`
+formula and `a ∈ M`. If `M ⊨ □^{ω₁} φ(a)`, then `V[J] ⊨ φ(a)`. For the full tower, `M ⊨ □^δ φ(a)` implies `V[J] ⊨ φ(a)`. -/
+theorem theorem2_1 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : V} {J : Set V} {W : Type u} [L.Structure W] [IsZFC W]
+    {i : V → W} (hδ : IsSupercompact δ) (hP : P = condP δ ∨ P = condQ δ) (hJ : IsGen P (towerRel P) J) (hW : IsGenExt J W i) :
+    (∃ π, IsUltMap J i π ∧ ∀ π', IsUltMap J i π' → ∀ f, IsFnOn J f → π' f = π f) ∧
+      ∀ π, IsUltMap J i π → ∃ _ : IsZFC (ultM J π), ∀ φ : L.BoundedFormula Empty 1, IsPi2 φ → ∀ a : ultM J π,
+        (∀ κ, IsOmega1 κ → BoxExt κ φ ![a] → φ.Realize Empty.elim ![(a : W)]) ∧
+          (P = condP δ → ∀ d : ultM J π, (d : W) = i δ → BoxExt d φ ![a] → φ.Realize Empty.elim ![(a : W)]) := by
+  sorry
+
+/-- **Tower Sealing for the full tower.** If `δ` is supercompact and `J` is a generic filter on the full stationary tower at `δ`, then `j(Γ^∞)` is the set of
+the universally Baire sets of `V[J]`. -/
+theorem towerSealing_full {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ : V} {J : Set V} {W : Type u} [L.Structure W] [IsZFC W]
+    {i : V → W} (hδ : IsSupercompact δ) (hJ : IsGen (condP δ) (towerRel (condP δ)) J) (hW : IsGenExt J W i)
+    {π : V → W} (hπ : IsUltMap J i π) {a : V} (ha : a ∈ J) : π (lam a fun _ => uBs V) = uBs W := by
+  sorry
+
+/-- **Theorem 3.4** (Tower Sealing), conditional on Steel's Corollary 4.6. If `δ` is supercompact, there is a proper class of Woodin cardinals and `J` is a
+generic filter on one of the stationary towers at `δ`, then `j(Γ^∞)` is the set of the universally Baire sets of `V[J]`. -/
+theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : V} {J : Set V} {W : Type u}
+    [L.Structure W] [IsZFC W] {i : V → W} (hδ : IsSupercompact δ) (hC : ManyWoodin V) (hP : P = condP δ ∨ P = condQ δ)
+    (hJ : IsGen P (towerRel P) J) (hW : IsGenExt J W i) {π : V → W} (hπ : IsUltMap J i π) {a : V} (ha : a ∈ J) :
+    π (lam a fun _ => uBs V) = uBs W := by
+  sorry
+
+/-- **Theorem 3.7**, conditional on three cited results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+`Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
+theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+    {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
+  sorry
+
+/-- **Corollary 3.8**, conditional on four cited results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+    {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
+  sorry
+
+/-- **Corollary 3.9**, conditional on four cited results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+    (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
+    ¬ UltimateLConjecture.{u} := by
+  sorry
+
+end UltimateLChallenge

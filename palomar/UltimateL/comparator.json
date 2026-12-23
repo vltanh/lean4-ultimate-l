@@ -1,0 +1,21 @@
+{
+  "challenge_module": "UltimateL.Challenge",
+  "solution_module": "UltimateL.Solution",
+  "theorem_names": [
+    "UltimateLChallenge.exists_genExt",
+    "UltimateLChallenge.genExt_unique",
+    "UltimateLChallenge.theorem2_1",
+    "UltimateLChallenge.towerSealing_full",
+    "UltimateLChallenge.theorem3_4",
+    "UltimateLChallenge.theorem3_7",
+    "UltimateLChallenge.corollary3_8",
+    "UltimateLChallenge.corollary3_9"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

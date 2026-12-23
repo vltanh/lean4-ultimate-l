@@ -2,6 +2,7 @@ module
 
 public import UltimateL.Basic.Forcing.Evaluate
 public import UltimateL.Basic.Forcing.Filter
+public import UltimateL.Basic.Forcing.Ordinals
 public import UltimateL.Basic.SetTheory.ClassStructure
 
 /-!
@@ -167,6 +168,33 @@ theorem exists_equiv (h : IsGenExt G.carrier W i) : ∃ e : G.Ext ≃[L] W, ∀ 
         exact ⟨p, hp, hE p⟩
   exact ⟨equivOfMem (Equiv.ofBijective E ⟨E.inj, fun w => let ⟨y, hy⟩ := hN w; ⟨y, hy.symm⟩⟩) fun x y => E.mem_iff, hE⟩
 
+/-- A generic extension has the ordinals of the ground model. -/
+theorem exists_eq_of_isOrd {P R : V} {G : Set V} (hP : IsPoset P R) (hG : IsGen P R G) (h : IsGenExt G W i) {α : W}
+    (hα : IsOrd α) : ∃ β, i β = α := by
+  let ℙ : ForcingNotion V := ⟨P, R, hP⟩
+  have hG' : IsGen ℙ.P ℙ.R G := hG
+  obtain ⟨e, he⟩ := exists_equiv (G := hG'.generic) h
+  let E : EndEmb hG'.generic.Ext W := ⟨e, fun _ _ => mem_equiv e, e.injective, fun _ u _ => ⟨e.symm u, (e.apply_symm_apply u).symm⟩⟩
+  obtain ⟨a, rfl⟩ := e.surjective α
+  obtain ⟨β, rfl⟩ := hG'.generic.exists_eq_chk_of_isOrd (E.isOrd_iff.1 hα)
+  exact ⟨β, (he β).symm⟩
+
 end IsGenExt
+
+/-- Over a countable model every condition of a poset belongs to a generic filter `G`, and the extension `V[G]` exists. -/
+theorem exists_isGenExt [Countable V] {P R p : V} (hP : IsPoset P R) (hp : p ∈ P) :
+    ∃ G : Set V, IsGen P R G ∧ p ∈ G ∧ ∃ (W : Type u) (_ : L.Structure W) (_ : IsZFC W) (i : V → W), IsGenExt G W i := by
+  let ℙ : ForcingNotion V := ⟨P, R, hP⟩
+  obtain ⟨G, hG⟩ := exists_generic ℙ hp
+  exact ⟨G.carrier, G.isGen, hG, G.Ext, inferInstance, inferInstance, G.chkEmb, G.isGenExt⟩
+
+/-- Two generic extensions by the same filter are isomorphic over the ground model. -/
+theorem IsGenExt.exists_equiv_of {P R : V} {G : Set V} (hP : IsPoset P R) (hG : IsGen P R G) {W U : Type u} [L.Structure W] [L.Structure U]
+    [IsZFC W] [IsZFC U] {i : V → W} {k : V → U} (hi : IsGenExt G W i) (hk : IsGenExt G U k) : ∃ e : W ≃[L] U, ∀ x, e (i x) = k x := by
+  let ℙ : ForcingNotion V := ⟨P, R, hP⟩
+  have hG' : IsGen ℙ.P ℙ.R G := hG
+  obtain ⟨e, he⟩ := exists_equiv (G := hG'.generic) hi
+  obtain ⟨f, hf⟩ := exists_equiv (G := hG'.generic) hk
+  exact ⟨f.comp e.symm, fun x => by rw [← he, ← hf]; exact congrArg f (e.symm_apply_apply _)⟩
 
 end SetModel

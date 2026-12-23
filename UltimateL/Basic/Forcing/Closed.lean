@@ -19,9 +19,9 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] {n : ℕ}
+section Definitions
 
-variable [IsZT V]
+variable {V : Type u} [L.Structure V] [IsZ V]
 
 /-- `D` is a directed set of conditions of `(P, R)`. -/
 def IsDirected (P R D : V) : Prop :=
@@ -30,6 +30,10 @@ def IsDirected (P R D : V) : Prop :=
 /-- Every directed set of fewer than `κ` conditions has a lower bound. -/
 def DirClosed (κ P R : V) : Prop :=
   ∀ D, IsDirected P R D → SizeLt D κ → ∃ q, q ∈ P ∧ ∀ p, p ∈ D → Le P R q p
+
+end Definitions
+
+variable {V : Type u} [L.Structure V] [IsZT V] {n : ℕ}
 
 @[defn] protected theorem DP.dirClosed {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g)
     (hh : DT h) : DP fun c => DirClosed (f c) (g c) (h c) := by

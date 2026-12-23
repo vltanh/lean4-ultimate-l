@@ -104,7 +104,9 @@ open Lean Elab Command
 
 /-- The main results. -/
 meta def mainResults : List Name :=
-  [`UltimateL.main_theorem2_1, `UltimateL.main_towerSealing_full]
+  [`SetModel.exists_isGenExt, `SetModel.IsGenExt.exists_equiv_of, `UltimateL.main_theorem2_1, `UltimateL.main_towerSealing_full,
+    `UltimateL.main_theorem3_4, `UltimateL.theorem3_7, `UltimateL.corollary3_8, `UltimateL.not_isUltimateL_of_weakExtender,
+    `UltimateL.corollary3_9]
 
 /-- Whether `n` is declared in the library. -/
 meta def inLibrary (env : Environment) (n : Name) : Bool :=
@@ -133,7 +135,7 @@ run_cmd do
       stack := rest
       if seen.contains n || !inLibrary env n then continue
       seen := seen.insert n
-      let kind := match env.find? n with
+      let kind := if env.isProjectionFn n || n.isInternalDetail || Meta.isMatcherCore env n then "generated" else match env.find? n with
         | some (.defnInfo _) => "def" | some (.thmInfo _) => "theorem" | some (.inductInfo _) => "inductive"
         | some (.ctorInfo _) => "constructor" | some (.recInfo _) => "recursor" | some (.axiomInfo _) => "axiom"
         | _ => "other"

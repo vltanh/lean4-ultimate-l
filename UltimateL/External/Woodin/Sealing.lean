@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Forcing.GenericExtension
 public import UltimateL.Basic.Forcing.LevyCollapse
 public import UltimateL.External.Woodin.Defs
 
@@ -22,9 +23,12 @@ universe u
 a `V`-generic filter on `Col(ω, <δ)`, then `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V[H]`. This is a hypothesis of the theorems that use it. -/
 def WeakSealing : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V), IsSupercompact δ → ManyWoodin V →
-    ∀ H : Generic (levyCol δ), Sealed H.Ext
+    ∀ H : Set V, IsGen (colP δ) (colR δ) H →
+      ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt H W i → Sealed W
 
-/-- **Woodin, Remark 4.4**: if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. This is a hypothesis of the theorems that use it. -/
+/-- **Woodin, Remark 4.4**: if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. The reflection clause
+of `IsUltimateL` is a schema over the sentences of the language. It follows from the formulation inside the theory, so this statement is at
+least as strong as the one for that formulation. This is a hypothesis of the theorems that use it. -/
 def NotSealed : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V], IsUltimateL V → ¬ Sealed V
 

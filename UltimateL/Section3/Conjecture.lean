@@ -23,16 +23,6 @@ universe u
 
 variable {V : Type u} [L.Structure V] [IsZFC V] {N : V → Prop} {δ : V}
 
-/-- The inclusion of a transitive class, as an end embedding. -/
-def classEmb (h : ∀ x y, N x → y ∈ x → N y) : EndEmb (classSub N) V where
-  toFun x := x
-  mem_iff' _ _ := SetModel.coe_mem_coe
-  inj := Subtype.val_injective
-  exists_eq' x u hu := ⟨⟨u, h x u x.2 hu⟩, rfl⟩
-
-omit [IsZFC V] in
-@[simp] theorem classEmb_apply (h : ∀ x y, N x → y ∈ x → N y) (x : classSub N) : classEmb h x = x := rfl
-
 /-- A weak extender model for the supercompactness of `δ` satisfies that `δ` is supercompact. -/
 theorem IsWeakExtenderModel.isSupercompact (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc

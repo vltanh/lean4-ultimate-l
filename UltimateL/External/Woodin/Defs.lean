@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.SetTheory.ClassStructure
 public import UltimateL.Basic.SetTheory.Constructible
 public import UltimateL.Basic.SetTheory.LargeCardinals
 public import UltimateL.Basic.Forcing.Evaluate
@@ -34,19 +35,13 @@ def Sealed : Prop := ∀ A : V, IsUB A ↔ InL (opair (Rl V) (uBs V)) A ∧ A �
 
 variable {V}
 
-/-- The substructure given by a class. -/
-def classSub (N : V → Prop) : L.Substructure V := ⟨{x | N x}, fun f => f.elim⟩
-
-omit [IsZFC V] in
-@[simp] theorem mem_classSub {N : V → Prop} {x : V} : x ∈ classSub N ↔ N x := Iff.rfl
-
 /-- The class `HOD^{L(A, ℝ)}`, as a structure. -/
 def HODL (A : V) : L.Substructure V := classSub (IsHODL (opair A (Rl V)))
 
 variable (V)
 
-/-- The axiom **`V = Ultimate-L`** (`def:ultimateL`): there is a proper class of Woodin cardinals, and every true `Σ₂` sentence holds in
-`HOD^{L(A, ℝ)}` for some universally Baire set `A`. -/
+/-- The axiom **`V = Ultimate-L`** (Definition 3.6): there is a proper class of Woodin cardinals, and every true `Σ₂` sentence holds in
+`HOD^{L(A, ℝ)}` for some universally Baire set `A`. The second clause is a schema: it ranges over the `Σ₂` sentences of the language. -/
 structure IsUltimateL : Prop where
   manyWoodin : ManyWoodin V
   reflects : ∀ φ : L.Sentence, IsSigma2 φ → V ⊨ φ → ∃ A : V, IsUB A ∧ HODL A ⊨ φ
@@ -58,7 +53,7 @@ structure IsInnerModel (N : V → Prop) : Prop where
   definable : DP fun c : Fin 1 → V => N (c 0)
   trans : ∀ x y, N x → y ∈ x → N y
   ord : ∀ α, IsOrd α → N α
-  zfc : classSub N ⊨ ZFC
+  zfc : IsZFC (classSub N)
 
 /-- The inner model `N` is a **weak extender model for the supercompactness of `δ`**: `δ` is supercompact and for every ordinal
 `l > δ` there is a `δ`-complete normal fine ultrafilter `U` on `P_δ(l)` with `P_δ(l) ∩ N ∈ U` and `U ∩ N ∈ N`. -/

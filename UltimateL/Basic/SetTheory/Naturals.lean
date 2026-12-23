@@ -48,20 +48,21 @@ def IsInductive (w : V) : Prop := ∅ ∈ w ∧ ∀ x, x ∈ w → succ x ∈ w
     ((by prove_def : DP fun c : Fin 1 → V => ∅ ∈ c 0 ∧ ∀ x, x ∈ c 0 → succ x ∈ c 0).congr
       fun _ => Iff.rfl) hf
 
-theorem exists_inductive : ∃ w : V, IsInductive w := by
-  obtain ⟨w, ⟨e, he, hee⟩, hs⟩ := IsZ.infinity (V := V)
-  refine ⟨w, eq_empty_iff.2 hee ▸ he, fun x hx => ?_⟩
+/-- The set of natural numbers. -/
+noncomputable def omega : V :=
+  sep (IsZ.infinity (V := V)).choose fun x => ∀ w : V, IsInductive w → x ∈ w
+
+theorem exists_inductive : ∃ w : V, IsInductive w ∧ w = (IsZ.infinity (V := V)).choose := by
+  obtain ⟨⟨e, he, hee⟩, hs⟩ := (IsZ.infinity (V := V)).choose_spec
+  refine ⟨_, ⟨eq_empty_iff.2 hee ▸ he, fun x hx => ?_⟩, rfl⟩
   obtain ⟨y, hy, hyx⟩ := hs x hx
   have : succ x = y := ext fun z => by simp [hyx]
   exact this ▸ hy
 
-/-- The set of natural numbers. -/
-noncomputable def omega : V :=
-  sep (exists_inductive (V := V)).choose fun x => ∀ w : V, IsInductive w → x ∈ w
-
 theorem mem_omega {x : V} : x ∈ (omega : V) ↔ ∀ w : V, IsInductive w → x ∈ w := by
   rw [omega, mem_sep, and_iff_right_iff_imp]
-  exact fun h => h _ exists_inductive.choose_spec
+  obtain ⟨w, hw, h⟩ := exists_inductive (V := V)
+  exact fun hx => h ▸ hx w hw
 
 theorem empty_mem_omega : (∅ : V) ∈ (omega : V) := mem_omega.2 fun _ hw => hw.1
 
