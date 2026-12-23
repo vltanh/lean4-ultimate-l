@@ -82,9 +82,9 @@ theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hW 
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 
-Three results are hypotheses: Steel's Corollary 4.6, which enters through Theorem 3.4, the existence of the filter `H`, which the paper asserts without an argument, and
-Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say where `Γ^∞` is computed. It is
-computed in `V`, as in the last line of the paper's proof. -/
+Three results are hypotheses: Steel's Corollary 4.6, which enters through Theorem 3.4, the existence of the filter `H`, which the paper asserts without an
+argument, and Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say
+where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's proof. -/
 theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   -- a generic filter on the countable tower, and its embedding

@@ -207,8 +207,8 @@ theorem not_realize_of_equality [Countable V] {s μ : 𝒳 K} (hs : IsBeth (s : 
 /-- The final argument, in `V[K]`: the values `τ i` of names in `V_s` cannot form a counterexample in `𝒳[G]` to the `Π₂`
 formula `φ` at the value of `f`. In the paper `s` is `λ` and `μ` is `λ⁺⁺`.
 
-Departure from the paper: the paper takes `λ` with `V_λ ≺_{Σ₂} V`. Here `λ` is a beth fixed point such that `V_λ` contains the names of the witnesses of the `Σ₂`
-formula `¬ φ`, which is what the argument uses. -/
+The paper takes `λ` with `V_λ ≺_{Σ₂} V`, to reflect one `Σ₂` statement, that `¬ φ` is forced. Here `λ` is a beth fixed point that reflects this statement:
+`V_λ` contains the names of the witnesses of `¬ φ`. -/
 theorem false_of_counterexample [Countable V] {X : V} (hX : X ∈ K) {p f h N c s μ : 𝒳 K} (hpG : p ∈ G K)
     (hcap : X ∩ sUnion (p : V) ∈ (p : V)) (hN : IsTrans (N : V)) (hfX : (f : V) ∈ X) (hhX : (h : V) ∈ X)
     (hf : (f : V) ∈ fnS F.P N) (hh : (h : V) ∈ fnS F.P N) (hpf : Pr (p : V) (dom (f : V))) (hph : Pr (p : V) (dom (h : V)))

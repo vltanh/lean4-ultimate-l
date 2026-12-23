@@ -60,7 +60,7 @@ variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 /-- `M ⊆ V_{δ+1}` has a small end-extension, closed under pairs of elements of `V_δ` and under application, that
 captures an element of `A`.
 
-Departure from the paper: the paper asks for `N ≺ V_{δ+1}`. The closure under pairs and application is what the proof of the capturing lemma uses. -/
+The paper asks for `N ≺ V_{δ+1}`. Of this, the proof of the capturing lemma uses the closure under pairs and application. -/
 def Good (δ κ A M : V) : Prop :=
   ∃ N, N ⊆ Vs (succ δ) ∧ SizeLt N κ ∧ M ⊆ N ∧ (∀ z, z ∈ N → z ∈ Vs (dl δ M) → z ∈ M) ∧
     (∀ x, x ∈ N → ∀ y, y ∈ N → x ∈ Vs δ → y ∈ Vs δ → opair x y ∈ N) ∧
@@ -97,8 +97,8 @@ theorem app_mem_Vs_succ {f y : V} (hf : f ∈ Vs (succ F.δ)) : app f y ∈ Vs (
 
 /-- The closure points of size less than `κ` of a function on `V_{δ+1}` are good.
 
-Departure from the paper: the paper claims that the good sets contain a club in `𝒫(V_{δ+1})`. This is false, because `V_{δ+1}` belongs to every club and is not good for some
-`A`; the proof uses that the sets have size less than `δ`. The paper argues with an embedding of the universe that witnesses the supercompactness of `δ`. That
+Departure from the paper: the paper claims that the good sets contain a club in `𝒫(V_{δ+1})`. This is false, because `V_{δ+1}` belongs to every
+club and is not good for some `A`; the proof uses that the sets have size less than `δ`. The paper argues with an embedding of the universe that witnesses the supercompactness of `δ`. That
 embedding is a class, not an object of the model `V`, and Magidor's reflection principle (`IsSupercompact.exists_reflection`) takes its place: an embedding
 of some `V_θ` in `V_Θ` that sends its critical point to `δ`. -/
 theorem exists_good {A : V} (hA : Predense F.P A) : ∃ E, IsFunc E (fins (Vs (succ F.δ))) (fins (Vs (succ F.δ))) ∧
