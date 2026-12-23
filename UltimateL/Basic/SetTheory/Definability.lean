@@ -268,6 +268,13 @@ theorem comp₂ {F : V → V → V} (hF : DP fun c : Fin 3 → V => c 2 = F (c 0
     (hf.preimage_comp (Option.map Fin.castSucc)) (hg.preimage_comp (Option.map Fin.castSucc))
     (var _)
 
+/-- Definition by cases. -/
+@[defn] protected theorem ite {P : (Fin n → V) → Prop} [∀ c, Decidable (P c)] (hP : DP P)
+    (hf : DT f) (hg : DT g) : DT fun c => if P c then f c else g c := by
+  refine of_graph (((hP.init.and (DP.eq (var (Fin.last n)) hf.comp_init)).or
+    (hP.init.not.and (DP.eq (var (Fin.last n)) hg.comp_init))).congr fun c => ?_)
+  by_cases h : P (Fin.init c) <;> simp [h]
+
 end DT
 
 section Test
