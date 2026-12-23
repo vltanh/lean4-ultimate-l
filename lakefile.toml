@@ -12,12 +12,7 @@ maxSynthPendingDepth = 3
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "v4.36.0"
-
-[[require]]
-name = "ZFCForcingLean"
-git = "https://github.com/xccElephant/zfc-forcing-lean"
-rev = "4839a99fe7b0afa2ac5d9332e8f09bc7f34e6d0b"
+rev = "v4.37.0-rc1"
 
 [[lean_lib]]
 name = "UltimateL"
