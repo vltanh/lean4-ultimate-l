@@ -1,6 +1,6 @@
 module
 
-public import UltimateL.Basic.SetTheory.Skolem
+public import UltimateL.Basic.SetTheory.RankAlgebra
 public import UltimateL.Basic.Forcing.Closed
 public import UltimateL.Basic.StationaryTower.Defs
 
@@ -17,80 +17,6 @@ for the countable one.
 @[expose] public section
 
 open FirstOrder FirstOrder.Language
-
-namespace SetModel
-
-universe u
-
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
-
-/-! ### Closure of elementary submodels of rank-initial segments -/
-
-theorem sUnion_mem_Vs {l x : V} (hl : IsLim l) (hx : x ∈ Vs l) : sUnion x ∈ Vs l := by
-  refine (mem_Vs hl.1).2 ((isOrd_rk _).mem_of_subset_of_mem hl.1 (rk_subset (isOrd_rk x) fun z hz => ?_)
-    ((mem_Vs hl.1).1 hx))
-  obtain ⟨y, hy, hz⟩ := mem_sUnion.1 hz
-  exact (isOrd_rk x).trans (rk_mem hz) (rk_mem hy)
-
-theorem mem_app {f x z : V} : z ∈ app f x ↔ ∃ y, opair x y ∈ f ∧ z ∈ y := by
-  rw [app, mem_sUnion]
-  constructor
-  · rintro ⟨y, hy, hz⟩; exact ⟨y, ((mem_sep).1 hy).2, hz⟩
-  · rintro ⟨y, hy, hz⟩; exact ⟨y, (mem_sep).2 ⟨mem_ran.2 ⟨x, hy⟩, hy⟩, hz⟩
-
-theorem app_mem_Vs {l f x : V} (hl : IsLim l) (hf : f ∈ Vs l) : app f x ∈ Vs l :=
-  isTrans_mem_Vs hl (fun z hz => by
-    obtain ⟨y, hy, hz⟩ := mem_app.1 hz
-    exact mem_sUnion.2 ⟨y, mem_sUnion_sUnion_right hy, hz⟩) (sUnion_mem_Vs hl (sUnion_mem_Vs hl (sUnion_mem_Vs hl hf)))
-
-section Alg
-
-variable {l g c : V} (hl : IsLim l) (hB : IsAlg (Vs l) g c) {F G : V → V}
-
-include hl hB
-
-theorem SkF.succ (hF : SkF (Vs l) g c F) : SkF (Vs l) g c fun x => SetModel.succ (F x) := by
-  have key : SkF (Vs l) g c SetModel.succ := by
-    refine SkF.of_graph hB (fun x hx => union_mem_Vs hl hx (upair_mem_Vs hl hx hx)) ?_
-    refine (by prove_sk : SkP (Vs l) g c fun z => ∀ w, w ∈ Vs l → (w ∈ psnd z ↔ w ∈ pfst z ∨ w = pfst z)).congr
-      fun z hz => ⟨fun h w _ => by rw [h, mem_succ], fun h => ext fun w => ?_⟩
-    by_cases hw : w ∈ Vs l
-    · rw [h w hw, mem_succ]
-    · refine iff_of_false (fun h' => hw (hB.trans _ (hB.psnd_mem hz) w h')) fun h' => hw ?_
-      rcases mem_succ.1 h' with h' | rfl
-      · exact hB.trans _ (hB.pfst_mem hz) w h'
-      · exact hB.pfst_mem hz
-  exact key.comp hB hF
-
-theorem SkF.app₂ (hF : SkF (Vs l) g c F) (hG : SkF (Vs l) g c G) :
-    SkF (Vs l) g c fun x => SetModel.app (F x) (G x) := by
-  have key : SkF (Vs l) g c fun p => SetModel.app (pfst p) (psnd p) := by
-    refine SkF.of_graph hB (fun x hx => app_mem_Vs hl (hB.pfst_mem hx)) ?_
-    refine (by prove_sk : SkP (Vs l) g c fun z => ∀ w, w ∈ Vs l → (w ∈ psnd z ↔ ∃ y, y ∈ Vs l ∧
-      (opair (psnd (pfst z)) y ∈ pfst (pfst z) ∧ w ∈ y))).congr fun z hz => ?_
-    have h1 : ∀ w, w ∈ SetModel.app (pfst (pfst z)) (psnd (pfst z)) ↔ ∃ y, y ∈ Vs l ∧
-        (opair (psnd (pfst z)) y ∈ pfst (pfst z) ∧ w ∈ y) := fun w => by
-      rw [mem_app]
-      refine exists_congr fun y => ⟨fun h => ⟨?_, h⟩, fun h => h.2⟩
-      exact hB.trans _ (sUnion_mem_Vs hl (sUnion_mem_Vs hl (hB.pfst_mem (hB.pfst_mem hz)))) y
-        (mem_sUnion_sUnion_right h.1)
-    refine ⟨fun h w _ => by rw [h, h1], fun h => ext fun w => ?_⟩
-    by_cases hw : w ∈ Vs l
-    · rw [h w hw, h1]
-    · exact iff_of_false (fun h' => hw (hB.trans _ (hB.psnd_mem hz) w h'))
-        fun h' => hw (hB.trans _ (app_mem_Vs hl (hB.pfst_mem (hB.pfst_mem hz))) w h')
-  simpa using key.comp hB (hF.pair hG)
-
-theorem SkClosed.succ_mem {X : V → Prop} (hX : SkClosed (Vs l) g c X) {x : V} (hx : X x) : X (SetModel.succ x) :=
-  hX.skF (SkF.succ hl hB .id) hx
-
-theorem SkClosed.app_mem {X : V → Prop} (hX : SkClosed (Vs l) g c X) {f x : V} (hf : X f) (hx : X x) :
-    X (SetModel.app f x) := by
-  simpa using hX.skF (SkF.app₂ hl hB (SkF.fst hB .id) (SkF.snd hB .id)) (hX.opair f x hf hx)
-
-end Alg
-
-end SetModel
 
 namespace UltimateL
 

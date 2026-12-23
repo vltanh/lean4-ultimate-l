@@ -24,41 +24,6 @@ universe u
 
 variable {V : Type u} [L.Structure V] [IsZFC V]
 
-/-- A limit ordinal of the form `α + ω`. -/
-theorem exists_add_omega {α : V} (hα : IsOrd α) :
-    ∃ l : V, IsLim l ∧ α ∈ l ∧ ∀ β, β ∈ l → ∃ k, k ∈ (omega : V) ∧ β ⊆ addN α k ∧ addN α k ∈ l := by
-  have hO : ∀ k, k ∈ (omega : V) → IsOrd (addN α k) := fun k hk =>
-    omega_induction (P := fun k => IsOrd (addN α k)) (by unfold addN; prove_def) (by rwa [addN_zero])
-      (fun k _ ih => by rw [addN_succ]; exact ih.succ) hk
-  have hl : ∀ z, z ∈ bigU (omega : V) (addN α) ↔ ∃ k, k ∈ (omega : V) ∧ z ∈ addN α k := fun z =>
-    mem_bigU (V := V) (by unfold addN; prove_def)
-  have h1 : ∀ k, k ∈ (omega : V) → addN α k ∈ bigU (omega : V) (addN α) := fun k hk =>
-    (hl _).2 ⟨_, succ_mem_omega hk, by rw [addN_succ]; simp⟩
-  have h2 : ∀ β, β ∈ bigU (omega : V) (addN α) → ∃ k, k ∈ (omega : V) ∧ β ∈ addN α k := fun β hβ => (hl β).1 hβ
-  have h3 : IsOrd (bigU (omega : V) (addN α)) := by
-    rw [bigU]
-    refine isOrd_sUnion fun x hx => ?_
-    obtain ⟨k, hk, rfl⟩ := (mem_repl (V := V) (by unfold addN; prove_def)).1 hx
-    exact hO k hk
-  refine ⟨_, ⟨h3, ⟨_, h1 ∅ empty_mem_omega⟩, fun β hβ => ?_⟩, by
-    have := h1 ∅ empty_mem_omega; rwa [addN_zero] at this, fun β hβ => ?_⟩
-  · obtain ⟨k, hk, h4⟩ := h2 β hβ
-    refine (hl _).2 ⟨_, succ_mem_omega hk, ?_⟩
-    rw [addN_succ]
-    exact ((h3.mem hβ).succ).mem_of_subset_of_mem (hO k hk).succ (fun z hz => by
-      rcases mem_succ.1 hz with h | rfl
-      · exact (hO k hk).trans h h4
-      · exact h4) (by simp)
-  · obtain ⟨k, hk, h4⟩ := h2 β hβ
-    exact ⟨k, hk, (hO k hk).1 β h4, h1 k hk⟩
-
-/-- Every set is in an algebra. -/
-theorem exists_isAlg_mem (a : V) : ∃ l g : V, IsLim l ∧ a ∈ Vs l ∧ IsAlg (Vs l) g a := by
-  obtain ⟨l, hl, h, -⟩ := exists_add_omega (isOrd_rk a)
-  obtain ⟨g, hg⟩ := exists_isAlg hl
-  have ha := (mem_Vs hl.1).2 h
-  exact ⟨l, g, hl, ha, hg a ha⟩
-
 namespace Sub
 
 variable {M : L.ElementarySubstructure V}
