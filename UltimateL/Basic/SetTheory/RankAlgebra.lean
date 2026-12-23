@@ -31,6 +31,18 @@ theorem mem_app {f x z : V} : z ∈ app f x ↔ ∃ y, opair x y ∈ f ∧ z ∈
   · rintro ⟨y, hy, hz⟩; exact ⟨y, ((mem_sep).1 hy).2, hz⟩
   · rintro ⟨y, hy, hz⟩; exact ⟨y, (mem_sep).2 ⟨mem_ran.2 ⟨x, hy⟩, hy⟩, hz⟩
 
+/-- The value of a cut function. -/
+theorem app_cut {f x W W' y : V} (hy : y ∈ W) (h : app f (opair x y) ∈ W') :
+    app (cut f (opair x (opair W W'))) y = app f (opair x y) := ext fun w => by
+  rw [mem_app]
+  constructor
+  · rintro ⟨v, hv, hw⟩; exact (opair_mem_cut.1 hv).2.2 ▸ hw
+  · exact fun hw => ⟨_, opair_mem_cut.2 ⟨hy, h, rfl⟩, hw⟩
+
+theorem cut_subset (f x W W' : V) : cut f (opair x (opair W W')) ⊆ prod W W' := fun p hp => by
+  obtain ⟨u, h1, h2, rfl⟩ := mem_cut.1 hp
+  exact opair_mem_prod.2 ⟨h1, h2⟩
+
 theorem app_mem_Vs {l f x : V} (hl : IsLim l) (hf : f ∈ Vs l) : app f x ∈ Vs l :=
   isTrans_mem_Vs hl (fun z hz => by
     obtain ⟨y, hy, hz⟩ := mem_app.1 hz

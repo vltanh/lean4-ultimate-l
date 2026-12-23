@@ -47,6 +47,13 @@ theorem mem_condP {δ a : V} : a ∈ condP δ ↔ a ∈ Vs δ ∧ IsStat a := by
 theorem mem_condQ {δ a : V} :
     a ∈ condQ δ ↔ a ∈ Vs δ ∧ IsStat a ∧ ∀ x, x ∈ a → x ≼ᶜ omega := by rw [condQ, mem_sep]
 
+/-- `A` is predense: every condition is compatible with an element of `A`. Maximal antichains and dense
+sets are predense. -/
+def Predense (P A : V) : Prop := A ⊆ P ∧ ∀ a, a ∈ P → ∃ b, b ∈ A ∧ ∃ d, d ∈ P ∧ Pr d a ∧ Pr d b
+
+@[defn] protected theorem DP.predense {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) :
+    DP fun c => Predense (f c) (g c) := by unfold Predense; prove_def
+
 theorem le_towerRel {P c a : V} : Le P (towerRel P) c a ↔ c ∈ P ∧ a ∈ P ∧ Pr c a := by
   rw [Le, towerRel, mem_sep]
   constructor

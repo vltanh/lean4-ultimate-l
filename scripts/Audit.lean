@@ -87,6 +87,7 @@ import all UltimateL.Section2.ExistsFrame
 import all UltimateL.Section2.Frame
 import all UltimateL.Section2.KeyUltrapower
 import all UltimateL.Section2.MainTheorem
+import all UltimateL.Basic.StationaryTower.EndExtension
 import all UltimateL.Section2.Poset
 import all UltimateL.Section2.SelfGeneric
 import all UltimateL.Section2.Theorem2_1

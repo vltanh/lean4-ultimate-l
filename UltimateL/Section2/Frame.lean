@@ -46,13 +46,6 @@ theorem condP_eq {δ : V} (hδ : IsInacc δ) : condP δ = condK δ δ := ext fun
 theorem condQ_eq {κ δ : V} (hκ : IsOmega1 κ) : condQ δ = condK κ δ := ext fun a => by
   rw [mem_condQ, mem_condK]; simp only [hκ.sizeLt_iff]
 
-/-- `A` is predense: every condition is compatible with an element of `A`. Maximal antichains and dense
-sets are predense. -/
-def Predense (P A : V) : Prop := A ⊆ P ∧ ∀ a, a ∈ P → ∃ b, b ∈ A ∧ ∃ d, d ∈ P ∧ Pr d a ∧ Pr d b
-
-@[defn] protected theorem DP.predense {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) :
-    DP fun c => Predense (f c) (g c) := by unfold Predense; prove_def
-
 variable (V) in
 /-- The setting of Section 2.2.
 
@@ -234,18 +227,6 @@ theorem endExt_inter {X Y : V} (h : EndExt F.δ Y X) : EndExt F.δ (Y ∩ Vs F.l
   refine .of_mem (fun z hz => mem_inter.2 ⟨h.1 z (mem_inter.1 hz).1, (mem_inter.1 hz).2⟩) fun z hz hzV => ?_
   rw [dl_inter hδl] at hzV
   exact mem_inter.2 ⟨(h.mem_iff hzV).2 (mem_inter.1 hz).1, (mem_inter.1 hz).2⟩
-
-/-- The value of a cut function. -/
-theorem app_cut {f x W W' y : V} (hy : y ∈ W) (h : app f (opair x y) ∈ W') :
-    app (cut f (opair x (opair W W'))) y = app f (opair x y) := ext fun w => by
-  rw [mem_app]
-  constructor
-  · rintro ⟨v, hv, hw⟩; exact (opair_mem_cut.1 hv).2.2 ▸ hw
-  · exact fun hw => ⟨_, opair_mem_cut.2 ⟨hy, h, rfl⟩, hw⟩
-
-theorem cut_subset (f x W W' : V) : cut f (opair x (opair W W')) ⊆ prod W W' := fun p hp => by
-  obtain ⟨u, h1, h2, rfl⟩ := mem_cut.1 hp
-  exact opair_mem_prod.2 ⟨h1, h2⟩
 
 /-- **Lemma 2.6** (`lemma:projection`). `X ↦ X ∩ V_l` is a projection from `𝕏^*` to `𝕏_*`: every extension `Y` of
 `X ∩ V_l` is the trace of an extension of `X`, the hull of `X ∪ Y`. -/
