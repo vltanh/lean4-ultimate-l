@@ -88,7 +88,8 @@ theorem mem_app_isColl {N : V} {c : J.Ext} (hc : IsColl J.gen (J.chkEmb (fnS ℙ
     exact ⟨f'.1, h1, f'.dm_mem, J.er_gen.2 (TowerUF.cls_mem.1 h2), rfl⟩
 
 /-- An internal collapse depends only on the class of a function. -/
-theorem app_isColl_congr {N : V} {c : J.Ext} (hc : IsColl J.gen (J.chkEmb (fnS ℙ.P N)) c) {f f' : (J.uf h).Fnc} (hf : f.1 ∈ fnS ℙ.P N) (hf' : f'.1 ∈ fnS ℙ.P N)
+theorem app_isColl_congr {N : V} {c : J.Ext} (hc : IsColl J.gen (J.chkEmb (fnS ℙ.P N)) c) {f f' : (J.uf h).Fnc}
+    (hf : f.1 ∈ fnS ℙ.P N) (hf' : f'.1 ∈ fnS ℙ.P N)
     (e : (J.uf h).cls f = (J.uf h).cls f') : app c (J.chkEmb f.1) = app c (J.chkEmb f'.1) := ext fun z => by
   rw [mem_app_isColl hc hf, mem_app_isColl hc hf', e]
 
@@ -128,11 +129,10 @@ theorem app_isColl_inj {N : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) {c : J.Ext
   exact hQ.1 (key _ _ _ (i.mem_iff.2 hf) (i.mem_iff.2 hf') (dom_mem_gen.2 f.dm_mem) (dom_mem_gen.2 f'.dm_mem) rfl e.symm)
 
 /-- Internal collapses for two transitive sets agree. -/
-theorem app_isColl_eq {N N' : V} (hN : IsTrans N) (hN' : IsTrans N') (h0 : ∃ x, x ∈ N) (hNN : N ⊆ N') {c c' : J.Ext}
+theorem app_isColl_eq {N N' : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) (hNN : N ⊆ N') {c c' : J.Ext}
     (hc : IsColl J.gen (J.chkEmb (fnS ℙ.P N)) c) (hc' : IsColl J.gen (J.chkEmb (fnS ℙ.P N')) c') {f : (J.uf h).Fnc}
     (hf : f.1 ∈ fnS ℙ.P N) : app c (J.chkEmb f.1) = app c' (J.chkEmb f.1) := by
   let i := J.chkEmb
-  have h0' : ∃ x, x ∈ N' := let ⟨x, hx⟩ := h0; ⟨x, hNN x hx⟩
   have hS : ∀ {f}, f ∈ fnS ℙ.P N → f ∈ fnS ℙ.P N' := fun hf =>
     let ⟨h1, h2, h3⟩ := mem_fnS.1 hf; mem_fnS.2 ⟨h1, h2, fun x hx => hNN _ (h3 x hx)⟩
   let Q : J.Ext → Prop := fun v => ∀ a, a ∈ i (fnS ℙ.P N) → dom a ∈ J.gen → app c a = v → app c' a = v
@@ -201,8 +201,8 @@ theorem existsUnique_isCollapse (h : IsTower δ ℙ)
     obtain ⟨l₂, hl₂, h1, h2⟩ := hex₂ hl (hlv (rep ((J.uf h).cls f)).1)
     have ht := fun {l : V} (hl : IsLim l) => isTrans_Vs hl.1
     change app (C _ (hlv (rep ((J.uf h).cls f)).1)) _ = _
-    rw [app_isColl_eq (ht (hlv _)) (ht hl₂) (hne (hlv _)) h2 (hC _ (hlv _)) (hC _ hl₂) (mem_fnS_of _ (hlv _) (hlv' _)),
-      app_isColl_eq (ht hl) (ht hl₂) (hne hl) h1 (hC _ hl) (hC _ hl₂) (mem_fnS_of _ hl hf)]
+    rw [app_isColl_eq (ht (hlv _)) (hne (hlv _)) h2 (hC _ (hlv _)) (hC _ hl₂) (mem_fnS_of _ (hlv _) (hlv' _)),
+      app_isColl_eq (ht hl) (hne hl) h1 (hC _ hl) (hC _ hl₂) (mem_fnS_of _ hl hf)]
     exact app_isColl_congr (hC _ hl₂) (mem_fnS_of _ hl₂ (h2 _ (hlv' _))) (mem_fnS_of _ hl₂ (h1 _ hf))
       (hrep _)
   have hπ : J.IsCollapse h π := by
@@ -225,7 +225,7 @@ theorem existsUnique_isCollapse (h : IsTower δ ℙ)
       obtain ⟨l, hl, h1, h2⟩ := hex₂ (hlv f.1) (hlv g.1)
       refine ⟨(J.uf h).cls g, ?_⟩
       rw [key g hl (h2 _ (hlv' _))]
-      exact app_isColl_eq (isTrans_Vs (hlv _).1) (isTrans_Vs hl.1) (hne (hlv _)) h1 (hC _ (hlv _)) (hC _ hl) hg
+      exact app_isColl_eq (isTrans_Vs (hlv _).1) (hne (hlv _)) h1 (hC _ (hlv _)) (hC _ hl) hg
     · refine ⟨lam (J.chkEmb S) (app (C _ (hlv S))), fun f hf y => ?_⟩
       have hfl : f.1 ∈ Vs (lv S) := isTrans_Vs (hlv S).1 _ (hlv' S) _ hf
       rw [key f (hlv S) hfl, mem_lam]
@@ -243,7 +243,7 @@ theorem existsUnique_isCollapse (h : IsTower δ ℙ)
   obtain ⟨c, hc, h1⟩ := hπ.exists_isColl ht (hne hl)
   obtain ⟨c', hc', h2⟩ := hπ'.exists_isColl ht (hne hl)
   rw [← h1 f hf, ← h2 f hf]
-  exact (app_isColl_eq ht ht (hne hl) (Subset.refl _) hc hc' hf).symm
+  exact (app_isColl_eq ht (hne hl) (Subset.refl _) hc hc' hf).symm
 
 end Generic
 
