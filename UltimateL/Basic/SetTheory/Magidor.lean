@@ -13,7 +13,7 @@ that its collapse is closed under subsets of its members.
 So for every `p ∈ V_Θ`, where `Θ` reflects all formulas, there is an elementary submodel `M ∋ p, δ` of the universe
 whose collapse is a full end embedding with values in `V_δ`, and is the identity on `V_{δ'}` for
 `δ' = M ∩ δ ∈ δ` (`IsSupercompact.exists_reflection`). In particular `δ` is a limit of measurable cardinals
-(`IsSupercompact.exists_measurable`).
+(`Reflection.isMeas`).
 -/
 
 @[expose] public section
