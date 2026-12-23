@@ -6,6 +6,7 @@ public import UltimateL.Basic.SetTheory.Ordinals
 # Choice functions and well-orderings in a model of ZFC
 
 * `exists_choice`: every set `a` has a function that picks an element of every nonempty subset.
+* `exists_enum_of_pick`: a set is listed by an ordinal, in the order given by a function that picks elements of its subsets.
 * `exists_ordinal_enum`: every set is the injective image of an ordinal.
 -/
 
@@ -63,12 +64,16 @@ theorem exists_choice (a : V) : ∃ g : V, ∀ x, x ⊆ a → x ≠ ∅ → app 
   obtain ⟨rfl, h3⟩ := opair_inj.1 h2
   exact h3 ▸ h1
 
-/-- **Well-ordering theorem.** Every set `a` is the injective image of an ordinal. -/
-theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ ran f = a ∧
-    ∀ β γ, β ∈ α → γ ∈ α → app f β = app f γ → β = γ := by
-  obtain ⟨g, hg⟩ := exists_choice a
+/-- A set `a` is listed without repetitions by an ordinal, when a definable function `G` picks an element of every nonempty subset of
+`a`: the entry with the index `β` is the one that `G` picks among the elements that are not listed before. -/
+theorem exists_enum_of_pick (a : V) {G : V → V} (hg : ∀ x, x ⊆ a → x ≠ ∅ → G x ∈ x)
+    (hG : DT fun c : Fin 1 → V => G (c 0) := by prove_def) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ ran f = a ∧
+    (∀ β γ, β ∈ α → γ ∈ α → app f β = app f γ → β = γ) ∧
+      ∀ β, β ∈ α → app f β = G (a \ repl β (app f)) ∧ a \ repl β (app f) ≠ ∅ := by
+  have hG' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf =>
+    hG.subst (t := fun _ => _) fun _ => hf
   -- `F α` is the first element not listed yet, or `a` itself when there is none
-  let F : V → V := fun α => recV (fun α h => sep (app g (a \ ran h)) (fun _ => a \ ran h ≠ ∅) ∪
+  let F : V → V := fun α => recV (fun α h => sep (G (a \ ran h)) (fun _ => a \ ran h ≠ ∅) ∪
     sep a fun _ => a \ ran h = ∅) α
   have hFd : DT fun c : Fin 1 → V => F (c 0) := by prove_def
   have hFd' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
@@ -85,11 +90,11 @@ theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ r
     · obtain ⟨γ, hγ, e⟩ := (mem_lam hFd).1 hβ
       obtain ⟨rfl, rfl⟩ := opair_inj.1 e
       exact h _ hγ rfl
-  have hF : ∀ α, F α = sep (app g (R α)) (fun _ => R α ≠ ∅) ∪ sep a fun _ => R α = ∅ := fun α => by
-    have := recV_eq (H := fun α h : V => sep (app g (a \ ran h)) (fun _ => a \ ran h ≠ ∅) ∪
+  have hF : ∀ α, F α = sep (G (R α)) (fun _ => R α ≠ ∅) ∪ sep a fun _ => R α = ∅ := fun α => by
+    have := recV_eq (H := fun α h : V => sep (G (a \ ran h)) (fun _ => a \ ran h ≠ ∅) ∪
       sep a fun _ => a \ ran h = ∅) α
     exact this.trans (by rw [← hran α])
-  have hF1 : ∀ α, R α ≠ ∅ → F α = app g (R α) := fun α h => by
+  have hF1 : ∀ α, R α ≠ ∅ → F α = G (R α) := fun α h => by
     rw [hF]; exact ext fun z => by rw [mem_union, mem_sep, mem_sep]; tauto
   have hF1' : ∀ α, R α ≠ ∅ → F α ∈ R α := fun α h => by
     rw [hF1 α h]; exact hg _ (fun z hz => ((hR α z).1 hz).1) h
@@ -111,7 +116,7 @@ theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ r
   obtain ⟨α, hα, h⟩ := hex
   have hRd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => R (f c) := fun hf => by prove_def
   obtain ⟨α, hα, h, hmin⟩ := hα.exists_least (P := fun α => R α = ∅) h
-  refine ⟨α, lam α F, hα, isFn_lam α hFd, ext fun z => ?_, fun β γ hβ hγ h' => ?_⟩
+  refine ⟨α, lam α F, hα, isFn_lam α hFd, ext fun z => ?_, fun β γ hβ hγ h' => ?_, fun β hβ => ?_⟩
   · rw [mem_ran]
     constructor
     · rintro ⟨β, hβ⟩
@@ -125,6 +130,20 @@ theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ r
       exact ⟨β, (mem_lam hFd).2 ⟨β, hβ, rfl⟩⟩
   · rw [app_lam hβ hFd, app_lam hγ hFd] at h'
     exact hinj β γ (hα.mem hβ) (hα.mem hγ) (hmin β hβ) (hmin γ hγ) h'
+  · have h1 : a \ repl β (app (lam α F)) = R β := ext fun z => by
+      rw [hR, mem_sdiff, mem_repl]
+      refine and_congr_right fun _ => ⟨fun h γ hγ e => h ⟨γ, hγ, ?_⟩, fun h ⟨γ, hγ, e⟩ => h γ hγ ?_⟩
+      · rw [app_lam (hα.trans hγ hβ) hFd]; exact e
+      · rwa [app_lam (hα.trans hγ hβ) hFd] at e
+    rw [app_lam hβ hFd, h1]
+    exact ⟨hF1 β (hmin β hβ), hmin β hβ⟩
+
+/-- **Well-ordering theorem.** Every set `a` is the injective image of an ordinal. -/
+theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ ran f = a ∧
+    ∀ β γ, β ∈ α → γ ∈ α → app f β = app f γ → β = γ := by
+  obtain ⟨g, hg⟩ := exists_choice a
+  obtain ⟨α, f, h1, h2, h3, h4, -⟩ := exists_enum_of_pick a (G := app g) hg
+  exact ⟨α, f, h1, h2, h3, h4⟩
 
 /-- A function that chooses, for every element of `a`, a set to which it is related. -/
 theorem exists_fn {R : V → V → Prop} (a : V) (h : ∀ x, x ∈ a → ∃ y, R x y)
