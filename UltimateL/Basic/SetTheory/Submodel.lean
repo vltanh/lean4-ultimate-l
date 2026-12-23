@@ -81,6 +81,47 @@ theorem mem_of₂ {F : M → M → M} {F' : V → V → V}
   have := h.map (inc M) ![⟨x, hx⟩, ⟨y, hy⟩]
   exact this ▸ (F _ _).2
 
+omit [IsZFC V] in
+theorem mem_of₃ {F : M → M → M → M} {F' : V → V → V → V}
+    (h : DT2 (fun c : Fin 3 → M => F (c 0) (c 1) (c 2)) fun c : Fin 3 → V => F' (c 0) (c 1) (c 2)) {x y z : V}
+    (hx : x ∈ M) (hy : y ∈ M) (hz : z ∈ M) : F' x y z ∈ M := by
+  have := h.map (inc M) ![⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩]
+  exact this ▸ (F _ _ _).2
+
+omit [IsZFC V] in
+/-- A notion defined without parameters has the same meaning in `M` as in `V`. -/
+theorem iff₁ {P : M → Prop} {P' : V → Prop} (h : DP2 (fun c : Fin 1 → M => P (c 0)) fun c : Fin 1 → V => P' (c 0))
+    (x : M) : P x ↔ P' x := (h.map (inc M) ![x]).symm
+
+omit [IsZFC V] in
+theorem iff₂ {P : M → M → Prop} {P' : V → V → Prop}
+    (h : DP2 (fun c : Fin 2 → M => P (c 0) (c 1)) fun c : Fin 2 → V => P' (c 0) (c 1)) (x y : M) : P x y ↔ P' x y :=
+  (h.map (inc M) ![x, y]).symm
+
+omit [IsZFC V] in
+theorem iff₃ {P : M → M → M → Prop} {P' : V → V → V → Prop}
+    (h : DP2 (fun c : Fin 3 → M => P (c 0) (c 1) (c 2)) fun c : Fin 3 → V => P' (c 0) (c 1) (c 2)) (x y z : M) :
+    P x y z ↔ P' x y z := (h.map (inc M) ![x, y, z]).symm
+
+omit [IsZFC V] in
+theorem iff₄ {P : M → M → M → M → Prop} {P' : V → V → V → V → Prop}
+    (h : DP2 (fun c : Fin 4 → M => P (c 0) (c 1) (c 2) (c 3)) fun c : Fin 4 → V => P' (c 0) (c 1) (c 2) (c 3))
+    (x y z w : M) : P x y z w ↔ P' x y z w := (h.map (inc M) ![x, y, z, w]).symm
+
+omit [IsZFC V] in
+theorem eq₁ {F : M → M} {F' : V → V} (h : DT2 (fun c : Fin 1 → M => F (c 0)) fun c : Fin 1 → V => F' (c 0))
+    (x : M) : (F x : V) = F' x := (h.map (inc M) ![x]).symm
+
+omit [IsZFC V] in
+theorem eq₂ {F : M → M → M} {F' : V → V → V}
+    (h : DT2 (fun c : Fin 2 → M => F (c 0) (c 1)) fun c : Fin 2 → V => F' (c 0) (c 1)) (x y : M) :
+    (F x y : V) = F' x y := (h.map (inc M) ![x, y]).symm
+
+omit [IsZFC V] in
+theorem eq₃ {F : M → M → M → M} {F' : V → V → V → V}
+    (h : DT2 (fun c : Fin 3 → M => F (c 0) (c 1) (c 2)) fun c : Fin 3 → V => F' (c 0) (c 1) (c 2)) (x y z : M) :
+    (F x y z : V) = F' x y z := (h.map (inc M) ![x, y, z]).symm
+
 theorem empty_mem : (∅ : V) ∈ M := by
   have := (by prove_same : DT2 (fun _ : Fin 0 → M => (∅ : M)) fun _ : Fin 0 → V => (∅ : V)).map (inc M) ![]
   exact this ▸ (∅ : M).2
