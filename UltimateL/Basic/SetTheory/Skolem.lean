@@ -57,6 +57,19 @@ noncomputable def psnd (x : V) : V := sUnion (sep (sUnion x) fun b => ∃ a, x =
     rwa [(opair_inj.1 h).2]
   · exact fun hz => ⟨b, (mem_sep).2 ⟨mem_sUnion.2 ⟨upair a b, by simp [opair], by simp⟩, a, rfl⟩, hz⟩
 
+@[defn] protected theorem DT.pfst {f : (Fin n → V) → V} (hf : DT f) : DT fun c => pfst (f c) := by
+  unfold SetModel.pfst; prove_def
+
+@[defn] protected theorem DT.psnd {f : (Fin n → V) → V} (hf : DT f) : DT fun c => psnd (f c) := by
+  unfold SetModel.psnd; prove_def
+
+theorem psnd_of_ne {x : V} (h : ¬ ∃ a b, x = opair a b) : psnd x = ∅ := by
+  refine eq_empty_iff.2 fun z hz => ?_
+  rw [psnd, mem_sUnion] at hz
+  obtain ⟨y, hy, -⟩ := hz
+  obtain ⟨-, a, ha⟩ := (mem_sep).1 hy
+  exact h ⟨a, y, ha⟩
+
 /-! ### Skolem functions -/
 
 /-- The truth value of `p`: the empty set if `p` is true. -/
