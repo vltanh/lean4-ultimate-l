@@ -5,6 +5,7 @@ public import UltimateL.Section2.Cofinality
 public import UltimateL.Basic.SetTheory.OrderType
 public import UltimateL.Basic.Forcing.Filter
 public import UltimateL.Basic.Forcing.Distributive
+public import UltimateL.Basic.StationaryTower.InternalCollapse
 
 /-!
 # The collapse of the self-generic model
@@ -103,12 +104,6 @@ noncomputable def ε : EndEmb (G K).Ext K.Ext := Generic.evEmb (e K) e_mem_iff
 @[simp] theorem ε_chk (a : 𝒳 K) : ε K ((G K).val (chk a)) = e K a := Generic.evEmb_chk _ _ a
 
 /-! ### The factor map -/
-
-/-- The value of a function at the trace of `m`. -/
-noncomputable def kk (m f : V) : V := app f (m ∩ sUnion (dom f))
-
-@[defn] protected theorem DT.kk {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => kk (f c) (g c) := by
-  unfold Frame.kk; prove_def
 
 theorem m_inter {X D : V} (hX : X ∈ K) (hD : D ∈ F.P) (hDX : D ∈ X) :
     m K ∩ K.chkEmb (sUnion D) = K.chkEmb (X ∩ sUnion D) := ext fun u => by
