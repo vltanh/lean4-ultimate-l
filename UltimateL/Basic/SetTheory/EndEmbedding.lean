@@ -207,6 +207,11 @@ theorem opair_mem {r : W} {a b : U} : opair a b ∈ e r ↔ ∃ x y, opair x y �
     exact ⟨x, y, h1 ▸ hw, rfl, rfl⟩
   · rintro ⟨x, y, h, rfl, rfl⟩; rwa [← map_opair, e.mem_iff]
 
+theorem opair_eq {x : W} {a b : U} (h : e x = opair a b) : ∃ y z, x = opair y z ∧ a = e y ∧ b = e z := by
+  have h1 : opair a b ∈ e (upair x x) := by simp [h]
+  obtain ⟨y, z, h2, rfl, rfl⟩ := e.opair_mem.1 h1
+  exact ⟨y, z, (by simpa using h2 : opair y z = x).symm, rfl, rfl⟩
+
 @[simp] theorem map_dom (r : W) : e (dom r) = dom (e r) := e.eq_of fun u => by
   simp only [mem_dom, e.opair_mem]
   constructor

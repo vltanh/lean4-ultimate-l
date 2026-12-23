@@ -76,11 +76,6 @@ variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [Is
 
 @[simp] theorem map_nm (x : W) : e (nm x) = nm (e x) := by simp [nm]
 
-theorem opair_eq {x : W} {a b : U} (h : e x = opair a b) : ∃ y z, x = opair y z ∧ a = e y ∧ b = e z := by
-  have h1 : opair a b ∈ e (upair x x) := by simp [h]
-  obtain ⟨y, z, h2, rfl, rfl⟩ := e.opair_mem.1 h1
-  exact ⟨y, z, (by simpa using h2 : opair y z = x).symm, rfl, rfl⟩
-
 @[simp] theorem map_psnd (x : W) : e (psnd x) = psnd (e x) := by
   by_cases h : ∃ a b, x = opair a b
   · obtain ⟨a, b, rfl⟩ := h; simp
