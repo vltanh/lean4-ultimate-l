@@ -9,8 +9,7 @@ public import UltimateL.External.Woodin.Sealing
 # Sealing in the universe
 
 Section 3 of the paper. With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of
-reals of `L(ℝ, Γ^∞)` (`theorem3_7`). The theorem has three hypotheses: Steel's Corollary 4.6, the filter `H` of the proof, and
-Woodin's Weak Sealing Theorem.
+reals of `L(ℝ, Γ^∞)` (`theorem3_7`). The theorem has two hypotheses: the filter `H` of the proof, and Woodin's Weak Sealing Theorem.
 -/
 
 @[expose] public section
@@ -67,25 +66,24 @@ theorem image_Rl (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTow
 
 /-- **Theorem 3.4** (`thm:sealing`), **Tower Sealing**, for both towers. Let `δ` be a supercompact cardinal, let there be a proper class of
 Woodin cardinals, and let `J` be a generic filter on one of the stationary towers at `δ`. Then `j(Γ^∞) = Γ^∞` of `V[J]`. The reverse inclusion
-for the countable tower is Steel's Corollary 4.6, a hypothesis.
+for the countable tower is Steel's Corollary 4.6 (`Steel.corollary4_6`).
 
 Departure from the paper: the paper cites Steel's corollary also for the full tower, for which Steel does not state it. The proof for the full tower is
 `towerSealing_full`. -/
-theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hW : ManyWoodin V) {ℙ : ForcingNotion V}
+theorem theorem3_4 (hδ : IsSupercompact δ) (hW : ManyWoodin V) {ℙ : ForcingNotion V}
     (hℙ : IsTower δ ℙ) (J : Generic ℙ) {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) :
     π ((J.uf hℙ).j (uBs V)) = uBs J.Ext := by
   cases hℙ with
   | full h => exact towerSealing_full hδ _ J hπ rfl
   | countable h =>
-    exact Subset.antisymm (image_uBs_subset hδ _ J hπ) (h46.of_isCollapse hδ.isWoodin hW h J hπ)
+    exact (towerSealing_iff hδ _ J hπ).2 fun A hA => Steel.corollary4_6 hδ.isWoodin hW h J hπ hA
 
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 
-Three results are hypotheses: Steel's Corollary 4.6, which enters through Theorem 3.4, the existence of the filter `H`, which the paper asserts without an
-argument, and Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say
+Two results are hypotheses: the existence of the filter `H`, which the paper asserts without an argument, and Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say
 where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's proof. -/
-theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   -- a generic filter on the countable tower, and its embedding
   have hl := hδ.isInacc.1.1
@@ -104,7 +102,7 @@ theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (h
   rw [← sealedAt_iff E' hEO, show E' (Rl W₁) = hW₂.emb (Rl _) from hR, show E' (uBs W₁) = hW₂.emb (uBs _) from hΓ,
     sealedAt_iff hW₂.emb hkO] at h1
   -- Tower Sealing gives the equality in `M`
-  rw [← theorem3_4 h46 hδ hW (.countable hl) J hπ, ← image_Rl hδ (.countable hl) J hπ, ← hπ.emb_apply, ← hπ.emb_apply,
+  rw [← theorem3_4 hδ hW (.countable hl) J hπ, ← image_Rl hδ (.countable hl) J hπ, ← hπ.emb_apply, ← hπ.emb_apply,
     sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd] at h1
   -- elementarity
   have h2 : (J.uf (.countable hl)).j (uBs V) = uBs _ :=
@@ -116,8 +114,8 @@ theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (h
 
 /-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The hypotheses are those of
 Theorem 3.7 and Woodin's Remark 4.4. -/
-theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem corollary3_8 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
-  hNS V hU (theorem3_7 h46 hH hWS hδ hU.manyWoodin)
+  hNS V hU (theorem3_7 hH hWS hδ hU.manyWoodin)
 
 end UltimateL

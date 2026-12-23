@@ -18,6 +18,8 @@ import all UltimateL.Basic.Forcing.NameRank
 import all UltimateL.Basic.Forcing.Names
 import all UltimateL.Basic.Forcing.Ordinals
 import all UltimateL.Basic.Forcing.Relation
+import all UltimateL.Basic.Forcing.SetExtension
+import all UltimateL.Basic.Forcing.SmallForcing
 import all UltimateL.Basic.Forcing.Transfer
 import all UltimateL.Basic.SetTheory.Axioms
 import all UltimateL.Basic.SetTheory.BethFixed
@@ -31,8 +33,11 @@ import all UltimateL.Basic.SetTheory.Constructible
 import all UltimateL.Basic.SetTheory.Definability
 import all UltimateL.Basic.SetTheory.DefnAttr
 import all UltimateL.Basic.SetTheory.Delta0
+import all UltimateL.Basic.SetTheory.Delta0Embeddings
+import all UltimateL.Basic.SetTheory.DerivedMeasures
 import all UltimateL.Basic.SetTheory.Elementary
 import all UltimateL.Basic.SetTheory.EndEmbedding
+import all UltimateL.Basic.SetTheory.Hessenberg
 import all UltimateL.Basic.SetTheory.InnerMeasures
 import all UltimateL.Basic.SetTheory.LargeCardinals
 import all UltimateL.Basic.SetTheory.Levy
@@ -49,6 +54,7 @@ import all UltimateL.Basic.SetTheory.Recursion
 import all UltimateL.Basic.SetTheory.ReflectingExtension
 import all UltimateL.Basic.SetTheory.Reflection
 import all UltimateL.Basic.SetTheory.Satisfaction
+import all UltimateL.Basic.SetTheory.SetModels
 import all UltimateL.Basic.SetTheory.Sets
 import all UltimateL.Basic.SetTheory.Skolem
 import all UltimateL.Basic.SetTheory.SmallSets
@@ -58,19 +64,29 @@ import all UltimateL.Basic.SetTheory.Supercompact
 import all UltimateL.Basic.SetTheory.Uniform
 import all UltimateL.Basic.SetTheory.UniformAttr
 import all UltimateL.Basic.SetTheory.UniformRecursion
+import all UltimateL.Basic.SetTheory.WoodinEmbeddings
 import all UltimateL.Basic.StationaryTower.Defs
+import all UltimateL.Basic.StationaryTower.EndExtension
 import all UltimateL.Basic.StationaryTower.ExistsCollapse
 import all UltimateL.Basic.StationaryTower.GenericUltrapower
 import all UltimateL.Basic.StationaryTower.InternalCollapse
+import all UltimateL.Basic.StationaryTower.MeasureTransfer
+import all UltimateL.Basic.StationaryTower.Normality
+import all UltimateL.Basic.StationaryTower.OmegaClosed
 import all UltimateL.Basic.StationaryTower.Ordinals
+import all UltimateL.Basic.StationaryTower.Transfer
+import all UltimateL.Basic.StationaryTower.WoodinCapturing
 import all UltimateL.Basic.Ultrapower.Los
 import all UltimateL.Basic.UniversallyBaire.Absoluteness
 import all UltimateL.Basic.UniversallyBaire.ClosedForcing
+import all UltimateL.Basic.UniversallyBaire.CountableSystem
 import all UltimateL.Basic.UniversallyBaire.Defs
 import all UltimateL.Basic.UniversallyBaire.ExistsTrees
+import all UltimateL.Basic.UniversallyBaire.MeasureSystem
 import all UltimateL.Basic.UniversallyBaire.OfTrees
 import all UltimateL.Basic.UniversallyBaire.Pi2
 import all UltimateL.Basic.UniversallyBaire.Preservation
+import all UltimateL.Basic.UniversallyBaire.Threads
 import all UltimateL.Basic.UniversallyBaire.Trees
 import all UltimateL.External.Larson.Agreement
 import all UltimateL.External.Steel.GenericEmbedding
@@ -87,7 +103,6 @@ import all UltimateL.Section2.ExistsFrame
 import all UltimateL.Section2.Frame
 import all UltimateL.Section2.KeyUltrapower
 import all UltimateL.Section2.MainTheorem
-import all UltimateL.Basic.StationaryTower.EndExtension
 import all UltimateL.Section2.Poset
 import all UltimateL.Section2.SelfGeneric
 import all UltimateL.Section2.Theorem2_1
@@ -135,7 +150,7 @@ general, in `Basic/`, and, in a conditional formalization, the propositions assu
 The traversal stops at them. -/
 meta def externalResults : List (String × Name) :=
   [("Feng, Magidor and Woodin, characterization by trees", ``SetModel.isUB_iff_isCompl),
-   ("Steel, Corollary 4.6 (assumed)", ``UltimateL.Steel.Corollary4_6),
+   ("Steel, Corollary 4.6", ``UltimateL.Steel.corollary4_6),
    ("Agreement of V[J] and V[H] (assumed)", ``UltimateL.Larson.Agreement),
    ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
    ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]
@@ -170,7 +185,7 @@ meta def paperResults : List (String × Name) :=
    ("Corollary 3.8", ``UltimateL.corollary3_8),
    ("Corollary 3.9, main step", ``UltimateL.not_isUltimateL_of_weakExtender),
    ("Corollary 3.9", ``UltimateL.corollary3_9),
-   ("Steel, Corollary 4.6 (assumed)", ``UltimateL.Steel.Corollary4_6),
+   ("Steel, Corollary 4.6", ``UltimateL.Steel.corollary4_6),
    ("Agreement of V[J] and V[H] (assumed)", ``UltimateL.Larson.Agreement),
    ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
    ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]

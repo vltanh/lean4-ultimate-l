@@ -64,27 +64,27 @@ variable [Countable V]
 
 /-- **Corollary 3.9** (`cor:conjecture-fails`), the main step: no weak extender model for the supercompactness of a cardinal satisfies
 `V = Ultimate-L`. It needs no consistency hypothesis. The hypotheses are those of Corollary 3.8. -/
-theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem not_isUltimateL_of_weakExtender (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) := by
   have := h.zfc
   have : Countable (classSub N) := inferInstanceAs (Countable {x // N x})
-  exact fun hU => corollary3_8 h46 hH hWS hNS hU ⟨_, h.isSupercompact⟩
+  exact fun hU => corollary3_8 hH hWS hNS hU ⟨_, h.isSupercompact⟩
 
 omit [L.Structure V] [IsZFC V] [Countable V] in
 /-- **Corollary 3.9** (`cor:conjecture-fails`). If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture
-fails. The hypotheses `h46`, `hH`, `hWS` and `hNS` are those of Corollary 3.8.
+fails. The hypotheses `hH`, `hWS` and `hNS` are those of Corollary 3.8.
 
 The consistency of the theory is expressed by a countable model. The paper does not state this hypothesis: an inconsistent theory proves
 the conclusion of the conjecture. -/
-theorem corollary3_9 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem corollary3_9 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by
   obtain ⟨W, _, _, _, hκ⟩ := hcon
   intro hC
   obtain ⟨N, δ, h, hU, -⟩ := hC W hκ
-  exact not_isUltimateL_of_weakExtender h46 hH hWS hNS h hU
+  exact not_isUltimateL_of_weakExtender hH hWS hNS h hU
 
 end UltimateL

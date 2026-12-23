@@ -47,37 +47,37 @@ theorem towerSealing_full {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {
     {π : V → W} (hπ : IsUltMap J i π) {a : V} (ha : a ∈ J) : π (lam a fun _ => uBs V) = uBs W :=
   main_towerSealing_full hδ hJ hW hπ ha
 
-/-- **Theorem 3.4** (Tower Sealing), conditional on Steel's Corollary 4.6. If `δ` is supercompact, there is a proper class of Woodin cardinals and `J` is a
+/-- **Theorem 3.4** (Tower Sealing). If `δ` is supercompact, there is a proper class of Woodin cardinals and `J` is a
 generic filter on one of the stationary towers at `δ`, then `j(Γ^∞)` is the set of the universally Baire sets of `V[J]`. -/
-theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : V} {J : Set V} {W : Type u}
+theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : V} {J : Set V} {W : Type u}
     [L.Structure W] [IsZFC W] {i : V → W} (hδ : IsSupercompact δ) (hC : ManyWoodin V) (hP : P = condP δ ∨ P = condQ δ)
     (hJ : IsGen P (towerRel P) J) (hW : IsGenExt J W i) {π : V → W} (hπ : IsUltMap J i π) {a : V} (ha : a ∈ J) :
     π (lam a fun _ => uBs V) = uBs W :=
-  main_theorem3_4 h46 hδ hC hP hJ hW hπ ha
+  main_theorem3_4 hδ hC hP hJ hW hπ ha
 
-/-- **Theorem 3.7**, conditional on three assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7**, conditional on two assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
-theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V :=
-  UltimateL.theorem3_7 h46 hH hWS hδ hW
+  UltimateL.theorem3_7 hH hWS hδ hW
 
-/-- **Corollary 3.8**, conditional on four assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.8**, conditional on three assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ :=
-  UltimateL.corollary3_8 h46 hH hWS hNS hU
+  UltimateL.corollary3_8 hH hWS hNS hU
 
-/-- The main step of Corollary 3.9, conditional on four assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9, conditional on three assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem not_isUltimateL_of_weakExtender (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) :=
-  UltimateL.not_isUltimateL_of_weakExtender h46 hH hWS hNS h
+  UltimateL.not_isUltimateL_of_weakExtender hH hWS hNS h
 
-/-- **Corollary 3.9**, conditional on four assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.9**, conditional on three assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} :=
-  UltimateL.corollary3_9 h46 hH hWS hNS hcon
+  UltimateL.corollary3_9 hH hWS hNS hcon
 
 end UltimateLChallenge
