@@ -1,0 +1,417 @@
+# Audit of the paper and the formalization
+
+Paper: Alejandro Poveda, *The failure of the Ultimate-L conjecture*, [arXiv:2612.36019v1](https://arxiv.org/abs/2612.36019v1), 21 December 2026, a preprint. The audit was
+made against the arXiv LaTeX source of that version. Section, result and equation numbers are the paper's; line numbers are those of the TeX source.
+
+Status of the formalization:
+
+- **Proved without assumptions:** Theorem 2.1, the main technical theorem, for both stationary towers, with all the lemmas of Section 2; Theorem 3.2 (Feng, Magidor and
+  Woodin); Lemma 3.3; the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]`; and Tower Sealing for the full tower, from a supercompact cardinal alone.
+- **Conditional:** Tower Sealing for the countable tower (Theorem 3.4), Theorem 3.7, and Corollaries 3.8 and 3.9, that is, the failure of the Ultimate-L Conjecture. They
+  assume results of the literature that are not proved here (Section 2). Two of these are stated in Woodin's notes without proof.
+- **Statements.** Three statements of the paper are corrected: Theorem 3.2, whose second clause is garbled, the theory in the sentence before Theorem 3.4, and Corollary 3.9, which needs a
+  consistency hypothesis (Sections 3 and 4).
+- **Checks.** The build has no `sorry` outside the Challenge, and there is no project `axiom`. [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every declaration of the library depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
+  [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound). Comparator accepts the Solution for every theorem of the Challenge, with the Lean kernel and with NanoDa.
+- **Proofs.** The proofs follow the paper's, except where Section 7 says otherwise.
+- **Review.** AI agents that did not write the proofs reviewed the statements, the proofs and this report. No person has reviewed them.
+
+## 1. Summary
+
+| Kind | Findings |
+| --- | --- |
+| Statements false as printed, repaired | the ground model at height `Θ` (E4); the good models (E6); the formula for `H` (E9); the first claim of the second inclusion (E10) |
+| Steps false as printed, repaired | the name of `π([f])` (E2); the transitive set of the ultrapower (E5) |
+| Garbled statement | Theorem 3.2 (E11) |
+| Gaps, filled | `j(δ) = δ` (E3); the order type of `𝒳 ∩ δ` (E7); `G` is a filter (E8); the step from `V` to `M` (E13); the full tower in the second inclusion (E14); `N` satisfies that `δ` is supercompact (E18) |
+| Gap, not filled | the filter `H` of Theorem 3.7 (E16), an assumption of the formalization |
+| Claims without an argument | the consequences for conjectures of Magidor and Moore (E1) |
+| Attribution and scope | Woodin's question and the Sealing Problem (E15) |
+| Missing hypotheses | the supercompact cardinal (E12); the consistency of an extendible cardinal (E17) |
+| Redundant hypotheses | the proper class of Woodin cardinals in Theorem 3.4, for the full tower; the genericity property in Corollary 3.9 |
+| Use of cited results | Steel's corollary covers one of the two towers (E14); the other uses are correct |
+
+None of the errors affects Theorem 2.1 or, granting the assumed results, the conclusions of Section 3 as corrected.
+
+## 2. Results from prior work and how the paper uses them
+
+### Proved
+
+| Result | Where the paper uses it | Source | In Lean | Argument |
+| --- | --- | --- | --- | --- |
+| Theorem 3.2, universally Baire sets and trees | Lemma 3.3 | Feng, Magidor and Woodin, *Universally Baire sets of reals*, 1992 | [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L420) | The formalization's own: trees that search for a real, a name for it and a descending sequence of conditions that decides it; for the converse, the forcing with the open sets of the space |
+| The closure points of size less than `κ` of some function are good models | Lemma 2.8 | Larson, *The stationary tower*, Theorem 2.5.17 | [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | Woodin's, as the paper gives it, with Magidor's reflection in place of the embedding of the universe (Section 7) |
+
+### Assumed
+
+Each result is a proposition named after its source and a hypothesis of every statement that uses it. The directory of each source has a README that compares the Lean statement with the
+source and lists what a proof needs.
+
+| Result | Where the paper uses it | Source | Hypothesis | Why it is assumed |
+| --- | --- | --- | --- | --- |
+| Universally Baire sets of `V[J]` belong to `j(Γ^∞)`, for the countable tower | Theorem 3.4 | [Steel, Corollary 4.6](../../UltimateL/External/Steel/README.md) | [`Steel.Corollary4_6`](../../palomar/UltimateL/Challenge.lean#L718) | A layer not done: weakly homogeneous trees and the lift of measures |
+| `V[J]` and `V[H]` have the same reals and universally Baire sets, for some `H` on `Col(ω, <δ)` | Theorem 3.7 | [Larson, Theorem 6.2](../../UltimateL/External/Larson/README.md), for the reals; none for the universally Baire sets | [`Larson.Agreement`](../../palomar/UltimateL/Challenge.lean#L692) | A layer not done; the paper asserts it without argument (E16) |
+| The Weak Sealing Theorem | Theorem 3.7 | [Woodin, Theorem 4.9(2)](../../UltimateL/External/Woodin/README.md), stated without proof | [`Woodin.WeakSealing`](../../palomar/UltimateL/Challenge.lean#L832) | A layer not done; Woodin's notes give no proof, and clause (2) follows from Steel's Theorem 8.3 and `Γ^∞ = Hom*` in `V[H]` |
+| Under `V = Ultimate-L`, `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` | Corollary 3.8 | [Woodin, Remark 4.4](../../UltimateL/External/Woodin/README.md), stated without proof | [`Woodin.NotSealed`](../../palomar/UltimateL/Challenge.lean#L841) | A layer not done; Goldberg and Hathaway prove the main point |
+
+### Standard facts used without citation
+
+| Fact | Where | In the formalization |
+| --- | --- | --- |
+| The forcing theorem, ZFC in generic extensions | throughout | [`SetModel.Generic.realize_iff`](../../UltimateL/Basic/Forcing/Extension.lean#L137), [`UltimateL.Basic.Forcing.ExtensionZFC`](../../UltimateL/Basic/Forcing/ExtensionZFC.lean) |
+| Łoś's theorem for generic ultrapowers | line 254 | [`SetModel.TowerUF.los`](../../UltimateL/Basic/Ultrapower/Los.lean#L236) |
+| Well-foundedness of the generic ultrapower | the statement of Theorem 2.1 | [`UltimateL.existsUnique_isCollapse`](../../UltimateL/Section2/Theorem2_1.lean#L134) |
+| Splitting a stationary subset of `μ ∩ cof(ω)` | Lemma 2.17 | [`UltimateL.Basic.SetTheory.Stationary`](../../UltimateL/Basic/SetTheory/Stationary.lean) |
+| Magidor's characterization of supercompact cardinals | Lemma 2.8, in place of an ultrapower | [`UltimateL.Basic.SetTheory.Magidor`](../../UltimateL/Basic/SetTheory/Magidor.lean) |
+| `κ`-directed-closed forcing adds no sequences of length less than `κ` | Lemma 2.14, Theorem 3.4 | [`UltimateL.Basic.Forcing.Distributive`](../../UltimateL/Basic/Forcing/Distributive.lean) |
+| `Σ₂` formulas go up from `V_λ` to `V`, for a beth fixed point `λ` | lines 315 to 318 | [`SetModel.IsBeth.realize_of_pi2`](../../UltimateL/Basic/SetTheory/BethFixed.lean#L200) |
+
+### Does the paper use each cited result correctly?
+
+| Cited result | Where | Verdict |
+| --- | --- | --- |
+| Larson, Theorem 2.5.17 | Lemma 2.8 | Correct after the repair in E6; the number of the theorem was not checked, since the book was not available |
+| Feng, Magidor and Woodin | Definition 3.1, Theorem 3.2 | Misprinted (E11); used correctly |
+| Steel, Corollary 4.6 | Theorem 3.4 | Stated for the countable tower and for the pointclasses `Hom_{<λ}` only (E14) |
+| Woodin, Theorem 4.9 | Theorem 3.7 | Correct |
+| Woodin, Remark 4.4 | before Theorem 3.7, Corollary 3.8 | The consequence of `V = Ultimate-L` is quoted correctly, the question is not (E15) |
+
+The citations of Goldberg, of Moore, of Müller and Sargsyan, of Sargsyan and Trang, and of De Bondt and Veličković give context and are not used in proofs.
+
+## 3. Errors and gaps in the paper
+
+Counterexamples and repairs in this section are arguments on paper, except where a Lean name is given.
+
+### E1. Line 242, consequences of Theorem 2.1
+
+The paper says that the theorem "settles in the negative the failure of Magidor's longstanding conjecture on changing cofinalities above a supercompact cardinal or Moore's conjecture on models of MRP". The
+sentence is garbled. It cites a statement of Moore's conjecture, but gives none of Magidor's and no argument for either, and nothing later uses them. They are not formalized (Section 9).
+
+### E2. Lines 252 and 292, the name of the point `a`
+
+"`1 ⊩ π([f]) = τ_a`" is false: `[f]` is defined only when `dom(f)` belongs to the generic filter. The condition `dom(f)` forces the equation. The argument needs `p ≤ dom(f)`, which can be arranged since
+`J` is a filter, and then `p̄ ∈ G` gives the conclusion at line 293. In Lean: [`UltimateL.realize_of_box_ult`](../../UltimateL/Section2/Transfer.lean#L63).
+
+### E3. Lines 254, 290 and 319, the value of `j(δ)`
+
+The hypothesis of the second part of Theorem 2.1 is `□^δ φ(a)` in `M`. Łoś's theorem turns `□^{j(δ)}` in `M` into `□^δ` in `V`, so the displayed formula needs `j(δ) = δ`, which holds for the full tower and is not
+mentioned (Woodin's notes, Theorem 4.10). For the countable tower `j(δ) > δ`, and the set at line 254 must be taken with `□^{ω₁}`, by `j(ω₁) = ω₁^M`. The theorem is not affected. [`UltimateL.realize_of_box_ult`](../../UltimateL/Section2/Transfer.lean#L63) represents the cardinal of the
+box modality by a function `h`, whose class is `ω₁^M` or, for the full tower, the point whose image is `δ`, so it does not use `j(δ) = δ`.
+
+### E4. Lines 266, 493, 657 and 832, the choice of `Θ`
+
+The paper takes `Θ` a "big enough regular cardinal" and claims that `V_Θ ⊆ 𝒳̄[G]`. This fails for arbitrarily large regular `Θ`. The step that breaks is line 662: `𝒳̄[G]` need not contain the transitive collapse of
+the ultrapower, because `V_Θ` does not satisfy replacement when `Θ` is a successor cardinal.
+
+*Counterexample.* Let `ν > λ⁺⁺ + ω` be a strong limit cardinal of cofinality `ω₁`, and `Θ = ν⁺`. For the countable tower `ε = 𝒳 ∩ ω₁` is a countable ordinal, and the collapse `ν̄` of `ν` has a cofinal function `c̄ : ε → ν̄` in `𝒳̄`. Since `𝕏^*` adds no
+countable sequences, `ν` keeps uncountable cofinality, so `ν̄ < ν`. In `𝒳̄[G]`, `ν̄` is a cardinal and every ordinal has size at most `ν̄`. If `V_Θ ⊆ 𝒳̄[G]`, then `𝒳̄[G]` enumerates in length `ν̄` the functions of `V` from `ε` to `ν̄`, of which there are
+fewer than `ν`. The function that diagonalizes this enumeration along `c̄` is in `V`: a contradiction.
+
+*Repair.* Take `Θ` such that `V_Θ` satisfies enough replacement and contains its subsets of size less than `δ`: for example a beth fixed point of cofinality at least `δ`. The formalization passes to an elementary extension of `V`
+in which some `V_Θ` reflects every formula (Section 7).
+
+### E5. Lines 293 to 309, the transitive set
+
+`trcl({τ̄_a})` need not contain the values of `f̄`, so `[f̄]` need not be an element of the ultrapower of the set that the paper names. A transitive set that contains the range of `f̄` works. In Lean:
+[`UltimateL.false_of_forced`](../../UltimateL/Section2/MainTheorem.lean#L262).
+
+### E6. Lines 429 to 451, good models
+
+- In the definition of a good model `N ∩ V_{δ(N)}` should be `N ∩ V_{δ(M)}`.
+- The claim that the set of the good models is a club in `P(V_{δ+1})` is false. Every club contains `V_{δ+1}` itself. It is good only if `⋃b ∈ b` for some `b ∈ A`, and there are maximal antichains of conditions `b` with `⋃b ∉ b`. The claim holds for models of
+  size less than `δ`, and for countable models in the case of the countable tower. The restriction is also needed for the set of bad models to be a condition of `k(ℙ_{<δ})`, and for `k(M) = k``M`.
+- At line 449 `k ↾ V_{δ+1} ∈ N'` should be `∈ N`.
+
+Lemma 2.8 holds. In Lean: [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104), [`UltimateL.Frame.capturing`](../../UltimateL/Section2/Capturing.lean#L268).
+
+### E7. Line 541, the order type of `𝒳 ∩ δ`
+
+"`δ̄ = δ` because `𝒳 ∩ δ` is unbounded in `δ`" is not a sufficient reason. For the countable tower the same set is unbounded, and its order type is `ω₁`. The missing point is that `δ` is regular in `V[K]`, because `𝕏^*` is
+`δ`-directed-closed. In Lean: [`UltimateL.Frame.exists_otp`](../../UltimateL/Section2/Collapse.lean#L210), [`UltimateL.Frame.e_δ`](../../UltimateL/Section2/Collapse.lean#L280).
+
+### E8. Lines 574 to 583, `G` is a filter
+
+The proof shows that `a, b ∈ G` are compatible. A filter needs a lower bound in `G`. The set `c` of the proof has one: it belongs to `𝒳`, it is stationary, and `𝒳 ∩ Z ∈ c`, so its collapse is in `G`. In Lean: [`UltimateL.Frame.G`](../../UltimateL/Section2/SelfGeneric.lean#L226).
+
+### E9. Line 840, the formula for `H`
+
+The formula `H = {Y ∈ 𝕏_* | Y ∩ V_{δ(Y)} = 𝒳_* ∩ V_{δ(Y)}}` omits the condition `Y ⊆ 𝒳_*`. Without it the right side is larger than `H` for every generic `H`: there are conditions `Y` with an element outside `𝒳_*` and the correct trace. With
+the condition, the inclusion from right to left needs an argument, which uses the closure of `𝕏^*`. In Lean: [`UltimateL.Frame.mem_H_iff`](../../UltimateL/Section2/Equality.lean#L166).
+
+### E10. Line 848, the second inclusion
+
+The displayed inclusion `𝒳̄_{λ̄⁺⁺}[G] ⊆ V_{λ̄⁺⁺}[H]` is false. Each condition of `𝕏_*` has `λ⁺⁺` as an element, so the names in `V_{λ̄⁺⁺}` mention no nontrivial condition, and `V_{λ̄⁺⁺}[H] ⊆ V`. The left side has subsets of `δ` that are not in
+`V`. What the proof shows, and what is needed, is the inclusion in `V[H]`. In Lean: [`UltimateL.Frame.exists_ηΘ_eq_ε`](../../UltimateL/Section2/Equality.lean#L320), [`UltimateL.Frame.equality`](../../UltimateL/Section2/Equality.lean#L401).
+
+### E11. Lines 882 to 894, Theorem 3.2
+
+Clause (2) defines when a pair of trees `ℚ`-complements `A` and does not assert that such a pair exists. It also introduces `A` a second time and has `ℙ` for `ℚ`. The intended clause is: for every poset `ℚ` there is a pair of trees that
+`ℚ`-complements `A`. In Lean: [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L420).
+
+### E12. Lines 933 to 935, the theory
+
+The sentence says that ZFC with a proper class of Woodin cardinals proves Tower Sealing. The supercompact cardinal of Theorem 3.4 is missing. The printed claim is not expected to be true: Sargsyan and Trang
+([arXiv:2512.06323](https://arxiv.org/abs/2512.06323), a preprint) claim that Tower Sealing fails at every Woodin cardinal in a generic extension of some hod mice with a proper class of Woodin cardinals.
+
+### E13. Lines 952 to 956, from `V` to `M`
+
+Theorem 2.1 applies to a formula that holds in `M`, and the paper verifies `□^{ω₁} φ` in `V`. The elementarity of `j` fills the step. The paper also uses `ℝ^M = ℝ^{V[J]}` without an argument or a reference. This is a theorem about the
+towers (Woodin's notes, Theorems 4.10 and 4.11). The first inclusion does not need it if the formula `φ` does not have `ℝ` as a parameter, but the proof of Theorem 3.7 does. In Lean: [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L57), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L57).
+
+### E14. Line 960, the second inclusion
+
+The paper cites Steel's Corollary 4.6 for both towers. That corollary is stated for the countable tower only, and for the pointclasses `Hom_{<λ}`, with `λ` a limit of Woodin cardinals. The passage to `Γ^∞` uses the
+proper class of Woodin cardinals and further theorems of Steel's paper. For the full tower the inclusion has a proof that uses neither Steel's result nor Woodin cardinals. In Lean: [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129).
+
+### E15. Lines 868, 984 and 989, what is solved
+
+- Woodin's Remark 4.4 asks whether the conclusion of the Sealing Theorem is provable, without passing to a generic extension, from some large cardinal hypothesis. The remark gives a proper class of Vopěnka cardinals and a
+  proper class of cardinals with the axiom `I₀` as examples. The paper says that he asks this for a supercompact cardinal and a proper class of Woodin cardinals.
+- Sealing asks that `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in all generic extensions, with elementary embeddings between the models `L(ℝ, Γ^∞)`. Theorem 3.7 gives the equality in `V`. A generic extension that destroys the supercompact cardinal is
+  not covered, so "solving the primary question in the field" says more than the section proves. The corollaries are not affected.
+- Line 989 announces that Tower Sealing is provable. The theorem that follows is its consequence `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`, which Woodin's notes state as Lemma 4.13.
+
+### E16. Lines 991 and 994, Theorem 3.7
+
+- The statement introduces a generic filter `J` that has no role in the conclusion, and does not say in which model `Γ^∞` is computed. By the last line of the proof, it is `V`.
+- The proof takes a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the same reals and the same universally Baire sets. The existence of `H` is asserted without an argument or a reference. The known construction gives `H` in a
+  further generic extension of `V[J]`. The part on the reals is in Larson's lecture notes. The part on the universally Baire sets follows from it by theorems in Steel's paper.
+
+The formalization assumes the existence of `H` as a named hypothesis, [`UltimateL.Larson.Agreement`](../../palomar/UltimateL/Challenge.lean#L692).
+
+### E17. Lines 1013 to 1020, Corollary 3.9
+
+"The Ultimate-L Conjecture fails" cannot be a theorem of ZFC. The conjecture says that a theory proves something. If ZFC with an extendible cardinal is inconsistent, it proves everything, and the conjecture is true. So a proof of its failure
+in ZFC would prove the consistency of ZFC, against Gödel's second theorem. What the argument gives:
+
+- no weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L`, without a consistency hypothesis: [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67);
+- if ZFC with an extendible cardinal is consistent, the conjecture fails: [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L81).
+
+### E18. Line 1019, supercompactness in `N`
+
+The paper uses without argument that a weak extender model `N` for the supercompactness of `δ` satisfies that `δ` is supercompact. This is true: the restrictions to `N` of the measures belong to `N` and are normal and fine there. In Lean:
+[`UltimateL.IsWeakExtenderModel.isSupercompact`](../../UltimateL/Section3/Conjecture.lean#L27).
+
+### E19. Typos
+
+- Lines 319 and 952: `□_{ω₁}` for `□^{ω₁}`. Line 240: the quotation marks. Line 328: `π([f])_J` for `π([f]_J)`, and `φ(a)` for `φ(τ_a)`.
+- Lines 333, 334 and 486: `κ` is not defined.
+- Line 414: the inclusion used is `x ∈ W ∩ V_{δ(X)}`, not `x ∈ Z ∩ V_{δ(X)}`.
+- Lines 420 and 445: `𝕏` for `𝕏^*`, and `M` for `M̂`.
+- Lines 544 and 548: `X` for `𝒳`. Line 609: `V_{λ⁺⁺}` for `V_{λ⁺⁺+ω}`.
+- Lines 690, 731, 732 and 766: `η` for `ζ`. Line 732: `Y` for `Y'`.
+- Line 646: `ι = k_G ∘ σ` for `ι = k_G ∘ π⁻¹`.
+- Line 660: `σ ↾ M ∈ 𝒳̄` is false in general; the reason is the preceding sentence of the paper.
+- Line 683, footnote: `P^𝒳(σ(ξ))` for `P(σ(ξ))`.
+- Line 835: `σ(𝒳̄_*) = 𝒳_*` should say that `𝒳_*` is the range of `σ ↾ 𝒳̄_*`. Line 839: "definable from `𝒳̄_*`" for "from `𝒳_*`".
+- Lines 907, 908 and 916: `T` for `T₀`, and a spurious "`= ℝ`".
+
+## 4. Missing hypotheses
+
+| Where | Missing hypothesis | Without it | In the formalization |
+| --- | --- | --- | --- |
+| Lines 933 to 935 | a supercompact cardinal | E12 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L74) has it, as Theorem 3.4 does |
+| Corollary 3.9 | ZFC with an extendible cardinal is consistent | the conjecture is true | the hypothesis `hcon` of [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L81) |
+
+## 5. Redundant hypotheses
+
+| Result | Hypothesis that is not needed | Lean |
+| --- | --- | --- |
+| Theorem 3.4, full tower | the proper class of Woodin cardinals | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) omits it; [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L74), for both towers, keeps it |
+| Theorem 3.4, the inclusion `j(Γ^∞) ⊆ Γ^∞` | the proper class of Woodin cardinals (the paper says so, Remark 3.5) | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L57) omits it |
+| Corollary 3.9 | the `δ`-genericity property of `N` | [`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L815) contains it, as Woodin's definition does; [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) omits it |
+| Lemma 2.8 | `A` is an antichain; predense is enough | [`UltimateL.Frame.capturing`](../../UltimateL/Section2/Capturing.lean#L268) is stated for predense sets |
+| Lemma 2.12 | the ultrafilter on `P_δ(V_Θ)` is normal; fine and `δ`-complete is enough, so this step needs only a strongly compact `δ` | not stated in Lean: [`UltimateL.Frame.ae_endExt`](../../UltimateL/Section2/Covering.lean#L32) takes the normal measure of the supercompact cardinal |
+
+## 6. How the formalization reads the paper
+
+**The setting.**
+
+- *Models.* Every theorem is about an arbitrary model `V` of first-order ZFC ([`SetModel.IsZFC`](../../palomar/UltimateL/Challenge.lean#L113)), well-founded or not. All notions of set theory are defined inside `V`. Theorems that mention generic filters take `V` countable, so that generic
+  filters exist. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A statement that is true in all countable models of ZFC is a theorem of ZFC, by the completeness theorem.
+- *Generic extensions.* `V[J]` is any model `W` with an embedding of `V` that is the least transitive model of ZFC containing `V` and `J` ([`SetModel.IsGenExt`](../../palomar/UltimateL/Challenge.lean#L501)). [`SetModel.exists_isGenExt`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L185) and [`SetModel.IsGenExt.exists_equiv_of`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L192) give existence and
+  uniqueness.
+- *The generic ultrapower.* `M` is the range of a map `π` that sends each function of `V` with domain in `J` to the point that represents it in `V[J]` ([`SetModel.IsUltMap`](../../palomar/UltimateL/Challenge.lean#L613)). Theorem 2.1 includes the existence and the uniqueness of `π`.
+
+**Formulas and the box.**
+
+- `Π₂` formulas are a block of universal quantifiers before a block of existential quantifiers before a formula with bounded quantifiers ([`SetModel.IsPi2`](../../palomar/UltimateL/Challenge.lean#L416)). [`UltimateL.theorem2_1_of_iff`](../../UltimateL/Section2/Theorem2_1.lean#L65) gives the theorem for formulas that are equivalent to such a formula in all
+  models of ZFC.
+- `□^κ φ(a)` is truth in all extensions by `κ`-directed-closed posets ([`SetModel.BoxExt`](../../palomar/UltimateL/Challenge.lean#L542)), where directed sets have size less than `κ`. The definable version, by forcing, is [`SetModel.Box`](../../UltimateL/Basic/Forcing/Closed.lean#L43), and [`SetModel.boxExt_iff`](../../UltimateL/Basic/Forcing/BoxExtension.lean#L34) proves that they agree over a countable model.
+- In the first part of Theorem 2.1 `ω₁` is `ω₁` of `M`. In the second part `δ` is the element of `M` whose image in `V[J]` is `δ`.
+
+**The large cardinals and the inner models.**
+
+- `δ` is supercompact when for every ordinal `l ≥ δ` there is a normal fine `δ`-complete ultrafilter on `P_δ(l)` ([`SetModel.IsSupercompact`](../../palomar/UltimateL/Challenge.lean#L392)).
+- Woodin cardinals are defined by elementary embeddings `V_θ → N` between sets ([`SetModel.IsWoodin`](../../palomar/UltimateL/Challenge.lean#L528)). The docstring explains why this is equivalent to the definition by embeddings of the universe.
+- `ℝ` is `ω^ω`. Universally Baire sets are those of Definition 3.1, with all topological spaces of `V`.
+- `L(ℝ, Γ^∞)` and `HOD^{L(A, ℝ)}` are defined inside `V`, by satisfaction in sets.
+- In `V = Ultimate-L` the clause on `Σ₂` sentences is a schema over the sentences of the language. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) says what this means for the assumed result.
+- An inner model is a class that is definable with parameters. In the Ultimate-L Conjecture, "ZFC with an extendible cardinal proves" is truth in all countable models of the theory ([`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L815)).
+
+**Statements that differ from the printed ones.**
+
+- Theorem 3.2: the second clause as in E11.
+- Theorem 3.4: `j(Γ^∞)` is the value of `π` at a constant function. Steel's corollary is a hypothesis.
+- Theorem 3.7: `Γ^∞` is computed in `V`, and the filter `J` is not mentioned (E16). Three assumed results are hypotheses.
+- Corollary 3.8 has four assumed results as hypotheses, and Corollary 3.9 also the consistency hypothesis (E17).
+
+**Hypotheses without an instance.** The project does not contain a model of ZFC with a supercompact, extendible or Woodin cardinal. Lean's logic has the strength of ZFC with inaccessible cardinals, so it does not prove that there is such a model, unless it is inconsistent.
+The theorems about these cardinals therefore say something only if such models exist, as in the paper. In the same way, the conditional theorems say something only if the four assumed results are true.
+
+## 7. Departures from the paper's proofs
+
+Reason **R**: the step of the paper is wrong or has a gap, and the formalization repairs it (the E-item says how). Reason **C**: a choice of representation. The step of the paper is sound, and the formalization makes the same argument with other objects;
+nothing in the mathematics forces the choice. The docstring of the declaration, or of the theorem that uses it, says what differs.
+
+| Result | The paper's argument | The formalization's | Reason | E-item |
+| --- | --- | --- | --- | --- |
+| Theorem 2.1, the height `Θ` | `Θ` is a large regular cardinal of `V` | `V_Θ` reflects every formula and contains its subsets of size less than `δ`. Such a `Θ` exists in an elementary extension of `V`, to which a counterexample is transferred: [`UltimateL.Frame`](../../UltimateL/Section2/Frame.lean#L64), [`SetModel.exists_reflecting_extension`](../../UltimateL/Basic/SetTheory/ReflectingExtension.lean#L84) | R: a regular `Θ` does not work. C for the reflection of every formula, where a beth fixed point of cofinality at least `δ` is enough: the library's lemmas about embeddings of extensions are stated for models of ZFC | E4 |
+| Theorem 2.1, the name of `π([f])` | `1` forces `τ_a = π([f])`, and the transitive set is `trcl({τ̄_a})` | A condition `p ≤ dom(f)` forces the equation, and the transitive set contains the values of `f`: [`UltimateL.Frame.ε_collapse_eq`](../../UltimateL/Section2/MainTheorem.lean#L107) | R | E2, E5 |
+| Theorem 2.1, the cardinal of the box | `□^δ φ` passes from `M` to `V`, which uses `j(δ) = δ` | The cardinal is the value of a function `h`, and is computed in the self-generic model: [`UltimateL.realize_of_box_ult`](../../UltimateL/Section2/Transfer.lean#L63) | R | E3 |
+| Lemma 2.8, good models | The good `M ≺ V_{δ+1}` contain a club in `P(V_{δ+1})` | The closure points of size less than `κ` of a function are good, where `κ` is `δ` or `ω₁`: [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | R | E6 |
+| Lemma 2.8, the embedding | An embedding `k : V → M̂` that witnesses the `2^δ`-supercompactness of `δ` | Magidor's reflection: an embedding `V_θ → V_Θ` between sets that sends its critical point to `δ`. The bad set, the common extension of the two conditions and the model `N` are the paper's: [`SetModel.IsSupercompact.exists_reflection`](../../UltimateL/Basic/SetTheory/Magidor.lean#L124) | C: `k` is a proper class. The reflection is the same argument seen from below | |
+| Lemma 2.12 | The ultrapower `i : V → M_𝒰` by a normal measure, and the set `i[V_Θ]` | The same argument for almost all `y ∈ P_δ(V_Θ)`: [`UltimateL.Frame.ae_endExt`](../../UltimateL/Section2/Covering.lean#L32) | C: `i` is a proper class. By Łoś's theorem the two say the same | |
+| Lemma 2.14, full tower | `δ̄ = δ` because `𝒳 ∩ δ` is unbounded in `δ` | The paper's argument for the countable tower, for both towers: `𝕏^*` adds no short cofinal sequence in `δ`: [`UltimateL.Frame.exists_otp`](../../UltimateL/Section2/Collapse.lean#L210) | R | E7 |
+| Lemma 2.15 | `a, b ∈ G` are compatible | The lower bound of the paper's proof is in `G`: [`UltimateL.Frame.G`](../../UltimateL/Section2/SelfGeneric.lean#L226) | R | E8 |
+| Lemmas 2.15 and 2.17, the ground model | The transitive collapse `𝒳̄`, with the inverse `σ` of the collapse | `𝒳` itself, a countable model of ZFC. The collapse is an embedding of `𝒳` in `V[K]`, which extends to `𝒳[G]`: [`UltimateL.Frame.ε`](../../UltimateL/Section2/Collapse.lean#L100), [`UltimateL.Frame.key_ultrapower`](../../UltimateL/Section2/KeyUltrapower.lean#L188) | C: generic extensions are taken over models, transitive or not | |
+| Equality (Υ), first inclusion | `H` is defined from `𝒳_*` by `Y ∩ V_{δ(Y)} = 𝒳_* ∩ V_{δ(Y)}` | The formula has the clause `Y ⊆ 𝒳_*`, and the closure of `𝕏^*` proves that it defines `H`: [`UltimateL.Frame.mem_H_iff`](../../UltimateL/Section2/Equality.lean#L166) | R | E9 |
+| Equality (Υ), second inclusion | `𝒳̄_{λ̄⁺⁺}[G] ⊆ V_{λ̄⁺⁺}[H]` | The values of the names of `𝒳` in `V_l` are in `V_Θ[H]`: [`UltimateL.Frame.exists_ηΘ_eq_ε`](../../UltimateL/Section2/Equality.lean#L320) | R | E10 |
+| Lemma 2.17, `E_x` is dense | A `μ`-complete ultrafilter on `μ`; there are measurable cardinals between `δ(Y)` and `δ`, without proof | A normal fine measure on `P_μ(μ)`, and Magidor's reflection for the limit: [`UltimateL.Frame.dense_E`](../../UltimateL/Section2/Cofinality.lean#L278) | C for the measure: large cardinals are given by the measures on `P_δ(l)`. R for the limit | |
+| Lemma 3.3 | `1` forces the second forcing notion to be a poset | The iteration below a condition that forces it. `V[G][H]` is embedded in the extension by the iteration: [`SetModel.Generic.exists_iteration`](../../UltimateL/Basic/Forcing/Iteration.lean#L251) | C | |
+| Theorem 3.4, first inclusion | The `Π₂` formula has `ℝ` as a parameter, and `ℝ^M = ℝ^{V[J]}` | The formula has no such parameter: [`SetModel.exists_pi2_isUB`](../../UltimateL/Basic/UniversallyBaire/Pi2.lean#L140) | C: the paper's step is sound once `ℝ^M = ℝ^{V[J]}` is proved | E13 |
+| Theorem 3.4, second inclusion for the full tower | Steel's Corollary 4.6 | `M` contains every set of reals of `V[J]`, and Theorem 2.1 for a second `Π₂` formula shows that such a set is universally Baire in `M`: [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | R: Steel states and proves the corollary for the countable tower only | E14 |
+| Theorem 3.7 | `ℝ^M = ℝ^{V[J]}`, without an argument | Proved by the argument of Theorem 2.1, with a self-generic model: [`UltimateL.exists_π_eq_of_subset`](../../UltimateL/Section3/Closure.lean#L119), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L57) | R | E13 |
+
+Some choices of form do not change an argument:
+
+- the paper takes `λ` with `V_λ ≺_{Σ₂} V` to reflect one statement, `p ⊩ ¬ φ(τ_a)`. The formalization takes a beth fixed point `λ` that reflects this statement: `V_λ` contains names for the witnesses of the `Σ₂` formula `¬ φ`, and bounding sets of names, from which [`SetModel.Generic.isBeth_chk`](../../UltimateL/Basic/Forcing/BethFixed.lean#L38) proves that `λ̄` stays a beth fixed point (the paper asserts it, line 316);
+- a regular `μ` with `λ, δ < μ < l` takes the place of `λ⁺⁺`, and limit ordinals `l` and `Λ > Θ` that of the heights `λ⁺⁺ + ω` and `Θ + ω`;
+- for `V_Θ ⊆ 𝒳̄[G]` (line 662) the transitive set is a `V_l` that contains a function with value `x`, not `trcl({ȳ})`;
+- one cardinal `κ`, equal to `δ` or `ω₁`, covers the two towers, and the proofs split into cases only where the paper's do so for a mathematical reason;
+- a choice function takes the place of the well-order of `𝒜^*` and `𝒜_*` in Skolem hulls;
+- a good model is closed under pairs and under application, the part of `N ≺ V_{δ+1}` that the proof of Lemma 2.8 uses.
+
+## 8. What each result depends on
+
+Generated by [`scripts/Audit.lean`](../../scripts/Audit.lean). Results that are not in the table of Section 2 are the paper's.
+
+| Result | Lean | Assumed results used |
+| --- | --- | --- |
+| Theorem 2.1 | [`UltimateL.theorem2_1`](../../UltimateL/Section2/Theorem2_1.lean#L43) | none |
+| Lemma 2.6 | [`UltimateL.Frame.projection`](../../UltimateL/Section2/Frame.lean#L252) | none |
+| Lemma 2.7 | [`UltimateL.dirClosed_xR`](../../UltimateL/Section2/Poset.lean#L137) | none |
+| Lemma 2.8 | [`UltimateL.Frame.capturing`](../../UltimateL/Section2/Capturing.lean#L268) | none |
+| Corollary 2.9 | [`UltimateL.Frame.selfGeneric`](../../UltimateL/Section2/SelfGeneric.lean#L215) | none |
+| Lemma 2.12 | [`UltimateL.Frame.covering`](../../UltimateL/Section2/Covering.lean#L78) | none |
+| Corollary 2.13 | [`UltimateL.Frame.unbounded`](../../UltimateL/Section2/Collapse.lean#L192) | none |
+| Lemma 2.14 | [`UltimateL.Frame.computation_collapse`](../../UltimateL/Section2/Equality.lean#L357) | none |
+| Lemma 2.15 | [`UltimateL.Frame.G`](../../UltimateL/Section2/SelfGeneric.lean#L226) | none |
+| Lemma 2.17 | [`UltimateL.Frame.key_ultrapower`](../../UltimateL/Section2/KeyUltrapower.lean#L188) | none |
+| Equality (Υ) | [`UltimateL.Frame.equality`](../../UltimateL/Section2/Equality.lean#L401) | none |
+| Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L420) | none |
+| Lemma 3.3 | [`SetModel.IsUB.chkEmb`](../../UltimateL/Basic/UniversallyBaire/Preservation.lean#L42) | none |
+| Theorem 3.4, first inclusion | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L57) | none |
+| Theorem 3.4, full tower | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | none |
+| Theorem 3.4 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L74) | Steel |
+| Theorem 3.7 | [`UltimateL.theorem3_7`](../../UltimateL/Section3/Sealing2.lean#L88) | Steel, the filter `H`, Weak Sealing |
+| Corollary 3.8 | [`UltimateL.corollary3_8`](../../UltimateL/Section3/Sealing2.lean#L119) | Steel, the filter `H`, Weak Sealing, Remark 4.4 |
+| Corollary 3.9, the main step: no weak extender model satisfies `V = Ultimate-L` | [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) | the same |
+| Corollary 3.9 | [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L81) | the same |
+
+[`scripts/route_check.py`](../../scripts/route_check.py) checks that every proof uses the results that the paper's proof cites, except for the differences recorded with their reasons in [`docs/UltimateL/route_differences.tsv`](route_differences.tsv).
+
+## 9. Not formalized
+
+- **The consequences at line 242.** The paper cites Moore's Conjecture 5.1, and gives no statement of Magidor's conjecture and no argument for either (E1).
+- **The statement of lines 984 and 985** that `L(ℝ, Γ^∞)` satisfies the axiom of choice under `V = Ultimate-L`, and the well-order in the footnote. The paper quotes them from Woodin's notes. Its proof uses the consequence `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`,
+  which is the assumption [`UltimateL.Woodin.NotSealed`](../../palomar/UltimateL/Challenge.lean#L841).
+- **The sentence of lines 933 to 935**, that ZFC with a proper class of Woodin cardinals proves Tower Sealing. The supercompact cardinal is missing (E12), and Theorem 3.4 is the statement with it.
+- **The consequences of `V = Ultimate-L` at line 980**: the continuum hypothesis, `V = HOD`, and the Ultrapower Axiom. They give context and are not used.
+- **Claims about novelty and about the inner model program** in the introduction and in the text around the main results.
+
+## 10. The paper in the literature
+
+Searched on 23 December 2026 on arXiv, on the web and on MathOverflow, two days after the paper appeared. Works were kept when their abstract or main statements concern sealing, `V = Ultimate-L`, or
+universally Baire sets in the extension by a stationary tower.
+
+### Before the paper
+
+- **Sealing.** Woodin's [notes of 2019](https://imsarchives.nus.edu.sg/oldwww2/events/2019/logicss/files/woodin.pdf) state the Sealing Theorem: if `δ` is supercompact and there is a proper class of Woodin cardinals, Sealing holds after `V_{δ+1}` is made countable. They define
+  Tower Sealing and state, without proof, that it gives `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. Remark 4.4 asks for a large cardinal that gives the conclusion in `V`, and says that this would be "a very strong anti inner model theorem". The paper claims that a supercompact cardinal with a
+  proper class of Woodin cardinals is enough. Theorem 4.14 of the notes gives Tower Sealing after `V_{δ+1}` is made countable, for an extendible cardinal `δ`; the paper has it in `V`. Müller and Sargsyan,
+  [*Gödel's program in set theory*](https://arxiv.org/abs/2412.07325), ask in Question 6.1 whether a large cardinal implies Sealing.
+- **Other proofs of Sealing.** Müller and Sargsyan, [*Towards a generic absoluteness theorem for Chang models*](https://arxiv.org/abs/2304.07623) (Advances in Mathematics, 2025), prove Sealing in an extension by a collapse without the stationary tower. Sargsyan and Trang, [*Sealing from iterability*](https://arxiv.org/abs/2110.06312)
+  (Transactions of the American Mathematical Society, Series B, 2021), prove it in such an extension from a strong cardinal and a proper class of Woodin cardinals, if `V` has a generically universally Baire iteration strategy.
+- **Stationary towers and universally Baire sets.** Tanno, [*Stationary tower forcings and universally Baire sets*](https://arxiv.org/abs/2312.10736) (preprint), gives conditions on stationary towers that make the sets of reals of `L(ℝ)` universally Baire.
+- **Consistency strength.** Sargsyan and Trang, [*The exact consistency strength of the generic absoluteness for the universally Baire sets*](https://arxiv.org/abs/2110.02725) (Forum of Mathematics, Sigma, 2024), show that Sealing is weaker than a Woodin limit of Woodin cardinals. They also claim that
+  Tower Sealing is equiconsistent with it; their later preprint, *Partial Tower Sealing*, says that the claim used for this, Tower Sealing in an excellent hybrid premouse, is not true. It credits Woodin with the consistency of Tower Sealing from a supercompact
+  cardinal and a proper class of Woodin cardinals (Larson, *The stationary tower*, Theorem 3.4.17).
+- **Failure of Tower Sealing.** Sargsyan and Trang, [*Partial Tower Sealing*](https://arxiv.org/abs/2512.06323) (preprint, December 2025), show that Tower Sealing fails in generic extensions of some hod mice with a strong cardinal and a proper class of Woodin cardinals. So a proper
+  class of Woodin cardinals alone does not suffice, if such hod mice exist.
+- **The axiom and the conjecture.** Woodin, *In search of Ultimate-L* (Bulletin of Symbolic Logic, 2017), and the notes of 2019. Goldberg and Hathaway, [*On `(Σ²₁)^{uB}` absoluteness between V and HOD*](https://arxiv.org/abs/2505.01393) (Journal of Symbolic Logic, 2026), prove
+  consequences of the axiom for `L(A, ℝ)`.
+- **Claims in the other direction.** *In search of Ultimate-L* describes a manuscript in preparation, whose goal is that if `κ` is huge, the core of the conjecture holds in `V_{κ+1}`: there is a model of `V = Ultimate-L` that is a weak extender model for the
+  supercompactness of some cardinal. Woodin calls it a work in progress; no published proof was found. McCallum, [arXiv:1812.03837](https://arxiv.org/abs/1812.03837) (preprint), Theorem 5.4, claims such a model for every supercompact cardinal, from large cardinals
+  that are not known to be consistent, and with a definition of Ultimate-L of its own. Both conflict with the main step of Corollary 3.9, which is conditional here, unless their large cardinals are inconsistent or, in the second case, the two definitions of Ultimate-L differ.
+- **Large cardinals against the conjecture.** Aguilera, Bagaria and Lücke, [*Large cardinals, structural reflection, and the HOD Conjecture*](https://arxiv.org/abs/2411.11568) (preprint), show that if ZFC with an exacting cardinal above an
+  extendible cardinal is consistent, then Woodin's HOD Conjecture and the Ultimate-L Conjecture are false. The paper claims the second conclusion from the consistency of an extendible cardinal, a weaker assumption.
+  Aguilera, Bagaria, Goldberg and Lücke, [*Large cardinals beyond HOD*](https://arxiv.org/abs/2509.10254) (preprint), bound the strength of exacting cardinals.
+- **The key lemma.** The paper says that De Bondt and Veličković, [arXiv:2212.13797](https://arxiv.org/abs/2212.13797) (Proceedings of the American Mathematical Society, 2026), use a similar argument for side condition forcing.
+
+### Concurrent work
+
+None was found.
+
+### Since the paper
+
+No later version, erratum, refutation or detailed public assessment was found. An [answer on MathOverflow](https://mathoverflow.net/a/519914) of 22 December 2026 reports the paper as a refutation of the conjecture and does not discuss the proof.
+
+### Formalizations
+
+No formalization of the paper, of the stationary tower, or of universally Baire sets was found. Related work on forcing, none of which is used here:
+
+- Han and van Doorn, [the independence of the continuum hypothesis](https://arxiv.org/abs/2102.02901) (CPP 2020), in Lean 3, with Boolean-valued models;
+- Gunther, Pagano, Sánchez Terraf and Steinberg, [forcing over countable transitive models](https://arxiv.org/abs/2210.15609) (Annals of Pure and Applied Logic, 2024), in Isabelle/ZF;
+- [xccElephant/zfc-forcing-lean](https://github.com/xccElephant/zfc-forcing-lean), in Lean 4: first-order ZFC, constructibility, and forcing over countable models of ZFC. It was considered as a dependency, and its documentation and parts of its code were read. No code was taken from it;
+- [FormalizedFormalLogic/Foundation](https://github.com/FormalizedFormalLogic/Foundation), in Lean 4: models of set theory, without forcing.
+
+## 11. What's next
+
+### Open directions
+
+- **Sealing in all generic extensions.** Theorem 3.7 gives `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V`, and the paper does not compare `L(ℝ, Γ^∞)` in two extensions. Sargsyan and Trang, *Partial Tower Sealing*, Theorem 1.6 and Remark 1.7, do: for a Woodin cardinal `δ` that is a
+  limit of Woodin cardinals and of strong cardinals, Tower Sealing at `δ` in every extension by a poset smaller than `δ` implies Sealing for these posets. A supercompact cardinal is such a limit, and small forcing preserves it, so with Theorems 3.4 and 3.7 their result should
+  give Sealing for posets smaller than a supercompact cardinal, and Sealing for all posets from a proper class of supercompact cardinals. Woodin observed, by *The exact consistency strength …*, Remark 1.8,
+  that Tower Sealing implies Sealing under a proper class of Woodin limits of strong cardinals. To do: write out the deduction, formalize their theorem, and decide whether one supercompact cardinal is enough for all posets.
+- **The hypothesis of Theorem 2.1.** The proof uses supercompactness twice: for the reflection in Lemma 2.8, and in the covering lemma, where a strongly compact cardinal is enough (Section 5). Under `V = Ultimate-L` Tower Sealing fails at every Woodin limit of Woodin cardinals (Woodin, Remark 4.4 and Lemma 4.13). So, if that axiom is consistent with such a cardinal, a Woodin limit of Woodin cardinals does not prove Tower Sealing.
+  The exact hypothesis is not known. Sargsyan and Trang ask whether Tower Sealing is consistent relative to a Woodin limit of Woodin cardinals (*Partial Tower Sealing*, Question 7.1).
+- **The consequences at line 242.** Derive the failure of [Moore's Conjecture 5.1](https://arxiv.org/abs/math/0501527) from Theorem 2.1, and find a precise statement of Magidor's conjecture.
+- **Other `Π₂` statements.** Theorem 2.1 says that `V[J]` satisfies the `Π₂` statements about `M` that hold after all `ω₁`-directed-closed forcing over `M`. Tower Sealing is the case of universally Baire sets.
+
+### Simpler proofs
+
+Found while reading and proving, and checked on paper only, except where a Lean name is given.
+
+- **Theorem 2.1 without a self-generic model.** For a beth fixed point `λ > δ` of countable cofinality and a structure `𝒜` on `V_λ`, let `H_λ` be the set of the small elementary submodels `Y ∈ j(𝕏)` of `j(𝒜)` with `Y ⊆ j``V_λ` that `j``V_λ` end-extends. Then `H_λ` is a filter on `j(𝕏)`, generic over `M`, and `M[H_λ]` and
+  `V[J]` have the same sets of rank less than `λ`. The theorem follows at once. Countable cofinality is used for genericity, which can fail when `λ` is measurable. The argument avoids `𝒳̄[G]`, the choice of `Θ` and the sets `E_x`, and uses embeddings `V_β → V_λ` from supercompactness.
+- **The last step of Theorem 2.1 without equality (Υ).** The paper takes the failure of `φ` down to `𝒳̄[G]_λ̄`, across to `V[H]_λ̄` and up to `V[H]`. It is enough to go in the other direction: `φ(b)` holds in `V_Θ[H]`, which is contained in `𝒳̄[G]`, so the
+  `Σ₁` formula that it gives for the names of a counterexample goes up to `𝒳̄[G]`. This needs a bound for the ranks of the names, but not that `λ` is a beth fixed point, nor the equality of rank-initial segments, only the two inclusions behind it. In Lean:
+  [`UltimateL.Frame.false_of_counterexample_direct`](../../UltimateL/Section2/DirectArgument.lean#L74).
+- **The second inclusion of Theorem 3.4 without the Martin–Steel theorem.** `σ`-closed forcing does not make a set of `V` universally Baire. So by Theorem 2.1 every universally Baire set of `V[J]` that is in `M` belongs to `j(Γ^∞)`. This part is
+  [`UltimateL.mem_image_uBs_iff`](../../UltimateL/Section3/Sealing.lean#L87) in Lean. It remains that the universally Baire sets of `V[J]` are in `M`: for the full tower by the closure of `M` ([`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129)), and for the countable tower by weakly homogeneous trees and Steel's Lemma 4.5.
+- **Theorem 3.7 without the Weak Sealing Theorem.** If the equality fails, take the least counterexample `A = {x : ψ(x, B)}`, with `B ∈ Γ^∞`. Tower Sealing in small extensions and the homogeneity of `Col(ω, <δ)` make `ψ(·, B)` absolute between them. The
+  Tree Production Lemma then gives trees for `A` that complement each other for small posets, and supercompactness extends this to all posets. The argument uses the filter `H` and Tower Sealing for the countable tower, also in small extensions, but no derived models and no determinacy.
+
+### The formalization
+
+- **The assumed results.** Section 2 lists them. In order of size: Steel's corollary and the filter `H`, which share the theory of weakly homogeneous trees; Weak Sealing, or the argument above that avoids it; and Remark 4.4, which needs determinacy in `L(A, ℝ)`, scales
+  and the `Σ²₁` basis theorem.
+- **For other projects.** [`UltimateL/Basic/`](../../UltimateL/Basic) holds a library for models of ZFC that does not depend on the paper:
+  - definability of predicates and terms, with tactics that prove it;
+  - ordinals, cardinals, recursion, reflection, normal measures, and supercompact, Woodin and extendible cardinals;
+  - forcing over models of Zermelo set theory, generic extensions, iterations and closed forcing;
+  - generic ultrapowers and stationary towers;
+  - universally Baire sets, with the equivalence of the topological and the tree definitions.
+
+  A part that is of general use for Mathlib is the calculus of definable sets. The rest is a candidate for a package of its own.
