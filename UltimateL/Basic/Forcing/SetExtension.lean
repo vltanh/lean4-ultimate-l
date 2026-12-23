@@ -26,10 +26,7 @@ namespace EndEmb
 
 variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] (e : EndEmb W U)
 
-@[simp] theorem le_iff [IsZ W] [IsZ U] {P R q p : W} : Le (e P) (e R) (e q) (e p) ↔ Le P R q p := by
-  unfold Le; rw [← e.map_opair, e.mem_iff, e.mem_iff, e.mem_iff]
-
-theorem isPoset_iff [IsZ W] [IsZ U] {P R : W} : IsPoset (e P) (e R) ↔ IsPoset P R := by
+theorem isPoset_iff [IsZT W] [IsZT U] {P R : W} : IsPoset (e P) (e R) ↔ IsPoset P R := by
   have h : ∀ {a b : U}, Le (e P) (e R) a b → ∃ a' b', a = e a' ∧ b = e b' := fun h => by
     obtain ⟨a', -, rfl⟩ := e.mem_map.1 h.1
     obtain ⟨b', -, rfl⟩ := e.mem_map.1 h.2.1

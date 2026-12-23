@@ -80,6 +80,44 @@ variable [IsZT W] [IsZT U]
 
 @[simp] theorem map_nm (x : W) : e (nm x) = nm (e x) := by simp [nm]
 
+theorem nE_iff {P a : W} {c s : U} : NE (e P) (e a) c s ↔ ∃ c' s', c = e c' ∧ s = e s' ∧ NE P a c' s' := by
+  constructor
+  · rintro ⟨hs, ⟨τ, h, h1⟩ | ⟨x, y, h, rfl, hy⟩⟩
+    · obtain ⟨y, z, h2, h3, rfl⟩ := e.opair_eq h
+      obtain ⟨c, s, h4, rfl, rfl⟩ := e.opair_mem.1 h1
+      rw [← e.map_empty, ← e.map_succ, e.eq_iff] at h3
+      exact ⟨c, s, rfl, rfl, e.mem_iff.1 hs, .inl ⟨z, by rw [h2, ← h3]; rfl, h4⟩⟩
+    · obtain ⟨u, z, h2, h3, rfl⟩ := e.opair_eq h
+      obtain ⟨y, hy', rfl⟩ := e.mem_map.1 hy
+      obtain ⟨s, hs', rfl⟩ := e.mem_map.1 hs
+      rw [← e.map_empty, e.eq_iff] at h3
+      exact ⟨chk y, s, by simp, rfl, hs', .inr ⟨z, y, by rw [h2, ← h3]; rfl, rfl, hy'⟩⟩
+  · rintro ⟨c, s, rfl, rfl, hs, ⟨τ, rfl, h⟩ | ⟨x, y, rfl, rfl, hy⟩⟩
+    · exact ⟨e.mem_iff.2 hs, .inl ⟨e τ, by simp, by rw [← e.map_opair, e.mem_iff]; exact h⟩⟩
+    · exact ⟨e.mem_iff.2 hs, .inr ⟨e x, e y, by simp, by simp, e.mem_iff.2 hy⟩⟩
+
+@[simp] theorem le_iff {P R q p : W} : Le (e P) (e R) (e q) (e p) ↔ Le P R q p := by
+  unfold Le; rw [← e.map_opair, e.mem_iff, e.mem_iff, e.mem_iff]
+
+/-- Forced equality is upward absolute. -/
+theorem fEq {P R p a b : W} (h : FEq P R p a b) : FEq (e P) (e R) (e p) (e a) (e b) := by
+  obtain ⟨S, hS, h⟩ := h
+  have hm : ∀ {p a b : W}, opair (e p) (opair (e a) (e b)) ∈ e S ↔ opair p (opair a b) ∈ S := fun {p a b} => by
+    rw [← e.map_opair, ← e.map_opair, e.mem_iff]
+  refine ⟨e S, fun p' a' b' h' => ?_, hm.2 h⟩
+  obtain ⟨p, z, h1, rfl, h2⟩ := e.opair_mem.1 h'
+  obtain ⟨a, b, rfl, rfl, rfl⟩ := e.opair_eq h2.symm
+  obtain ⟨hp, m1, m2⟩ := hS p a b h1
+  refine ⟨e.mem_iff.2 hp, fun c' s' q' hc hqp hqs => ?_, fun c' s' q' hc hqp hqs => ?_⟩
+  · obtain ⟨c, s, rfl, rfl, hc'⟩ := e.nE_iff.1 hc
+    obtain ⟨q, -, rfl⟩ := e.mem_map.1 hqp.1
+    obtain ⟨r, d, t, h3, h4, h5, h6⟩ := m1 c s q hc' (e.le_iff.1 hqp) (e.le_iff.1 hqs)
+    exact ⟨e r, e d, e t, e.le_iff.2 h3, e.nE_iff.2 ⟨d, t, rfl, rfl, h4⟩, e.le_iff.2 h5, hm.2 h6⟩
+  · obtain ⟨c, s, rfl, rfl, hc'⟩ := e.nE_iff.1 hc
+    obtain ⟨q, -, rfl⟩ := e.mem_map.1 hqp.1
+    obtain ⟨r, d, t, h3, h4, h5, h6⟩ := m2 c s q hc' (e.le_iff.1 hqp) (e.le_iff.1 hqs)
+    exact ⟨e r, e d, e t, e.le_iff.2 h3, e.nE_iff.2 ⟨d, t, rfl, rfl, h4⟩, e.le_iff.2 h5, hm.2 h6⟩
+
 end Z
 
 variable [IsZFC W] [IsZFC U]

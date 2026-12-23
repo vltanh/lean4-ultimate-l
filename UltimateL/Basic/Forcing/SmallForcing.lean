@@ -179,4 +179,190 @@ def HasStrongEmb (δ : V) : Prop := IsInacc δ ∧ ∀ A α, α ∈ δ → ∃ �
 
 theorem IsWoodin.hasStrongEmb {δ : V} (hδ : IsWoodin δ) : HasStrongEmb δ := ⟨hδ.1, fun _ _ hα => hδ.exists_strongEmb hα⟩
 
+theorem HasStrongEmb.exists_isReg {δ α : V} (hδ : HasStrongEmb δ) (hα : α ∈ δ) : ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ IsReg κ := by
+  obtain ⟨κ, hκ, hακ, h⟩ := hδ.2 ∅ α hα
+  obtain ⟨μ, N, j, hj⟩ := h ∅ (empty_mem_lim hδ.1.1.1)
+  exact ⟨κ, hκ, hακ, hj.isReg⟩
+
+section Lift
+
+variable {ℙ : ForcingNotion V} (G : Generic ℙ)
+
+/-- The code of the set of the values of the names in `V_δ` that are in the value of `d`. -/
+noncomputable def capN (ℙ : ForcingNotion V) (δ d : V) : V := sep (prod (Vs δ) ℙ.P) fun z => FMem ℙ.P ℙ.R (psnd z) (pfst z) d
+
+theorem mem_capN {δ d c p : V} : opair c p ∈ capN ℙ δ d ↔ (c ∈ Vs δ ∧ p ∈ ℙ.P) ∧ FMem ℙ.P ℙ.R p c d := by
+  rw [capN, mem_sep, opair_mem_prod, psnd_opair, pfst_opair]
+
+variable {κ l μ N j : V}
+
+/-- **The lift of a strong embedding to a small generic extension.** -/
+theorem StrongEmb.lift {δ d : V} (hδ : IsOrd δ) (hκδ : κ ∈ δ) (hlδ : l ∈ δ) (h : StrongEmb (capN ℙ δ d) κ l μ N j) (hP : ℙ.P ∈ Vs κ) (hR : ℙ.R ∈ Vs κ)
+    (hPκ : SizeLt ℙ.P κ) (hl : IsReg l) (hPl : ℙ.P ∈ Vs l) :
+    StrongEmb (G.val d) (G.chkEmb κ) (G.chkEmb l) (G.chkEmb μ) (G.sExt N) (G.liftS j (Vs μ)) ∧
+      ∀ a, a ∈ Vs μ → app (G.liftS j (Vs μ)) (G.val a) = G.val (app j a) := by
+  let i := G.chkEmb
+  have := h.isZT
+  have := h.isZT'
+  have hμ := h.card
+  have hμO := hμ.1.1.1
+  have hκO := h.lim.1
+  have hM := h.isTrans_Vs
+  have hκr := h.isReg
+  have hPM := h.mem_of_mem hP
+  have hRM := h.mem_of_mem hR
+  have hjP : app j ℙ.P = ℙ.P := h.app_eq_self hP
+  have hjR : app j ℙ.R = ℙ.R := h.app_eq_self hR
+  have hid : ∀ p, p ∈ ℙ.P → app j p = p := fun p hp => h.app_eq_self (SetModel.isTrans_Vs hκO _ hP p hp)
+  obtain ⟨hPN, hRN⟩ := h.emb.poset_mem hjP hjR hPM hRM
+  obtain ⟨hL, happ⟩ := h.emb.lift G hM h.trans hPM hRM hjP hjR hid
+  have hVμ : Vs (i μ) = G.sExt (Vs μ) := G.Vs_chk hμ.1 hPM
+  have hVl : Vs (i l) = G.sExt (Vs l) := G.Vs_chk hl hPl
+  have hPμ : SizeLt ℙ.P μ := by
+    obtain ⟨γ, hγ, h1⟩ := hPκ
+    exact ⟨γ, hμO.trans hγ h.κ_mem, h1⟩
+  -- the lift on the sets of the ground model
+  have hchk : ∀ x, x ∈ Vs μ → app (G.liftS j (Vs μ)) (i x) = i (app j x) := fun x hx => by
+    have h0 : (∅ : V) ∈ Vs μ := ord_mem_Vs hμ.1.1 (empty_mem_lim hμ.1.1)
+    have h1 := h.emb.map_opair hM h.trans h0 hx
+    rw [h.emb.map_empty hM h.trans] at h1
+    change app _ (G.val (chk x)) = G.val (chk (app j x))
+    exact (happ _ h1.1).trans (congrArg G.val h1.2)
+  have hκM : κ ∈ Vs μ := ord_mem_Vs hμ.1.1 h.κ_mem
+  have hnm : ∀ {τ : V}, τ ∈ Vs μ → nm τ ∈ Vs μ ∧ app j (nm τ) = nm (app j τ) := fun {τ} hτ => by
+    have h0 : succ (∅ : V) ∈ κ := h.lim.2.2 _ (empty_mem_lim h.lim)
+    have h1 := h.emb.map_opair hM h.trans (h.mem_of_mem (ord_mem_Vs h.lim h0)) hτ
+    rw [h.crit.1 _ h0] at h1
+    exact h1
+  have hprod : app j (prod (Vs κ) ℙ.P) = prod (app j (Vs κ)) ℙ.P := by
+    have h1 := (h.emb.map_of (F := fun c : Fin 2 → V => prod (c 0) (c 1)) (FM := fun c => prod (c 0) (c 1)) (FN := fun c => prod (c 0) (c 1))
+      (by unfold prod opair; prove_same) (fun c => (setEmb hM).map_prod _ _) (fun c => (setEmb h.trans).map_prod _ _) ![Vs κ, ℙ.P]
+      (by simp [Fin.forall_fin_two, h.Vsκ_mem, hPM])).2
+    simpa [hjP] using h1
+  -- the image of `V[G]_κ`
+  have hVκ : ∀ y, y ∈ app (G.liftS j (Vs μ)) (Vs (i κ)) ↔ ∃ c, c ∈ app j (Vs κ) ∧ y = G.val c := fun y => by
+    have h1 : Vs (i κ) = G.val (nm (prod (Vs κ) ℙ.P)) := SetModel.ext fun y => by
+      rw [G.Vs_chk hκr hP, G.mem_sExt, G.mem_val_full]
+    have h2 := hnm (h.mem_of_subset (x := prod (Vs κ) ℙ.P) fun z hz => by
+      obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
+      exact opair_mem_Vs h.lim ha (SetModel.isTrans_Vs hκO _ hP b hb))
+    rw [h1, happ _ h2.1, h2.2, hprod, G.mem_val_full]
+  refine ⟨⟨G.smallCard_chk hμ hPμ, i.mem_iff.2 h.κ_mem, i.isLim_iff.2 h.lim, ?_, G.isTrans_sExt h.trans hPN hRN, ?_, ⟨?_, ?_⟩, ?_, ?_, ?_⟩, happ⟩
+  · rw [← i.map_omega, i.subset_iff]; exact h.omega_sub
+  · rw [hVμ]; exact hL
+  · intro α' hα'
+    obtain ⟨α, hα, rfl⟩ := i.mem_map.1 hα'
+    rw [hchk α (hM _ hκM _ hα), h.crit.1 α hα]
+  · rw [hchk κ hκM]; exact i.mem_iff.2 h.crit.2
+  · rw [hchk κ hκM]; exact i.mem_iff.2 h.l_mem
+  · intro y hy
+    obtain ⟨c, hc, rfl⟩ := G.mem_sExt.1 (hVl ▸ hy)
+    exact (hVκ _).2 ⟨c, h.Vs_sub c hc, rfl⟩
+  · let X : V := capN ℙ δ d ∩ Vs κ
+    have hX : X ∈ Vs μ := h.mem_of_subset fun z hz => (mem_inter.1 hz).2
+    have hXm : ∀ c p, opair c p ∈ X ↔ (c ∈ Vs κ ∧ p ∈ ℙ.P) ∧ FMem ℙ.P ℙ.R p c d := fun c p => by
+      rw [mem_inter, mem_capN]
+      constructor
+      · rintro ⟨⟨⟨-, hp⟩, h1⟩, h2⟩; exact ⟨⟨((SetModel.isTrans_Vs hκO).of_opair_mem h2).1, hp⟩, h1⟩
+      · rintro ⟨⟨hc, hp⟩, h1⟩
+        exact ⟨⟨⟨Vs_mono hκO hδ (hδ.1 _ hκδ) c hc, hp⟩, h1⟩, opair_mem_Vs h.lim hc (SetModel.isTrans_Vs hκO _ hP p hp)⟩
+    have h1 : G.val d ∩ Vs (i κ) = G.val (nm X) := SetModel.ext fun y => by
+      rw [mem_inter, G.Vs_chk hκr hP, G.mem_sExt, G.mem_val_nm]
+      constructor
+      · rintro ⟨h2, c, hc, rfl⟩
+        obtain ⟨p, hp, h3⟩ := G.val_mem_val.1 h2
+        exact ⟨c, p, hp, (hXm c p).2 ⟨⟨hc, G.mem_P hp⟩, h3⟩, rfl⟩
+      · rintro ⟨c, p, hp, h2, rfl⟩
+        obtain ⟨⟨hc, -⟩, h3⟩ := (hXm c p).1 h2
+        exact ⟨G.val_mem_val.2 ⟨p, hp, h3⟩, c, hc, rfl⟩
+    -- `X` is closed under forced equality, in `V_μ` and so in `N`
+    have hsat : ∀ c c₂ p p₃ : setSub (Vs μ), opair c p ∈ (⟨X, hX⟩ : setSub (Vs μ)) → c₂ ∈ (⟨Vs κ, h.Vsκ_mem⟩ : setSub (Vs μ)) →
+        Le (⟨ℙ.P, hPM⟩ : setSub (Vs μ)) ⟨ℙ.R, hRM⟩ p₃ p → FEq (⟨ℙ.P, hPM⟩ : setSub (Vs μ)) ⟨ℙ.R, hRM⟩ p₃ c c₂ →
+        opair c₂ p₃ ∈ (⟨X, hX⟩ : setSub (Vs μ)) := fun c c₂ p p₃ h2 h3 h4 h5 => by
+      have h2' := (setEmb hM).mem_iff.2 h2
+      rw [(setEmb hM).map_opair] at h2'
+      have h4' := (setEmb hM).le_iff.2 h4
+      have h5' := (setEmb hM).fEq h5
+      refine (setEmb hM).mem_iff.1 ?_
+      rw [(setEmb hM).map_opair]
+      have h6 := (hXm c p).1 h2'
+      exact (hXm c₂ p₃).2 ⟨⟨SetModel.coe_mem_coe.2 h3, h4'.1⟩, (h6.2.mono ℙ.isPoset h4').congr_left ℙ.isPoset h5'⟩
+    have hsat' := (DP2.map (P := fun c : Fin 4 → setSub (Vs μ) => ∀ x x₂ p p₃, opair x p ∈ c 0 → x₂ ∈ c 1 → Le (c 2) (c 3) p₃ p → FEq (c 2) (c 3) p₃ x x₂ →
+        opair x₂ p₃ ∈ c 0)
+      (P' := fun c : Fin 4 → setSub N => ∀ x x₂ p p₃, opair x p ∈ c 0 → x₂ ∈ c 1 → Le (c 2) (c 3) p₃ p → FEq (c 2) (c 3) p₃ x x₂ →
+        opair x₂ p₃ ∈ c 0) (by unfold opair; prove_same) h.emb.emb ![⟨X, hX⟩, ⟨Vs κ, h.Vsκ_mem⟩, ⟨ℙ.P, hPM⟩, ⟨ℙ.R, hRM⟩]).2 hsat
+    rw [h1, happ _ (hnm hX).1, (hnm hX).2]
+    refine SetModel.ext fun y => ?_
+    rw [mem_inter, mem_inter]
+    refine and_congr_left fun hy => ?_
+    obtain ⟨c₂, hc₂, rfl⟩ := G.mem_sExt.1 (hVl ▸ hy)
+    have hagr : ∀ p, p ∈ ℙ.P → (opair c₂ p ∈ app j X ↔ FMem ℙ.P ℙ.R p c₂ d) := fun p hp => by
+      have h2 := congrArg (opair c₂ p ∈ ·) h.agree
+      simp only [mem_inter, mem_capN, opair_mem_Vs hl.1 hc₂ (SetModel.isTrans_Vs hl.1.1 _ hPl p hp), and_true, eq_iff_iff] at h2
+      rw [h2]
+      exact and_iff_right ⟨Vs_mono hl.1.1 hδ (hδ.1 _ hlδ) _ hc₂, hp⟩
+    rw [G.mem_val_nm]
+    constructor
+    · rintro ⟨c, p, hp, h2, h3⟩
+      have hXN : app j X ∈ N := h.emb.func.app_mem hX
+      obtain ⟨hcN, hpN⟩ := h.trans.of_opair_mem (h.trans _ hXN _ h2)
+      have hc₂N : c₂ ∈ N := h.trans _ (h.emb.func.app_mem h.Vsκ_mem) _ (h.Vs_sub c₂ hc₂)
+      have h4 : (G.setGen h.trans hPN hRN).val ⟨c, hcN⟩ = (G.setGen h.trans hPN hRN).val ⟨c₂, hc₂N⟩ :=
+        (G.setExt h.trans hPN hRN).inj (by simpa using h3.symm)
+      obtain ⟨p₄, hp₄, h5⟩ := (Generic.val_eq _).1 h4
+      obtain ⟨p₃, hp₃, h6, h7⟩ := G.dir hp hp₄
+      have hp₃N : p₃ ∈ N := h.trans _ hPN _ h6.1
+      have h8 : Le (⟨ℙ.P, hPN⟩ : setSub N) ⟨ℙ.R, hRN⟩ ⟨p₃, hp₃N⟩ ⟨p, hpN⟩ := (setEmb h.trans).le_iff.1 h6
+      have h9 : Le (⟨ℙ.P, hPN⟩ : setSub N) ⟨ℙ.R, hRN⟩ ⟨p₃, hp₃N⟩ p₄ := (setEmb h.trans).le_iff.1 h7
+      have h10 : FEq (⟨ℙ.P, hPN⟩ : setSub N) ⟨ℙ.R, hRN⟩ ⟨p₃, hp₃N⟩ ⟨c, hcN⟩ ⟨c₂, hc₂N⟩ := h5.mono (ℙ.inSet h.trans hPN hRN).isPoset h9
+      have e1 : h.emb.emb (⟨ℙ.P, hPM⟩ : setSub (Vs μ)) = (⟨ℙ.P, hPN⟩ : setSub N) := Subtype.ext hjP
+      have e2 : h.emb.emb (⟨ℙ.R, hRM⟩ : setSub (Vs μ)) = (⟨ℙ.R, hRN⟩ : setSub N) := Subtype.ext hjR
+      have h11 := hsat' ⟨c, hcN⟩ ⟨c₂, hc₂N⟩ ⟨p, hpN⟩ ⟨p₃, hp₃N⟩ ((setEmb h.trans).mem_iff.1 (by rw [(setEmb h.trans).map_opair]; exact h2))
+        (SetModel.coe_mem_coe.1 (h.Vs_sub c₂ hc₂)) (by
+          change Le (h.emb.emb ⟨ℙ.P, hPM⟩) (h.emb.emb ⟨ℙ.R, hRM⟩) _ _; rw [e1, e2]; exact h8) (by
+          change FEq (h.emb.emb ⟨ℙ.P, hPM⟩) (h.emb.emb ⟨ℙ.R, hRM⟩) _ _ _; rw [e1, e2]; exact h10)
+      have h12 := (setEmb h.trans).mem_iff.2 h11
+      rw [(setEmb h.trans).map_opair] at h12
+      exact G.val_mem_val.2 ⟨p₃, hp₃, (hagr p₃ h6.1).1 h12⟩
+    · intro h2
+      obtain ⟨p, hp, h3⟩ := G.val_mem_val.1 h2
+      exact ⟨c₂, p, hp, (hagr p (G.mem_P hp)).2 h3, rfl⟩
+
+/-- The strong embeddings of a cardinal `δ` with `ℙ ∈ V_δ` and their lifts to `V[G]`. -/
+theorem Generic.exists_strongEmb {δ α : V} (hδ : HasStrongEmb δ) (hP : ℙ.P ∈ Vs δ) (hR : ℙ.R ∈ Vs δ) (D : G.Ext) (hα : α ∈ δ) :
+    ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ ℙ.P ∈ Vs κ ∧ ℙ.R ∈ Vs κ ∧ SizeLt ℙ.P κ ∧ ∀ l, l ∈ δ → ∃ μ N j A, StrongEmb A κ l μ N j ∧
+      StrongEmb D (G.chkEmb κ) (G.chkEmb l) (G.chkEmb μ) (G.sExt N) (G.liftS j (Vs μ)) ∧
+        ∀ a, a ∈ Vs μ → app (G.liftS j (Vs μ)) (G.val a) = G.val (app j a) := by
+  obtain ⟨d, rfl⟩ := G.val_surjective D
+  have hδO := hδ.1.1.1.1
+  obtain ⟨γ, hγ, hPγ⟩ := hδ.1.sizeLt_of_mem hP
+  have hPr := (mem_Vs hδO).1 hP
+  have hRr := (mem_Vs hδO).1 hR
+  have hβ : α ∪ γ ∪ rk ℙ.P ∪ rk ℙ.R ∈ δ := hδO.union_mem (hδO.union_mem (hδO.union_mem hα hγ) hPr) hRr
+  obtain ⟨κ, hκ, hβκ, h⟩ := hδ.2 (capN ℙ δ d) _ hβ
+  have hκO := hδO.mem hκ
+  have hsub : ∀ {x : V}, x ∈ δ → x ⊆ α ∪ γ ∪ rk ℙ.P ∪ rk ℙ.R → x ∈ κ := fun hx h => (hδO.mem hx).mem_of_subset_of_mem hκO h hβκ
+  have hP' : ℙ.P ∈ Vs κ := (mem_Vs hκO).2 (hsub hPr fun z hz => mem_union.2 (.inl (mem_union.2 (.inr hz))))
+  have hR' : ℙ.R ∈ Vs κ := (mem_Vs hκO).2 (hsub hRr fun z hz => mem_union.2 (.inr hz))
+  have hPκ : SizeLt ℙ.P κ := ⟨γ, hsub hγ fun z hz => mem_union.2 (.inl (mem_union.2 (.inl (mem_union.2 (.inr hz))))), hPγ⟩
+  refine ⟨κ, hκ, hsub hα fun z hz => mem_union.2 (.inl (mem_union.2 (.inl (mem_union.2 (.inl hz))))), hP', hR', hPκ, fun l hl => ?_⟩
+  obtain ⟨l', hl', hll', hl'r⟩ := hδ.exists_isReg (hδO.union_mem hl hκ)
+  have hl'O := hδO.mem hl'
+  have h1 : l ∈ l' := (hδO.mem hl).mem_of_subset_of_mem hl'O (fun z hz => mem_union.2 (.inl hz)) hll'
+  have h2 : κ ∈ l' := hκO.mem_of_subset_of_mem hl'O (fun z hz => mem_union.2 (.inr hz)) hll'
+  obtain ⟨μ, N, j, hj⟩ := h l' hl'
+  obtain ⟨h3, h4⟩ := hj.lift G hδO hκ hl' hP' hR' hPκ hl'r (Vs_mono hκO hl'O (hl'O.1 _ h2) _ hP')
+  exact ⟨μ, N, j, _, hj.mono hl'O h1, h3.mono (G.chkEmb.isOrd_iff.2 hl'O) (G.chkEmb.mem_iff.2 h1), h4⟩
+
+theorem Generic.hasStrongEmb_chk {δ : V} (hδ : HasStrongEmb δ) (hP : ℙ.P ∈ Vs δ) (hR : ℙ.R ∈ Vs δ) : HasStrongEmb (G.chkEmb δ) := by
+  refine ⟨G.isInacc_chk hδ.1 hP, fun D α' hα' => ?_⟩
+  obtain ⟨α, hα, rfl⟩ := G.chkEmb.mem_map.1 hα'
+  obtain ⟨κ, hκ, hακ, -, -, -, h⟩ := G.exists_strongEmb hδ hP hR D hα
+  refine ⟨_, G.chkEmb.mem_iff.2 hκ, G.chkEmb.mem_iff.2 hακ, fun l' hl' => ?_⟩
+  obtain ⟨l, hl, rfl⟩ := G.chkEmb.mem_map.1 hl'
+  obtain ⟨μ, N, j, A, -, hj, -⟩ := h l hl
+  exact ⟨_, _, _, hj⟩
+
+end Lift
+
 end SetModel
