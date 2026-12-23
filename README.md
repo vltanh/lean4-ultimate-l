@@ -54,7 +54,7 @@ Each is a hypothesis in the statement of every theorem that uses it, never an ax
 | [`UltimateL.Woodin.WeakSealing`](palomar/UltimateL/Challenge.lean#L809) | [Woodin, notes of 2019, Theorem 4.9(2)](UltimateL/External/Woodin/README.md), stated there without proof | 3.7, 3.8, 3.9 |
 | [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L818) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
 
-The known proof of the last one uses determinacy in models `L(A, ℝ)`, which no Lean library has. The [report](docs/UltimateL/REPORT.md), Section 11, sketches proofs on paper that avoid Weak Sealing. One other cited result, [Steel's Corollary 4.6](UltimateL/External/Steel/README.md), is proved.
+The known proof of the last one uses determinacy in models `L(A, ℝ)`, which no Lean library has. The [report](docs/UltimateL/REPORT.md), Section 11, sketches proofs on paper that avoid Weak Sealing. The other results that the proofs cite are proved: the characterization of universally Baire sets by trees (Theorem 3.2), the good models of Lemma 2.8, and [Steel's Corollary 4.6](UltimateL/External/Steel/README.md) in the form that the paper uses.
 
 ## What the audit found
 

@@ -160,7 +160,7 @@ theorem isCM_iff {κ Y U : V} : IsCM κ Y U ↔ (∀ Z, Z ∈ U → Z ⊆ Y) ∧
 @[defn] protected theorem DP.isCM {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
     DP fun c => IsCM (f c) (g c) (h c) := by simp only [isCM_iff]; prove_def
 
-/-- The set of the `κ`-complete ultrafilters on `Y`. -/
+/-- The set of the ultrafilters `U` on `Y` with `IsCM κ Y U`. For an inaccessible cardinal `κ` these are the `κ`-complete ultrafilters on `Y`. -/
 noncomputable def cms (κ Y : V) : V := sep (power (power Y)) (IsCM κ Y)
 
 @[defn] protected theorem DT.cms {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => cms (f c) (g c) := by

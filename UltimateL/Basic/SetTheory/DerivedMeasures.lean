@@ -9,7 +9,7 @@ public import UltimateL.Basic.UniversallyBaire.Threads
 # The measures of a strong embedding
 
 * `StrongEmb.isInacc`: the critical point of a strong embedding is inaccessible.
-* `StrongEmb.der`: the ultrafilter on `V_κ` that a point `u ∈ j(V_κ)` generates; it is `κ`-complete (`StrongEmb.isCM_der`).
+* `der`: the ultrafilter on `V_κ` that a point `u ∈ j(V_κ)` generates; it is `κ`-complete (`StrongEmb.isCM_der`).
 -/
 
 @[expose] public section

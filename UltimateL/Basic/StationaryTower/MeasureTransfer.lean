@@ -6,11 +6,12 @@ public import UltimateL.Basic.UniversallyBaire.MeasureSystem
 /-!
 # Universally Baire sets of `V[J]` in the generic ultrapower
 
-Let `J` be generic for the countable tower at `δ`, let `M` be the transitive collapse of the generic ultrapower, and let `κ > δ`.
+Let `J` be generic for a stationary tower at `δ`, let `M` be the transitive collapse of the generic ultrapower, and let `κ` be such that the tower belongs to
+`V_κ`.
 
-* `Generic.IsCollapse.cc_iff`: a sequence `h ∈ V[J]` of `κ`-complete ultrafilters of `V` is countably complete if and only if the sequence of
-  their images in `M` is.
-* `Generic.IsCollapse.exists_eq_of_isUB`: if `δ < δ₁` are Woodin cardinals, then every universally Baire set of `V[J]` belongs to `M`.
+* `Generic.IsCollapse.cc_jmap`, `Generic.IsCollapse.cc_of_jmap`: a sequence `h ∈ V[J]` of `κ`-complete ultrafilters of `V` is countably complete if and
+  only if the sequence of their images under `j` is, both in the sense of `V[J]`.
+* `Generic.IsCollapse.exists_eq_of_isUB`: if `δ < δ₁` are Woodin cardinals and `J` is generic for the countable tower, then every universally Baire set of `V[J]` belongs to `M`.
 -/
 
 @[expose] public section
