@@ -30,6 +30,8 @@ variable {V : Type u} [L.Structure V] [IsZFC V] {α δ a b p : V}
 /-- The set of all triples `((β, n), v)` with `β`, `v ∈ α`. The restriction of a condition `p` to the coordinates below `α` is `p ∩ colS α`. -/
 noncomputable def colS (α : V) : V := prod (prod α omega) α
 
+@[defn] protected theorem DT.colS {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => colS (f c) := by unfold SetModel.colS; prove_def
+
 theorem colP_subset {x : V} (hp : p ∈ colP δ) (hx : x ∈ p) : x ∈ colS δ := fins_subset (mem_colP.1 hp).1 x hx
 
 theorem colP_mono (h : α ⊆ δ) : colP α ⊆ colP δ := fun p hp => by
