@@ -126,13 +126,18 @@ namespace DT
 
 variable {n : ℕ}
 
-@[defn] theorem var (i : Fin n) : DT fun c : Fin n → V => c i := Set.DefinableFun.proj L
+theorem var (i : Fin n) : DT fun c : Fin n → V => c i := Set.DefinableFun.proj L
 
-@[defn] theorem const (a : V) : DT fun _ : Fin n → V => a :=
+theorem const (a : V) : DT fun _ : Fin n → V => a :=
   L.definableFun_const (Fin n) (Set.mem_univ a)
 
-@[defn] theorem init_var (i : Fin n) : DT fun c : Fin (n + 1) → V => Fin.init c i :=
+theorem init_var (i : Fin n) : DT fun c : Fin (n + 1) → V => Fin.init c i :=
   var i.castSucc
+
+/-- A definable function of the variables other than the last one. -/
+theorem comp_init {f : (Fin n → V) → V} (hf : DT f) :
+    DT fun c : Fin (n + 1) → V => f (Fin.init c) :=
+  hf.preimage_comp (Option.map Fin.castSucc)
 
 end DT
 
@@ -146,12 +151,10 @@ variable {n : ℕ} {f g : (Fin n → V) → V}
     (fun i => by fin_cases i <;> assumption)
   exact h.congr fun c => by simp
 
-@[defn] theorem eq (hf : DT f) (hg : DT g) : DP fun c => f c = g c :=
+theorem eq (hf : DT f) (hg : DT g) : DP fun c => f c = g c :=
   Set.DefinableFun.ofPred_eq hf hg
 
-attribute [defn] DP.and DP.or DP.not DP.imp DP.iff DP.ex DP.all DP.const
-
-@[defn] theorem ne (hf : DT f) (hg : DT g) : DP fun c => f c ≠ g c := (eq hf hg).not
+theorem ne (hf : DT f) (hg : DT g) : DP fun c => f c ≠ g c := (eq hf hg).not
 
 /-- Substitution in a definable predicate of one variable. -/
 theorem comp₁ {P : V → Prop} (hP : DP fun c : Fin 1 → V => P (c 0)) (hf : DT f) :
@@ -168,6 +171,20 @@ theorem comp₃ {P : V → V → V → Prop} (hP : DP fun c : Fin 3 → V => P (
     {h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
     DP fun c => P (f c) (g c) (h c) :=
   hP.subst (t := ![f, g, h]) fun i => by fin_cases i <;> assumption
+
+/-- Substitution in a definable predicate of four variables. -/
+theorem comp₄ {P : V → V → V → V → Prop}
+    (hP : DP fun c : Fin 4 → V => P (c 0) (c 1) (c 2) (c 3)) {h k : (Fin n → V) → V}
+    (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) :
+    DP fun c => P (f c) (g c) (h c) (k c) :=
+  hP.subst (t := ![f, g, h, k]) fun i => by fin_cases i <;> assumption
+
+/-- Substitution in a definable predicate of five variables. -/
+theorem comp₅ {P : V → V → V → V → V → Prop}
+    (hP : DP fun c : Fin 5 → V => P (c 0) (c 1) (c 2) (c 3) (c 4))
+    {h k l : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) (hl : DT l) :
+    DP fun c => P (f c) (g c) (h c) (k c) (l c) :=
+  hP.subst (t := ![f, g, h, k, l]) fun i => by fin_cases i <;> assumption
 
 end DP
 
@@ -207,12 +224,6 @@ theorem comp₂ {F : V → V → V} (hF : DP fun c : Fin 3 → V => c 2 = F (c 0
     (var _)
 
 end DT
-
-/-- Proves that a predicate or a function over a model of set theory is definable. -/
-macro "prove_def" : tactic => do
-  let rules := Lean.mkIdent `defn
-  `(tactic| (beta_reduce; solve_by_elim (maxDepth := 200) (exfalso := false) (symm := false)
-    using $rules))
 
 section Test
 

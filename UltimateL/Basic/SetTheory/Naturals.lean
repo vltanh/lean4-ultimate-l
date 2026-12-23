@@ -162,6 +162,51 @@ theorem mem_induction {P : V → Prop} (hP : DP fun c : Fin 1 → V => P (c 0))
   by_contra hPz
   exact hmin z hz ((hmem z).2 ⟨ht y hyt z hz, hPz⟩)
 
+/-- `z` belongs to every transitive set that contains `x`: it is in the transitive closure of
+`{x}`. -/
+def InTC (z x : V) : Prop := ∀ t : V, IsTrans t → x ∈ t → z ∈ t
+
+omit [IsZT V] in
+@[defn] protected theorem DP.inTC {n : ℕ} {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) :
+    DP fun c => InTC (f c) (g c) :=
+  DP.comp₂ (P := InTC)
+    ((by prove_def : DP fun c : Fin 2 → V => ∀ t, IsTrans t → c 1 ∈ t → c 0 ∈ t).congr
+      fun _ => Iff.rfl) hf hg
+
+omit [IsZT V] in
+theorem InTC.refl (x : V) : InTC x x := fun _ _ h => h
+
+omit [IsZT V] in
+theorem InTC.of_mem {z y x : V} (h : InTC z y) (hy : y ∈ x) : InTC z x :=
+  fun t ht hx => h t ht (ht x hx y hy)
+
+theorem inTC_iff {z x : V} : InTC z x ↔ z = x ∨ ∃ y, y ∈ x ∧ InTC z y := by
+  constructor
+  · intro h
+    obtain ⟨T, hxT, hT⟩ := exists_trans x
+    have hmem : ∀ w, w ∈ sep T (fun w => w = x ∨ ∃ y, y ∈ x ∧ InTC w y) ↔
+        w ∈ T ∧ (w = x ∨ ∃ y, y ∈ x ∧ InTC w y) := fun w => mem_sep
+    refine ((hmem z).1 (h _ (fun w hw v hv => ?_) ((hmem x).2 ⟨hxT, .inl rfl⟩))).2
+    obtain ⟨hwT, hw⟩ := (hmem w).1 hw
+    refine (hmem v).2 ⟨hT w hwT v hv, .inr ?_⟩
+    rcases hw with rfl | ⟨y, hy, hwy⟩
+    · exact ⟨v, hv, .refl v⟩
+    · exact ⟨y, hy, fun t ht hyt => ht w (hwy t ht hyt) v hv⟩
+  · rintro (rfl | ⟨y, hy, h⟩)
+    · exact .refl z
+    · exact h.of_mem hy
+
+/-- Induction on the transitive closure, for definable predicates. -/
+theorem inTC_induction {P : V → Prop} (hP : DP fun c : Fin 1 → V => P (c 0))
+    (h : ∀ x, (∀ y, y ∈ x → ∀ z, InTC z y → P z) → P x) (x : V) : P x := by
+  have hP' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DP fun c => P (f c) :=
+    fun hf => DP.comp₁ hP hf
+  refine mem_induction (P := fun x => ∀ z, InTC z x → P z) (by prove_def) (fun x ih z hz => ?_) x x
+    (.refl x)
+  rcases inTC_iff.1 hz with rfl | ⟨y, hy, hzy⟩
+  · exact h z ih
+  · exact ih y hy z hzy
+
 end Induction
 
 end SetModel
