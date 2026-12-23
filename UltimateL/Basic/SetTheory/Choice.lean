@@ -126,4 +126,19 @@ theorem exists_ordinal_enum (a : V) : ∃ α f : V, IsOrd α ∧ IsFn f α ∧ r
   · rw [app_lam hβ hFd, app_lam hγ hFd] at h'
     exact hinj β γ (hα.mem hβ) (hα.mem hγ) (hmin β hβ) (hmin γ hγ) h'
 
+/-- A function that chooses, for every element of `a`, a set to which it is related. -/
+theorem exists_fn {R : V → V → Prop} (a : V) (h : ∀ x, x ∈ a → ∃ y, R x y)
+    (hR : DP fun c : Fin 2 → V => R (c 0) (c 1) := by prove_def) :
+    ∃ g : V, IsFn g a ∧ ∀ x, x ∈ a → R x (app g x) := by
+  have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) :=
+    fun hf hg => DP.comp₂ hR hf hg
+  obtain ⟨b, hb⟩ := exists_collection a h hR
+  obtain ⟨g, hg⟩ := exists_choice b
+  have hmem : ∀ x y, y ∈ sep b (fun y => R x y) ↔ y ∈ b ∧ R x y := fun x y => mem_sep
+  refine ⟨lam a fun x => app g (sep b fun y => R x y), isFn_lam a, fun x hx => ?_⟩
+  rw [app_lam hx]
+  obtain ⟨y, hy, hxy⟩ := hb x hx
+  exact ((hmem x _).1 (hg _ (fun z hz => ((hmem x z).1 hz).1)
+    (nonempty_iff.2 ⟨y, (hmem x y).2 ⟨hy, hxy⟩⟩))).2
+
 end SetModel

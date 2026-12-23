@@ -263,4 +263,43 @@ instance [h : V ⊨ ZFC] : IsZFC V := by
     exact (realize_axRep φ).1 (ax _ (.inr ⟨⟨n, φ⟩, rfl⟩)) c a fun x y z hx => hfun x hx y z
   · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using h7
 
+/-- A model with the laws of ZFC satisfies the theory `ZFC`. -/
+theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
+  have hdef : ∀ {n k : ℕ} (φ : L.BoundedFormula Empty (n + k)) (c : Fin n → V),
+      DP fun x : Fin k → V => φ.Realize Empty.elim (Fin.append c x) := fun φ c =>
+    ((DP.of_formula (V := V) φ).subst (t := Fin.append (fun i _ => c i) fun i x => x i)
+      (Fin.addCases (fun i => by simpa using DT.const (c i)) fun i => by
+        simpa using DT.var (V := V) i)).congr fun x => iff_of_eq (congrArg _ (by
+          ext i; refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp))
+  refine (Theory.model_iff _).2 ?_
+  rintro φ ((h | ⟨⟨n, φ⟩, rfl⟩) | ⟨⟨n, φ⟩, rfl⟩)
+  · simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    · simpa [axExt, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.ext (V := V)
+    · simpa [axPair, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.pair (V := V)
+    · simpa [axUnion, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.union (V := V)
+    · simpa [axPower, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.power (V := V)
+    · simpa [axInf, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.infinity (V := V)
+    · simpa [axFound, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.foundation (V := V)
+    · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZFC.choice (V := V)
+  · refine (realize_axSep φ).2 fun c a => ?_
+    obtain ⟨b, hb⟩ := IsZ.sep (fun x => φ.Realize Empty.elim (Fin.snoc c x)) ((hdef φ c).congr
+      fun x => iff_of_eq (congrArg _ (by
+        rw [← Fin.append_right_eq_snoc c fun _ => x 0]
+        exact congrArg _ (funext fun i => by fin_cases i; rfl)))) a
+    exact ⟨b, hb⟩
+  · refine (realize_axRep φ).2 fun c a h => ?_
+    have key : ∀ x y, (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y : Fin (n + 2) → V) =
+        Fin.append c ![x, y] := fun x y => by
+      ext i
+      refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i
+      · rw [Fin.snoc_last]; exact (Fin.append_right c ![x, y] 1).symm
+      · rw [Fin.snoc_castSucc, Fin.snoc_last]; exact (Fin.append_right c ![x, y] 0).symm
+      · rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact (Fin.append_left c ![x, y] k).symm
+    exact IsZFC.replacement (fun x y => φ.Realize Empty.elim
+      (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y)) ((hdef φ c).congr
+        fun x => iff_of_eq (congrArg _ (by
+          rw [key]; exact congrArg _ (funext fun i => by fin_cases i <;> rfl)))) a
+      fun x hx y z => h x y z hx
+
 end SetModel
