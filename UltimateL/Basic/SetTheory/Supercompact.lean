@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.SetTheory.Cardinals
+public import UltimateL.Basic.SetTheory.Elementary
 
 /-!
 # Normal measures and supercompact cardinals
@@ -51,6 +52,12 @@ theorem isNormalMeasure_iff {U δ X : V} : IsNormalMeasure U δ X ↔ (∀ A, A 
 @[defn] protected theorem DP.isNormalMeasure {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g)
     (hh : DT h) : DP fun c => IsNormalMeasure (f c) (g c) (h c) :=
   DP.congr (by prove_def) fun _ => isNormalMeasure_iff
+
+@[defn2] protected theorem DP2.isNormalMeasure {W : Type*} [L.Structure W] [IsZ W]
+    {f g h : (Fin n → V) → V} {f' g' h' : (Fin n → W) → W} (hf : DT2 f f') (hg : DT2 g g')
+    (hh : DT2 h h') : DP2 (fun c => IsNormalMeasure (f c) (g c) (h c))
+      fun c => IsNormalMeasure (f' c) (g' c) (h' c) :=
+  DP2.congr (by prove_same) (fun _ => isNormalMeasure_iff) fun _ => isNormalMeasure_iff
 
 /-- `δ` is a supercompact cardinal. -/
 def IsSupercompact (δ : V) : Prop :=
