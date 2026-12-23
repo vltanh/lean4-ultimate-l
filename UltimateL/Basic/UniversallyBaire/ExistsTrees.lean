@@ -280,6 +280,173 @@ theorem mem_iff_of_loc (hP : IsPoset P R) {A Φ x y : V} (hΦ : IsWit P R A Φ) 
     rw [hτ k hk] at h4
     exact h4 g hg (hq k hk ▸ hqg k hk)
 
+/-- A real of a generic extension is given by a coherent name. -/
+theorem exists_coh [Countable V] {ℙ : ForcingNotion V} (G : Generic ℙ) {x : G.Ext} (hx : IsFunc x omega omega) :
+    ∃ τ, Coh ℙ.P ℙ.R τ ∧ ∀ k m, k ∈ (omega : V) → app x (G.chkEmb k) = G.chkEmb m →
+      ∃ q, q ∈ G ∧ opair q (opair k m) ∈ τ := by
+  obtain ⟨σ, rfl⟩ := G.val_surjective x
+  obtain ⟨χ, hχ⟩ : UP.{u} fun _ (c : Fin 3 → _) => IsFunc (c 2) omega omega ∧ opair (c 0) (c 1) ∈ c 2 := by prove_up
+  let F : V → V → V → Prop := fun q k m => Forces ℙ.P ℙ.R χ q ![chk k, chk m, σ]
+  have hF : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => F (f c) (g c) (h c) := by
+    intro n f g h hf hg hh
+    refine (DP.forces χ (v := ![fun c => chk (g c), fun c => chk (h c), fun _ => σ]) (.const _) (.const _) hf ?_).congr
+      fun c => iff_of_eq (congrArg (Forces ℙ.P ℙ.R χ (f c)) ?_)
+    · intro i; fin_cases i
+      · exact (by prove_def : DT fun c => chk (g c))
+      · exact (by prove_def : DT fun c => chk (h c))
+      · exact .const _
+    · ext i; fin_cases i <;> rfl
+  have hval : ∀ (H : Generic ℙ) (k m : V), (IsFunc (H.val σ) omega omega ∧
+      opair (H.chkEmb k) (H.chkEmb m) ∈ H.val σ) ↔ ∃ q, q ∈ H ∧ F q k m := fun H k m => by
+    have h1 := H.realize_iff χ ![chk k, chk m, σ]
+    rw [show (fun j => H.val ((![chk k, chk m, σ] : Fin 3 → V) j)) = ![H.chkEmb k, H.chkEmb m, H.val σ] from by
+      funext j; fin_cases j <;> rfl] at h1
+    exact (hχ ⟨H.Ext⟩ ![H.chkEmb k, H.chkEmb m, H.val σ]).trans h1
+  let τ : V := sep (prod ℙ.P (prod omega omega)) fun z => F (pfst z) (pfst (psnd z)) (psnd (psnd z))
+  have hτ : ∀ q k m, opair q (opair k m) ∈ τ ↔ (q ∈ ℙ.P ∧ k ∈ (omega : V) ∧ m ∈ (omega : V)) ∧ F q k m := fun q k m => by
+    rw [mem_sep, opair_mem_prod, opair_mem_prod]; simp only [pfst_opair, psnd_opair]
+  refine ⟨τ, ⟨fun z hz => ((mem_sep).1 hz).1, fun r q q' k m m' hq hq' h1 h2 => ?_⟩, fun k m hk hkm => ?_⟩
+  · obtain ⟨⟨-, hk, -⟩, h1⟩ := (hτ _ _ _).1 h1
+    obtain ⟨-, h2⟩ := (hτ _ _ _).1 h2
+    obtain ⟨H, hr⟩ := exists_generic ℙ hq.1
+    obtain ⟨h3, h4⟩ := (hval H k m).2 ⟨r, hr, h1.mono ℙ.isPoset hq⟩
+    obtain ⟨-, h5⟩ := (hval H k m').2 ⟨r, hr, h2.mono ℙ.isPoset hq'⟩
+    have hk' := H.chkEmb.mem_omega_iff.2 hk
+    exact H.chkEmb.eq_iff.1 (((h3.opair_mem_iff hk').1 h4).trans ((h3.opair_mem_iff hk').1 h5).symm)
+  · have hk' := G.chkEmb.mem_omega_iff.2 hk
+    have h1 := hx.opair_app_mem hk'
+    have h2 := hx.app_mem hk'
+    rw [hkm] at h1 h2
+    obtain ⟨q, hq, h3⟩ := (hval G k m).1 ⟨hx, h1⟩
+    exact ⟨q, hq, (hτ _ _ _).2 ⟨⟨G.mem_P hq, hk, G.chkEmb.mem_omega_iff.1 h2⟩, h3⟩⟩
+
+/-- In a generic extension, each real has a branch in one of the two trees. -/
+theorem exists_branch [Countable V] {ℙ : ForcingNotion V} {A Φ α e : V} (hΦ : IsWit ℙ.P ℙ.R A Φ)
+    (he : IsFn e α) (hran : ran e = prod (nms ℙ.P ℙ.R) ℙ.P) (G : Generic ℙ) {x : G.Ext}
+    (hx : IsFunc x omega omega) : ∃ b : Prop, x ∈ proj (G.chkEmb (mkTree α (fun k m ξ => Loc ℙ.P ℙ.R Φ b k m (app e ξ))
+      fun ξ ξ' => Stp ℙ.P ℙ.R (app e ξ) (app e ξ'))) (G.chkEmb α) := by
+  have hP := ℙ.isPoset
+  let i := G.chkEmb
+  obtain ⟨τ, hτ, hτx⟩ := exists_coh G hx
+  have hτn := mem_nms.2 hτ
+  obtain ⟨hU, hN, -⟩ := hΦ τ hτn
+  -- a condition in `G` that decides the tree
+  obtain ⟨r₀, hr₀, b, hb⟩ : ∃ r₀, r₀ ∈ G ∧ ∃ b : Prop, ∀ h, h ∈ spc ℙ.P ℙ.R τ → r₀ ∈ h → (h ∈ pfst (app Φ τ) ↔ b) := by
+    obtain ⟨r, hr, h1⟩ := G.meets' (D := fun r => (∀ h, h ∈ spc ℙ.P ℙ.R τ → r ∈ h → h ∈ pfst (app Φ τ)) ∨
+      ∀ h, h ∈ spc ℙ.P ℙ.R τ → r ∈ h → h ∉ pfst (app Φ τ)) (by prove_def) fun q hq => exists_decide hP hU hq
+    rcases h1 with h1 | h1
+    · exact ⟨r, hr, True, fun h hh hrh => iff_true_intro (h1 h hh hrh)⟩
+    · exact ⟨r, hr, False, fun h hh hrh => iff_false_intro (h1 h hh hrh)⟩
+  refine ⟨b, ?_⟩
+  -- the conditions that are good for a stage and a value
+  let E : V := sep (prod (prod omega omega) ℙ.P) fun z => Dec ℙ.P ℙ.R τ (pfst (pfst z)) (psnd (pfst z)) (psnd z) ∧
+    Avoid ℙ.P ℙ.R τ (app (psnd (app Φ τ)) (pfst (pfst z))) (psnd z)
+  have hE : ∀ k m q, opair (opair k m) q ∈ E ↔ ((k ∈ (omega : V) ∧ m ∈ (omega : V)) ∧ q ∈ ℙ.P) ∧
+      Dec ℙ.P ℙ.R τ k m q ∧ Avoid ℙ.P ℙ.R τ (app (psnd (app Φ τ)) k) q := fun k m q => by
+    rw [mem_sep, opair_mem_prod, opair_mem_prod]; simp only [pfst_opair, psnd_opair]
+  -- a descending sequence in `G`
+  let S : G.Ext := sep G.gen fun p => opair p (i r₀) ∈ i ℙ.R
+  have hS : ∀ p, p ∈ S ↔ ∃ q, p = i q ∧ q ∈ G ∧ Le ℙ.P ℙ.R q r₀ := fun p => by
+    rw [mem_sep, G.mem_gen]
+    constructor
+    · rintro ⟨⟨q, hq, rfl⟩, h⟩
+      refine ⟨q, rfl, hq, G.mem_P hq, G.mem_P hr₀, ?_⟩
+      have h' : opair (i q) (i r₀) ∈ i ℙ.R := h
+      rwa [← i.map_opair, i.mem_iff] at h'
+    · rintro ⟨q, rfl, hq, h⟩
+      exact ⟨⟨q, hq, rfl⟩, by rw [← i.map_opair, i.mem_iff]; exact h.2.2⟩
+  obtain ⟨f, hf, -, hf'⟩ := exists_dc (S := S) (s₀ := i r₀)
+    (R := fun k p p' => opair p' p ∈ i ℙ.R ∧ opair (opair k (app x k)) p' ∈ i E) (by prove_def)
+    ((hS _).2 ⟨r₀, rfl, hr₀, hP.refl (G.mem_P hr₀)⟩) fun k hk p hp => by
+      obtain ⟨q, rfl, hq, hqr⟩ := (hS p).1 hp
+      obtain ⟨k, hk, rfl⟩ := i.exists_omega hk
+      have hkω := i.mem_omega_iff.1 hk
+      obtain ⟨m, hm, hkm⟩ := i.exists_omega (hx.app_mem hk)
+      obtain ⟨q', hq', h1⟩ := hτx k m hkω hkm
+      obtain ⟨q₁, hq₁, h2, h3⟩ := G.dir hq hq'
+      obtain ⟨r, hr, hr', h4⟩ := G.meets_below (D := fun r => Avoid ℙ.P ℙ.R τ (app (psnd (app Φ τ)) k) r) (by prove_def) hq₁
+        fun q hq => exists_avoid hP (hN k hkω) hq.1
+      have h5 := hP.trans hr' h2
+      refine ⟨i r, (hS _).2 ⟨r, rfl, hr, hP.trans h5 hqr⟩, ?_, ?_⟩
+      · rw [← i.map_opair, i.mem_iff]; exact h5.2.2
+      · rw [hkm, ← i.map_opair, ← i.map_opair, i.mem_iff]
+        exact (hE _ _ _).2 ⟨⟨⟨hkω, hm⟩, G.mem_P hr⟩, ⟨q', hP.trans hr' h3, h1⟩, h4⟩
+  -- the branch
+  obtain ⟨j, -, hj⟩ := exists_fn (R := fun z ξ => ξ ∈ α ∧ app e ξ = z) (prod (nms ℙ.P ℙ.R) ℙ.P) fun z hz => by
+    obtain ⟨ξ, hξ⟩ := mem_ran.1 (hran ▸ hz)
+    have hξα : ξ ∈ α := he.dom_eq ▸ mem_dom.2 ⟨z, hξ⟩
+    exact ⟨ξ, hξα, ((he.mem_iff.1 hξ).elim fun a ⟨_, h⟩ => by obtain ⟨rfl, rfl⟩ := opair_inj.1 h; rfl)⟩
+  let y : G.Ext := lam omega fun k => app (i j) (opair (i τ) (app f (succ k)))
+  -- the values of the branch
+  have key : ∀ k, k ∈ (omega : V) → ∃ q ξ, q ∈ G ∧ ξ ∈ α ∧ app f (succ (i k)) = i q ∧ app y (i k) = i ξ ∧
+      app e ξ = opair τ q ∧ Le ℙ.P ℙ.R q r₀ := fun k hk => by
+    have hk' := i.mem_omega_iff.2 hk
+    obtain ⟨q, hq, hqG, hq₀⟩ := (hS _).1 (hf.app_mem (succ_mem_omega hk'))
+    obtain ⟨h1, h2⟩ := hj (opair τ q) (opair_mem_prod.2 ⟨hτn, G.mem_P hqG⟩)
+    refine ⟨q, app j (opair τ q), hqG, h1, hq, ?_, h2, hq₀⟩
+    rw [show app y (i k) = _ from app_lam hk', hq, i.map_app, i.map_opair]
+  refine i.mem_proj_mkTree (y := y) (by prove_def) (by prove_def) hx ((isFn_lam _).isFunc fun k hk => ?_)
+    (fun k m ξ hk hkm hξ => ?_) fun k ξ ξ' hk hξ hξ' => ?_
+  · obtain ⟨k, hk, rfl⟩ := i.exists_omega hk
+    obtain ⟨q, ξ, -, h1, -, h2, -⟩ := key k (by assumption)
+    exact h2 ▸ i.mem_iff.2 h1
+  · obtain ⟨q, ξ₁, -, -, h1, h2, h3, h4⟩ := key k hk
+    obtain rfl := i.eq_iff.1 (hξ.symm.trans h2)
+    obtain ⟨-, h5⟩ := hf' (i k) (i.mem_omega_iff.2 hk)
+    rw [h1, hkm, ← i.map_opair, ← i.map_opair, i.mem_iff] at h5
+    obtain ⟨-, h6, h7⟩ := (hE _ _ _).1 h5
+    rw [h3, Loc]; simp only [pfst_opair, psnd_opair]
+    exact ⟨h6, h7, fun h hh hqh => hb h hh ((mem_spc.1 hh).1.2.2.1 q r₀ hqh h4)⟩
+  · obtain ⟨q, ξ₁, hq, -, h1, h2, h3, -⟩ := key k hk
+    obtain rfl := i.eq_iff.1 (hξ.symm.trans h2)
+    obtain ⟨q', ξ₂, hq', -, h4, h5, h6, -⟩ := key (succ k) (succ_mem_omega hk)
+    obtain rfl := i.eq_iff.1 (hξ'.symm.trans h5)
+    obtain ⟨h7, -⟩ := hf' (i (succ k)) (i.mem_omega_iff.2 (succ_mem_omega hk))
+    rw [h4, i.map_succ, h1, ← i.map_opair, i.mem_iff] at h7
+    rw [h3, h6, Stp]; simp only [pfst_opair, psnd_opair]
+    exact ⟨trivial, G.mem_P hq', G.mem_P hq, h7⟩
+
 end NameSpace
+
+open NameSpace in
+/-- For a universally Baire set and a forcing notion there are complementing trees. -/
+theorem IsUB.exists_isCompl [Countable V] {A : V} (hA : IsUB A) (ℙ : ForcingNotion V) :
+    ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α := by
+  obtain ⟨Φ, hΦ⟩ := exists_isWit ℙ.isPoset hA
+  obtain ⟨α, e, hα, he, hran, -⟩ := exists_ordinal_enum (prod (nms ℙ.P ℙ.R) ℙ.P)
+  let T : Prop → V := fun b => mkTree α (fun k m ξ => Loc ℙ.P ℙ.R Φ b k m (app e ξ)) fun ξ ξ' =>
+    Stp ℙ.P ℙ.R (app e ξ) (app e ξ')
+  have hT : ∀ b, IsTreeOn (T b) α := fun b => isTreeOn_mkTree (by prove_def) (by prove_def)
+  -- the branches decide membership
+  have h1 : ∀ b x, x ∈ proj (T b) α → (x ∈ A ↔ b) := fun b x hx => by
+    obtain ⟨y, hy, h1, h2⟩ := exists_of_mem_proj_mkTree (by prove_def) (by prove_def) hx
+    have hz : ∀ k, k ∈ (omega : V) → app (lam omega fun k => app e (app y k)) k = app e (app y k) := fun k hk => app_lam hk
+    refine mem_iff_of_loc ℙ.isPoset (y := lam omega fun k => app e (app y k)) hΦ (mem_proj.1 hx).1 (fun k hk => ?_)
+      (fun k hk => (hz k hk).symm ▸ h1 k hk) fun k hk => ?_
+    · have h3 : app e (app y k) ∈ prod (nms ℙ.P ℙ.R) ℙ.P := hran ▸ he.app_mem (hy.app_mem hk)
+      obtain ⟨a, q, ha, -, h4⟩ := mem_prod.1 h3
+      rw [hz k hk, h4, pfst_opair]; exact ha
+    · rw [hz k hk, hz _ (succ_mem_omega hk)]; exact h2 k hk
+  have h2 : ∀ (G : Generic ℙ) (x : G.Ext), IsFunc x omega omega → x ∈ proj (G.chkEmb (T True)) (G.chkEmb α) ∨
+      x ∈ proj (G.chkEmb (T False)) (G.chkEmb α) := fun G x hx => by
+    obtain ⟨b, hb⟩ := exists_branch hΦ he hran G hx
+    by_cases h : b
+    · exact .inl (by rwa [eq_true h] at hb)
+    · exact .inr (by rwa [eq_false h] at hb)
+  have h3 : ∀ x, IsFunc x omega omega → x ∈ proj (T True) α ∨ x ∈ proj (T False) α := fun x hx => by
+    obtain ⟨p, hp⟩ := ℙ.isPoset.1
+    obtain ⟨G, -⟩ := exists_generic ℙ hp
+    exact (h2 G _ (G.chkEmb.isReal_iff.2 hx)).imp (G.chkEmb.mem_proj_iff (hT _)).1 (G.chkEmb.mem_proj_iff (hT _)).1
+  have h4 : ¬ ∃ x, x ∈ proj (T True) α ∧ x ∈ proj (T False) α := fun ⟨x, hx, hx'⟩ =>
+    (h1 _ x hx').1 ((h1 _ x hx).2 trivial)
+  refine ⟨T True, T False, α, hα, hT _, hT _, SetModel.ext fun x => ⟨fun hx => (h1 _ x hx).2 trivial, fun hx => ?_⟩,
+    SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun h => (h1 _ x hx).1 h⟩, fun hx => ?_⟩,
+    fun G => SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun h => ?_⟩, fun hx => ?_⟩⟩
+  · exact (h3 x (mem_Rl.1 (hA.1 x hx))).resolve_right fun h => (h1 _ x h).1 hx
+  · obtain ⟨hx, hxA⟩ := mem_sdiff.1 hx
+    exact (h3 x (mem_Rl.1 hx)).resolve_left fun h => hxA ((h1 _ x h).2 trivial)
+  · exact h4 ((G.chkEmb.disjoint_proj (hT _) (hT _)).1 ⟨x, hx, h⟩)
+  · obtain ⟨hx, hxA⟩ := mem_sdiff.1 hx
+    exact (h2 G x (mem_Rl.1 hx)).resolve_right hxA
 
 end SetModel
