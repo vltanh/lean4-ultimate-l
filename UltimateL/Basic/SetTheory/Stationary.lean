@@ -123,40 +123,41 @@ theorem exists_closedUnder_and {X F G : V} (hF : IsFunc F (fins X) (fins X))
     rw [app_lam (fins_mono hx s hs)]
     simp [hz]
 
+/-- If a part of `a` is not stationary with the same union, then a function on `⋃ a` has no closure
+point in this part. -/
+theorem exists_avoid {a : V} {E : V → Prop} (hE : DP fun c : Fin 1 → V => E (c 0))
+    (h : ¬ (IsStat (sep a E) ∧ sUnion (sep a E) = sUnion a)) :
+    ∃ F, IsFunc F (fins (sUnion a)) (fins (sUnion a)) ∧ ∀ x, x ∈ a → E x → ¬ ClosedUnder F x := by
+  have hmem : ∀ x, x ∈ sep a E ↔ x ∈ a ∧ E x := fun x => mem_sep hE
+  by_cases hU : sUnion (sep a E) = sUnion a
+  · have : ¬ IsStat (sep a E) := fun h' => h ⟨h', hU⟩
+    unfold IsStat at this
+    push Not at this
+    obtain ⟨F, hF, h'⟩ := this
+    rw [hU] at hF
+    exact ⟨F, hF, fun x hx hEx => h' x ((hmem x).2 ⟨hx, hEx⟩)⟩
+  · have : ∃ z, z ∈ sUnion a ∧ z ∉ sUnion (sep a E) := by
+      by_contra hcon
+      push Not at hcon
+      refine hU (Subset.antisymm (fun z hz => ?_) hcon)
+      obtain ⟨x, hx, hzx⟩ := mem_sUnion.1 hz
+      exact mem_sUnion.2 ⟨x, ((hmem x).1 hx).1, hzx⟩
+    obtain ⟨z, hz, hz'⟩ := this
+    refine ⟨lam (fins (sUnion a)) fun _ => upair z z, (isFn_lam _).isFunc fun s hs => ?_,
+      fun x hx hEx hcl => hz' (mem_sUnion.2 ⟨x, (hmem x).2 ⟨hx, hEx⟩, ?_⟩)⟩
+    · rw [app_lam hs]; exact singleton_mem_fins hz
+    · refine hcl ∅ (empty_mem_fins x) z ?_
+      rw [app_lam (empty_mem_fins _)]; simp
+
 /-- If `a` is stationary and is split in two parts, one of them is stationary with the same union. -/
 theorem IsStat.split {a : V} (h : IsStat a) {D : V → Prop}
     (hD : DP fun c : Fin 1 → V => D (c 0) := by prove_def) :
     (IsStat (sep a D) ∧ sUnion (sep a D) = sUnion a) ∨
       (IsStat (sep a fun x => ¬ D x) ∧ sUnion (sep a fun x => ¬ D x) = sUnion a) := by
-  -- a function on `⋃ a` whose closure points avoid a part that is not as required
-  have key : ∀ {E : V → Prop}, (DP fun c : Fin 1 → V => E (c 0)) →
-      ¬ (IsStat (sep a E) ∧ sUnion (sep a E) = sUnion a) →
-      ∃ F, IsFunc F (fins (sUnion a)) (fins (sUnion a)) ∧ ∀ x, x ∈ a → E x → ¬ ClosedUnder F x := by
-    intro E hE h
-    have hmem : ∀ x, x ∈ sep a E ↔ x ∈ a ∧ E x := fun x => mem_sep hE
-    by_cases hU : sUnion (sep a E) = sUnion a
-    · have : ¬ IsStat (sep a E) := fun h' => h ⟨h', hU⟩
-      unfold IsStat at this
-      push Not at this
-      obtain ⟨F, hF, h'⟩ := this
-      rw [hU] at hF
-      exact ⟨F, hF, fun x hx hEx => h' x ((hmem x).2 ⟨hx, hEx⟩)⟩
-    · have : ∃ z, z ∈ sUnion a ∧ z ∉ sUnion (sep a E) := by
-        by_contra hcon
-        push Not at hcon
-        refine hU (Subset.antisymm (fun z hz => ?_) hcon)
-        obtain ⟨x, hx, hzx⟩ := mem_sUnion.1 hz
-        exact mem_sUnion.2 ⟨x, ((hmem x).1 hx).1, hzx⟩
-      obtain ⟨z, hz, hz'⟩ := this
-      refine ⟨lam (fins (sUnion a)) fun _ => upair z z, (isFn_lam _).isFunc fun s hs => ?_,
-        fun x hx hEx hcl => hz' (mem_sUnion.2 ⟨x, (hmem x).2 ⟨hx, hEx⟩, ?_⟩)⟩
-      · rw [app_lam hs]; exact singleton_mem_fins hz
-      · refine hcl ∅ (empty_mem_fins x) z ?_
-        rw [app_lam (empty_mem_fins _)]; simp
   by_contra hcon
   rw [not_or] at hcon
-  obtain ⟨F, hF, h1⟩ := key hD hcon.1
-  obtain ⟨G, hG, h2⟩ := key hD.not hcon.2
+  obtain ⟨F, hF, h1⟩ := exists_avoid hD hcon.1
+  obtain ⟨G, hG, h2⟩ := exists_avoid hD.not hcon.2
   obtain ⟨H, hH, h3⟩ := exists_closedUnder_and hF hG
   obtain ⟨x, hx, hxH⟩ := h H hH
   obtain ⟨h4, h5⟩ := h3 x (subset_sUnion hx) hxH
