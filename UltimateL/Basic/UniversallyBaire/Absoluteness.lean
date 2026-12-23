@@ -40,6 +40,21 @@ theorem mem_stepR₂ {V : Type u} [L.Structure V] [IsZFC V] {S T s t u s' t' u' 
     exact ⟨⟨mem_dom.2 ⟨_, h3⟩, mem_ran.2 ⟨_, h3⟩, mem_ran.2 ⟨_, h4⟩⟩, mem_dom.2 ⟨_, h1⟩, mem_ran.2 ⟨_, h1⟩,
       mem_ran.2 ⟨_, h2⟩⟩
 
+/-- A finite sequence is a finite set. -/
+theorem IsFunc.mem_fins {V : Type u} [L.Structure V] [IsZFC V] {t n Y : V} (ht : IsFunc t n Y) (hn : n ∈ (omega : V)) : t ∈ fins (prod n Y) := by
+  have h2 : IsFunc (lam n fun k => opair k (app t k)) n (prod n Y) :=
+    (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact opair_mem_prod.2 ⟨hk, ht.app_mem hk⟩
+  have h3 : ran (lam n fun k => opair k (app t k)) = t := SetModel.ext fun p => by
+    rw [mem_ran, ht.isFn.mem_iff]
+    constructor
+    · rintro ⟨k, hk⟩
+      obtain ⟨k', hk', h4⟩ := (mem_lam).1 hk
+      obtain ⟨rfl, rfl⟩ := opair_inj.1 h4
+      exact ⟨_, hk', rfl⟩
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨k, (mem_lam).2 ⟨k, hk, rfl⟩⟩
+  exact h3 ▸ ran_mem_fins hn h2
+
 namespace EndEmb
 
 variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
@@ -58,19 +73,7 @@ theorem map_rst (f a : W) : e (rst f a) = rst (e f) (e a) := e.eq_of fun u => by
 theorem exists_fin_func {n Y : W} (hn : n ∈ (omega : W)) {t : U} (ht : IsFunc t (e n) (e Y)) :
     ∃ t₀, IsFunc t₀ n Y ∧ t = e t₀ := by
   have hn' : e n ∈ (omega : U) := by rw [← e.map_omega]; exact e.mem_iff.2 hn
-  have h1 : t ∈ fins (prod (e n) (e Y)) := by
-    have h2 : IsFunc (lam (e n) fun k => opair k (app t k)) (e n) (prod (e n) (e Y)) :=
-      (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact opair_mem_prod.2 ⟨hk, ht.app_mem hk⟩
-    have h3 : ran (lam (e n) fun k => opair k (app t k)) = t := SetModel.ext fun p => by
-      rw [mem_ran, ht.isFn.mem_iff]
-      constructor
-      · rintro ⟨k, hk⟩
-        obtain ⟨k', hk', h4⟩ := (mem_lam).1 hk
-        obtain ⟨rfl, rfl⟩ := opair_inj.1 h4
-        exact ⟨_, hk', rfl⟩
-      · rintro ⟨k, hk, rfl⟩
-        exact ⟨k, (mem_lam).2 ⟨k, hk, rfl⟩⟩
-    exact h3 ▸ ran_mem_fins hn' h2
+  have h1 := ht.mem_fins hn'
   rw [← e.map_prod, ← e.map_fins] at h1
   obtain ⟨t₀, -, rfl⟩ := e.mem_map.1 h1
   exact ⟨t₀, e.isFunc_iff.1 ht, rfl⟩
