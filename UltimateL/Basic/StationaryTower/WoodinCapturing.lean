@@ -10,7 +10,7 @@ public import UltimateL.Basic.UniversallyBaire.Trees
 
 Let `δ` be a Woodin cardinal and let `A_n`, for `n ∈ ω`, be predense sets of the countable tower `ℚ_{<δ}`. Below every condition `p` there is
 a condition `q` whose elements capture an element of every `A_n`: for `x ∈ q` there is `b ∈ A_n ∩ x` with `x ∩ ⋃ b ∈ b`
-(`IsWoodin.exists_capturing`).
+(`HasStrongEmb.exists_capturing`).
 
 The proof is Woodin's. Let `κ < δ` be strong for a code `D` of the sequence. A countable set `M ⊆ V_{κ+1}` is *good* when it has a countable
 end-extension that captures an element of `A_n ∩ V_κ`. The good sets contain the closure points of a function (`exists_good`): otherwise the bad
@@ -436,9 +436,9 @@ theorem exists_mem_capQ {δ κ D p : V} (hδ : IsInacc δ) (hκδ : κ ∈ δ) (
     exact mem_inter.2 ⟨hsk.app_mem hΛ hB (hsk.app_mem hΛ hB hFY (hT.fins_mem hΛ hB hYe h1 (Subset.trans h2 hκT) hs))
       (hT.omega_sub hΛ hB hYe k hk), hy'⟩
 
-/-- **Woodin's capturing theorem for the countable tower.** Below every condition `p` of `ℚ_{<δ}`, where `δ` is a Woodin cardinal, there is a condition `q` whose
+/-- **Woodin's capturing theorem for the countable tower.** Below every condition `p` of `ℚ_{<δ}`, where `δ` is a Woodin cardinal (`IsWoodin.hasStrongEmb`), there is a condition `q` whose
 elements capture an element of each of countably many predense sets. -/
-theorem IsWoodin.exists_capturing {δ A p : V} (hδ : IsWoodin δ) (hA : ∀ n, n ∈ (omega : V) → Predense (condQ δ) (app A n)) (hp : p ∈ condQ δ) :
+theorem HasStrongEmb.exists_capturing {δ A p : V} (hδ : HasStrongEmb δ) (hA : ∀ n, n ∈ (omega : V) → Predense (condQ δ) (app A n)) (hp : p ∈ condQ δ) :
     ∃ q κ, q ∈ condQ δ ∧ Pr q p ∧ κ ∈ δ ∧ IsLim κ ∧ omega ∈ κ ∧ sUnion q = Vs κ ∧
       ∀ x, x ∈ q → ∀ n, n ∈ (omega : V) → ∃ b, b ∈ app A n ∧ b ∈ x ∧ x ∩ sUnion b ∈ b := by
   have hδl : IsLim δ := hδ.1.1.1
@@ -447,7 +447,7 @@ theorem IsWoodin.exists_capturing {δ A p : V} (hδ : IsWoodin δ) (hA : ∀ n, 
   have hD : ∀ n b, opair n b ∈ D ↔ (n ∈ (omega : V) ∧ b ∈ condQ δ) ∧ b ∈ app A n := fun n b => by
     rw [mem_sep, opair_mem_prod]; simp
   have hpV := (mem_condQ.1 hp).1
-  obtain ⟨κ, hκδ, hpκ, hκ⟩ := hδ.exists_strongEmb (A := D) ((mem_Vs hδO).1 hpV)
+  obtain ⟨κ, hκδ, hpκ, hκ⟩ := hδ.2 D _ ((mem_Vs hδO).1 hpV)
   have hκO := hδO.mem hκδ
   obtain ⟨_, _, _, h₀⟩ := hκ ∅ (empty_mem_lim hδl)
   have hκl := h₀.lim

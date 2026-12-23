@@ -3,6 +3,7 @@ module
 public import UltimateL.Section2.Theorem2_1
 public import UltimateL.Basic.UniversallyBaire.Preservation
 public import UltimateL.Basic.UniversallyBaire.Pi2
+public import UltimateL.Basic.StationaryTower.Transfer
 
 /-!
 # The image of the universally Baire sets under the tower embedding
@@ -24,12 +25,6 @@ open SetModel
 universe u
 
 variable {V : Type u} [L.Structure V] [IsZFC V]
-
-/-- A uniformly definable predicate is preserved by the embedding in an ultrapower. -/
-theorem up_j_iff {n : ℕ} {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : UP.{u} P) (J : TowerUF V) (v : Fin n → V) :
-    P ⟨J.Ult⟩ (fun i => J.j (v i)) ↔ P ⟨V⟩ v := by
-  obtain ⟨φ, h⟩ := h
-  exact (h ⟨J.Ult⟩ _).trans ((J.realize_j φ v).trans (h ⟨V⟩ v).symm)
 
 /-- An `ω₁`-directed-closed forcing notion adds no reals. -/
 theorem noNewReals_of_dirClosed {ℙ : ForcingNotion V} {κ : V} (hκ : IsOmega1 κ) (hℙ : DirClosed κ ℙ.P ℙ.R) (G : Generic ℙ) :

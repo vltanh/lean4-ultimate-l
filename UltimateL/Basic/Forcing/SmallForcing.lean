@@ -174,11 +174,6 @@ theorem StrongEmb.mono {A κ l l' μ N j : V} (h : StrongEmb A κ l μ N j) (hl 
     have := congrArg (x ∈ ·) h.agree
     simpa only [mem_inter, h1 x hx, and_true, eq_iff_iff] using this
 
-/-- An inaccessible cardinal with the strong embeddings of a Woodin cardinal. -/
-def HasStrongEmb (δ : V) : Prop := IsInacc δ ∧ ∀ A α, α ∈ δ → ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ ∀ l, l ∈ δ → ∃ μ N j, StrongEmb A κ l μ N j
-
-theorem IsWoodin.hasStrongEmb {δ : V} (hδ : IsWoodin δ) : HasStrongEmb δ := ⟨hδ.1, fun _ _ hα => hδ.exists_strongEmb hα⟩
-
 theorem HasStrongEmb.exists_isReg {δ α : V} (hδ : HasStrongEmb δ) (hα : α ∈ δ) : ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ IsReg κ := by
   obtain ⟨κ, hκ, hακ, h⟩ := hδ.2 ∅ α hα
   obtain ⟨μ, N, j, hj⟩ := h ∅ (empty_mem_lim hδ.1.1.1)

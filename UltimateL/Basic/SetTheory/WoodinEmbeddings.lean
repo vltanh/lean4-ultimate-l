@@ -390,6 +390,11 @@ theorem IsWoodin.exists_strongEmb {δ A α : V} (hδ : IsWoodin δ) (hα : α �
   exact ⟨κ, hκδ, (hδO.mem hα).mem_of_subset_of_mem hκO (fun z hz => mem_succ.2 (.inl (mem_union.2 (.inl hz)))) hβκ,
     fun l hl => (key l hl).2⟩
 
+/-- An inaccessible cardinal with the strong embeddings of a Woodin cardinal. -/
+def HasStrongEmb (δ : V) : Prop := IsInacc δ ∧ ∀ A α, α ∈ δ → ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ ∀ l, l ∈ δ → ∃ μ N j, StrongEmb A κ l μ N j
+
+theorem IsWoodin.hasStrongEmb {δ : V} (hδ : IsWoodin δ) : HasStrongEmb δ := ⟨hδ.1, fun _ _ hα => hδ.exists_strongEmb hα⟩
+
 namespace StrongEmb
 
 variable {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
