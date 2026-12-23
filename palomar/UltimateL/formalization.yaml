@@ -1,0 +1,236 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "The failure of the Ultimate-L conjecture (conditional), and Tower Sealing"
+  description: >-
+    A Lean 4 formalization of A. Poveda, "The failure of the Ultimate-L conjecture" (arXiv:2612.36019v1, an
+    unrefereed preprint). Its last results, among them the failure of the conjecture, are conditional on four
+    results of the literature that are assumed as named hypotheses: Steel's Corollary 4.6 on universally Baire
+    sets in extensions by the countable stationary tower; the agreement of such an extension with one by a Levy
+    collapse, which the paper asserts without a source for the universally Baire sets; and two statements of Woodin's notes of 2019, the Weak Sealing Theorem
+    and Remark 4.4.
+
+
+    Proved without assumptions, for every countable model of ZFC: the main technical theorem of the paper. If
+    J is generic on the full or the countable stationary tower at a supercompact cardinal, M is the generic
+    ultrapower, and a Pi_2 statement about an element of M holds in all extensions of M by omega_1-directed-closed
+    forcing, then it holds in V[J]. Also proved without assumptions: Tower Sealing for the full tower, that is,
+    the generic embedding sends the set of the universally Baire sets of reals to that of V[J].
+
+
+    Conditional on the assumed results: Tower Sealing for the countable tower; the equality of the universally
+    Baire sets with the sets of reals of L(R, uB), from a supercompact cardinal and a proper class of Woodin
+    cardinals; that V = Ultimate-L implies that there is no supercompact cardinal; and that the Ultimate-L
+    Conjecture fails if ZFC with an extendible cardinal is consistent.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["math.LO"]
+  msc2020: ["03E55", "03E35", "03E57", "03E45", "03E15", "03E60", "03E40"]
+
+sources:
+  - title: "The failure of the Ultimate-L conjecture"
+    authors:
+      - "A. Poveda"
+    id: "arXiv:2612.36019v1"
+    type: "preprint"
+    location: "https://arxiv.org/abs/2612.36019v1"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "The derived model theorem"
+    authors:
+      - "J. R. Steel"
+    id: "doi:10.1017/cbo9780511605321.014"
+    type: "article"
+    location: "Logic Colloquium 2006, Cambridge University Press, 280-327 (2009)"
+    relationship: "background"
+    note: >-
+      Corollary 4.6 is assumed, as the hypothesis UltimateL.Steel.Corollary4_6, in the form in which the paper
+      uses it: for the class of all universally Baire sets.
+  - title: "Six lectures on the stationary tower"
+    authors:
+      - "P. B. Larson"
+    id: "https://paulblarson.github.io/toronto_tower.pdf"
+    type: "lecture notes"
+    relationship: "background"
+    note: >-
+      The part on the reals of the hypothesis UltimateL.Larson.Agreement is what the proof of Theorem 6.2 gives.
+      The part on the universally Baire sets is asserted by the paper and is not in the notes.
+  - title: "Notes for the IMS Summer School in Mathematical Logic"
+    authors:
+      - "W. H. Woodin"
+    id: "https://imsarchives.nus.edu.sg/oldwww2/events/2019/logicss/files/woodin.pdf"
+    type: "lecture notes"
+    relationship: "background"
+    note: >-
+      The source of the axiom V = Ultimate-L and of the conjecture. Theorem 4.9(2) and Remark 4.4, stated there
+      without proof, are assumed, as the hypotheses UltimateL.Woodin.WeakSealing and UltimateL.Woodin.NotSealed.
+  - title: "Universally Baire sets of reals"
+    authors:
+      - "Q. Feng"
+      - "M. Magidor"
+      - "W. H. Woodin"
+    id: "doi:10.1007/978-1-4613-9754-0_15"
+    type: "article"
+    location: "Set Theory of the Continuum, MSRI Publications 26, 203-242 (1992)"
+    relationship: "background"
+    note: "The characterization by trees, Theorem 3.2 of the paper, is proved, by an argument of the formalization's own."
+
+related_formalizations:
+  - id: "https://github.com/xccElephant/zfc-forcing-lean"
+    relationship: "independent"
+    note: >-
+      Lean 4: first-order ZFC, constructibility and forcing over countable models. Its documentation and parts of
+      its code were read when it was considered as a dependency. Not used; no code was taken from it.
+  - id: "https://arxiv.org/abs/2102.02901"
+    relationship: "independent"
+    note: "Lean 3, by J. M. Han and F. van Doorn: the independence of the continuum hypothesis, with Boolean-valued models. Not used."
+  - id: "https://arxiv.org/abs/2210.15609"
+    relationship: "independent"
+    note: >-
+      Isabelle/ZF, by E. Gunther, M. Pagano, P. Sánchez Terraf and M. Steinberg: forcing over countable transitive
+      models and the independence of the continuum hypothesis. Not used.
+  - id: "https://github.com/FormalizedFormalLogic/Foundation"
+    relationship: "independent"
+    note: "Lean 4: first-order logic and models of set theory, without forcing. Not used."
+
+status:
+  scope: >-
+    The formalization is conditional from Theorem 3.4 on. Assumed, each as a named hypothesis of every theorem that
+    uses it: Steel's Corollary 4.6 (Theorem 3.4 for the countable tower, 3.7, 3.8, 3.9); the filter H of the proof
+    of Theorem 3.7, whose part on the universally Baire sets the paper asserts without a source (3.7, 3.8, 3.9); Woodin's Weak Sealing Theorem (3.7, 3.8, 3.9); and Woodin's Remark 4.4 (3.8,
+    3.9). Woodin's notes state the last two without proof. Proved without assumptions: Theorem 2.1 with all the
+    lemmas of Section 2, Theorem 3.2, Lemma 3.3, the inclusion of the image of the universally Baire sets in those
+    of V[J], and Theorem 3.4 for the full tower. Not formalized: the consequences for conjectures of Magidor and
+    Moore, for which the paper gives no argument, the consequences of V = Ultimate-L that the paper
+    quotes for context, and the remarks on the inner model program (docs/UltimateL/REPORT.md, Section 9).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code 2.1.354, in the VS Code extension"
+      tool_setup: >-
+        The formalize-math-paper skill, commit 768ec76957ee8cfbec4ca0b2c12983c9b8889a9c
+        (https://github.com/vltanh/formalize-math-paper): a main session that read the paper, wrote the library, the
+        statements, the proofs and the documents, and 9 sub-agents (at most 3 at once) for the independent
+        reviews of the mathematics of the paper, the statements, the proofs, the findings, the literature and
+        ideas for further work.
+      cost:
+        wall_time: "5.1 hours to the audited formalization"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The maintainer asked for the formalization of the paper with the formalize-math-paper skill, and for a
+        library of the project's own for forcing instead of an existing one.
+  spend_usd: "not tracked"
+  notes: >-
+    The maintainer chose the paper; Claude Code, with Claude Opus 5.6, wrote the formalization and the documents, with
+    independent agent reviews. No person has reviewed the statements or the proofs. See docs/UltimateL/CREDITS.md in
+    the repository at the submitted commit.
+
+fidelity:
+  divergences: >-
+    Setting. Every theorem is about an arbitrary model V of first-order ZFC, countable where the paper takes a generic
+    filter over the universe. V[J] is the least transitive model of ZFC that contains V and J, up to isomorphism; the
+    box modality is truth in all generic extensions by directed-closed posets; the generic ultrapower is given by its
+    collapse in V[J]. Provability in the Ultimate-L Conjecture is truth in all countable models of the theory. The
+    clause of V = Ultimate-L on Sigma_2 sentences is a schema over the sentences of the language. Woodin cardinals are
+    defined by embeddings between sets.
+
+
+    Statements. Corrected: Theorem 3.2, whose second clause does not assert that the trees exist; and Corollary 3.9,
+    which cannot be a theorem of ZFC, since an inconsistent theory proves everything, and has the hypothesis that ZFC
+    with an extendible cardinal is consistent. The main step of Corollary 3.9 is also stated without that hypothesis.
+    In Theorem 3.7 the filter J, which has no role in the conclusion, is not mentioned, and the universally Baire sets
+    are those of V. Theorem 3.4 for the full tower does not assume Woodin cardinals. Theorems 3.4 and 3.7 and
+    Corollaries 3.8 and 3.9 have the assumed results as hypotheses.
+
+
+    Proofs. They follow the paper's, except for these steps. Where the paper's step is wrong or has a gap: the rank
+    Theta reflects every formula, in an elementary extension of V, because a large regular Theta does not work; the
+    good models of Lemma 2.8 have size less than delta; the name of the point of the ultrapower is correct below a
+    condition only; the cardinal of the box modality is represented by a function, since j(delta) = delta is not
+    proved; the formula that defines the filter H from the self-generic model has a further clause; the second
+    inclusion of the key equality goes through V_Theta[H]; the order type for the full tower is computed as for the
+    countable one; the lower bound of two elements of the filter G is shown to be in G; the equality of the reals of M
+    and V[J] is proved; and the second inclusion of Tower Sealing for the full tower, for which the paper cites a
+    result about the countable tower, is proved from the closure of M and Theorem 2.1. Other steps are the paper's
+    argument with other objects, by a choice of representation that the mathematics does not force: the
+    supercompactness embeddings of the universe are replaced by Magidor's reflection in Lemma 2.8 and by statements
+    for almost all points in Lemma 2.12; the self-generic model takes the place of its transitive collapse; and the
+    measurable cardinals of the argument are given by measures on P_mu(mu). The table, with the reason for each
+    departure, is in docs/UltimateL/REPORT.md, Section 7.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 sub-agents (two): the mathematics of Sections 2 and 3 of the paper, before the proofs were written"
+    - "Claude Opus 5.6 sub-agents (two): the statements, the Challenge and the assumed results, against the paper and its sources"
+    - "Claude Opus 5.6 sub-agents (two): the proofs, against the paper's arguments"
+    - "Claude Opus 5.6 sub-agent: the findings, the departures and the README, against the paper and the Lean code"
+    - "Claude Opus 5.6 sub-agent: the account of the literature and the simpler proofs, against the sources"
+  notes: >-
+    Independent agents refereed the paper, compared the statements and the proofs with it, and checked the report. No
+    person has reviewed the work.
+
+alignment:
+  namespace: "UltimateLChallenge"
+  statements:
+    - source: "the notion V[J], used throughout"
+      lean: "UltimateLChallenge.exists_genExt"
+      module: "UltimateL.Challenge"
+      status: "proved"
+      note: "generic filters and generic extensions exist over a countable model; an addition that ties the definition of V[J] to the usual one"
+    - source: "the notion V[J], used throughout"
+      lean: "UltimateLChallenge.genExt_unique"
+      module: "UltimateL.Challenge"
+      status: "proved"
+      note: "the generic extension by a filter is unique up to isomorphism over the ground model"
+    - source: "Theorem 2.1"
+      lean: "UltimateLChallenge.theorem2_1"
+      module: "UltimateL.Challenge"
+      status: "proved"
+      note: "for both towers, with the existence and uniqueness of the collapse of the generic ultrapower"
+    - source: "Theorem 3.4, for the full tower"
+      lean: "UltimateLChallenge.towerSealing_full"
+      module: "UltimateL.Challenge"
+      status: "proved"
+      note: "from a supercompact cardinal, without the proper class of Woodin cardinals"
+    - source: "Theorem 3.4"
+      lean: "UltimateLChallenge.theorem3_4"
+      module: "UltimateL.Challenge"
+      status: "conditional"
+      note: "for both towers; assumes Steel's Corollary 4.6, which is used for the countable tower"
+    - source: "Theorem 3.7"
+      lean: "UltimateLChallenge.theorem3_7"
+      module: "UltimateL.Challenge"
+      status: "conditional"
+      note: "assumes Steel's Corollary 4.6, the filter H of the paper's proof, and Woodin's Weak Sealing Theorem"
+    - source: "Corollary 3.8"
+      lean: "UltimateLChallenge.corollary3_8"
+      module: "UltimateL.Challenge"
+      status: "conditional"
+      note: "assumes the three results of Theorem 3.7 and Woodin's Remark 4.4"
+    - source: "Corollary 3.9, the main step of its proof"
+      lean: "UltimateLChallenge.not_isUltimateL_of_weakExtender"
+      module: "UltimateL.Challenge"
+      status: "conditional"
+      note: "no weak extender model satisfies V = Ultimate-L; assumes the same four results, without a consistency hypothesis"
+    - source: "Corollary 3.9"
+      lean: "UltimateLChallenge.corollary3_9"
+      module: "UltimateL.Challenge"
+      status: "conditional, corrected"
+      note: "assumes the same four results, and the consistency of ZFC with an extendible cardinal, which the paper omits"
+
+acknowledgements: >-
+  Mathlib: first-order logic and model theory (definable sets, ultraproducts, elementary embeddings), order theory and
+  the tactics.

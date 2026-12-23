@@ -1,0 +1,38 @@
+# Credits
+
+How this formalization was made, from the run log and the session transcript.
+
+## Who
+
+- Author and maintainer: The-Anh Vu-Le, who asked for the formalization of the paper and for a library of the project's own for forcing and models of set theory.
+- Formalization: Claude Code 2.1.354, in the VS Code extension, in one session. The model of the main session and of the sub-agents was Claude Opus 5.6 (`claude-opus-5-6`).
+- Procedure: the [formalize-math-paper](https://github.com/vltanh/formalize-math-paper) skill, commit `768ec76`.
+- Review: no person has reviewed the statements or the proofs. Sub-agents other than the writer (Claude Opus 5.6) checked the mathematics of the paper, the statements, the proofs, the findings and the account of the literature.
+
+## First formalization (2026-12-23)
+
+How it was made:
+
+- The main session read the TeX source, made the inventory of its claims and citations, and chose the setting: countable models of first-order ZFC, with generic filters over them, in a library that depends on Mathlib only.
+- Two sub-agents refereed the mathematics of Sections 2 and 3 on paper before the proofs were written. Most of the errors and gaps in the report's Section 3, with their repairs, come from these two reports.
+- The main session wrote the library [`UltimateL/Basic/`](../../UltimateL/Basic): definability with its tactics, ordinals, cardinals, recursion, reflection, measures, forcing and generic extensions, stationary towers, and universally Baire sets.
+- The main session wrote the statements and proofs of the paper's results, the four assumed results, the Challenge and the Solution.
+- One sub-agent compared the statement of Theorem 2.1 with the paper, and one the statements of Section 3 and the assumed results with the paper and its sources.
+- Two sub-agents compared the proofs with the paper's arguments. After their reports, the last step of Theorem 2.1 was rewritten to follow the paper, Lemma 2.17 was stated as in the paper, and the docstrings name each departure.
+- The main session searched the literature and wrote the report. One sub-agent checked the findings, the departures and the README. It found that some departures were called necessary that are choices of representation.
+- One sub-agent checked the literature, the open directions and the simpler proofs. It found a counterexample to the first simpler proof as sketched, with its repair, and the announcements that conflict with the paper. One more checked ideas for further work.
+- The main session ran the build, the audit, the route check, the linters and Comparator on the final commits.
+
+Figures, from the start (2026-12-23 07:25 PST) to the commit that completes [`REPORT.md`](REPORT.md) (2026-12-23 12:31 PST):
+
+| | |
+| --- | --- |
+| Elapsed time | 5.1 h |
+| Sub-agents | 9, at most 3 at once |
+| Working time of the sub-agents, summed | 1.8 h |
+| Tool calls | 439 by sub-agents, 647 by the main session |
+| Tokens of the sub-agents | 0.59M output, 3.43M input, 28M cache reads |
+| Tokens of the main session | 1.69M output, 4.94M input, 109M cache reads |
+| Model calls | Claude Opus 5.6: 648 |
+
+The figures come from the transcript of the session (`session_stats.py` of the skill). They leave out what came after that commit: these credits, the metadata of the submission and the last checks.

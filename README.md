@@ -1,5 +1,7 @@
 # The failure of the Ultimate-L conjecture, in Lean
 
+[![Lean Action CI](https://github.com/vltanh/lean4-ultimate-l/actions/workflows/lean_action_ci.yml/badge.svg)](https://github.com/vltanh/lean4-ultimate-l/actions/workflows/lean_action_ci.yml)
+
 A Lean 4 formalization of A. Poveda, *The failure of the Ultimate-L conjecture*, [arXiv:2612.36019v1](https://arxiv.org/abs/2612.36019v1) (21 December 2026), a preprint that has not been refereed.
 
 Woodin's axiom `V = Ultimate-L` is a candidate for an axiom that settles the questions left open by ZFC, and his Ultimate-L Conjecture says that every universe with an extendible cardinal has an inner model of the axiom that is
