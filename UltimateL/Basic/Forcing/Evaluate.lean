@@ -70,11 +70,19 @@ end Defs
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] (e : EndEmb W U)
+
+section Z
+
+variable [IsZT W] [IsZT U]
 
 @[simp] theorem map_chk (x : W) : e (chk x) = chk (e x) := by simp [chk]
 
 @[simp] theorem map_nm (x : W) : e (nm x) = nm (e x) := by simp [nm]
+
+end Z
+
+variable [IsZFC W] [IsZFC U]
 
 @[simp] theorem map_psnd (x : W) : e (psnd x) = psnd (e x) := by
   by_cases h : ∃ a b, x = opair a b
@@ -101,7 +109,7 @@ end EndEmb
 
 namespace Generic
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U]
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZT W] [IsZFC U]
   {ℙ : ForcingNotion W} (G : Generic ℙ)
 
 /-- The embedding of a model in its generic extension. -/
