@@ -8,7 +8,7 @@ public import UltimateL.Basic.SetTheory.Skolem
 
 `nmL P α` is a set of names for the sets of rank less than `α` of an extension by a forcing notion with the conditions `P`
 (`Generic.exists_mem_nmL`). If `μ` is a regular cardinal and `P ∈ V_μ`, then `nmL P α ∈ V_μ` for all `α < μ` (`nmL_mem`). So `V[G]_μ = V_μ[G]`: the
-sets of rank less than `μ` of the extension are the values of the names in `V_μ` (`Generic.exists_name_of_isReg`).
+sets of rank less than `μ` of the extension are the values of the names in `V_μ` (`Generic.exists_name_of_isReg`, `Generic.val_mem_Vs`).
 -/
 
 @[expose] public section
@@ -126,6 +126,13 @@ theorem exists_name_of_isReg {μ : V} (hμ : IsReg μ) (hP : ℙ.P ∈ Vs μ) {x
     rw [G.chkEmb.map_succ, Vs_succ (G.chkEmb.isOrd_iff.2 (hμ.1.1.mem hβ))]; exact mem_power.2 hx
   obtain ⟨c, hc, rfl⟩ := G.exists_mem_nmL (hμ.1.1.mem hβ).succ h1
   exact ⟨c, isTrans_Vs hμ.1.1 _ (nmL_mem hμ hP (hμ.1.2.2 _ hβ)) c hc, rfl⟩
+
+/-- A name in `V_α` has a value of rank less than `α`. -/
+theorem val_mem_Vs {α τ : V} (hα : IsOrd α) (h : τ ∈ Vs α) : G.val τ ∈ Vs (G.chkEmb α) := by
+  rw [← G.ev_gen τ, mem_Vs (G.chkEmb.isOrd_iff.2 hα)]
+  refine (isOrd_rk _).mem_of_subset_of_mem (G.chkEmb.isOrd_iff.2 hα) (rk_ev_subset _ _) ?_
+  rw [← G.chkEmb.map_rk, G.chkEmb.mem_iff]
+  exact (mem_Vs hα).1 h
 
 end Generic
 

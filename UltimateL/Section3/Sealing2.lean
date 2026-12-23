@@ -53,7 +53,7 @@ theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [
 
 variable {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V}
 
-/-- The set of the reals of `V[J]` is `j(ℝ)`, for both towers. -/
+/-- The set of the reals of `V[J]` is `j(ℝ)`, for both towers. The paper states this without an argument (see `exists_π_eq_real`). -/
 theorem image_Rl (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ)
     {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) : π ((J.uf hℙ).j (Rl V)) = Rl J.Ext := by
   have h1 : (J.uf hℙ).j (Rl V) = Rl _ :=
@@ -67,7 +67,10 @@ theorem image_Rl (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTow
 
 /-- **Theorem 3.4** (`thm:sealing`), **Tower Sealing**, for both towers. Let `δ` be a supercompact cardinal, let there be a proper class of
 Woodin cardinals, and let `J` be a generic filter on one of the stationary towers at `δ`. Then `j(Γ^∞) = Γ^∞` of `V[J]`. The reverse inclusion
-for the countable tower is Steel's Corollary 4.6, a hypothesis; for the full tower see `towerSealing_full`. -/
+for the countable tower is Steel's Corollary 4.6, a hypothesis.
+
+Departure from the paper: the paper cites Steel's corollary also for the full tower, for which Steel does not state it. The proof for the full tower is
+`towerSealing_full`. -/
 theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hW : ManyWoodin V) {ℙ : ForcingNotion V}
     (hℙ : IsTower δ ℙ) (J : Generic ℙ) {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) :
     π ((J.uf hℙ).j (uBs V)) = uBs J.Ext := by
@@ -77,7 +80,11 @@ theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hW 
     exact Subset.antisymm (image_uBs_subset hδ _ J hπ) (h46.of_isCollapse hδ.isWoodin hW h J hπ)
 
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
-`Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. The three results that the proof cites are hypotheses. -/
+`Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
+
+Three results are hypotheses: Steel's Corollary 4.6, which enters through Theorem 3.4, the existence of the filter `H`, which the paper asserts without an argument, and
+Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say where `Γ^∞` is computed. It is
+computed in `V`, as in the last line of the paper's proof. -/
 theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   -- a generic filter on the countable tower, and its embedding
@@ -107,8 +114,8 @@ theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (h
   rw [h2, h3, ← sealed_iff] at h1
   exact (up_j_iff UP.sealed (J.uf (.countable hl)) ![]).1 h1
 
-/-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The four results that the proof cites
-are hypotheses. -/
+/-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The hypotheses are those of
+Theorem 3.7 and Woodin's Remark 4.4. -/
 theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
   hNS V hU (theorem3_7 h46 hH hWS hδ hU.manyWoodin)

@@ -1,3 +1,6 @@
 # Differences between the routes of the paper's proofs and those of the Lean proofs, for scripts/route_check.py.
 # label	difference	reason
 eq:diamond	+lemma:projection	The paper uses the projection lemma without citing it, when it says that the image of K is a generic filter H.
+# Departures that the check does not report, because another result of the route explains the extra or missing result:
+# eq:diamond uses lemma:closure directly: the paper's formula that defines H from the self-generic model is false, and the corrected one needs the closure of the poset.
+# thm:sealing uses steel:cor4.6 for the countable tower only. For the full tower, which Steel's corollary does not cover, the second inclusion uses the closure of M and Theorem 2.1 again.

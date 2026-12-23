@@ -55,7 +55,11 @@ theorem _root_.SetModel.box_const {M : Type u} [L.Structure M] [IsZFC M] {φ : L
     Box κ φ (fun _ => b) ↔ Box κ φ ![b] := by
   rw [show ![b] = fun _ => b from by funext i; fin_cases i; rfl]
 
-/-- The main technical theorem, for a function `h` that represents the cardinal of the box modality. -/
+/-- The main technical theorem, for a function `h` that represents the cardinal of the box modality.
+
+Departure from the paper: the paper goes from `M ⊨ □^δ φ([f])` to `□^δ φ(f(x))` for the points `x` of a condition, which needs `j(δ) = δ`. Here the cardinal is
+the value of `h`, and the self-generic model shows that it is `δ` for the full tower (`Frame.e_δ`). The counterexample is transferred to an
+elementary extension of `V` with a reflecting `V_Θ` (see `Frame`). -/
 theorem realize_of_box_ult [Countable V] {δ κ : V} (hδ : IsSupercompact δ) (hκ : κ = δ ∨ IsOmega1 κ)
     {φ : L.BoundedFormula Empty 1} (hφ : IsPi2 φ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (hP : ℙ.P = condK κ δ)
     (hR : ℙ.R = towerRel (condK κ δ)) (J : Generic ℙ) {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π)
@@ -175,7 +179,7 @@ theorem realize_of_box_ult [Countable V] {δ κ : V} (hδ : IsSupercompact δ) (
       hmemT (by simp [T]), hmemT (by simp [T]), hmemT (by simp [T])⟩ (fun i => hmemT (mem_union.2 (.inl (hT₀ i))))
     (eC ▸ eM hpP) ((Emb.iff₁ e (P := SetModel.IsTrans) (P' := SetModel.IsTrans) (by
       unfold SetModel.IsTrans; prove_same) (Vs l)).2 hltr) (eS ▸ eM hfS) (eS ▸ eM hhS) (eD f.1 ▸ ePr hpf)
-    (eD h.1 ▸ ePr hph) hψ (fun M _ v hv U hU => (hφψ M v).1 hv U fun i => by rw [Subsingleton.elim i 0]; exact hU) hbox''
+    (eD h.1 ▸ ePr hph) hφ hψ (fun M _ v hv U hU => (hφψ M v).1 hv U fun i => by rw [Subsingleton.elim i 0]; exact hU) hbox''
     hχ₁ hχ₂ ?_ ?_ (eF (∼ψ) τ r₃) ?_
   · have := eF₃ (a := genN (condK κ δ)) (b := chk (fnS (condK κ δ) (Vs l))) (c := cn) χ₁ (by rw [← hP]; exact r₁)
     rwa [eG, eK, eS] at this

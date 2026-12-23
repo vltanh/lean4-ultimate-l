@@ -1,6 +1,7 @@
 module
 
 public meta import Lean.Elab.Command
+import all UltimateL.Basic.Forcing.BethFixed
 import all UltimateL.Basic.Forcing.BoxExtension
 import all UltimateL.Basic.Forcing.Closed
 import all UltimateL.Basic.Forcing.Distributive
@@ -18,6 +19,7 @@ import all UltimateL.Basic.Forcing.Ordinals
 import all UltimateL.Basic.Forcing.Relation
 import all UltimateL.Basic.Forcing.Transfer
 import all UltimateL.Basic.SetTheory.Axioms
+import all UltimateL.Basic.SetTheory.BethFixed
 import all UltimateL.Basic.SetTheory.Cardinals
 import all UltimateL.Basic.SetTheory.Choice
 import all UltimateL.Basic.SetTheory.ClassStructure
@@ -78,6 +80,7 @@ import all UltimateL.Section2.Capturing
 import all UltimateL.Section2.Cofinality
 import all UltimateL.Section2.Collapse
 import all UltimateL.Section2.Covering
+import all UltimateL.Section2.DirectArgument
 import all UltimateL.Section2.Equality
 import all UltimateL.Section2.ExistsFrame
 import all UltimateL.Section2.Frame

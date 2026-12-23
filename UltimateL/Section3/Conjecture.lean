@@ -62,8 +62,8 @@ theorem IsWeakExtenderModel.isSupercompact (h : IsWeakExtenderModel N δ) :
 
 variable [Countable V]
 
-/-- No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L`. The four results that the proof of
-Corollary 3.8 cites are hypotheses. -/
+/-- **Corollary 3.9** (`cor:conjecture-fails`), the main step: no weak extender model for the supercompactness of a cardinal satisfies
+`V = Ultimate-L`. It needs no consistency hypothesis. The hypotheses are those of Corollary 3.8. -/
 theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
@@ -74,7 +74,7 @@ theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Lar
 
 omit [L.Structure V] [IsZFC V] [Countable V] in
 /-- **Corollary 3.9** (`cor:conjecture-fails`). If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture
-fails. The four results that the proof of Corollary 3.8 cites are hypotheses.
+fails. The hypotheses `h46`, `hH`, `hWS` and `hNS` are those of Corollary 3.8.
 
 The consistency of the theory is expressed by a countable model. The paper does not state this hypothesis: an inconsistent theory proves
 the conclusion of the conjecture. -/

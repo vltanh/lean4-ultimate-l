@@ -109,32 +109,4 @@ theorem box_map (e : V ↪ₑ[L] W) {n : ℕ} (φ : L.BoundedFormula Empty n) (�
   have h1 := h.map e (Fin.snoc a κ)
   simpa using h1
 
-/-! ### Notions with one, two or three arguments -/
-
-namespace Emb
-
-omit [IsZT V] [IsZT W]
-
-variable (e : V ↪ₑ[L] W)
-
-theorem iff₁ {P : V → Prop} {P' : W → Prop} (h : DP2 (fun c : Fin 1 → V => P (c 0)) fun c : Fin 1 → W => P' (c 0))
-    (x : V) : P' (e x) ↔ P x := h.map e ![x]
-
-theorem iff₂ {P : V → V → Prop} {P' : W → W → Prop}
-    (h : DP2 (fun c : Fin 2 → V => P (c 0) (c 1)) fun c : Fin 2 → W => P' (c 0) (c 1)) (x y : V) :
-    P' (e x) (e y) ↔ P x y := h.map e ![x, y]
-
-theorem iff₃ {P : V → V → V → Prop} {P' : W → W → W → Prop}
-    (h : DP2 (fun c : Fin 3 → V => P (c 0) (c 1) (c 2)) fun c : Fin 3 → W => P' (c 0) (c 1) (c 2)) (x y z : V) :
-    P' (e x) (e y) (e z) ↔ P x y z := h.map e ![x, y, z]
-
-theorem eq₁ {F : V → V} {F' : W → W} (h : DT2 (fun c : Fin 1 → V => F (c 0)) fun c : Fin 1 → W => F' (c 0)) (x : V) :
-    e (F x) = F' (e x) := (h.map e ![x]).symm
-
-theorem eq₂ {F : V → V → V} {F' : W → W → W}
-    (h : DT2 (fun c : Fin 2 → V => F (c 0) (c 1)) fun c : Fin 2 → W => F' (c 0) (c 1)) (x y : V) :
-    e (F x y) = F' (e x) (e y) := (h.map e ![x, y]).symm
-
-end Emb
-
 end SetModel

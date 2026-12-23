@@ -339,6 +339,9 @@ theorem map_recV {H : W → W → W} {H' : U → U → U} (h : ∀ x g, IsFn g x
 @[simp] theorem map_rk (x : W) : e (rk x) = rk (e x) :=
   e.map_recV (fun x g _ => e.map_bigU fun w _ => by simp) x
 
+theorem mem_Vs_iff {α x : W} (hα : IsOrd α) : e x ∈ Vs (e α) ↔ x ∈ Vs α := by
+  rw [mem_Vs hα, mem_Vs (e.isOrd_iff.2 hα), ← e.map_rk, e.mem_iff]
+
 /-- Every finite set is the range of a function on a natural number. -/
 theorem _root_.SetModel.exists_fin_enum {V : Type*} [L.Structure V] [IsZFC V] {X s : V} (h : s ∈ fins X) :
     ∃ k, k ∈ (omega : V) ∧ ∃ f, IsFunc f k X ∧ ran f = s := by

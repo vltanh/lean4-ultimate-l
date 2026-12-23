@@ -36,7 +36,8 @@ variable [Countable V] {δ : V} (hδ : IsSupercompact δ) {ℙ : ForcingNotion V
 
 include hδ hπ
 
-/-- The generic ultrapower contains the reals of the extension. -/
+/-- The generic ultrapower contains the reals of the extension. The paper states that `j(ℝ)` is the set of the reals of `V[J]` without an argument. The proof here
+is that of Theorem 2.1, with a self-generic model (`exists_π_eq_of_subset`). -/
 theorem exists_π_eq_real {x : J.Ext} (hx : IsFunc x omega omega) : ∃ a, π a = x := by
   obtain ⟨κ, hκ, hP, hR⟩ := exists_condK hδ.isInacc hℙ
   have hω : SizeLt (prod omega omega : V) κ := by
@@ -120,7 +121,11 @@ theorem exists_π_eq_of_subset_Rl (hP : ℙ.P = condP δ) {A : J.Ext} (hA : A �
     exact mem_Rl.2 (hπ.emb.isReal_iff.1 (mem_Rl.1 (hA _ hx)))
 
 /-- **Theorem 3.4** (`thm:sealing`), for the full tower. If `δ` is a supercompact cardinal and `J` is a generic filter on the full
-stationary tower at `δ`, then `j(Γ^∞) = Γ^∞` of `V[J]`. -/
+stationary tower at `δ`, then `j(Γ^∞) = Γ^∞` of `V[J]`.
+
+Departure from the paper: for the reverse inclusion the paper cites Steel's Corollary 4.6 for both towers, but Steel states and proves it for the countable
+tower only. Here `M` contains every set of reals of `V[J]` (`exists_π_eq_of_subset_Rl`), and such a set is universally Baire in `M` if it is so in `V[J]`
+(`isUB_of_isUB_image`), by Theorem 2.1 for the `Π₂` formula that says that a preimage of the set does not have the property of Baire. No Woodin cardinal is used. -/
 theorem towerSealing_full (hP : ℙ.P = condP δ) : π ((J.uf hℙ).j (uBs V)) = uBs J.Ext :=
   (towerSealing_iff hδ hℙ J hπ).2 fun _ hA => exists_π_eq_of_subset_Rl hδ hℙ J hπ hP hA.1
 

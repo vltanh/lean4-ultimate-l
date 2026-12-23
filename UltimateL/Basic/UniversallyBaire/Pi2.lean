@@ -133,7 +133,10 @@ theorem d0_mat : D0.{u} fun _ (c : Fin 10 → _) => Mat (c 0) (c 1) (c 2) (c 3) 
 
 end UBForm
 
-/-- One `Π₂` formula says in all models of ZFC that the elements of a set are universally Baire sets of reals. -/
+/-- One `Π₂` formula says in all models of ZFC that the elements of a set are universally Baire sets of reals.
+
+Departure from the paper: the paper's formula has `ℝ` as a second parameter. The formula here has none, so the statement is slightly stronger, and the equality
+`j(ℝ) = ℝ` of `V[J]` is not needed for the first inclusion of Tower Sealing. -/
 theorem exists_pi2_isUB : ∃ φ : L.BoundedFormula Empty 1, IsPi2 φ ∧
     ∀ (A : ZModel.{u}) (a : A), φ.Realize Empty.elim ![a] ↔ ∀ y, y ∈ a → IsUB y := by
   obtain ⟨φ, hφ, h⟩ : P2.{u} fun _ (c : Fin 1 → _) => ∀ y w Y X τ f, ∃ S U N, UBForm.Mat (c 0) y w Y X τ f S U N := by

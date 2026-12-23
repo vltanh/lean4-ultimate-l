@@ -25,7 +25,10 @@ namespace Frame
 
 variable (F : Frame V)
 
-/-- For almost all `y ∈ Pk δ V_Θ`, the hull of `X ∪ {y}` is an end-extension of `X`. -/
+/-- For almost all `y ∈ Pk δ V_Θ`, the hull of `X ∪ {y}` is an end-extension of `X`.
+
+Departure from the paper: the paper proves this for the single set `y = i``V_Θ` in the ultrapower `i : V → M_𝒰` by the normal measure. The ultrapower of the
+universe is not an object of the model `V`, and by Łoś's theorem a statement about `i``V_Θ` in it is the statement for almost all `y`. -/
 theorem ae_endExt {X : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) :
     AEs F.U F.δ (Vs F.Θ) fun y => EndExt F.δ (hul (Vs F.Λ) F.g F.c X (upair y y)) X := by
   obtain ⟨hE, hs⟩ := mem_xP.1 hX
@@ -68,7 +71,10 @@ theorem ae_endExt {X : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) :
   subst hy'
   simpa using h3 (opair f x) (opair_mem_prod.2 ⟨hf, hx⟩) (by simpa using hzV)
 
-/-- **Lemma 2.12** (`lemma:covering`). The conditions that contain a set `y ∋ x` of size less than `δ` are dense. -/
+/-- **Lemma 2.12** (`lemma:covering`). The conditions that contain a set `y ∋ x` of size less than `δ` are dense. They form an open set, because
+an extension of a condition contains it.
+
+Departure from the paper: the ultrapower by the normal measure is replaced by statements for almost all `y` (`Frame.ae_endExt`). -/
 theorem covering {X x : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) (hx : x ∈ Vs F.Θ) :
     ∃ Y, Y ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Y X ∧ ∃ y, y ∈ Y ∧ y ∈ Pk F.δ (Vs F.Θ) ∧ x ∈ y := by
   obtain ⟨hE, hs⟩ := mem_xP.1 hX

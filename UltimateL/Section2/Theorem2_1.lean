@@ -36,7 +36,11 @@ the full or the countable stationary tower at `δ`, `J ⊆ ℙ` generic, and `a 
 `M ⊨ □^{ω₁} φ(a)`, then `V[J] ⊨ φ(a)`. For the full tower, `M ⊨ □^δ φ(a)` is enough.
 
 The cardinal `ω₁` is the one of `M`. The model `M` is the range of `π`, and truth in `M` is truth in the ultrapower, to which it is
-isomorphic. The ordinal `δ` belongs to `M`, so the `d` of the second part exists (`Generic.IsCollapse.exists_ord`). -/
+isomorphic. The ordinal `δ` belongs to `M`, so the `d` of the second part exists (`Generic.IsCollapse.exists_ord`).
+
+Departure from the paper: the proof takes place in an elementary extension of `V` with an ordinal `Θ` such that `V_Θ` reflects every formula, instead of a large
+regular `Θ` of `V` (`Frame`), and the cardinal `λ` is a beth fixed point instead of a cardinal with `V_λ ≺_{Σ₂} V` (`Frame.false_of_counterexample`). The steps of the proof
+that differ from the paper's are described at the lemmas concerned. -/
 theorem theorem2_1 [Countable V] {δ : V} (hδ : IsSupercompact δ) {φ : L.BoundedFormula Empty 1}
     (hφ : IsPi2 φ) {ℙ : ForcingNotion V} (hℙ : IsTower δ ℙ) (J : Generic ℙ)
     {π : (J.uf hℙ).Ult → J.Ext} (hπ : J.IsCollapse hℙ π) (a : (J.uf hℙ).Ult) :

@@ -108,6 +108,12 @@ theorem inst {P : (Fin n → V) → V → Prop} {P' : (Fin n → W) → W → Pr
   (DP2.ex (P := fun c x => x = f c ∧ P c x) (P' := fun c x => x = f' c ∧ P' c x) (hf.and h)).congr
     (fun _ => by simp) fun _ => by simp
 
+/-- An elementary map preserves the formulas without parameters. -/
+theorem _root_.SetModel.realize_emb (e : V ↪ₑ[L] W) (φ : L.BoundedFormula Empty n) (c : Fin n → V) :
+    φ.Realize Empty.elim (fun i => e (c i)) ↔ φ.Realize Empty.elim c := by
+  rw [← e.map_boundedFormula φ Empty.elim c]
+  exact iff_of_eq (congrArg (fun z => φ.Realize z _) (funext fun x => x.elim))
+
 /-- An elementary map preserves a notion defined by the same formula. -/
 theorem map (h : DP2 P P') (e : V ↪ₑ[L] W) (c : Fin n → V) : P' (fun i => e (c i)) ↔ P c := by
   obtain ⟨φ, h1, h2⟩ := h
@@ -322,5 +328,31 @@ variable [IsZFC V] [IsZFC W] {f g : (Fin n → V) → V} {f' g' : (Fin n → W) 
       (.var 1))).symm
 
 end ZFC
+
+/-! ### Notions with one, two or three arguments -/
+
+namespace Emb
+
+variable {V W : Type*} [L.Structure V] [L.Structure W] (e : V ↪ₑ[L] W)
+
+theorem iff₁ {P : V → Prop} {P' : W → Prop} (h : DP2 (fun c : Fin 1 → V => P (c 0)) fun c : Fin 1 → W => P' (c 0))
+    (x : V) : P' (e x) ↔ P x := h.map e ![x]
+
+theorem iff₂ {P : V → V → Prop} {P' : W → W → Prop}
+    (h : DP2 (fun c : Fin 2 → V => P (c 0) (c 1)) fun c : Fin 2 → W => P' (c 0) (c 1)) (x y : V) :
+    P' (e x) (e y) ↔ P x y := h.map e ![x, y]
+
+theorem iff₃ {P : V → V → V → Prop} {P' : W → W → W → Prop}
+    (h : DP2 (fun c : Fin 3 → V => P (c 0) (c 1) (c 2)) fun c : Fin 3 → W => P' (c 0) (c 1) (c 2)) (x y z : V) :
+    P' (e x) (e y) (e z) ↔ P x y z := h.map e ![x, y, z]
+
+theorem eq₁ {F : V → V} {F' : W → W} (h : DT2 (fun c : Fin 1 → V => F (c 0)) fun c : Fin 1 → W => F' (c 0)) (x : V) :
+    e (F x) = F' (e x) := (h.map e ![x]).symm
+
+theorem eq₂ {F : V → V → V} {F' : W → W → W}
+    (h : DT2 (fun c : Fin 2 → V => F (c 0) (c 1)) fun c : Fin 2 → W => F' (c 0) (c 1)) (x y : V) :
+    e (F x y) = F' (e x) (e y) := (h.map e ![x, y]).symm
+
+end Emb
 
 end SetModel

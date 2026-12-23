@@ -721,6 +721,10 @@ theorem prod_mem_Vs {l x y : V} (hl : IsLim l) (hx : x ∈ Vs l) (hy : y ∈ Vs 
 theorem ord_mem_Vs {l α : V} (hl : IsLim l) (hα : α ∈ l) : α ∈ Vs l :=
   (mem_Vs hl.1).2 (by rwa [rk_ord (hl.1.mem hα)])
 
+theorem Vs_mem_Vs {l α : V} (hl : IsLim l) (h : α ∈ l) : Vs α ∈ Vs l :=
+  Vs_mono (hl.1.mem h).succ hl.1 (hl.1.1 _ (hl.2.2 _ h)) _ (by
+    rw [Vs_succ (hl.1.mem h)]; exact mem_power.2 (Subset.refl _))
+
 theorem empty_mem_lim {l : V} (hl : IsLim l) : ∅ ∈ l := by
   obtain ⟨β, hβ⟩ := hl.2.1
   exact isOrd_empty.mem_of_subset_of_mem hl.1 (fun z hz => (notMem_empty z hz).elim) hβ

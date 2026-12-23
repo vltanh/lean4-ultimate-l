@@ -21,7 +21,7 @@ lemma: key ultrapower	lemma	1	lemma:computation transitive collapse,lemma:coveri
 thm:FMW	text	0	
 lemma:preservation	lemma	1	thm:FMW
 # Proved in the running text after its statement, with Steel's Corollary 4.6.
-thm:sealing	theorem	1	thm:Magidorsconjectureisfalse,lemma:closure,lemma:preservation,steel:cor4.6
+thm:sealing	theorem	1	thm:Magidorsconjectureisfalse,lemma:preservation,steel:cor4.6
 steel:cor4.6	text	0	
 woodin:weak-sealing	text	0	
 # The filter H of the proof of Theorem 3.7, whose existence the paper asserts.

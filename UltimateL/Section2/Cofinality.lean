@@ -260,7 +260,7 @@ theorem mem_dl {X α : V} (hX : IsElem (Vs F.Λ) F.g F.c X) (hα : α ∈ X) (h�
   have hαM : α ∈ F.sb hX := ⟨hα, F.ord_memΘ (F.limΘ.1.trans hαδ F.δ_memΘ)⟩
   exact mem_sUnion.2 ⟨succ α, mem_inter.2 ⟨(Sub.succ_mem hαM).1, F.sc.isLim.2.2 α hαδ⟩, by simp⟩
 
-/-- There are arbitrarily large measurable cardinals below `δ`. -/
+/-- There are arbitrarily large measurable cardinals below `δ`. The paper uses this without proof; here it follows from Magidor's reflection principle. -/
 theorem exists_isMeas {β : V} (hβ : β ∈ F.δ) : ∃ μ, μ ∈ F.δ ∧ β ∈ μ ∧ IsMeas μ := by
   obtain ⟨r, hr⟩ := F.sc.exists_reflection F.alg F.limΘ F.skΘ F.refl F.δ_memΘ
     (F.ord_memΘ (F.limΘ.1.trans hβ F.δ_memΘ))
@@ -271,7 +271,10 @@ def MemE (x Z : V) : Prop := ∃ z g ζ μ S, (z ∈ Z ∧ g ∈ Z ∧ ζ ∈ Z 
   (x ∈ z ∧ z ∈ Pk F.δ (Vs F.Θ) ∧ ζ ∈ F.δ ∧ IsBij g ζ z) ∧ (ζ ∈ μ ∧ μ ∈ F.δ ∧ IsMeas μ ∧ IsSplitting μ ζ S) ∧
     ∃ i, i ∈ ζ ∧ app g i = x ∧ sUnion (Z ∩ μ) ∈ app S i
 
-/-- **Subclaim** (`subclaim:Ex-dense`). For the countable tower, the set `E_x` is dense in `𝕏^*`. -/
+/-- **Subclaim** (`subclaim:Ex-dense`). For the countable tower, the set `E_x` is dense in `𝕏^*`.
+
+Departure from the paper: the measurability of `μ` is given by a normal measure on `P_μ(μ)` instead of a normal ultrafilter on `μ`. The two are equivalent, and
+the first is the case `μ` of the measures by which supercompactness is defined. -/
 theorem dense_E (hκ : IsOmega1 F.κ) {Y x : V} (hY : Y ∈ xP F.κ (Vs F.Λ) F.g F.c) (hx : x ∈ Vs F.Θ) :
     ∃ Z, Z ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Z Y ∧ F.MemE x Z := by
   have hδO := F.ordδ

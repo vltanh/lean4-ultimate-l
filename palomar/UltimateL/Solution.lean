@@ -55,18 +55,26 @@ theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) {V : Type u} [L.Structure V] [
     π (lam a fun _ => uBs V) = uBs W :=
   main_theorem3_4 h46 hδ hC hP hJ hW hπ ha
 
-/-- **Theorem 3.7**, conditional on three cited results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7**, conditional on three assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
 theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V :=
   UltimateL.theorem3_7 h46 hH hWS hδ hW
 
-/-- **Corollary 3.8**, conditional on four cited results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+/-- **Corollary 3.8**, conditional on four assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
 theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ :=
   UltimateL.corollary3_8 h46 hH hWS hNS hU
 
-/-- **Corollary 3.9**, conditional on four cited results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+/-- The main step of Corollary 3.9, conditional on four assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+`V = Ultimate-L`. -/
+theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+    (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
+    haveI := h.zfc
+    ¬ IsUltimateL (classSub N) :=
+  UltimateL.not_isUltimateL_of_weakExtender h46 hH hWS hNS h
+
+/-- **Corollary 3.9**, conditional on four assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
 theorem corollary3_9 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} :=

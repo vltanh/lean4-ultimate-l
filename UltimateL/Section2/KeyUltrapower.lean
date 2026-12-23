@@ -152,7 +152,82 @@ theorem exists_isColl (N : 𝒳 K) : ∃ c, IsColl (G K).gen ((G K).chkEmb (fnS 
   rw [hc f ((hS₀ f).2 ⟨hf, hfg⟩) z]
   exact exists_congr fun f' => by rw [hS₀, and_assoc]
 
-/-- The elements of `V_Θ` are in `𝒳[G]`. -/
+/-- Łoś's theorem for the factor map, for equality: the factor map is injective modulo `G`. -/
+theorem kk_eq_iff {f f' : 𝒳 K} (hf : dom f ∈ G K) (hf' : dom f' ∈ G K) :
+    (∃ c, c ∈ G K ∧ Pr c (dom f) ∧ Pr c (dom f') ∧
+      ∀ x, x ∈ c → app f (x ∩ sUnion (dom f)) = app f' (x ∩ sUnion (dom f'))) ↔
+        kk (m K) (K.chkEmb f) = kk (m K) (K.chkEmb f') := by
+  let g : 𝒳 K := lam (dom f') fun z => upair (app f' z) (app f' z)
+  have hdom : dom g = dom f' := (isFn_lam _).dom_eq
+  have hval : ∀ z, z ∈ dom f' → app g z = upair (app f' z) (app f' z) := fun z hz => app_lam hz
+  have hcg : (g : V) = lam (dom (f' : V)) fun z => upair (app (f' : V) z) (app (f' : V) z) :=
+    Sub.eq₁ (M := 𝒳 K) (F := fun f' => lam (dom f') fun z => upair (app f' z) (app f' z))
+      (F' := fun f' => lam (dom f') fun z => upair (app f' z) (app f' z))
+      (by unfold lam app ran dom opair; prove_same) f'
+  have hdomV : dom (g : V) = dom (f' : V) := by rw [← coe_dom, ← coe_dom, hdom]
+  have hg : dom g ∈ G K := hdom ▸ hf'
+  obtain ⟨hP, X, hX, hXc⟩ := mem_G.1 hf'
+  rw [coe_dom] at hP hXc
+  have hkg : kk (m K) (K.chkEmb g) = upair (kk (m K) (K.chkEmb f')) (kk (m K) (K.chkEmb f')) := by
+    rw [kk_eq hX hP hXc.1, kk_eq hX (by rwa [hdomV]) (by rw [hdomV]; exact hXc.1), hdomV, hcg, app_lam hXc.2,
+      K.chkEmb.map_upair]
+  have h1 := kk_mem_iff hf hg
+  rw [hkg, mem_upair, or_self] at h1
+  rw [← h1]
+  refine exists_congr fun c => and_congr_right fun _ => and_congr_right fun _ => ?_
+  rw [hdom]
+  refine and_congr_right fun h2 => forall₂_congr fun x hx => ?_
+  rw [hval _ (h2.2 x hx), mem_upair, or_self]
+
+/-- **Lemma 2.17** (`lemma: key ultrapower`), the first part. Let `N ∈ 𝒳` be a transitive set. In `𝒳[G]`, the ultrapower
+of `N` by `G` has a Mostowski collapse `c`. The range `w` of `c` is the transitive set `N` of `V`, and `c` is the factor
+map `k`, which preserves membership and is injective modulo `G`.
+
+Departure from the paper: the ground model is `𝒳` itself, not its transitive collapse `𝒳̄`, so `σ` is the inclusion, the
+paper's `σ(M)` is `N` as a set of `V`, and `𝒳[G]` is compared with `V[K]` through the embedding `ε`. -/
+theorem key_ultrapower {N : 𝒳 K} (hN : IsTrans N) :
+    ∃ c w, IsColl (G K).gen ((G K).chkEmb (fnS (P𝒳 K).P N)) c ∧ ε K w = K.chkEmb N ∧
+      (∀ u, u ∈ w ↔ ∃ f : 𝒳 K, f ∈ fnS (P𝒳 K).P N ∧ dom f ∈ G K ∧ u = app c ((G K).chkEmb f)) ∧
+      (∀ f : 𝒳 K, f ∈ fnS (P𝒳 K).P N → dom f ∈ G K → ε K (app c ((G K).chkEmb f)) = kk (m K) (K.chkEmb f)) ∧
+      ∀ f f' : 𝒳 K, dom f ∈ G K → dom f' ∈ G K →
+        (Er (G K).gen ((G K).chkEmb f) ((G K).chkEmb f') ↔ kk (m K) (K.chkEmb f) ∈ kk (m K) (K.chkEmb f')) ∧
+        ((∃ d, d ∈ G K ∧ Pr d (dom f) ∧ Pr d (dom f') ∧
+          ∀ x, x ∈ d → app f (x ∩ sUnion (dom f)) = app f' (x ∩ sUnion (dom f'))) ↔
+            kk (m K) (K.chkEmb f) = kk (m K) (K.chkEmb f')) := by
+  obtain ⟨c, hc⟩ := exists_isColl N
+  have hv := fun (f : 𝒳 K) hf hfG => isColl_value (f := f) hN hc hf hfG
+  let S : 𝒳 K := fnS (P𝒳 K).P N
+  let w : (G K).Ext := repl (sep ((G K).chkEmb S) fun f => dom f ∈ (G K).gen) fun f => app c f
+  have hw : ∀ u, u ∈ w ↔ ∃ f : 𝒳 K, f ∈ fnS (P𝒳 K).P N ∧ dom f ∈ G K ∧ u = app c ((G K).chkEmb f) := fun u => by
+    rw [mem_repl]
+    constructor
+    · rintro ⟨f, hf, rfl⟩
+      obtain ⟨h1, h2⟩ := (mem_sep).1 hf
+      obtain ⟨f, h3, rfl⟩ := (G K).chkEmb.mem_map.1 h1
+      rw [← (G K).chkEmb.map_dom] at h2
+      exact ⟨f, h3, (G K).chk_mem_gen.1 h2, rfl⟩
+    · rintro ⟨f, h1, h2, rfl⟩
+      refine ⟨_, (mem_sep).2 ⟨(G K).chkEmb.mem_iff.2 h1, ?_⟩, rfl⟩
+      rw [← (G K).chkEmb.map_dom]
+      exact (G K).chk_mem_gen.2 h2
+  refine ⟨c, w, hc, ext fun z => ?_, hw, hv, fun f f' h1 h2 => ⟨er_iff h1 h2, kk_eq_iff h1 h2⟩⟩
+  rw [(ε K).mem_map]
+  constructor
+  · rintro ⟨u, hu, rfl⟩
+    obtain ⟨f, h1, h2, rfl⟩ := (hw u).1 hu
+    obtain ⟨hP, X, hX, hXc⟩ := mem_G.1 h2
+    rw [coe_dom] at hP hXc
+    rw [hv f h1 h2, kk_eq hX hP hXc.1, K.chkEmb.mem_iff]
+    have h3 := (Sub.iff₃ (M := 𝒳 K) (P := fun h D N => ∀ x, x ∈ D → app h x ∈ N)
+      (P' := fun h D N => ∀ x, x ∈ D → app h x ∈ N) (by unfold app ran opair; prove_same) f (dom f) N).1 (mem_fnS.1 h1).2.2
+    exact h3 _ (by rw [coe_dom]; exact hXc.2)
+  · intro hz
+    obtain ⟨x, hx, rfl⟩ := K.chkEmb.mem_map.1 hz
+    obtain ⟨f, h1, h2, h3⟩ := exists_fnS hN hx
+    exact ⟨_, (hw _).2 ⟨f, h1, h2, rfl⟩, ((hv f h1 h2).trans h3).symm⟩
+
+/-- The elements of `V_Θ` are in `𝒳[G]`, a claim in the proof of Lemma 2.17. The set `N` to which the lemma is applied is a `V_l` that contains a function with value
+`x`. In the paper it is the transitive closure of `{ȳ}` for a set `y ∋ x` given by the covering lemma, which here gives the function (`Frame.exists_kk_eq`). -/
 theorem exists_ε_eq {x : V} (hx : x ∈ Vs F.Θ) : ∃ w, ε K w = K.chkEmb x := by
   obtain ⟨f, h2, h1, h3⟩ := exists_kk_eq (K := K) hx
   obtain ⟨l, -, hl, hfl, -⟩ := exists_isAlg_mem f
@@ -180,7 +255,8 @@ theorem kk_cstF (x : 𝒳 K) : kk (m K) (K.chkEmb (cstF x : 𝒳 K)) = K.chkEmb 
     show m K ∩ sUnion (upair ∅ ∅) = ∅ from ext fun z => by simp, app_cstF]
 
 /-- The trace of `𝒳` on a transitive set `N ∈ 𝒳` is in `𝒳[G]`: it is the set of the values of the collapse of the
-ultrapower of `N` at the constant functions. -/
+ultrapower of `N` at the constant functions. This is the claim `σ ↾ M ∈ 𝒳̄[G]` in the proof of Lemma 2.17: the trace is the range of `σ ↾ M`, and `σ ↾ M` is the
+inverse of its collapse. -/
 theorem exists_ε_trace {N : 𝒳 K} (hN : IsTrans N) : ∃ w, ε K w = m K ∩ K.chkEmb N := by
   obtain ⟨c, hc⟩ := exists_isColl N
   have h1 : ∀ x : 𝒳 K, x ∈ N → ε K (app c ((G K).chkEmb (cstF x))) = K.chkEmb x := fun x hx =>

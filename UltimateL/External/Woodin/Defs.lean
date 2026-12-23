@@ -78,7 +78,8 @@ end Defs
 
 /-- **Woodin's Ultimate-L Conjecture**: the theory ZFC with an extendible cardinal proves that there are a cardinal `δ` and an inner
 model `N` that is a weak extender model for the supercompactness of `δ`, satisfies `V = Ultimate-L` and has the `δ`-genericity
-property. Provability is expressed by truth in all countable models of the theory. -/
+property. Provability is expressed by truth in all countable models of the theory. The formula that defines `N` may depend on the model, which makes the
+conjecture weaker, and its failure stronger, than with one formula for all models. -/
 def UltimateLConjecture : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V], (∃ κ : V, IsExtendible κ) →
     ∃ (N : V → Prop) (δ : V) (h : IsWeakExtenderModel N δ),

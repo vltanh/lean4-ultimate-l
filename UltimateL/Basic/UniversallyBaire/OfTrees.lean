@@ -412,7 +412,11 @@ theorem isUB_of_isCompl [Countable V] {A : V} (hA : A ⊆ Rl V)
 
 /-- **Theorem 3.2** (`thm:FMW`; Feng, Magidor and Woodin). A set of reals `A` is universally Baire if and only if for every
 forcing notion there are trees `T₀` and `T₁` with `A = p[T₀]` and `ℝ \ A = p[T₁]` such that `p[T₀] = ℝ \ p[T₁]` in every generic
-extension. -/
+extension. The second clause of the printed theorem does not say what the trees satisfy in the extension; this is the statement that the proof of
+Lemma 3.3 uses.
+
+The paper cites this theorem. The argument here is the project's own: the trees search for a real together with a name for it and a descending sequence of conditions that
+decides it (`IsUB.exists_isCompl`), and the converse takes the trees for the forcing notion of the open sets of a space (`isUB_of_isCompl`). -/
 theorem isUB_iff_isCompl [Countable V] {A : V} (hA : A ⊆ Rl V) :
     IsUB A ↔ ∀ ℙ : ForcingNotion V, ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α :=
   ⟨fun h ℙ => h.exists_isCompl ℙ, isUB_of_isCompl hA⟩

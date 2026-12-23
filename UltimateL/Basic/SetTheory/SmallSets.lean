@@ -299,23 +299,48 @@ theorem succ_leC_omega {α : V} (h : α ≼ᶜ omega) : succ α ≼ᶜ omega := 
     · exact (succ_ne_empty _ h).elim
     · exact hi z w ((mem_succ.1 hz).resolve_right h1) ((mem_succ.1 hw).resolve_right h2) (succ_inj h)
 
-/-- The first uncountable cardinal is a regular cardinal closed under products. -/
-theorem IsOmega1.smallCard {κ : V} (h : IsOmega1 κ) : SmallCard κ := by
-  have hω : (omega : V) ∈ κ := (h.2 _).2 ⟨isOrd_omega, .refl _⟩
-  have hs : ∀ α, α ∈ κ → succ α ∈ κ := fun α hα =>
-    (h.2 _).2 ⟨((h.2 _).1 hα).1.succ, succ_leC_omega ((h.2 _).1 hα).2⟩
-  refine ⟨⟨⟨h.1, ⟨_, hω⟩, hs⟩, fun α hα f hf => ?_⟩, hω, fun x y hx hy => ?_⟩
+/-- The Hartogs number of an infinite set `A` such that `A × A` injects into `A` is a regular cardinal closed under products. -/
+theorem smallCard_hartogs {A κ : V} (hω : omega ≼ᶜ A) (hA : prod A A ≼ᶜ A) (hκ : IsOrd κ) (h : ∀ α, α ∈ κ ↔ IsOrd α ∧ α ≼ᶜ A) :
+    SmallCard κ := by
+  have hωκ : (omega : V) ∈ κ := (h _).2 ⟨isOrd_omega, hω⟩
+  have h1 : ∀ {x : V}, x ≼ᶜ omega → x ≼ᶜ A := fun hx => hx.trans hω
+  have hs : ∀ α, α ∈ κ → succ α ∈ κ := fun α hα => by
+    obtain ⟨h2, h3⟩ := (h α).1 hα
+    refine (h _).2 ⟨h2.succ, ?_⟩
+    let F : V → V := fun x => sep (succ α) fun z => (x = ∅ ∧ z ∈ α) ∨ (x ≠ ∅ ∧ z = α)
+    have hF : ∀ x z, z ∈ F x ↔ z ∈ succ α ∧ ((x = ∅ ∧ z ∈ α) ∨ (x ≠ ∅ ∧ z = α)) := fun x z => mem_sep
+    have h4 : succ (succ (∅ : V)) ≼ᶜ A := h1 (succ_leC_omega (succ_leC_omega (leC_of_subset fun z hz => (notMem_empty z hz).elim)))
+    refine (leC_of_subset (y := bigU (succ (succ ∅)) F) fun z hz => ?_).trans
+      ((bigU_leC (by prove_def) fun x _ => ?_).trans ((prod_leC h4 (.refl _)).trans hA))
+    · rcases mem_succ.1 hz with h5 | h5
+      · exact (mem_bigU (by prove_def)).2 ⟨∅, mem_succ.2 (.inl (mem_succ.2 (.inr rfl))), (hF _ _).2 ⟨hz, .inl ⟨rfl, h5⟩⟩⟩
+      · exact (mem_bigU (by prove_def)).2 ⟨succ ∅, mem_succ.2 (.inr rfl), (hF _ _).2 ⟨hz, .inr ⟨fun h6 =>
+          notMem_empty ∅ (h6 ▸ mem_succ.2 (.inr rfl)), h5⟩⟩⟩
+    · by_cases hx : x = ∅
+      · exact (leC_of_subset fun z hz => (((hF _ _).1 hz).2.resolve_right fun h5 => h5.1 hx).2).trans h3
+      · refine h1 ((leC_of_subset (y := succ α \ α) fun z hz => ?_).trans (leC_of (F := fun _ => ∅) (fun _ _ => empty_mem_omega)
+          fun a b ha hb _ => ?_))
+        · obtain ⟨h5, h6⟩ := (hF _ _).1 hz
+          obtain rfl := (h6.resolve_left fun h7 => hx h7.1).2
+          exact mem_sdiff.2 ⟨h5, mem_irrefl _⟩
+        · obtain ⟨h5, h6⟩ := mem_sdiff.1 ha
+          obtain ⟨h7, h8⟩ := mem_sdiff.1 hb
+          rw [(mem_succ.1 h5).resolve_left h6, (mem_succ.1 h7).resolve_left h8]
+  refine ⟨⟨⟨hκ, ⟨_, hωκ⟩, hs⟩, fun α hα f hf => ?_⟩, hωκ, fun x y hx hy => ?_⟩
   · have hm : ∀ z, z ∈ bigU α (app f) ↔ ∃ ξ, ξ ∈ α ∧ z ∈ app f ξ := fun z => mem_bigU
     have hO : IsOrd (bigU α (app f)) := isOrd_sUnion fun β hβ => by
       obtain ⟨ξ, hξ, rfl⟩ := (mem_repl).1 hβ
-      exact h.1.mem (hf.app_mem hξ)
-    have hc : bigU α (app f) ≼ᶜ omega :=
-      (bigU_leC (by prove_def) fun ξ hξ => ((h.2 _).1 (hf.app_mem hξ)).2).trans
-        ((prod_leC ((h.2 _).1 hα).2 (.refl _)).trans omega_prod_leC)
-    refine ⟨succ (bigU α (app f)), hs _ ((h.2 _).2 ⟨hO, hc⟩), fun ξ hξ => ?_⟩
-    exact ((h.1.mem (hf.app_mem hξ)).mem_succ_iff hO).2 fun z hz => (hm z).2 ⟨ξ, hξ, hz⟩
-  · rw [h.sizeLt_iff] at *
-    exact (prod_leC hx hy).trans omega_prod_leC
+      exact hκ.mem (hf.app_mem hξ)
+    have hc : bigU α (app f) ≼ᶜ A :=
+      (bigU_leC (by prove_def) fun ξ hξ => ((h _).1 (hf.app_mem hξ)).2).trans ((prod_leC ((h _).1 hα).2 (.refl _)).trans hA)
+    refine ⟨succ (bigU α (app f)), hs _ ((h _).2 ⟨hO, hc⟩), fun ξ hξ => ?_⟩
+    exact ((hκ.mem (hf.app_mem hξ)).mem_succ_iff hO).2 fun z hz => (hm z).2 ⟨ξ, hξ, hz⟩
+  · have hsize : ∀ {x}, SizeLt x κ → x ≼ᶜ A := fun ⟨α, hα, hx⟩ => hx.trans ((h _).1 hα).2
+    obtain ⟨μ, hμ, h2, h3⟩ := exists_card (prod x y)
+    exact ⟨μ, (h _).2 ⟨hμ.1, h3.trans ((prod_leC (hsize hx) (hsize hy)).trans hA)⟩, h2⟩
+
+/-- The first uncountable cardinal is a regular cardinal closed under products. -/
+theorem IsOmega1.smallCard {κ : V} (h : IsOmega1 κ) : SmallCard κ := smallCard_hartogs (.refl _) omega_prod_leC h.1 h.2
 
 theorem power_leC {x y : V} (h : x ≼ᶜ y) : power x ≼ᶜ power y := by
   obtain ⟨f, hf, hi⟩ := h

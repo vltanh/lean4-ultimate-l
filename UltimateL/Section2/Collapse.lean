@@ -203,7 +203,10 @@ variable (K) in
 theorem dirClosed_Xs : DirClosed F.κ F.Xs.P F.Xs.R := dirClosed_xR F.smallκ
 
 /-- **Lemma 2.14** (`lemma:computation transitive collapse`), the order type of `𝒳 ∩ δ`: it is not less than `κ`, because `𝕏^*` does not add
-short cofinal sequences in `δ`. Every `ξ ∈ κ` is the order type of `X ∩ ρ` for some `X ∈ K` and `ρ ∈ X ∩ δ`. -/
+short cofinal sequences in `δ`. Every `ξ ∈ κ` is the order type of `X ∩ ρ` for some `X ∈ K` and `ρ ∈ X ∩ δ`.
+
+Departure from the paper: for the full tower, the paper infers that the order type is `δ` from the unboundedness of `𝒳 ∩ δ` in `δ`. This also needs that
+`𝕏^*` adds no cofinal sequence in `δ` of length less than `δ`. The proof here is the paper's argument for the countable tower, applied to both towers. -/
 theorem exists_otp {ξ : V} (hξκ : ξ ∈ F.κ) :
     ∃ X ρ, X ∈ K ∧ ρ ∈ X ∧ ρ ∈ F.δ ∧ col (X ∩ ρ) (X ∩ ρ) = ξ := by
   have hξ : ξ ∈ F.δ := F.κ_subset ξ hξκ

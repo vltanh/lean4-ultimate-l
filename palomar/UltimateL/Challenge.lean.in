@@ -38,6 +38,8 @@ natural numbers of `V`, not of Lean.
 * `theorem3_4`: the paper's Theorem 3.4, Tower Sealing for both towers.
 * `theorem3_7`: the paper's Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 * `corollary3_8`: the paper's Corollary 3.8. If `V = Ultimate-L`, there is no supercompact cardinal.
+* `not_isUltimateL_of_weakExtender`: what the proof of Corollary 3.9 shows about every model of ZFC. No weak extender model for the supercompactness of a cardinal
+  satisfies `V = Ultimate-L`.
 * `corollary3_9`: the paper's Corollary 3.9. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. The paper omits the
   hypothesis of consistency, without which the conjecture is true for a trivial reason.
 
@@ -46,10 +48,11 @@ use, and that is not proved here, is a hypothesis.
 
 * `Steel.Corollary4_6`: J. R. Steel, *The derived model theorem*, Corollary 4.6. Used by all the conditional theorems.
 * `Larson.Agreement`: for a generic filter `J` on the countable tower there is a generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
-  same reals and the same universally Baire sets. The paper asserts this; the part on the reals is in P. B. Larson, *Six lectures on the stationary
-  tower*, Theorem 6.2 and its proof. Used from `theorem3_7` on.
-* `Woodin.WeakSealing`: W. H. Woodin, *The Ultimate-L Conjecture* (lectures, 2019), Theorem 4.9(2), stated there without proof. Used from `theorem3_7` on.
-* `Woodin.NotSealed`: the same lectures, Remark 4.4, stated there without proof. Used by `corollary3_8` and `corollary3_9`.
+  same reals and the same universally Baire sets. The paper asserts this without an argument; the part on the reals is in P. B. Larson, *Six lectures on the
+  stationary tower*, Theorem 6.2 and its proof. Used from `theorem3_7` on.
+* `Woodin.WeakSealing`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Theorem 4.9(2), stated there without proof. Used from
+  `theorem3_7` on.
+* `Woodin.NotSealed`: the same notes, Remark 4.4, stated there without proof. Used from `corollary3_8` on.
 -/
 
 @[expose] public section
@@ -105,18 +108,26 @@ theorem theorem3_4 (h46 : Steel.Corollary4_6.{u}) {V : Type u} [L.Structure V] [
     π (lam a fun _ => uBs V) = uBs W := by
   sorry
 
-/-- **Theorem 3.7**, conditional on three cited results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7**, conditional on three assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
 theorem theorem3_7 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   sorry
 
-/-- **Corollary 3.8**, conditional on four cited results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+/-- **Corollary 3.8**, conditional on four assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
 theorem corollary3_8 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
   sorry
 
-/-- **Corollary 3.9**, conditional on four cited results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+/-- The main step of Corollary 3.9, conditional on four assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+`V = Ultimate-L`. -/
+theorem not_isUltimateL_of_weakExtender (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+    (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
+    haveI := h.zfc
+    ¬ IsUltimateL (classSub N) := by
+  sorry
+
+/-- **Corollary 3.9**, conditional on four assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
 theorem corollary3_9 (h46 : Steel.Corollary4_6.{u}) (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by

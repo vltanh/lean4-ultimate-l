@@ -2,6 +2,7 @@ module
 
 public meta import Lean.Elab.Command
 public meta import Lean.DocString
+import all UltimateL.Basic.Forcing.BethFixed
 import all UltimateL.Basic.Forcing.BoxExtension
 import all UltimateL.Basic.Forcing.Closed
 import all UltimateL.Basic.Forcing.Distributive
@@ -19,6 +20,7 @@ import all UltimateL.Basic.Forcing.Ordinals
 import all UltimateL.Basic.Forcing.Relation
 import all UltimateL.Basic.Forcing.Transfer
 import all UltimateL.Basic.SetTheory.Axioms
+import all UltimateL.Basic.SetTheory.BethFixed
 import all UltimateL.Basic.SetTheory.Cardinals
 import all UltimateL.Basic.SetTheory.Choice
 import all UltimateL.Basic.SetTheory.ClassStructure
@@ -79,6 +81,7 @@ import all UltimateL.Section2.Capturing
 import all UltimateL.Section2.Cofinality
 import all UltimateL.Section2.Collapse
 import all UltimateL.Section2.Covering
+import all UltimateL.Section2.DirectArgument
 import all UltimateL.Section2.Equality
 import all UltimateL.Section2.ExistsFrame
 import all UltimateL.Section2.Frame
@@ -153,8 +156,9 @@ meta def paperResults : List (String × Name) :=
    ("Lemma 2.17 (E_x is dense)", ``UltimateL.Frame.dense_E),
    ("Lemma 2.17 (well-foundedness)", ``UltimateL.Frame.exists_isColl),
    ("Lemma 2.17 (values)", ``UltimateL.Frame.isColl_value),
-   ("Equality (Υ), first inclusion", ``UltimateL.Frame.exists_ε_eq_η),
-   ("Equality (Υ), second inclusion", ``UltimateL.Frame.exists_η_eq_ε),
+   ("Lemma 2.17", ``UltimateL.Frame.key_ultrapower),
+   ("Equality (Υ), first inclusion", ``UltimateL.Frame.exists_ε_eq_ηΘ),
+   ("Equality (Υ), second inclusion", ``UltimateL.Frame.exists_ηΘ_eq_ε),
    ("Equality (Υ)", ``UltimateL.Frame.equality),
    ("Theorem 3.2", ``SetModel.isUB_iff_isCompl),
    ("Lemma 3.3", ``SetModel.IsUB.chkEmb),
@@ -163,6 +167,7 @@ meta def paperResults : List (String × Name) :=
    ("Theorem 3.4", ``UltimateL.theorem3_4),
    ("Theorem 3.7", ``UltimateL.theorem3_7),
    ("Corollary 3.8", ``UltimateL.corollary3_8),
+   ("Corollary 3.9, main step", ``UltimateL.not_isUltimateL_of_weakExtender),
    ("Corollary 3.9", ``UltimateL.corollary3_9),
    ("Steel, Corollary 4.6 (assumed)", ``UltimateL.Steel.Corollary4_6),
    ("Agreement of V[J] and V[H] (assumed)", ``UltimateL.Larson.Agreement),
@@ -174,7 +179,8 @@ meta def paperResults : List (String × Name) :=
 meta def solutionResults : List Name :=
   [``UltimateLChallenge.exists_genExt, ``UltimateLChallenge.genExt_unique, ``UltimateLChallenge.theorem2_1,
     ``UltimateLChallenge.towerSealing_full, ``UltimateLChallenge.theorem3_4, ``UltimateLChallenge.theorem3_7,
-    ``UltimateLChallenge.corollary3_8, ``UltimateLChallenge.corollary3_9]
+    ``UltimateLChallenge.corollary3_8, ``UltimateLChallenge.not_isUltimateL_of_weakExtender,
+    ``UltimateLChallenge.corollary3_9]
 
 /-- Lean's standard axioms. -/
 meta def standardAxioms : List Name := [``propext, ``Classical.choice, ``Quot.sound]

@@ -218,7 +218,11 @@ theorem selfGeneric {A : V} (hA : Predense F.P A) (hAK : inX K A) : ∃ b, b ∈
     (by unfold Captures; prove_def) hX fun Y hY hYX => F.capturing hY hA (hYX.1 A hAX)
   exact ⟨b, hb, Z, hZ, h⟩
 
-/-- **Lemma 2.15** (`lemma:generic`). The conditions that `𝒳` captures form a generic filter over `𝒳`. -/
+/-- **Lemma 2.15** (`lemma:generic`). The conditions that `𝒳` captures form a generic filter over `𝒳`.
+
+Departure from the paper: the ground model is `𝒳`, not its transitive collapse `𝒳̄`, so `G` is the image of the paper's filter under `σ`. The paper proves that two
+elements of `G` are compatible in the tower. A filter needs a common lower bound in `G`, and the proof here shows that the paper's lower bound is captured
+by `𝒳`. -/
 noncomputable def G (K : Generic F.Xs) : Generic (P𝒳 K) where
   carrier := {a | (a : V) ∈ F.P ∧ Capt K a}
   mem_P h := mem_condK'.2 h.1

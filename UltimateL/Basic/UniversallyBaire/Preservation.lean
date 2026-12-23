@@ -23,7 +23,7 @@ variable {V : Type u} [L.Structure V] [IsZFC V]
 def Generic.NoNewReals {ℚ : ForcingNotion V} (G : Generic ℚ) : Prop :=
   ∀ x : G.Ext, IsFunc x omega omega → ∃ x₀, x = G.chkEmb x₀
 
-/-- Without new reals, the projection of a tree of `V` does not change. -/
+/-- Without new reals, the projection of a tree of `V` does not change. This is the first claim in the proof of Lemma 3.3. -/
 theorem Generic.NoNewReals.map_proj {ℚ : ForcingNotion V} {G : Generic ℚ} (hG : G.NoNewReals) {T Y : V} (hT : IsTreeOn T Y) :
     G.chkEmb (proj T Y) = proj (G.chkEmb T) (G.chkEmb Y) := G.chkEmb.eq_of fun x => by
   constructor
@@ -33,7 +33,12 @@ theorem Generic.NoNewReals.map_proj {ℚ : ForcingNotion V} {G : Generic ℚ} (h
   · rintro ⟨x₀, hx, rfl⟩
     exact (G.chkEmb.mem_proj_iff hT).2 hx
 
-/-- **Lemma 3.3** (`lemma:preservation`). A forcing notion that adds no reals preserves universally Baire sets. -/
+/-- **Lemma 3.3** (`lemma:preservation`). A forcing notion that adds no reals preserves universally Baire sets. The second claim of the paper's proof, that the
+trees for the iteration project to complements in the extension, is the last part of this proof.
+
+Departure from the paper: the paper assumes that the weakest condition forces the name of the second forcing notion to be a forcing notion. Here the
+iteration is taken below a condition that forces this, and `V[G][H]` is embedded in the extension by the iteration instead of being identified with it
+(`Generic.exists_iteration`). -/
 theorem IsUB.chkEmb [Countable V] {A : V} (hA : IsUB A) {ℚ : ForcingNotion V} {G : Generic ℚ} (hG : G.NoNewReals) :
     IsUB (G.chkEmb A) := by
   let i := G.chkEmb

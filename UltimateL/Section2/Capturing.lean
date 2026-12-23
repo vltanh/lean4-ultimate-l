@@ -9,8 +9,8 @@ Let `A` be a predense set of the tower `P`. A set `X` *captures* `A` when `X ∩
 condition `X` of `𝕏^*` with `A ∈ X` has an extension that captures `A` (`Frame.capturing`).
 
 As in Woodin's analysis of semiproperness of predense sets, a set `M ⊆ V_{δ+1}` is *good* when it has an end-extension
-that captures `A`. The good sets contain the closure points of a function (`Frame.exists_good`): otherwise the bad sets
-form a stationary set, whose image by Magidor's reflection is a condition of the tower, compatible with some `b ∈ A`,
+that captures `A`. The good sets contain the closure points of size less than `κ` of a function (`Frame.exists_good`): otherwise the bad
+sets form a stationary set, whose image by Magidor's reflection is a condition of the tower, compatible with some `b ∈ A`,
 and this gives an end-extension of a bad set that captures `b`.
 -/
 
@@ -58,7 +58,9 @@ universe u
 variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 
 /-- `M ⊆ V_{δ+1}` has a small end-extension, closed under pairs of elements of `V_δ` and under application, that
-captures an element of `A`. -/
+captures an element of `A`.
+
+Departure from the paper: the paper asks for `N ≺ V_{δ+1}`. The closure under pairs and application is what the proof of the capturing lemma uses. -/
 def Good (δ κ A M : V) : Prop :=
   ∃ N, N ⊆ Vs (succ δ) ∧ SizeLt N κ ∧ M ⊆ N ∧ (∀ z, z ∈ N → z ∈ Vs (dl δ M) → z ∈ M) ∧
     (∀ x, x ∈ N → ∀ y, y ∈ N → x ∈ Vs δ → y ∈ Vs δ → opair x y ∈ N) ∧
@@ -93,7 +95,12 @@ theorem app_mem_Vs_succ {f y : V} (hf : f ∈ Vs (succ F.δ)) : app f y ∈ Vs (
   have h1 := F.Vsδ_trans _ (F.Vsδ_trans _ (hf _ hw) (upair y w) (by simp [opair])) w (by simp)
   exact F.Vsδ_trans w h1 z hz
 
-/-- The closure points of a function on `V_{δ+1}` are good. -/
+/-- The closure points of size less than `κ` of a function on `V_{δ+1}` are good.
+
+Departure from the paper: the paper claims that the good sets contain a club in `𝒫(V_{δ+1})`. This is false, because `V_{δ+1}` belongs to every club and is not good for some
+`A`; the proof uses that the sets have size less than `δ`. The paper argues with an embedding of the universe that witnesses the supercompactness of `δ`. That
+embedding is a class, not an object of the model `V`, and Magidor's reflection principle (`IsSupercompact.exists_reflection`) takes its place: an embedding
+of some `V_θ` in `V_Θ` that sends its critical point to `δ`. -/
 theorem exists_good {A : V} (hA : Predense F.P A) : ∃ E, IsFunc E (fins (Vs (succ F.δ))) (fins (Vs (succ F.δ))) ∧
     ∀ x, x ∈ Pk F.κ (Vs (succ F.δ)) → ClosedUnder E x → Good F.δ F.κ A x := by
   have hT : sUnion (Pk F.κ (Vs (succ F.δ))) = Vs (succ F.δ) := ext fun z => by
@@ -254,7 +261,10 @@ theorem captures_mono {X Y b : V} (hX : IsElem (Vs F.Λ) F.g F.c X) (h : EndExt 
   exact hXb.2
 
 /-- **Lemma 2.8** (`lemma:capturing`). If `A ∈ X` is predense in the tower, in particular if it is a maximal antichain,
-then `X` has an extension that captures an element of `A`. -/
+then `X` has an extension that captures an element of `A`.
+
+Departure from the paper: in the claim on the good sets, sets of size less than `κ` replace arbitrary subsets of `V_{δ+1}`, and Magidor's reflection replaces the
+supercompactness embedding (`Frame.exists_good`). -/
 theorem capturing {X A : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) (hA : Predense F.P A) (hAX : A ∈ X) :
     ∃ Y, Y ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Y X ∧ ∃ b, b ∈ A ∧ Captures Y b := by
   obtain ⟨hE, hs⟩ := mem_xP.1 hX

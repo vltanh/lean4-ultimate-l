@@ -13,7 +13,7 @@ contains its subsets of size less than `δ`, a normal measure `U` on `Pk δ V_Θ
 `𝒜^* = (V_Λ, ∈, g, c)`, with `Θ < Λ`, and `𝒜_* = (V_l, ∈, g₀, c₀)`, with `δ < l < Θ`. The parameters of the argument are
 values of constant Skolem functions of `𝒜^*`.
 
-The paper takes `Θ` regular; the conditions here are the ones that the proof uses.
+The paper takes `Θ` regular, which does not suffice for its claim that `𝒳[G]` contains `V_Θ`; see `Frame`.
 -/
 
 @[expose] public section
@@ -54,7 +54,12 @@ def Predense (P A : V) : Prop := A ⊆ P ∧ ∀ a, a ∈ P → ∃ b, b ∈ A �
     DP fun c => Predense (f c) (g c) := by unfold Predense; prove_def
 
 variable (V) in
-/-- The setting of Section 2.2. -/
+/-- The setting of Section 2.2.
+
+Departure from the paper: the paper takes for `Θ` "a big enough regular cardinal". The claim that `V_Θ ⊆ 𝒳̄[G]` needs `V_Θ` to be closed under subsets
+of size less than `δ` and to satisfy the instances of replacement that the generic ultrapower uses. Here `V_Θ` reflects every formula (`refl`),
+because both `𝒳` and `V_Θ` are ground models of generic extensions, which the forcing theorem takes to be models of ZFC. Such a `Θ` need not exist in `V`; it exists in an
+elementary extension of `V` (`exists_reflecting_extension`), which has the same counterexamples to the theorem. -/
 structure Frame where
   /-- The supercompact cardinal. -/
   δ : V
@@ -146,10 +151,6 @@ theorem Vsδ_subset : Vs F.δ ⊆ Vs F.l := Vs_mono F.ordδ F.lim_l.1 (F.lim_l.1
 theorem δ_memΘ : F.δ ∈ F.Θ := F.limΘ.1.trans F.δ_mem F.l_mem
 
 theorem ord_memΘ {α : V} (h : α ∈ F.Θ) : α ∈ Vs F.Θ := ord_mem_Vs F.limΘ h
-
-theorem Vs_mem_Vs {l α : V} (hl : IsLim l) (h : α ∈ l) : Vs α ∈ Vs l :=
-  Vs_mono (hl.1.mem h).succ hl.1 (hl.1.1 _ (hl.2.2 _ h)) _ (by
-    rw [Vs_succ (hl.1.mem h)]; exact mem_power.2 (Subset.refl _))
 
 theorem δ_subset : F.δ ⊆ Vs F.δ := fun _ h => ord_mem_Vs F.sc.isLim h
 

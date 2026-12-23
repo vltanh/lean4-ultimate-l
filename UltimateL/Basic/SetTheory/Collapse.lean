@@ -75,6 +75,13 @@ theorem col_eq_self {m x : V} (hx : IsTrans x) (hxm : x ⊆ m) {y : V} (hy : y �
   · rintro ⟨w, h1, h2, rfl⟩; rwa [ih w h1 (hx w (hy w h1))]
   · exact fun hz => ⟨z, hz, hxm z (hy z hz), (ih z hz (hx z (hy z hz))).symm⟩
 
+/-- The collapse does not increase ranks. -/
+theorem rk_col_subset (m x : V) : rk (col m x) ⊆ rk x := by
+  refine mem_induction (P := fun x => rk (col m x) ⊆ rk x) (by prove_def) (fun x ih => ?_) x
+  refine rk_subset (isOrd_rk x) fun z hz => ?_
+  obtain ⟨y, hy, -, rfl⟩ := mem_col.1 hz
+  exact (isOrd_rk _).mem_of_subset_of_mem (isOrd_rk x) (ih y hy) (rk_mem hy)
+
 /-- The collapse depends only on the part of the set below its argument. -/
 theorem col_congr {m m' T x : V} (hT : ∀ y, y ∈ T → y ∈ m → ∀ z, z ∈ y → z ∈ m → z ∈ T)
     (h : ∀ z, z ∈ T → (z ∈ m ↔ z ∈ m')) (hT' : ∀ y, y ∈ T → y ∈ m → ∀ z, z ∈ y → z ∈ m' → z ∈ T) (hx : x ∈ T)

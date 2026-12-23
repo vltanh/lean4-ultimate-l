@@ -116,7 +116,7 @@ theorem main_towerSealing_full (hδ : IsSupercompact δ) (hJ : IsGen (condP δ) 
 
 /-- **Theorem 3.4**, **Tower Sealing**, for an arbitrary generic extension and collapse, and for both towers. If `δ` is supercompact, there is a
 proper class of Woodin cardinals and `J` is a generic filter on one of the stationary towers at `δ`, then `j(Γ^∞)` is the set of the universally Baire
-sets of `V[J]`. Steel's Corollary 4.6 is a hypothesis; it is used only for the countable tower. -/
+sets of `V[J]`. Steel's Corollary 4.6 is a hypothesis. It is used only for the countable tower, for which Steel states it; the paper cites it for both. -/
 theorem main_theorem3_4 (h46 : Steel.Corollary4_6.{u}) (hδ : IsSupercompact δ) (hC : ManyWoodin V) (hP : P = condP δ ∨ P = condQ δ)
     (hJ : IsGen P (towerRel P) J) (hW : IsGenExt J W i) {π : V → W} (hπ : IsUltMap J i π) {a : V} (ha : a ∈ J) :
     π (lam a fun _ => uBs V) = uBs W := by
