@@ -55,7 +55,7 @@ Each is a hypothesis in the statement of every theorem that uses it, never an ax
 | [`UltimateL.Woodin.WeakSealing`](palomar/UltimateL/Challenge.lean#L832) | [Woodin, notes of 2019, Theorem 4.9(2)](UltimateL/External/Woodin/README.md), stated there without proof | 3.7, 3.8, 3.9 |
 | [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L841) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
 
-Proving them needs weakly homogeneous trees, derived models and determinacy in models `L(A, ℝ)`, which no Lean library has. The report describes an argument that would avoid the third (Section 11).
+Proving them needs weakly homogeneous trees, derived models and determinacy in models `L(A, ℝ)`, which no Lean library has. The [report](docs/UltimateL/REPORT.md), Section 11, sketches proofs on paper that avoid some of them: Theorem 3.7 without Weak Sealing, and Corollary 3.8 without Steel's corollary and Weak Sealing.
 
 ## What the audit found
 

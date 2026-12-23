@@ -20,7 +20,7 @@ How it was made:
 - One sub-agent compared the statement of Theorem 2.1 with the paper, and one the statements of Section 3 and the assumed results with the paper and its sources.
 - Two sub-agents compared the proofs with the paper's arguments. After their reports, the last step of Theorem 2.1 was rewritten to follow the paper, Lemma 2.17 was stated as in the paper, and the docstrings name each departure.
 - The main session searched the literature and wrote the report. One sub-agent checked the findings, the departures and the README. It found that some departures were called necessary that are choices of representation.
-- One sub-agent checked the literature, the open directions and the simpler proofs. It found a counterexample to the first simpler proof as sketched, with its repair, and the announcements that conflict with the paper. One more checked ideas for further work.
+- One sub-agent checked the literature, the open directions and the simpler proofs. It found a counterexample to the first simpler proof as sketched, with its repair, and the announcements that conflict with the paper. One more checked ideas for further work, and found the short proof of Corollary 3.8 in the report's Section 11.
 - The main session ran the build, the audit, the route check, the linters and Comparator on the final commits.
 
 Figures, from the start (2026-12-23 07:25 PST) to the commit that completes [`REPORT.md`](REPORT.md) (2026-12-23 12:31 PST):
