@@ -658,7 +658,8 @@ def HasBP (X τ B : V) : Prop :=
   ∃ U, U ∈ τ ∧ ∃ N, IsFn N omega ∧ (∀ k, k ∈ (omega : V) → IsNwd τ (app N k)) ∧
     ∀ x, x ∈ X → (∀ k, k ∈ (omega : V) → x ∉ app N k) → (x ∈ B ↔ x ∈ U)
 
-/-- `A` is a universally Baire set of reals. -/
+/-- `A` is a universally Baire set of reals: its preimage under every continuous function from a topological space has the property of
+Baire. -/
 def IsUB (A : V) : Prop :=
   A ⊆ Rl V ∧ ∀ X τ f, IsTop X τ → IsContR X τ f → HasBP X τ (pre X f A)
 
@@ -676,7 +677,7 @@ section
 
 open SetModel
 
-/-- The filter `H` of the proof of `thm:sealing2`: if `δ` is supercompact, there is a proper class of Woodin cardinals, and `J` is a
+/-- **The filter `H`** (`agreement:H`) of the proof of Theorem 3.7: if `δ` is supercompact, there is a proper class of Woodin cardinals, and `J` is a
 generic filter on the countable tower `ℚ_{<δ}`, then there is a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
 same reals and the same universally Baire sets. The filter `H` belongs to a generic extension `V[J][K]` of `V[J]`. The models are compared
 there: `k` is the inclusion of `V[J]` and `E` is the inclusion of `V[H]`.
@@ -705,7 +706,7 @@ section
 
 open SetModel FirstOrder.Language
 
-/-- **Steel, Corollary 4.6**, as used in the proof of Tower Sealing: if `δ` is a Woodin cardinal, there is a proper class of Woodin
+/-- **Steel, Corollary 4.6** (`steel:cor4.6`), as used in the proof of Tower Sealing: if `δ` is a Woodin cardinal, there is a proper class of Woodin
 cardinals, and `J` is a generic filter on the countable tower `ℚ_{<δ}` with embedding `j : V → M ⊆ V[J]`, then every universally Baire
 set of `V[J]` belongs to `j(Γ^∞)`. The value `j(Γ^∞)` is `π` at the constant function on any `a ∈ J`.
 
@@ -822,14 +823,14 @@ section
 
 open SetModel
 
-/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2)): if `δ` is supercompact, there is a proper class of Woodin cardinals, and `H` is
+/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2); `woodin:weak-sealing`): if `δ` is supercompact, there is a proper class of Woodin cardinals, and `H` is
 a `V`-generic filter on `Col(ω, <δ)`, then `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V[H]`. This is a hypothesis of the theorems that use it. -/
 def WeakSealing : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V), IsSupercompact δ → ManyWoodin V →
     ∀ H : Set V, IsGen (colP δ) (colR δ) H →
       ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt H W i → Sealed W
 
-/-- **Woodin, Remark 4.4**: if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. The reflection clause
+/-- **Woodin, Remark 4.4** (`woodin:wellorder`): if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. The reflection clause
 of `IsUltimateL` is a schema over the sentences of the language. It follows from the formulation inside the theory, so this statement is at
 least as strong as the one for that formulation. This is a hypothesis of the theorems that use it. -/
 def NotSealed : Prop :=
