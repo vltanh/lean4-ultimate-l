@@ -256,7 +256,7 @@ theorem mem_proj_of_decided [Countable V] (hf : IsContR X τ f) {T α σ x U : V
   rwa [h1]
 
 /-- A definable form of "the condition forces that `σ` is a branch over the generic real". -/
-theorem exists_forcesBranch [Countable V] (hτ : IsTop X τ) (hX : ∃ x, x ∈ X) (f T α : V) : ∃ F : V → V → Prop,
+theorem exists_forcesBranch (hτ : IsTop X τ) (hX : ∃ x, x ∈ X) (f T α : V) : ∃ F : V → V → Prop,
     (DP fun c : Fin 2 → V => F (c 0) (c 1)) ∧
     (∀ U σ, F U σ → ∀ H : Generic (opF hτ hX), U ∈ H → IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ)) ∧
     (∀ (H : Generic (opF hτ hX)) (σ : V), IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ) → ∃ U, U ∈ H ∧ F U σ) ∧
@@ -281,7 +281,7 @@ theorem exists_forcesBranch [Countable V] (hτ : IsTop X τ) (hX : ∃ x, x ∈ 
   · ext i; fin_cases i <;> rfl
 
 /-- A definable form of "the condition forces that `t` is the restriction of `σ` to `n`". -/
-theorem exists_forcesRst [Countable V] (ℙ : ForcingNotion V) : ∃ F : V → V → V → V → Prop,
+theorem exists_forcesRst (ℙ : ForcingNotion V) : ∃ F : V → V → V → V → Prop,
     (DP fun c : Fin 4 → V => F (c 0) (c 1) (c 2) (c 3)) ∧
     (∀ W σ n t, F W σ n t → ∀ H : Generic ℙ, W ∈ H → rst (H.val σ) (H.chkEmb n) = H.chkEmb t) ∧
     (∀ (H : Generic ℙ) (σ n t : V), rst (H.val σ) (H.chkEmb n) = H.chkEmb t → ∃ W, W ∈ H ∧ F W σ n t) ∧

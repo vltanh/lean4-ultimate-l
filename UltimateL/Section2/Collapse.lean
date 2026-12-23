@@ -101,7 +101,7 @@ noncomputable def ε : EndEmb (G K).Ext K.Ext := Generic.evEmb (e K) e_mem_iff
 
 @[simp] theorem ε_val (a : 𝒳 K) : ε K ((G K).val a) = ev (repl (capt K) (col (m K))) (e K a) := rfl
 
-@[simp] theorem ε_chk (a : 𝒳 K) : ε K ((G K).val (chk a)) = e K a := Generic.evEmb_chk _ _ a
+theorem ε_chk (a : 𝒳 K) : ε K ((G K).val (chk a)) = e K a := Generic.evEmb_chk _ _ a
 
 /-! ### The factor map -/
 

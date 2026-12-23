@@ -59,7 +59,7 @@ variable {ℙ : ForcingNotion V} (G : Generic ℙ)
 @[simp] theorem val_chk_inj {x y : V} : G.val (chk x) = G.val (chk y) ↔ x = y :=
   ⟨fun h => let ⟨p, _, h⟩ := G.val_eq.1 h; fEq_chk ℙ.isPoset x p y h, fun h => h ▸ rfl⟩
 
-@[simp] theorem val_chk_mem {x y : V} : G.val (chk x) ∈ G.val (chk y) ↔ x ∈ y := by simp
+theorem val_chk_mem {x y : V} : G.val (chk x) ∈ G.val (chk y) ↔ x ∈ y := by simp
 
 /-- The value of the name with the possible elements `T`, each under every condition. -/
 theorem mem_val_full {T : V} {y : G.Ext} :
