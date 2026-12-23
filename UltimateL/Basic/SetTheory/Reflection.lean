@@ -329,12 +329,6 @@ theorem IsOrd.union {α β : V} (hα : IsOrd α) (hβ : IsOrd β) : IsOrd (α �
   rw [this]
   exact isOrd_sUnion fun γ hγ => by rcases mem_upair.1 hγ with rfl | rfl <;> assumption
 
-theorem IsOrd.mem_of_subset_of_mem {α β γ : V} (hα : IsOrd α) (hγ : IsOrd γ) (h : α ⊆ β) (hβ : β ∈ γ) :
-    α ∈ γ := by
-  rcases (hα.subset_iff (hγ.mem hβ)).1 h with h | rfl
-  · exact hγ.trans h hβ
-  · exact hβ
-
 /-- For every formula there is a definable operation on ordinals such that the limit ordinals closed
 under it reflect the formula. -/
 theorem exists_reflecting_op {n : ℕ} (φ : L.BoundedFormula Empty n) : ∃ G : V → V,
