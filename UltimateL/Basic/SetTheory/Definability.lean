@@ -2,6 +2,7 @@ module
 
 public import Mathlib.ModelTheory.Definability
 public import Mathlib.ModelTheory.Satisfiability
+public import Mathlib.Tactic.DefEqTransformations
 public import Mathlib.Tactic.FinCases
 public meta import UltimateL.Basic.SetTheory.DefnAttr
 
@@ -210,7 +211,8 @@ end DT
 /-- Proves that a predicate or a function over a model of set theory is definable. -/
 macro "prove_def" : tactic => do
   let rules := Lean.mkIdent `defn
-  `(tactic| solve_by_elim (maxDepth := 80) using $rules)
+  `(tactic| (beta_reduce; solve_by_elim (maxDepth := 200) (exfalso := false) (symm := false)
+    using $rules))
 
 section Test
 

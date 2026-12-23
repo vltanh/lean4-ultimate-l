@@ -139,8 +139,8 @@ theorem DP.exists_formula {k : ℕ} {P : (Fin k → V) → Prop} (hP : DP P) :
   · simp [g]
   · simp [g]
 
-/-- The laws of Zermelo set theory with transitive closures, as statements about `V`. -/
-class IsZT (V : Type u) [L.Structure V] : Prop where
+/-- The laws of Zermelo set theory with foundation, as statements about `V`. -/
+class IsZ (V : Type u) [L.Structure V] : Prop where
   ext : ∀ x y : V, (∀ z, z ∈ x ↔ z ∈ y) → x = y
   pair : ∀ x y : V, ∃ p : V, ∀ z, z ∈ p ↔ z = x ∨ z = y
   union : ∀ x : V, ∃ u : V, ∀ z, z ∈ u ↔ ∃ y, y ∈ x ∧ z ∈ y
@@ -148,9 +148,20 @@ class IsZT (V : Type u) [L.Structure V] : Prop where
   infinity : ∃ w : V, (∃ e, e ∈ w ∧ ∀ z, z ∉ e) ∧
     ∀ x, x ∈ w → ∃ y, y ∈ w ∧ ∀ z, z ∈ y ↔ z ∈ x ∨ z = x
   foundation : ∀ x : V, (∃ y, y ∈ x) → ∃ y, y ∈ x ∧ ∀ z, z ∈ y → z ∉ x
-  trans : ∀ x : V, ∃ t : V, x ∈ t ∧ ∀ y, y ∈ t → ∀ z, z ∈ y → z ∈ t
   sep : ∀ P : V → Prop, DP (fun c : Fin 1 → V => P (c 0)) → ∀ a : V, ∃ b : V,
     ∀ x, x ∈ b ↔ x ∈ a ∧ P x
+
+/-- The laws of Zermelo set theory with transitive closures, as statements about `V`. -/
+class IsZT (V : Type u) [L.Structure V] : Prop extends IsZ V where
+  trans : ∀ x : V, ∃ t : V, x ∈ t ∧ ∀ y, y ∈ t → ∀ z, z ∈ y → z ∈ t
+
+/-- The laws of Zermelo-Fraenkel set theory with choice, as statements about `V`. -/
+class IsZFC (V : Type u) [L.Structure V] : Prop extends IsZ V where
+  replacement : ∀ F : V → V → Prop, DP (fun c : Fin 2 → V => F (c 0) (c 1)) → ∀ a : V,
+    (∀ x, x ∈ a → ∀ y z, F x y → F x z → y = z) → ∃ b : V, ∀ y, y ∈ b ↔ ∃ x, x ∈ a ∧ F x y
+  choice : ∀ a : V, (∀ x, x ∈ a → ∃ y, y ∈ x) →
+    (∀ x y, x ∈ a → y ∈ a → (∃ z, z ∈ x ∧ z ∈ y) → x = y) →
+    ∃ c : V, ∀ x, x ∈ a → ∃ y, ∀ z, z ∈ c ∧ z ∈ x ↔ z = y
 
 theorem realize_axSep {n : ℕ} (φ : L.BoundedFormula Empty (n + 1)) :
     V ⊨ axSep n φ ↔ ∀ (c : Fin n → V) (a : V), ∃ b : V, ∀ x, x ∈ b ↔
@@ -166,28 +177,90 @@ theorem realize_axSep {n : ℕ} (φ : L.BoundedFormula Empty (n + 1)) :
   rw [Subsingleton.elim (default : Empty → V) Empty.elim]
   simp [realize_renameF, key]
 
-instance [h : V ⊨ ZT] : IsZT V := by
-  have ax : ∀ φ ∈ ZT, V ⊨ φ := fun φ hφ => Theory.realize_sentence_of_mem ZT hφ
-  have h1 := ax axExt (by simp [ZT])
-  have h2 := ax axPair (by simp [ZT])
-  have h3 := ax axUnion (by simp [ZT])
-  have h4 := ax axPower (by simp [ZT])
-  have h5 := ax axInf (by simp [ZT])
-  have h6 := ax axFound (by simp [ZT])
-  have h7 := ax axTrans (by simp [ZT])
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+theorem realize_axRep {n : ℕ} (φ : L.BoundedFormula Empty (n + 2)) :
+    V ⊨ axRep n φ ↔ ∀ (c : Fin n → V) (a : V),
+      (∀ x y z, x ∈ a → φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) →
+        φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) z) → y = z) →
+      ∃ b : V, ∀ y, y ∈ b ↔
+        ∃ x, x ∈ a ∧ φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) := by
+  have k1 : ∀ (c : Fin n → V) (a x y z : V),
+      (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc c a) x) y) z : Fin (n + 4) → V) ∘
+        (Fin.snoc (Fin.snoc (fun i => i.castSucc.castSucc.castSucc.castSucc)
+          (Fin.last (n + 1)).castSucc.castSucc : Fin (n + 1) → Fin (n + 4))
+            (Fin.last (n + 2)).castSucc) = Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y := by
+    intro c a x y z
+    ext i
+    refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i <;> simp
+  have k2 : ∀ (c : Fin n → V) (a x y z : V),
+      (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc c a) x) y) z : Fin (n + 4) → V) ∘
+        (Fin.snoc (Fin.snoc (fun i => i.castSucc.castSucc.castSucc.castSucc)
+          (Fin.last (n + 1)).castSucc.castSucc : Fin (n + 1) → Fin (n + 4))
+            (Fin.last (n + 3))) = Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) z := by
+    intro c a x y z
+    ext i
+    refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i <;> simp
+  have k3 : ∀ (c : Fin n → V) (a b y x : V),
+      (Fin.snoc (Fin.snoc (Fin.snoc (Fin.snoc c a) b) y) x : Fin (n + 4) → V) ∘
+        (Fin.snoc (Fin.snoc (fun i => i.castSucc.castSucc.castSucc.castSucc)
+          (Fin.last (n + 3)) : Fin (n + 1) → Fin (n + 4))
+            (Fin.last (n + 2)).castSucc) = Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y := by
+    intro c a b y x
+    ext i
+    refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i <;> simp
+  refine BoundedFormula.realize_alls.trans (forall_congr' fun c => ?_)
+  rw [Subsingleton.elim (default : Empty → V) Empty.elim]
+  simp [realize_renameF, k1, k2, k3]
+
+private theorem isZ_of_axioms (ax : ∀ φ ∈ ({axExt, axPair, axUnion, axPower, axInf, axFound} :
+      Set L.Sentence), V ⊨ φ)
+    (hs : ∀ n (φ : L.BoundedFormula Empty (n + 1)), V ⊨ axSep n φ) : IsZ V := by
+  have h1 := ax axExt (by simp)
+  have h2 := ax axPair (by simp)
+  have h3 := ax axUnion (by simp)
+  have h4 := ax axPower (by simp)
+  have h5 := ax axInf (by simp)
+  have h6 := ax axFound (by simp)
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simpa [axExt, Sentence.Realize, Formula.Realize, Fin.snoc] using h1
   · simpa [axPair, Sentence.Realize, Formula.Realize, Fin.snoc] using h2
   · simpa [axUnion, Sentence.Realize, Formula.Realize, Fin.snoc] using h3
   · simpa [axPower, Sentence.Realize, Formula.Realize, Fin.snoc] using h4
   · simpa [axInf, Sentence.Realize, Formula.Realize, Fin.snoc] using h5
   · simpa [axFound, Sentence.Realize, Formula.Realize, Fin.snoc] using h6
-  · simpa [axTrans, Sentence.Realize, Formula.Realize, Fin.snoc] using h7
   · intro P hP a
     obtain ⟨n, φ, c, hφ⟩ := hP.exists_formula
-    obtain ⟨b, hb⟩ := (realize_axSep φ).1 (ax _ (Or.inr ⟨⟨n, φ⟩, rfl⟩)) c a
+    obtain ⟨b, hb⟩ := (realize_axSep φ).1 (hs n φ) c a
     refine ⟨b, fun x => (hb x).trans (and_congr_right fun _ => ?_)⟩
     rw [← Fin.append_right_eq_snoc c fun _ => x]
     exact (hφ fun _ => x).symm
+
+instance [h : V ⊨ ZT] : IsZT V := by
+  have ax : ∀ φ ∈ ZT, V ⊨ φ := fun φ hφ => Theory.realize_sentence_of_mem ZT hφ
+  have := isZ_of_axioms (V := V)
+    (fun φ hφ => ax φ (.inl (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hφ ⊢; tauto)))
+    (fun n φ => ax _ (.inr ⟨⟨n, φ⟩, rfl⟩))
+  have h7 := ax axTrans (by simp [ZT])
+  exact ⟨by simpa [axTrans, Sentence.Realize, Formula.Realize, Fin.snoc] using h7⟩
+
+instance [h : V ⊨ ZFC] : IsZFC V := by
+  have ax : ∀ φ ∈ ZFC, V ⊨ φ := fun φ hφ => Theory.realize_sentence_of_mem ZFC hφ
+  have := isZ_of_axioms (V := V)
+    (fun φ hφ => ax φ (.inl (.inl
+      (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hφ ⊢; tauto))))
+    (fun n φ => ax _ (.inl (.inr ⟨⟨n, φ⟩, rfl⟩)))
+  have h7 := ax axChoice (by simp [ZFC])
+  refine ⟨fun F hF a hfun => ?_, ?_⟩
+  · obtain ⟨n, φ, c, hφ⟩ := hF.exists_formula
+    have key : ∀ x y, F x y ↔
+        φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) := fun x y => by
+      refine (hφ ![x, y]).trans (iff_of_eq (congrArg _ ?_))
+      ext i
+      refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i
+      · rw [Fin.snoc_last]; exact Fin.append_right c ![x, y] 1
+      · rw [Fin.snoc_castSucc, Fin.snoc_last]; exact Fin.append_right c ![x, y] 0
+      · rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact Fin.append_left c ![x, y] k
+    simp only [key] at hfun ⊢
+    exact (realize_axRep φ).1 (ax _ (.inr ⟨⟨n, φ⟩, rfl⟩)) c a fun x y z hx => hfun x hx y z
+  · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using h7
 
 end SetModel
