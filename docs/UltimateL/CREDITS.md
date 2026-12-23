@@ -36,3 +36,18 @@ Figures, from the start (2026-12-23 07:25 PST) to the commit that completes [`RE
 | Model calls | Claude Opus 5.6: 648 |
 
 The figures come from the transcript of the session (`session_stats.py` of the skill). They leave out what came after that commit: these credits, the metadata of the submission and the last checks.
+
+## Steel's Corollary 4.6 (2026-12-23)
+
+The-Anh Vu-Le asked whether the assumed results can be proved. The main session designed the argument on paper and wrote the proof: strong embeddings from a Woodin cardinal and their lifts to
+small extensions, the closure of the generic ultrapower under countable sequences, countable systems for universally Baire sets, and the transfer of measures along the generic embedding. One sub-agent compared the
+statement and the proof with Steel's text, and the documents with the Lean code.
+
+Figures, from the request (2026-12-23 13:37 PST) to the commit that proves Tower Sealing without assumptions (2026-12-23 14:55 PST), without the review:
+
+| | |
+| --- | --- |
+| Elapsed time | 1.3 h |
+| Tool calls | 161 |
+| Tokens | 0.47M output, 1.47M input, 32M cache reads |
+| Model calls | Claude Opus 5.6: 129 |

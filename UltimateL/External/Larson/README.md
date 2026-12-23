@@ -6,7 +6,7 @@
 **What the paper uses.** The proof of Theorem 3.7 takes a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the same reals and
 the same universally Baire sets, for a generic filter `J` on the countable tower at `δ`.
 
-**Status: assumed.** [`UltimateL.Larson.Agreement`](../../../palomar/UltimateL/Challenge.lean#L692) is a proposition and a hypothesis of every theorem that uses it.
+**Status: assumed.** [`UltimateL.Larson.Agreement`](../../../palomar/UltimateL/Challenge.lean#L691) is a proposition and a hypothesis of every theorem that uses it.
 
 ## The Lean statement and the source
 
@@ -23,4 +23,4 @@ the same universally Baire sets, for a generic filter `J` on the countable tower
 
 - The factoring of the countable tower at a Woodin limit of Woodin cardinals through the towers below it, and the genericity of the resulting filter on the
   Levy collapse.
-- For the universally Baire sets, the same theory of homogeneously Suslin sets as for Steel's Corollary 4.6.
+- For the universally Baire sets, the representation by measures of `V` that the proof of [Steel's Corollary 4.6](../Steel/README.md) uses, and the Martin–Solovay tree.

@@ -5,22 +5,22 @@ project:
   name: "The failure of the Ultimate-L conjecture (conditional), and Tower Sealing"
   description: >-
     A Lean 4 formalization of A. Poveda, "The failure of the Ultimate-L conjecture" (arXiv:2612.36019v1, an
-    unrefereed preprint). Its last results, among them the failure of the conjecture, are conditional on four
-    results of the literature that are assumed as named hypotheses: Steel's Corollary 4.6 on universally Baire
-    sets in extensions by the countable stationary tower; the agreement of such an extension with one by a Levy
-    collapse, which the paper asserts without a source for the universally Baire sets; and two statements of Woodin's notes of 2019, the Weak Sealing Theorem
-    and Remark 4.4.
+    unrefereed preprint). Its last results, among them the failure of the conjecture, are conditional on three
+    statements that are assumed as named hypotheses: the agreement of an extension by the countable stationary
+    tower with one by a Levy collapse, which the paper asserts without a source for the universally Baire sets;
+    and two statements of Woodin's notes of 2019, the Weak Sealing Theorem and Remark 4.4.
 
 
     Proved without assumptions, for every countable model of ZFC: the main technical theorem of the paper. If
     J is generic on the full or the countable stationary tower at a supercompact cardinal, M is the generic
     ultrapower, and a Pi_2 statement about an element of M holds in all extensions of M by omega_1-directed-closed
-    forcing, then it holds in V[J]. Also proved without assumptions: Tower Sealing for the full tower, that is,
-    the generic embedding sends the set of the universally Baire sets of reals to that of V[J].
+    forcing, then it holds in V[J]. Also proved without assumptions: Tower Sealing for both towers (for the
+    countable tower with a proper class of Woodin cardinals), that is, the generic embedding sends the set of the
+    universally Baire sets of reals to that of V[J].
 
 
-    Conditional on the assumed results: Tower Sealing for the countable tower; the equality of the universally
-    Baire sets with the sets of reals of L(R, uB), from a supercompact cardinal and a proper class of Woodin
+    Conditional on the assumed results: the equality of the universally Baire sets with the sets of reals of
+    L(R, uB), from a supercompact cardinal and a proper class of Woodin
     cardinals; that V = Ultimate-L implies that there is no supercompact cardinal; and that the Ultimate-L
     Conjecture fails if ZFC with an extendible cardinal is consistent.
   authors:
@@ -50,8 +50,8 @@ sources:
     location: "Logic Colloquium 2006, Cambridge University Press, 280-327 (2009)"
     relationship: "background"
     note: >-
-      Corollary 4.6 is assumed, as the hypothesis UltimateL.Steel.Corollary4_6, in the form in which the paper
-      uses it: for the class of all universally Baire sets.
+      Corollary 4.6 is proved, as UltimateL.Steel.corollary4_6, in the form in which the paper uses it: for the
+      class of all universally Baire sets. The proof uses countably complete sequences of measures and no trees.
   - title: "Six lectures on the stationary tower"
     authors:
       - "P. B. Larson"
@@ -101,12 +101,11 @@ related_formalizations:
 
 status:
   scope: >-
-    The formalization is conditional from Theorem 3.4 on. Assumed, each as a named hypothesis of every theorem that
-    uses it: Steel's Corollary 4.6 (Theorem 3.4 for the countable tower, 3.7, 3.8, 3.9); the filter H of the proof
+    The formalization is conditional from Theorem 3.7 on. Assumed, each as a named hypothesis of every theorem that
+    uses it: the filter H of the proof
     of Theorem 3.7, whose part on the universally Baire sets the paper asserts without a source (3.7, 3.8, 3.9); Woodin's Weak Sealing Theorem (3.7, 3.8, 3.9); and Woodin's Remark 4.4 (3.8,
     3.9). Woodin's notes state the last two without proof. Proved without assumptions: Theorem 2.1 with all the
-    lemmas of Section 2, Theorem 3.2, Lemma 3.3, the inclusion of the image of the universally Baire sets in those
-    of V[J], and Theorem 3.4 for the full tower. Not formalized: the consequences for conjectures of Magidor and
+    lemmas of Section 2, Theorem 3.2, Lemma 3.3, and Theorem 3.4 for both towers, with Steel's Corollary 4.6. Not formalized: the consequences for conjectures of Magidor and
     Moore, for which the paper gives no argument, the consequences of V = Ultimate-L that the paper
     quotes for context, and the remarks on the inner model program (docs/UltimateL/REPORT.md, Section 9).
   sorry_count: 0
@@ -151,7 +150,7 @@ fidelity:
     which cannot be a theorem of ZFC, since an inconsistent theory proves everything, and has the hypothesis that ZFC
     with an extendible cardinal is consistent. The main step of Corollary 3.9 is also stated without that hypothesis.
     In Theorem 3.7 the filter J, which has no role in the conclusion, is not mentioned, and the universally Baire sets
-    are those of V. Theorem 3.4 for the full tower does not assume Woodin cardinals. Theorems 3.4 and 3.7 and
+    are those of V. Theorem 3.4 for the full tower does not assume Woodin cardinals. Theorem 3.7 and
     Corollaries 3.8 and 3.9 have the assumed results as hypotheses.
 
 
@@ -208,28 +207,28 @@ alignment:
     - source: "Theorem 3.4"
       lean: "UltimateLChallenge.theorem3_4"
       module: "UltimateL.Challenge"
-      status: "conditional"
-      note: "for both towers; assumes Steel's Corollary 4.6, which is used for the countable tower"
+      status: "proved"
+      note: "for both towers"
     - source: "Theorem 3.7"
       lean: "UltimateLChallenge.theorem3_7"
       module: "UltimateL.Challenge"
       status: "conditional"
-      note: "assumes Steel's Corollary 4.6, the filter H of the paper's proof, and Woodin's Weak Sealing Theorem"
+      note: "assumes the filter H of the paper's proof and Woodin's Weak Sealing Theorem"
     - source: "Corollary 3.8"
       lean: "UltimateLChallenge.corollary3_8"
       module: "UltimateL.Challenge"
       status: "conditional"
-      note: "assumes the three results of Theorem 3.7 and Woodin's Remark 4.4"
+      note: "assumes the two results of Theorem 3.7 and Woodin's Remark 4.4"
     - source: "Corollary 3.9, the main step of its proof"
       lean: "UltimateLChallenge.not_isUltimateL_of_weakExtender"
       module: "UltimateL.Challenge"
       status: "conditional"
-      note: "no weak extender model satisfies V = Ultimate-L; assumes the same four results, without a consistency hypothesis"
+      note: "no weak extender model satisfies V = Ultimate-L; assumes the same three results, without a consistency hypothesis"
     - source: "Corollary 3.9"
       lean: "UltimateLChallenge.corollary3_9"
       module: "UltimateL.Challenge"
       status: "conditional, corrected"
-      note: "assumes the same four results, and the consistency of ZFC with an extendible cardinal, which the paper omits"
+      note: "assumes the same three results, and the consistency of ZFC with an extendible cardinal, which the paper omits"
 
 acknowledgements: >-
   Mathlib: first-order logic and model theory (definable sets, ultraproducts, elementary embeddings), order theory and

@@ -8,9 +8,9 @@ Woodin's axiom `V = Ultimate-L` is a candidate for an axiom that settles the que
 close to it. The paper claims that the axiom is incompatible with a supercompact cardinal, and so that the conjecture fails. It deduces this from *Tower Sealing*: the elementary embedding given by a stationary tower at a supercompact
 cardinal `δ` sends the set `Γ^∞` of the universally Baire sets of reals to the set of the universally Baire sets of the generic extension.
 
-**What is proved, and what is conditional.** The new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1), is proved in Lean without assumptions. So is Tower Sealing for the full tower.
-Tower Sealing for the countable tower, and **the failure of the conjecture, are conditional** on results of Steel, Larson and Woodin that are not formalized here, two of which are stated without proof in the source that the paper cites. One more, that `V[J]` and an extension by a Levy collapse have the same
-universally Baire sets, is asserted by the paper without a source. So the formalization does not establish that the conjecture fails. The last corollary also needs the consistency of ZFC with an extendible cardinal.
+**What is proved, and what is conditional.** The new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1), is proved in Lean without assumptions. So is Tower Sealing (Theorem 3.4), for both stationary towers.
+**The failure of the conjecture is conditional** on three statements that are not proved here. Two are results of Woodin that his notes state without proof. The third, that `V[J]` and an extension by a Levy collapse have the same
+reals and the same universally Baire sets, is asserted by the paper without a source. So the formalization does not establish that the conjecture fails. The last corollary also needs the consistency of ZFC with an extendible cardinal.
 
 ## Status
 
@@ -20,10 +20,10 @@ universally Baire sets, is asserted by the paper without a source. So the formal
 | Section 3: Theorem 3.2, trees for universally Baire sets | proved, in corrected form |
 | Section 3: Lemma 3.3 and the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]` | proved |
 | Theorem 3.4, Tower Sealing, for the full tower `ℙ_{<δ}` | proved, from a supercompact cardinal alone |
-| Theorem 3.4, Tower Sealing, for the countable tower `ℚ_{<δ}` | conditional on Steel's Corollary 4.6 |
-| Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | conditional on three assumed results |
-| Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | conditional on four assumed results |
-| Corollary 3.9, the Ultimate-L Conjecture fails | conditional on four assumed results, with a consistency hypothesis that the paper omits |
+| Theorem 3.4, Tower Sealing, for the countable tower `ℚ_{<δ}` | proved, with a proper class of Woodin cardinals, as in the paper |
+| Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | conditional on two assumed results |
+| Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | conditional on three assumed results |
+| Corollary 3.9, the Ultimate-L Conjecture fails | conditional on three assumed results, with a consistency hypothesis that the paper omits |
 | Consequences for conjectures of Magidor and Moore (line 242) | not formalized: the paper gives no argument |
 
 ## Main results
@@ -32,17 +32,17 @@ universally Baire sets, is asserted by the paper without a source. So the formal
 
 | Paper | Lean | Statement |
 | --- | --- | --- |
-| Theorem 2.1 ★ | [`UltimateLChallenge.theorem2_1`](palomar/UltimateL/Challenge.lean#L867) | Let `δ` be supercompact and `J` generic on one of the stationary towers at `δ`, with generic ultrapower `M`. If a `Π₂` formula holds of `a ∈ M` in every extension of `M` by an `ω₁`-directed-closed poset, it holds of `a` in `V[J]`. For the full tower, `δ`-directed-closed posets are enough |
+| Theorem 2.1 ★ | [`UltimateLChallenge.theorem2_1`](palomar/UltimateL/Challenge.lean#L844) | Let `δ` be supercompact and `J` generic on one of the stationary towers at `δ`, with generic ultrapower `M`. If a `Π₂` formula holds of `a ∈ M` in every extension of `M` by an `ω₁`-directed-closed poset, it holds of `a` in `V[J]`. For the full tower, `δ`-directed-closed posets are enough |
 | Equality (Υ) | [`UltimateL.Frame.equality`](UltimateL/Section2/Equality.lean#L401) | The extension of the self-generic model by its tower and the extension of `V` by a directed-closed poset have the same sets of small rank |
 | Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](UltimateL/Basic/UniversallyBaire/OfTrees.lean#L420) | A set of reals is universally Baire if and only if for every poset it has a pair of complementing trees |
-| Theorem 3.4 ★ | [`UltimateLChallenge.towerSealing_full`](palomar/UltimateL/Challenge.lean#L877) | Tower Sealing for the full tower |
-| Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L884) | Tower Sealing for both towers (conditional) |
-| Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L892) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` (conditional) |
-| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L897) | If `V = Ultimate-L`, there is no supercompact cardinal (conditional) |
-| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L903) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` (conditional) |
-| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L910) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails (conditional) |
+| Theorem 3.4 ★ | [`UltimateLChallenge.towerSealing_full`](palomar/UltimateL/Challenge.lean#L854) | Tower Sealing for the full tower |
+| Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L861) | Tower Sealing for both towers |
+| Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L869) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` (conditional) |
+| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L874) | If `V = Ultimate-L`, there is no supercompact cardinal (conditional) |
+| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L880) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` (conditional) |
+| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L887) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails (conditional) |
 
-The Challenge also states that generic extensions exist and are unique (★ [`UltimateLChallenge.exists_genExt`](palomar/UltimateL/Challenge.lean#L854), [`UltimateLChallenge.genExt_unique`](palomar/UltimateL/Challenge.lean#L859)), which ties its definition of `V[J]` to the usual one.
+The Challenge also states that generic extensions exist and are unique (★ [`UltimateLChallenge.exists_genExt`](palomar/UltimateL/Challenge.lean#L831), [`UltimateLChallenge.genExt_unique`](palomar/UltimateL/Challenge.lean#L836)), which ties its definition of `V[J]` to the usual one.
 
 ## The assumed results
 
@@ -50,12 +50,11 @@ Each is a hypothesis in the statement of every theorem that uses it, never an ax
 
 | Hypothesis | Source | Used by |
 | --- | --- | --- |
-| [`UltimateL.Steel.Corollary4_6`](palomar/UltimateL/Challenge.lean#L718) | [Steel, *The derived model theorem*, Corollary 4.6](UltimateL/External/Steel/README.md) | Theorem 3.4 for the countable tower, 3.7, 3.8, 3.9 |
-| [`UltimateL.Larson.Agreement`](palomar/UltimateL/Challenge.lean#L692) | asserted by the paper; [Larson, *Six lectures on the stationary tower*, Theorem 6.2](UltimateL/External/Larson/README.md) has a part of it | 3.7, 3.8, 3.9 |
-| [`UltimateL.Woodin.WeakSealing`](palomar/UltimateL/Challenge.lean#L832) | [Woodin, notes of 2019, Theorem 4.9(2)](UltimateL/External/Woodin/README.md), stated there without proof | 3.7, 3.8, 3.9 |
-| [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L841) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
+| [`UltimateL.Larson.Agreement`](palomar/UltimateL/Challenge.lean#L691) | asserted by the paper; [Larson, *Six lectures on the stationary tower*, Theorem 6.2](UltimateL/External/Larson/README.md) has a part of it | 3.7, 3.8, 3.9 |
+| [`UltimateL.Woodin.WeakSealing`](palomar/UltimateL/Challenge.lean#L809) | [Woodin, notes of 2019, Theorem 4.9(2)](UltimateL/External/Woodin/README.md), stated there without proof | 3.7, 3.8, 3.9 |
+| [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L818) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
 
-Proving them needs weakly homogeneous trees, derived models and determinacy in models `L(A, ℝ)`, which no Lean library has. The [report](docs/UltimateL/REPORT.md), Section 11, sketches proofs on paper that avoid some of them: Theorem 3.7 without Weak Sealing, and Corollary 3.8 without Steel's corollary and Weak Sealing.
+The known proof of the last one uses determinacy in models `L(A, ℝ)`, which no Lean library has. The [report](docs/UltimateL/REPORT.md), Section 11, sketches proofs on paper that avoid Weak Sealing. One other cited result, [Steel's Corollary 4.6](UltimateL/External/Steel/README.md), is proved.
 
 ## What the audit found
 
@@ -68,7 +67,7 @@ The main theorem survives, and every gap in its proof is filled. The findings th
 | The formula that defines the filter `H` lacks a condition, without which it is false | E9 |
 | The second clause of Theorem 3.2 does not assert that the trees exist | E11 |
 | The theory said to prove Tower Sealing omits the supercompact cardinal | E12 |
-| Steel's corollary covers only one of the two towers; the other has a proof without it | E14 |
+| Steel's corollary covers only one of the two towers; the other has a proof of its own | E14 |
 | The filter `H` in the proof of Theorem 3.7 is asserted without an argument | E16 |
 | "The conjecture fails" cannot be a theorem of ZFC; it needs the consistency of an extendible cardinal | E17 |
 
@@ -98,7 +97,7 @@ The files for the [Palomar](https://palomar-registry.org) registry are in [`palo
 | Directory | Contents |
 | --- | --- |
 | [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZFC: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets |
-| [`UltimateL/External/`](UltimateL/External) | the cited results that are assumed, by source |
+| [`UltimateL/External/`](UltimateL/External) | the cited results, by source |
 | [`UltimateL/Section2/`](UltimateL/Section2), [`UltimateL/Section3/`](UltimateL/Section3) | the paper |
 | [`palomar/UltimateL/`](palomar/UltimateL) | the Challenge, the Solution and their configuration |
 | [`docs/UltimateL/`](docs/UltimateL) | the report, the credits and the routes of the proofs |

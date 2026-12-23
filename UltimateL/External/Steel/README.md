@@ -6,29 +6,32 @@
 **What the paper uses.** Corollary 4.6, at the end of the proof of Tower Sealing (Theorem 3.4): every universally Baire set of
 `V[J]` belongs to `j(Γ^∞)`.
 
-**Status: assumed.** [`UltimateL.Steel.Corollary4_6`](../../../palomar/UltimateL/Challenge.lean#L718) is a proposition and a hypothesis of every theorem that uses it.
+**Status: proved.** [`UltimateL.Steel.corollary4_6`](GenericEmbedding.lean#L29).
 
 ## The Lean statement and the source
 
-| | Steel, Corollary 4.6(2) | `Corollary4_6` |
+| | Steel, Corollary 4.6(2) | [`UltimateL.Steel.corollary4_6`](GenericEmbedding.lean#L29) |
 | --- | --- | --- |
 | Tower | the countable tower at a Woodin cardinal `δ` | the same |
 | Pointclass | `Hom_{<l}`, for a limit `l > δ` of Woodin cardinals | the universally Baire sets |
 | Large cardinals | the Woodin cardinals below `l` | a proper class of Woodin cardinals |
-| Conclusion | `Hom_{<l}` of `V[J]` is an initial segment of `j(Hom_{<l})` in the Wadge order | `Γ^∞` of `V[J]` is contained in `j(Γ^∞)` |
+| Conclusion | `Hom_{<l}` of `V[J]` is an initial segment of `j(Hom_{<l})` in the Wadge order | every universally Baire set of `V[J]` belongs to the generic ultrapower `M` |
 
-The two pointclasses agree for all large `l` when there is a proper class of Woodin cardinals. That equality uses Woodin's theorem that
-universally Baire sets are weakly homogeneously Suslin (Steel, Theorem 3.1), the Martin–Solovay tree (Theorem 1.20) and the
-Martin–Steel theorem (Theorem 2.1, whose proof Steel omits).
+The two pointclasses agree for all large `l` when there is a proper class of Woodin cardinals. By [`UltimateL.towerSealing_iff`](../../Section3/Sealing.lean#L99), the
+Lean conclusion is equivalent to `Γ^∞ ⊆ j(Γ^∞)` in `V[J]` when `δ` is supercompact. The full tower does not need this result: see
+[`UltimateL.towerSealing_full`](../../Section3/Sealing.lean#L129).
 
-The full tower does not need this result: see [`UltimateL.towerSealing_full`](../../Section3/Sealing.lean#L129).
+## The proof
 
-## What a proof needs
+The argument uses the measures of Steel's proof without the trees. Let `A` be a universally Baire set of `V[J]` and `δ₁ > δ` a Woodin cardinal.
 
-By [`UltimateL.towerSealing_iff`](../../Section3/Sealing.lean#L99) it is enough to show that every universally Baire set of `V[J]` belongs to the generic ultrapower `M`. This needs:
+1. In a model with a Woodin cardinal, countably many values are enough for a universally Baire set: [`SetModel.exists_countable_system`](../../Basic/UniversallyBaire/CountableSystem.lean).
+   This takes the place of Woodin's theorem that universally Baire sets have weakly homogeneous trees (Steel, Theorem 3.1).
+2. Hence `A` is given in `V[J]` by countably many `κ`-complete measures of `V`, for some `κ > δ`. A real `x` is in `A` if and only if one of certain sequences of
+   these measures is countably complete: [`SetModel.Generic.exists_measures`](../../Basic/UniversallyBaire/MeasureSystem.lean).
+3. A sequence of these measures is countably complete in `V[J]` if and only if the sequence of their images under `j` is so in `M` (compare Steel, Lemma 4.5):
+   [`SetModel.Generic.IsCollapse.cc_jmap`](../../Basic/StationaryTower/MeasureTransfer.lean), [`SetModel.Generic.IsCollapse.cc_of_jmap`](../../Basic/StationaryTower/MeasureTransfer.lean).
+4. `M` is closed under countable sequences in `V[J]` ([`SetModel.Generic.IsCollapse.exists_eq_of_isFn`](../../Basic/StationaryTower/OmegaClosed.lean)), so it contains the images, and `A`:
+   [`SetModel.Generic.IsCollapse.exists_eq_of_isUB`](../../Basic/StationaryTower/MeasureTransfer.lean).
 
-- homogeneity systems of measures and weakly homogeneous trees;
-- Woodin's theorem that universally Baire sets have weakly homogeneous trees, by the stationary tower at a Woodin cardinal above `δ`;
-- the lift of `δ⁺`-complete measures of `V` to `V[J]`, and Steel's Lemma 4.5, which compares the ultrapowers.
-
-It does not need the Martin–Steel theorem.
+It does not use the Martin–Steel theorem.
