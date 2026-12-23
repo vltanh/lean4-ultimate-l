@@ -28,7 +28,7 @@ variable (F : Frame V)
 /-- For almost all `y ∈ Pk δ V_Θ`, the hull of `X ∪ {y}` is an end-extension of `X`.
 
 Departure from the paper: the paper proves this for the single set `y = i``V_Θ` in the ultrapower `i : V → M_𝒰` by the normal measure. The ultrapower of the
-universe is not an object of the model `V`, and by Łoś's theorem a statement about `i``V_Θ` in it is the statement for almost all `y`. -/
+universe is a proper class of the model `V`, and by Łoś's theorem a statement about `i``V_Θ` in it is the statement for almost all `y`. -/
 theorem ae_endExt {X : V} (hX : X ∈ xP F.κ (Vs F.Λ) F.g F.c) :
     AEs F.U F.δ (Vs F.Θ) fun y => EndExt F.δ (hul (Vs F.Λ) F.g F.c X (upair y y)) X := by
   obtain ⟨hE, hs⟩ := mem_xP.1 hX

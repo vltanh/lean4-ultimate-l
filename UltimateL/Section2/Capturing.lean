@@ -99,7 +99,7 @@ theorem app_mem_Vs_succ {f y : V} (hf : f ∈ Vs (succ F.δ)) : app f y ∈ Vs (
 
 Departure from the paper: the paper claims that the good sets contain a club in `𝒫(V_{δ+1})`. This is false, because `V_{δ+1}` belongs to every
 club and is not good for some `A`; the proof uses that the sets have size less than `δ`. The paper argues with an embedding of the universe that witnesses the supercompactness of `δ`. That
-embedding is a class, not an object of the model `V`, and Magidor's reflection principle (`IsSupercompact.exists_reflection`) takes its place: an embedding
+embedding is a proper class of the model `V`. Magidor's reflection principle (`IsSupercompact.exists_reflection`) takes its place: an embedding
 of some `V_θ` in `V_Θ` that sends its critical point to `δ`. -/
 theorem exists_good {A : V} (hA : Predense F.P A) : ∃ E, IsFunc E (fins (Vs (succ F.δ))) (fins (Vs (succ F.δ))) ∧
     ∀ x, x ∈ Pk F.κ (Vs (succ F.δ)) → ClosedUnder E x → Good F.δ F.κ A x := by

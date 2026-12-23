@@ -58,8 +58,9 @@ variable (V) in
 
 Departure from the paper: the paper takes for `Θ` "a big enough regular cardinal". The claim that `V_Θ ⊆ 𝒳̄[G]` needs `V_Θ` to be closed under subsets
 of size less than `δ` and to satisfy the instances of replacement that the generic ultrapower uses. Here `V_Θ` reflects every formula (`refl`),
-because both `𝒳` and `V_Θ` are ground models of generic extensions, which the forcing theorem takes to be models of ZFC. Such a `Θ` need not exist in `V`; it exists in an
-elementary extension of `V` (`exists_reflecting_extension`), which has the same counterexamples to the theorem. -/
+because the library compares generic extensions of `𝒳` and of `V_Θ` as extensions of models of ZFC; a beth fixed point `Θ` of cofinality at least `δ` would also
+repair the step. Such a `Θ` need not exist in `V`. It exists in an elementary extension of `V` (`exists_reflecting_extension`), to which a counterexample is
+transferred. -/
 structure Frame where
   /-- The supercompact cardinal. -/
   δ : V

@@ -6,7 +6,7 @@
 **What the paper uses.** Corollary 4.6, at the end of the proof of Tower Sealing (Theorem 3.4): every universally Baire set of
 `V[J]` belongs to `j(Γ^∞)`.
 
-**Status: assumed.** `UltimateL.Steel.Corollary4_6` is a proposition and a hypothesis of every theorem that uses it.
+**Status: assumed.** [`UltimateL.Steel.Corollary4_6`](../../../palomar/UltimateL/Challenge.lean#L718) is a proposition and a hypothesis of every theorem that uses it.
 
 ## The Lean statement and the source
 
@@ -21,11 +21,11 @@ The two pointclasses agree for all large `l` when there is a proper class of Woo
 universally Baire sets are weakly homogeneously Suslin (Steel, Theorem 3.1), the Martin–Solovay tree (Theorem 1.20) and the
 Martin–Steel theorem (Theorem 2.1, whose proof Steel omits).
 
-The full tower does not need this result: see `UltimateL.towerSealing_full`.
+The full tower does not need this result: see [`UltimateL.towerSealing_full`](../../Section3/Sealing.lean#L129).
 
 ## What a proof needs
 
-By `UltimateL.towerSealing_iff` it is enough to show that every universally Baire set of `V[J]` belongs to the generic ultrapower `M`. This needs:
+By [`UltimateL.towerSealing_iff`](../../Section3/Sealing.lean#L99) it is enough to show that every universally Baire set of `V[J]` belongs to the generic ultrapower `M`. This needs:
 
 - homogeneity systems of measures and weakly homogeneous trees;
 - Woodin's theorem that universally Baire sets have weakly homogeneous trees, by the stationary tower at a Woodin cardinal above `δ`;

@@ -9,8 +9,7 @@ A set `a` of `V` is seen as a set of subsets of `⋃ a`. For `c` with `⋃ a ⊆
 `Pr c a` says that intersection with `⋃ a` maps `c` into `a`.
 
 A `TowerUF V` is a family `J` of sets of `V`, not necessarily in `V`, that is directed for `Pr` and
-decides every subset of its members. Two cases are used: the generic filter of a stationary tower,
-and an ultrafilter of `V` on a set. The ultrapower `J.Ult` consists of the functions of `V` with
+decides every subset of its members, such as the generic filter of a stationary tower. The ultrapower `J.Ult` consists of the functions of `V` with
 domain in `J`, up to equality on a member of `J`. Łoś's theorem is `TowerUF.los`.
 -/
 

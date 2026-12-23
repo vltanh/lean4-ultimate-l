@@ -6,7 +6,7 @@
 **What the paper uses.** The proof of Theorem 3.7 takes a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the same reals and
 the same universally Baire sets, for a generic filter `J` on the countable tower at `δ`.
 
-**Status: assumed.** `UltimateL.Larson.Agreement` is a proposition and a hypothesis of every theorem that uses it.
+**Status: assumed.** [`UltimateL.Larson.Agreement`](../../../palomar/UltimateL/Challenge.lean#L692) is a proposition and a hypothesis of every theorem that uses it.
 
 ## The Lean statement and the source
 

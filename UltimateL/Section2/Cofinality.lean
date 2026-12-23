@@ -273,7 +273,7 @@ def MemE (x Z : V) : Prop := ∃ z g ζ μ S, (z ∈ Z ∧ g ∈ Z ∧ ζ ∈ Z 
 
 /-- **Subclaim** (`subclaim:Ex-dense`). For the countable tower, the set `E_x` is dense in `𝕏^*`.
 
-Departure from the paper: the measurability of `μ` is given by a normal measure on `P_μ(μ)` instead of a normal ultrafilter on `μ`. The two are equivalent, and
+Departure from the paper: the measurability of `μ` is given by a normal measure on `P_μ(μ)` instead of a `μ`-complete ultrafilter on `μ`. The two are equivalent, and
 the first is the case `μ` of the measures by which supercompactness is defined. -/
 theorem dense_E (hκ : IsOmega1 F.κ) {Y x : V} (hY : Y ∈ xP F.κ (Vs F.Λ) F.g F.c) (hx : x ∈ Vs F.Θ) :
     ∃ Z, Z ∈ xP F.κ (Vs F.Λ) F.g F.c ∧ EndExt F.δ Z Y ∧ F.MemE x Z := by
