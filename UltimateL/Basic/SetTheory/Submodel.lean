@@ -89,6 +89,12 @@ theorem mem_of₃ {F : M → M → M → M} {F' : V → V → V → V}
   exact this ▸ (F _ _ _).2
 
 omit [IsZFC V] in
+theorem mem_of_fin {n : ℕ} {F : (Fin n → M) → M} {F' : (Fin n → V) → V} (h : DT2 F F') (c : Fin n → M) :
+    F' (fun i => (c i : V)) ∈ M := by
+  have := h.map (inc M) c
+  exact this ▸ (F _).2
+
+omit [IsZFC V] in
 /-- A notion defined without parameters has the same meaning in `M` as in `V`. -/
 theorem iff₁ {P : M → Prop} {P' : V → Prop} (h : DP2 (fun c : Fin 1 → M => P (c 0)) fun c : Fin 1 → V => P' (c 0))
     (x : M) : P x ↔ P' x := (h.map (inc M) ![x]).symm

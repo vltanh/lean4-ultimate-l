@@ -267,7 +267,7 @@ theorem exists_isMeas {β : V} (hβ : β ∈ F.δ) : ∃ μ, μ ∈ F.δ ∧ β 
   exact ⟨_, r.inter_mem, mem_inter.2 ⟨(r.mem_m β).2 hr, hβ⟩, r.isMeas F.sc⟩
 
 /-- The set `E_x` of the conditions `Z` for which `sup (Z ∩ μ)` codes `x`. -/
-def MemE (x Z : V) : Prop := ∃ z g ζ μ S, (z ∈ Z ∧ g ∈ Z ∧ ζ ∈ Z ∧ μ ∈ Z ∧ S ∈ Z) ∧
+def MemE (x Z : V) : Prop := ∃ z g ζ μ S, (z ∈ Z ∧ g ∈ Z ∧ ζ ∈ Z ∧ μ ∈ Z ∧ S ∈ Z ∩ Vs F.Θ) ∧
   (x ∈ z ∧ z ∈ Pk F.δ (Vs F.Θ) ∧ ζ ∈ F.δ ∧ IsBij g ζ z) ∧ (ζ ∈ μ ∧ μ ∈ F.δ ∧ IsMeas μ ∧ IsSplitting μ ζ S) ∧
     ∃ i, i ∈ ζ ∧ app g i = x ∧ sUnion (Z ∩ μ) ∈ app S i
 
@@ -403,7 +403,7 @@ theorem dense_E (hκ : IsOmega1 F.κ) {Y x : V} (hY : Y ∈ xP F.κ (Vs F.Λ) F.
         hsge η hημ β h4⟩
   refine ⟨_, mem_xP.2 ⟨hZE, hZs⟩, .trans hδO (.of_mem (Subset.trans h3.1 hYZ) fun z hz hzV =>
     hdag i hiμ z (hZM z hz) hzV) h1, z, g, ζ, μ, S, ⟨hYZ z (h3.1 z hz), hYZ g (h3.1 g hg.1), hYZ ζ (h3.1 ζ hζ.1),
-      hYZ μ hμM.1, hYZ S hSM.1⟩, ⟨hxz, hzP, hζδ, hgb⟩, ⟨hμO.trans ((hδO.mem hdy).trans hζd hd₁y) hdμ, hμδ, hμ, hS⟩,
+      hYZ μ hμM.1, mem_inter.2 ⟨hYZ S hSM.1, hSM.2⟩⟩, ⟨hxz, hzP, hζδ, hgb⟩, ⟨hμO.trans ((hδO.mem hdy).trans hζd hd₁y) hdμ, hμδ, hμ, hS⟩,
       ξ, hξ, hgξ, by rw [hsup]; exact hiS⟩
 
 end Frame
