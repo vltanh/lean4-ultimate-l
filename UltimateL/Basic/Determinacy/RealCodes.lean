@@ -147,14 +147,95 @@ theorem encn_inj {x y n m : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) (hn : n ∈ (
       obtain ⟨rfl, h3⟩ := ih j hj h1
       exact ⟨rfl, by rw [← (mem_Rl.1 hx).snoc_rst hn, ← (mem_Rl.1 hy).snoc_rst hn, h3, h2]⟩
 
+/-! ### Codes of functions -/
+
+theorem Rl_ext {x y : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) (h : ∀ k, k ∈ (omega : V) → app x k = app y k) : x = y := (mem_Rl.1 hx).ext (mem_Rl.1 hy) h
+
+/-- The least number of digits of `x` that decides the digit `k` of the value at `x` of the function with the code `c`. -/
+noncomputable def dcd (c x k : V) : V := lst fun n => n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅
+
+@[defn] protected theorem DT.dcd {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => dcd (f c) (g c) (h c) := by
+  unfold SetModel.dcd; prove_def
+
+theorem dcd_mem (c x k : V) : dcd c x k ∈ (omega : V) := by
+  rcases lst_eq_iff.1 (rfl : dcd c x k = lst fun n => n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅) with h | ⟨-, h⟩
+  · exact h.2.1.1
+  · rw [h]; exact empty_mem_omega
+
+/-- The value at `x` of the function with the code `c`. -/
+noncomputable def cf (c x : V) : V := lam omega fun k => sUnion (app c (pr k (encn x (dcd c x k))))
+
+@[defn] protected theorem DT.cf {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => cf (f c) (g c) := by unfold SetModel.cf; prove_def
+
+theorem app_cf {c x k : V} (hk : k ∈ (omega : V)) : app (cf c x) k = sUnion (app c (pr k (encn x (dcd c x k)))) := app_lam hk
+
+theorem sUnion_mem_omega {k : V} (hk : k ∈ (omega : V)) : sUnion k ∈ (omega : V) := by
+  rcases omega_cases hk with rfl | ⟨j, hj, rfl⟩
+  · rw [show sUnion (∅ : V) = ∅ from SetModel.ext fun z => by simp]; exact hk
+  · rwa [sUnion_succ (isOrd_of_mem_omega hj).1]
+
+theorem cf_mem {c x : V} (hc : c ∈ Rl V) (hx : x ∈ Rl V) : cf c x ∈ Rl V := mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by
+  rw [app_lam hk]; exact sUnion_mem_omega ((mem_Rl.1 hc).app_mem (pr_mem hk (encn_mem hx (dcd_mem c x k)))))
+
+/-- A digit of the value at `x` is read from the code at the first `n` digits of `x` as soon as these decide it, if all entries of the code on `x` agree. -/
+theorem app_cf_eq {c x k n v : V} (hk : k ∈ (omega : V)) (hn : n ∈ (omega : V)) (hv : v ∈ (omega : V)) (h : app c (pr k (encn x n)) ≠ ∅)
+    (h' : ∀ m, m ∈ (omega : V) → app c (pr k (encn x m)) ≠ ∅ → app c (pr k (encn x m)) = succ v) : app (cf c x) k = v := by
+  have h1 := lst_spec (P := fun n => n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅) (isOrd_of_mem_omega hn) ⟨hn, h⟩
+  rw [app_cf hk, h' _ (dcd_mem c x k) h1.2.1.2, sUnion_succ (isOrd_of_mem_omega hv).1]
+
+/-- Every digit of a value of a continuous function depends on finitely many digits of the argument. -/
+theorem IsCts.exists_digits {f x k : V} (hf : IsCts f) (hx : x ∈ Rl V) (hk : k ∈ (omega : V)) :
+    ∃ n, n ∈ (omega : V) ∧ ∀ y, y ∈ Rl V → rst y n = rst x n → app (app f y) k = app (app f x) k := by
+  have hO : IsOpenR (sep (Rl V) fun y => app y k = app (app f x) k) := by
+    refine ⟨fun y hy => ((mem_sep).1 hy).1, fun y hy => ⟨succ k, succ_mem_omega hk, fun z hz h => (mem_sep).2 ⟨hz, ?_⟩⟩⟩
+    obtain ⟨hy, h1⟩ := (mem_sep).1 hy
+    have h2 := mem_omega_subset (succ_mem_omega hk)
+    rw [← h1, ← (mem_Rl.1 hz).app_rst h2 (mem_succ.2 (.inr rfl)), h, (mem_Rl.1 hy).app_rst h2 (mem_succ.2 (.inr rfl))]
+  obtain ⟨n, hn, h⟩ := (hf.2 _ hO).2 x (mem_pre.2 ⟨hx, (mem_sep).2 ⟨hf.1.app_mem hx, rfl⟩⟩)
+  exact ⟨n, hn, fun y hy hyx => ((mem_sep).1 (mem_pre.1 (h y hy hyx)).2).2⟩
+
+/-- **Every continuous function has a code.** -/
+theorem exists_code_cts {f : V} (hf : IsCts f) : ∃ c, c ∈ Rl V ∧ ∀ x, x ∈ Rl V → cf c x = app f x := by
+  have hfm : ∀ {x k}, x ∈ Rl V → k ∈ (omega : V) → app (app f x) k ∈ (omega : V) := fun hx hk => (mem_Rl.1 (hf.1.app_mem hx)).app_mem hk
+  let Q : V → V → Prop := fun j u => ∃ x, x ∈ Rl V ∧ ∃ n, n ∈ (omega : V) ∧ ∃ k, k ∈ (omega : V) ∧ j = pr k (encn x n) ∧ u = succ (app (app f x) k) ∧
+    ∀ y, y ∈ Rl V → rst y n = rst x n → app (app f y) k = app (app f x) k
+  have hQ : ∀ {m : ℕ} {f g : (Fin m → V) → V}, DT f → DT g → DP fun c => Q (f c) (g c) := fun hf hg => by prove_def
+  have hQu : ∀ j u v, Q j u → Q j v → u = v := by
+    rintro j u v ⟨x, hx, n, hn, k, hk, rfl, rfl, h⟩ ⟨x', hx', n', hn', k', hk', h1, rfl, h'⟩
+    obtain ⟨rfl, h2⟩ := pr_inj hk (encn_mem hx hn) hk' (encn_mem hx' hn') h1
+    obtain ⟨rfl, h3⟩ := encn_inj hx hx' hn hn' h2
+    rw [h x' hx' h3.symm]
+  obtain ⟨c, hc, h1⟩ := exists_fn_of_unique (R := fun j u => Q j u ∨ (∀ v, ¬ Q j v) ∧ u = ∅) (omega : V) (fun j _ => by
+      by_cases h : ∃ v, Q j v
+      · exact ⟨_, .inl h.choose_spec⟩
+      · exact ⟨∅, .inr ⟨fun v hv => h ⟨v, hv⟩, rfl⟩⟩) (fun j _ u v hu hv => by
+      rcases hu with hu | ⟨hu, rfl⟩ <;> rcases hv with hv | ⟨hv, rfl⟩
+      exacts [hQu j u v hu hv, (hv u hu).elim, (hu v hv).elim, rfl]) (by prove_def)
+  have hcR : c ∈ Rl V := mem_Rl.2 (hc.isFunc fun j hj => by
+    rcases h1 j hj with ⟨x, hx, n, hn, k, hk, -, h2, -⟩ | ⟨-, h2⟩
+    · rw [h2]; exact succ_mem_omega (hfm hx hk)
+    · rw [h2]; exact empty_mem_omega)
+  refine ⟨c, hcR, fun x hx => Rl_ext (cf_mem hcR hx) (hf.1.app_mem hx) fun k hk => ?_⟩
+  obtain ⟨n, hn, h2⟩ := hf.exists_digits hx hk
+  refine app_cf_eq hk hn (hfm hx hk) (fun h3 => ?_) fun m hm h3 => ?_
+  · rcases h1 _ (pr_mem hk (encn_mem hx hn)) with ⟨_, _, _, _, _, _, -, h4, -⟩ | ⟨h4, -⟩
+    · rw [h3] at h4; exact succ_ne_empty _ h4.symm
+    · exact h4 _ ⟨x, hx, n, hn, k, hk, rfl, rfl, h2⟩
+  · rcases h1 _ (pr_mem hk (encn_mem hx hm)) with ⟨x', hx', n', hn', k', hk', h4, h5, h6⟩ | ⟨-, h4⟩
+    · obtain ⟨rfl, h7⟩ := pr_inj hk (encn_mem hx hm) hk' (encn_mem hx' hn') h4
+      obtain ⟨rfl, h8⟩ := encn_inj hx hx' hm hn' h7
+      rw [h5, h6 x hx h8]
+    · exact (h3 h4).elim
+
+theorem lam_cf_eq {f c : V} (hf : IsCts f) (h : ∀ x, x ∈ Rl V → cf c x = app f x) : lam (Rl V) (cf c) = f :=
+  (isFn_lam _).ext hf.1.isFn fun x hx => by rw [app_lam hx, h x hx]
+
 /-! ### Pairs of reals and tags -/
 
 /-- The real with the halves `x` and `y`. -/
 noncomputable def jn (x y : V) : V := sUnion (sep (Rl V) fun w => evn w = x ∧ odd w = y)
 
 @[defn] protected theorem DT.jn {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => jn (f c) (g c) := by unfold SetModel.jn; prove_def
-
-theorem Rl_ext {x y : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) (h : ∀ k, k ∈ (omega : V) → app x k = app y k) : x = y := (mem_Rl.1 hx).ext (mem_Rl.1 hy) h
 
 /-- A real is determined by its halves. -/
 theorem eq_of_halves {w w' : V} (hw : w ∈ Rl V) (hw' : w' ∈ Rl V) (h : evn w = evn w') (h' : odd w = odd w') : w = w' := by
