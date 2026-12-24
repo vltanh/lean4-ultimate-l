@@ -46,6 +46,7 @@ structure ItInv (A B D Γ Z c Y ν l s h : V) : Prop where
   mono : ∀ i, i ∈ succ (dom s) → (app h i)⟪9⟫ = (app h (dom s))⟪9⟫ ∨ (app h i)⟪9⟫ ∈ (app h (dom s))⟪9⟫
   low : ∀ i, i ∈ succ (dom s) → i ≠ ∅ → LowM Γ (app ν (rst s i)) (rst s i) (app h (dom s))⟪1⟫ (app (app h (dom s))⟪2⟫ i) (app (app h (dom s))⟪2⟫ (app l (rst s i)))
   stp : ∀ m, dom s = succ m → ItStp D Γ s m (app h m) (app h (app l s)) (app h (dom s))
+  root : (app h ∅)⟪0⟫ = (app h ∅)⟪3⟫ ∧ (app h ∅)⟪1⟫ = (app h ∅)⟪4⟫
 
 theorem itInv_iff {A B D Γ Z c Y ν l s h : V} : ItInv A B D Γ Z c Y ν l s h ↔ IsFn h (succ (dom s)) ∧ GE A B (app h (dom s))⟪1⟫ (app h (dom s))⟪0⟫ ∧
     IsFunc (app h (dom s))⟪2⟫ (succ (dom s)) (app (app h (dom s))⟪1⟫ Y) ∧
@@ -54,8 +55,8 @@ theorem itInv_iff {A B D Γ Z c Y ν l s h : V} : ItInv A B D Γ Z c Y ν l s h 
       (app h i)⟪9⟫) ∧
     (∀ i, i ∈ succ (dom s) → (app h i)⟪9⟫ = (app h (dom s))⟪9⟫ ∨ (app h i)⟪9⟫ ∈ (app h (dom s))⟪9⟫) ∧
     (∀ i, i ∈ succ (dom s) → i ≠ ∅ → LowM Γ (app ν (rst s i)) (rst s i) (app h (dom s))⟪1⟫ (app (app h (dom s))⟪2⟫ i) (app (app h (dom s))⟪2⟫ (app l (rst s i)))) ∧
-    ∀ m, dom s = succ m → ItStp D Γ s m (app h m) (app h (app l s)) (app h (dom s)) :=
-  ⟨fun h => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8⟩, fun ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩ => ⟨h1, h2, h3, h4, h5, h6, h7, h8⟩⟩
+    (∀ m, dom s = succ m → ItStp D Γ s m (app h m) (app h (app l s)) (app h (dom s))) ∧ (app h ∅)⟪0⟫ = (app h ∅)⟪3⟫ ∧ (app h ∅)⟪1⟫ = (app h ∅)⟪4⟫ :=
+  ⟨fun h => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9⟩, fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ => ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩⟩
 
 @[defn] protected theorem DP.itInv {f₀ f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ f₉ f₁₀ : (Fin n → V) → V} (h₀ : DT f₀) (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅)
     (h₆ : DT f₆) (h₇ : DT f₇) (h₈ : DT f₈) (h₉ : DT f₉) (h₁₀ : DT f₁₀) :
@@ -114,7 +115,7 @@ theorem exists_root : ∃ h₀, ItInv A B D Γ Z c Y ν l ∅ h₀ := by
   have h1 := (mem_FinSeq_dom (empty_mem_FinSeq (upair st st))).2
   have h2 : app (snoc ∅ st) ∅ = st := by have := app_snoc_last h1 (show st ∈ upair st st by simp); rwa [dom_empty] at this
   have h3 : ∀ {i : V}, i ∈ succ ∅ → i = ∅ := fun hi => (mem_succ.1 hi).resolve_left (notMem_empty _)
-  refine ⟨snoc ∅ st, ⟨(isFunc_snoc h1 (by simp)).isFn, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi hi0 => ?_, fun m hm => ?_⟩⟩ <;> rw [dom_empty] at *
+  refine ⟨snoc ∅ st, ⟨(isFunc_snoc h1 (by simp)).isFn, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi hi0 => ?_, fun m hm => ?_, by rw [h2, e0, e1, e3, e4]; exact ⟨rfl, rfl⟩⟩⟩ <;> rw [dom_empty] at *
   · rw [h2, e0, e1]; exact hge
   · rw [h2, e1, e2, hid h.Y_mem]; exact h0
   · obtain rfl := h3 hi
@@ -175,7 +176,7 @@ theorem exists_next {s H₀ a : V} (hs : s ∈ FinSeq S) (hh : ItInv A B D Γ Z 
   have hold : ∀ {i}, i ∈ succ (dom s) → app (snoc H₀ st) i = app H₀ i := fun hi => app_snoc_of_mem hhX hX hi
   have hnew : app (snoc H₀ st) (succ (dom s)) = st := app_snoc_last hhX hX
   have hcase : ∀ {i : V}, i ∈ succ (succ (dom s)) → i ∈ succ (dom s) ∨ i = succ (dom s) := fun hi => mem_succ.1 hi
-  refine ⟨st, ⟨?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi hi0 => ?_, fun m hm => ?_⟩⟩ <;> rw [hd] at *
+  refine ⟨st, ⟨?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi hi0 => ?_, fun m hm => ?_, by rw [hold ((isOrd_empty.mem_succ_iff (isOrd_of_mem_omega hk)).2 fun z hz => (notMem_empty z hz).elim)]; exact hh.root⟩⟩ <;> rw [hd] at *
   · exact (isFunc_snoc hhX hX).isFn
   · rw [hnew, e0, e1]; exact h3
   · rw [hnew, e1, e2]; exact h4
@@ -207,5 +208,71 @@ theorem exists_iterations : ∃ F, IsFn F (FinSeq S) ∧ ∀ s, s ∈ FinSeq S �
   exact ⟨F, hF, h1⟩
 
 end MSys
+
+/-! ### The records of the nodes -/
+
+/-- The record `r(s)` of every finite sequence `s`: the last round for `s`. -/
+structure Nodes (A B D Γ Z c S Y ν l r : V) : Prop where
+  root : (app r ∅)⟪0⟫ = (app r ∅)⟪3⟫ ∧ (app r ∅)⟪1⟫ = (app r ∅)⟪4⟫
+  ge : ∀ s, s ∈ FinSeq S → GE A B (app r s)⟪1⟫ (app r s)⟪0⟫
+  func : ∀ s, s ∈ FinSeq S → IsFunc (app r s)⟪2⟫ (succ (dom s)) (app (app r s)⟪1⟫ Y)
+  recs : ∀ s, s ∈ FinSeq S → Rec A B D Γ Z c (app r s)⟪3⟫ (app r s)⟪4⟫ (app r s)⟪5⟫ (app r s)⟪6⟫ (app r s)⟪7⟫ (app r s)⟪8⟫ (app r s)⟪9⟫
+  rel : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → RelM D Γ (app ν (rst s i)) (app r s)⟪0⟫ (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app r (rst s i))⟪3⟫ (app r (rst s i))⟪7⟫
+    (app r (rst s i))⟪8⟫ (app r (rst s i))⟪9⟫
+  low : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → i ≠ ∅ →
+    LowM Γ (app ν (rst s i)) (rst s i) (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app (app r s)⟪2⟫ (app l (rst s i)))
+  stp : ∀ s, s ∈ FinSeq S → ∀ m, dom s = succ m → ItStp D Γ s m (app r (rst s m)) (app r (rst s (app l s))) (app r s)
+
+theorem rst_mem_FinSeq {S s i : V} (hs : s ∈ FinSeq S) (hi : i ∈ succ (dom s)) : rst s i ∈ FinSeq S ∧ dom (rst s i) = i := by
+  obtain ⟨hk, hsf⟩ := mem_FinSeq_dom hs
+  have h1 := hsf.rst (show i ⊆ dom s by
+    rcases mem_succ.1 hi with h1 | rfl
+    exacts [(isOrd_of_mem_omega hk).1 _ h1, fun _ hz => hz])
+  exact ⟨mem_FinSeq.2 ⟨i, isOrd_omega.1 _ (succ_mem_omega hk) _ hi, h1⟩, h1.dom_eq⟩
+
+theorem MSys.exists_nodes {A B D Γ Z R c c' S ν l Y : V} (h : MSys A B D Γ Z R c c' S ν l Y) : ∃ r, Nodes A B D Γ Z c S Y ν l r := by
+  obtain ⟨F, hF, h1⟩ := h.exists_iterations
+  -- the rounds for `s` are the last rounds for the restrictions of `s`
+  have key : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → app (app F s) i = app (app F (rst s i)) i := by
+    have h2 : ∀ k, k ∈ (omega : V) → ∀ s, IsFunc s k S → ∀ i, i ∈ succ k → app (app F s) i = app (app F (rst s i)) i := fun k hk => by
+      refine omega_induction (P := fun k => ∀ s, IsFunc s k S → ∀ i, i ∈ succ k → app (app F s) i = app (app F (rst s i)) i) (by prove_def)
+        (fun s hs i hi => ?_) (fun k hk ih s hs i hi => ?_) hk
+      · obtain rfl : i = ∅ := (mem_succ.1 hi).resolve_left (notMem_empty _)
+        rw [hs.rst_self]
+      · rcases mem_succ.1 hi with hi | rfl
+        · have hsub : k ⊆ succ k := fun z hz => mem_succ.2 (.inl hz)
+          have hsk := hs.rst hsub
+          have ha := hs.app_mem (mem_succ.2 (.inr rfl))
+          have hsF : rst s k ∈ FinSeq S := mem_FinSeq.2 ⟨k, hk, hsk⟩
+          have e : s = snoc (rst s k) (app s k) := hs.isFn.ext (isFunc_snoc hsk ha).isFn fun i hi => by
+            rcases mem_succ.1 hi with hi | rfl
+            · rw [app_snoc_of_mem hsk ha hi, hs.app_rst hsub hi]
+            · rw [app_snoc_last hsk ha]
+          obtain ⟨x, hx⟩ := (h1 _ hsF).2 _ ha
+          have h3 := (h1 _ hsF).1.fn
+          rw [hsk.dom_eq] at h3
+          obtain ⟨X, hX, h4⟩ := h3.exists_isFunc x
+          have hik : i ⊆ k := by
+            rcases mem_succ.1 hi with h5 | rfl
+            exacts [(isOrd_of_mem_omega hk).1 _ h5, fun _ hz => hz]
+          rw [← e] at hx
+          rw [hx, app_snoc_of_mem h4 hX hi, ih _ hsk i hi, rst_rst hik]
+        · rw [hs.rst_self]
+    exact fun s hs => h2 _ (mem_FinSeq_dom hs).1 s (mem_FinSeq_dom hs).2
+  let r : V := lam (FinSeq S) fun s => app (app F s) (dom s)
+  have hr : ∀ {s}, s ∈ FinSeq S → app r s = app (app F s) (dom s) := fun hs => app_lam (F := fun s => app (app F s) (dom s)) hs
+  have hr' : ∀ {s i}, s ∈ FinSeq S → i ∈ succ (dom s) → app (app F s) i = app r (rst s i) := fun {s i} hs hi => by
+    rw [hr (rst_mem_FinSeq hs hi).1, (rst_mem_FinSeq hs hi).2, key s hs i hi]
+  refine ⟨r, ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs i hi => ?_, fun s hs i hi hi0 => ?_, fun s hs m hm => ?_⟩
+  · have h2 := (h1 _ (empty_mem_FinSeq S)).1.root
+    rw [hr (empty_mem_FinSeq S), dom_empty]; exact h2
+  · rw [hr hs]; exact (h1 s hs).1.ge
+  · rw [hr hs]; exact (h1 s hs).1.func
+  · rw [hr hs]; exact (h1 s hs).1.recs _ (mem_succ.2 (.inr rfl))
+  · rw [hr hs, ← hr' hs hi]; exact (h1 s hs).1.rel i hi
+  · rw [hr hs]; exact (h1 s hs).1.low i hi hi0
+  · have hm' : m ∈ succ (dom s) := mem_succ.2 (.inl (hm ▸ mem_succ.2 (.inr rfl)))
+    have hl : app l s ∈ succ (dom s) := mem_succ.2 (.inl (h.l_mem s hs (hm ▸ succ_ne_empty m)))
+    rw [hr hs, ← hr' hs hm', ← hr' hs hl]; exact (h1 s hs).1.stp m hm
 
 end SetModel
