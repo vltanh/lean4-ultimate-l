@@ -9,7 +9,7 @@ public import UltimateL.Basic.SetTheory.Lift
 For a level `Q`, a set `K` and an element `a` of `Q`, the type `Tp K Q a` consists of the pairs `⟨c, p⟩ ∈ K` such that the formula with the code `c` holds in
 `Q` for `p` and `a`. The parameters are coded as nested pairs (`nst`).
 
-* `exists_code`: a bounded formula about `Q`, about elements of `K` and about the components of `a` is decided by the type (`Tp_iff`).
+* `exists_code_of_D0`: a bounded formula about `Q`, about elements of `K` and about the components of `a` is decided by the type (`Tp_iff`).
 * `TpW`: the definition of the type by a bounded formula (`tpW_iff`).
 * `nx M Q`: the least level of `M` that contains the level `Q`.
 
@@ -85,7 +85,7 @@ variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 def tval {k m : ℕ} (Q : V) (x : Fin k → V) (e : Fin m → V) : Option (Fin k ⊕ Fin m) → V := fun o => o.elim Q (Sum.elim x e)
 
 /-- A bounded formula about `Q` and the components of `p` and `a` is a first-order formula about `p` and `a` in `Q`. -/
-theorem exists_code {N k m : ℕ} {P : ∀ A : ZModel.{u}, (Fin N → A) → Prop} (hP : D0 P) (g : Fin N → Option (Fin k ⊕ Fin m)) :
+theorem exists_code_of_D0 {N k m : ℕ} {P : ∀ A : ZModel.{u}, (Fin N → A) → Prop} (hP : D0 P) (g : Fin N → Option (Fin k ⊕ Fin m)) :
     ∃ c : V, c ∈ Vs (omega : V) ∧ ∀ (Q : V) (x : Fin k → V) (e : Fin m → V), IsTrans Q → nst x ∈ Q → nst e ∈ Q →
       (snoc (snoc ∅ (nst x)) (nst e) ∈ Sat Q c ↔ P ⟨V⟩ fun i => tval Q x e (g i)) := by
   obtain ⟨P₁, hP₁, h1⟩ := D0.unpack (V := V) (n := m + 1) (k := k) hP fun i => (g i).elim (.inl (Fin.last m)) (Sum.elim .inr fun j => .inl j.castSucc)
@@ -147,7 +147,7 @@ theorem IsLvl.isPar {M Q : V} (h : IsLvl M Q) : IsPar Q := ⟨h.trans _ h.codes,
 theorem Tp_iff {N k m : ℕ} {P : ∀ A : ZModel.{u}, (Fin N → A) → Prop} (hP : D0 P) (g : Fin N → Option (Fin k ⊕ Fin m)) {K Q Q' : V} {x : Fin k → V}
     {e e' : Fin m → V} (h : Tp K Q (nst e) = Tp K Q' (nst e')) (hK : IsPar K) (hx : ∀ i, x i ∈ K) (hQ : IsTrans Q) (hQ' : IsTrans Q') (hKQ : K ⊆ Q) (hKQ' : K ⊆ Q')
     (he : nst e ∈ Q) (he' : nst e' ∈ Q') : (P ⟨V⟩ fun i => tval Q x e (g i)) ↔ P ⟨V⟩ fun i => tval Q' x e' (g i) := by
-  obtain ⟨c, hc, h1⟩ := exists_code (V := V) hP g
+  obtain ⟨c, hc, h1⟩ := exists_code_of_D0 (V := V) hP g
   have hxK := nst_mem hK.empty_mem hK.pair hx
   have hcK := hK.pair _ (hK.codes _ hc) _ hxK
   rw [← h1 Q x e hQ (hKQ _ hxK) he, ← h1 Q' x e' hQ' (hKQ' _ hxK) he']
