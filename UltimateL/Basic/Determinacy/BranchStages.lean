@@ -27,20 +27,20 @@ universe u
 variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 
 /-- The properties of the level `Q` of the model `O`, the level `Q'` of its ultrapower, and the level `Qm` of the model `M` that contains the extender. -/
-structure StageP (Q Qm W E P K C Q' N v Dm L : V) : Prop where
+structure StageP (Q Qm W E P K C Q' N v : V) : Prop where
   ult : UltCtx Q W E P K C
   isUlt : IsUlt E P K C Q N v
   mem : W ∈ Qm ∧ E ∈ Qm ∧ P ∈ Qm ∧ K ∈ Qm ∧ C ∈ Qm
   mem' : P ∈ Q
   pairB : prod K K ⊆ K
   lvl : IsLvl N Q'
-  hull : HullP N Q' Dm L
 
 /-- **One stage.** The map `e : A → O` gives the levels `q(β)` of `O`; the extender `E` of `M` gives the ultrapower `O'` of `O`. -/
 theorem StrCtx.stage {A B D I q O M D₁ W E K C O' v e Qm β α Dm : V} (h : StrCtx O M D₁ W E K C) (hU : IsUlt E (power K ∩ D₁) K C O O' v) (hq : Lad A D I q)
     (hA : IsMdl A) (hD : GL A D) (he : GE A B e O) (he' : PEmb (cmp (ultEmb O K v) e) A A O') (hK : K ∈ app e D) (hβ : β ∈ app e I) (hα : α ∈ app (ultEmb O K v) β)
     (hQm : IsTrans Qm) (hDQ : D₁ ∈ Qm) (hDm : GL (app (cmp (ultEmb O K v) e) D) Dm) :
-    α ∈ app (cmp (ultEmb O K v) e) I ∧ ∃ N v' L, StageP (app (app e q) β) Qm W E (power K ∩ D₁) K C (app (app (cmp (ultEmb O K v) e) q) α) N v' Dm L := by
+    α ∈ app (cmp (ultEmb O K v) e) I ∧ StageP (app (app e q) β) Qm W E (power K ∩ D₁) K C (app (app (cmp (ultEmb O K v) e) q) α) (iu K v (app (app e q) β))
+      (rst v (prod (Fun (app (app e q) β) K) C)) ∧ ∃ L, HullP (iu K v (app (app e q) β)) (app (app (cmp (ultEmb O K v) e) q) α) Dm L := by
   have hO := h.mdlO
   have hO' := h.isMdl hU
   have hi := h.pEmb hU
@@ -67,8 +67,8 @@ theorem StrCtx.stage {A B D I q O M D₁ W E K C O' v e Qm β α Dm : V} (h : St
     constructor
     · exact fun h3 => hQ.full _ hKQ _ ((h.agree.2.2 y hy).2 (h.mem_D h3)) hy
     · exact fun h3 => h.hD.1.full _ h.hK.1.mem _ ((h.agree.2.2 y hy).1 (hO.trans _ hQO _ h3)) hy
-  refine ⟨hα', iu K v (app (app e q) β), rst v (prod (Fun (app (app e q) β) K) C), L, ⟨h.ultCtx.of_level hQ hQM hKQ, .of_level h.ultCtx hU hQ (hcl K hK),
-    ⟨hsub hW.mem, hsub (h.hD.1.trans _ hW.mem _ h.E_mem), hsub ?_, hsub h.hK.1.mem, hsub h.hC.1.mem⟩, ?_, fun p hp => ?_, ?_, ?_⟩⟩
+  refine ⟨hα', ⟨h.ultCtx.of_level hQ hQM hKQ, .of_level h.ultCtx hU hQ (hcl K hK),
+    ⟨hsub hW.mem, hsub (h.hD.1.trans _ hW.mem _ h.E_mem), hsub ?_, hsub h.hK.1.mem, hsub h.hC.1.mem⟩, ?_, fun p hp => ?_, ?_⟩, L, ?_⟩
   · exact h.hD.1.pow _ h.hK.1.mem
   · rw [hP]; exact hQ.pow _ hKQ
   · obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hp
