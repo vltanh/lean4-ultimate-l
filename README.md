@@ -56,7 +56,7 @@ It is a hypothesis in the statement of every theorem that uses it, never an axio
 | --- | --- | --- |
 | [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L758) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
 
-The known proof uses determinacy in models `L(A, ℝ)`, which no Lean library has. The other results that the proofs cite are proved: the characterization of universally Baire sets by trees (Theorem 3.2), the good models of Lemma 2.8, [Steel's Corollary 4.6](UltimateL/External/Steel/README.md) in the form that the paper uses, the [agreement of `V[J]` with an extension by a Levy collapse](UltimateL/External/Larson/README.md), which the paper asserts, and the [Weak Sealing Theorem](UltimateL/External/Woodin/README.md).
+The known proof uses determinacy in models `L(A, ℝ)`, and a theorem about them whose proof relies on unpublished notes ([details](UltimateL/External/Woodin/README.md)). The other results that the proofs cite are proved: the characterization of universally Baire sets by trees (Theorem 3.2), the good models of Lemma 2.8, [Steel's Corollary 4.6](UltimateL/External/Steel/README.md) in the form that the paper uses, the [agreement of `V[J]` with an extension by a Levy collapse](UltimateL/External/Larson/README.md), which the paper asserts, and the [Weak Sealing Theorem](UltimateL/External/Woodin/README.md).
 
 ## What the audit found
 

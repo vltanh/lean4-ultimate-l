@@ -55,5 +55,13 @@ a generic filter `H` such that `V[H]` has the reals and the universally Baire se
 
 ## What a proof of Remark 4.4 needs
 
-Theorem 2.7(1) of the notes: under `V = Ultimate-L` each real is ordinal definable in `L(A, ℝ)` for some universally Baire set `A`. Goldberg and Hathaway give a proof ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9). It uses
-determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem. The rest is an argument with the property of Baire: no well-order of the reals is universally Baire.
+Theorem 2.7(1) of the notes: under `V = Ultimate-L` each real is ordinal definable in `L(A, ℝ)` for some universally Baire set `A`. Goldberg and Hathaway give a proof ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9). For the
+set `A` that the axiom gives, it uses the following facts about `L(A, ℝ)`.
+
+- Determinacy, which follows from a proper class of Woodin cardinals by theorems of Martin, Steel and Woodin.
+- Homogeneous trees whose measures are ordinal definable. They come from the coding lemma and strong partition cardinals.
+- The `Σ²₁` basis theorem. Steel proves it for derived models ([*The derived model theorem*](https://math.berkeley.edu/~steel/papers/dm.pdf), Section 7), and nothing says that `L(A, ℝ)` is one. In general it follows from `Σ₁`-reflection to Suslin co-Suslin sets under AD⁺
+  ([Steel and Trang](https://math.berkeley.edu/~steel/papers/AD+reflection.pdf), Theorem 1). AD_ℝ fails in `L(A, ℝ)`, so there is a largest Suslin cardinal, and in this case the proof of Steel and Trang cites unpublished notes of Steel (*An optimal consistency strength lower bound for
+  AD_ℝ*, 2008) and of Zhu (*The Derived Model Theorem II*, 2010).
+
+The rest is an argument with the property of Baire: no well-order of the reals is universally Baire.

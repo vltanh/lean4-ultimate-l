@@ -416,7 +416,7 @@ Found while reading and proving, and checked on paper only, except where a Lean 
 
 ### The formalization
 
-- **The assumed result.** The known proof of Remark 4.4 needs determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem.
+- **The assumed result.** The known proof of Remark 4.4 needs determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem. For these models the proof of the basis theorem relies on unpublished notes ([details](../../UltimateL/External/Woodin/README.md)). A written proof of `Σ₁`-reflection in `L(A, ℝ)`, for `A` universally Baire, or an argument that avoids it, is the first thing needed.
 - **For other projects.** [`UltimateL/Basic/`](../../UltimateL/Basic) holds a library for models of ZFC that does not depend on the paper:
   - definability of predicates and terms, with tactics that prove it;
   - ordinals, cardinals, recursion, reflection, normal measures, and supercompact, Woodin and extendible cardinals;
