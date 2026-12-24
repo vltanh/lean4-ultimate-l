@@ -101,7 +101,7 @@ theorem DP.exists_lift {N : V → Prop} (hN : DP fun c : Fin 1 → V => N (c 0))
 
 section Z
 
-variable [IsZFC V]
+variable [IsZF V]
 
 /-- **Reflection for a definable class.** For every formula there is a definable operation on ordinals such that, for the limit ordinals `Θ` closed under it, `V_Θ ∩ N` reflects the formula
 for the class `N`. -/

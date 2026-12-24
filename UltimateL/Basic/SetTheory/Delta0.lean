@@ -212,7 +212,7 @@ macro "prove_d0" : tactic => `(tactic| repeat' d0_step)
 
 /-- Predicates with bounded quantifiers are absolute for end embeddings. -/
 theorem D0.endEmb {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : D0 P) {W U : Type u} [L.Structure W] [L.Structure U]
-    [IsZFC W] [IsZFC U] (e : EndEmb W U) (c : Fin n → W) : P ⟨U⟩ (fun i => e (c i)) ↔ P ⟨W⟩ c := by
+    [IsZF W] [IsZF U] (e : EndEmb W U) (c : Fin n → W) : P ⟨U⟩ (fun i => e (c i)) ↔ P ⟨W⟩ c := by
   obtain ⟨φ, hφ, h1⟩ := h
   obtain ⟨ψ, hψ, h2⟩ := D0.not ⟨φ, hφ, h1⟩
   have h3 : P ⟨W⟩ c → P ⟨U⟩ fun i => e (c i) := fun h => (h1 _ _).2 (e.realize_sigma1 (.delta0 hφ) c ((h1 _ _).1 h))

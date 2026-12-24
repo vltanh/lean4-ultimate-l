@@ -25,7 +25,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### The constants -/
 
@@ -270,6 +274,45 @@ theorem exists_sel {M D Γ U U' s X F G : V} (hM : IsMdl M) (hwd : WD M D) (hU :
 
 /-! ### The first ultrapower -/
 
+/-! ### The second ultrapower -/
+
+/-- The bounded form of the relation between the type of `⟨f, ∅, D, Γ⟩` in `F(g)` over `T` and the set `t`, for a `g ∈ X` that is related to `f`. -/
+def LowerW (o W L D Γ T X F s f t : V) : Prop := ∃ g, g ∈ X ∧ GmW Γ s f g ∧ ∃ α, α ∈ L ∧ α = app F g ∧ HgtW o W L D Γ f α ∧ ∃ e, e ∈ L ∧ (∀ z, z ∉ e) ∧ TypW o W L D Γ T α f e t
+
+theorem lowerW_iff {M L D Γ T X F s f t : V} (hM : IsMdl M) (hL : IsLvl M L) (hF : F ∈ L) (hX : X ∈ L) (hT : T ∈ D) : LowerW omega (Vs omega) L D Γ T X F s f t ↔
+    ∃ g, g ∈ X ∧ opair s (opair f g) ∈ Γ ∧ Hgt M D Γ f (app F g) ∧ t = Tp T (app F g) (tu f ∅ D Γ) := by
+  have h0 : ∀ {g}, g ∈ X → app F g ∈ L := fun hg => hL.app_mem hF (hL.trans _ hX _ hg)
+  constructor
+  · rintro ⟨g, hg, h1, _, -, rfl, h2, h3⟩
+    have h2 := ((hgtW_iff hM hL).1 h2).2
+    refine ⟨g, hg, gmW_iff.1 h1, h2, ?_⟩
+    exact (typW_iff hM hL h2.1 (h0 hg) (h2.1.trans _ (h2.1.trans _ h2.2.1 _ hT)) h2.2.2.2 h2.1.empty_mem h2.2.1 h2.2.2.1).1 ((exists_empty_iff hL.empty_mem).1 h3)
+  · rintro ⟨g, hg, h1, h2, h3⟩
+    refine ⟨g, hg, gmW_iff.2 h1, _, h0 hg, rfl, (hgtW_iff hM hL).2 ⟨h0 hg, h2⟩, (exists_empty_iff hL.empty_mem).2 ?_⟩
+    exact (typW_iff hM hL h2.1 (h0 hg) (h2.1.trans _ (h2.1.trans _ h2.2.1 _ hT)) h2.2.2.2 h2.1.empty_mem h2.2.1 h2.2.2.1).2 h3
+
+/-- Elementary maps preserve the relation of `lowerW_iff` for the elements of a set. -/
+theorem map_lower {i M N D Γ T X F s t Y : V} (hi : PEmb i M M N) (hM : IsMdl M) (hN : IsMdl N) (hD : D ∈ M) (hΓ : Γ ∈ M) (hT : T ∈ D) (hX : X ∈ M) (hF : F ∈ M) (hs : s ∈ M)
+    (ht : t ∈ M) (hY : Y ∈ M) (h : ∀ f, f ∈ Y → ∃ g, g ∈ X ∧ opair s (opair f g) ∈ Γ ∧ Hgt M D Γ f (app F g) ∧ t = Tp T (app F g) (tu f ∅ D Γ)) :
+    ∀ f, f ∈ app i Y → ∃ g, g ∈ app i X ∧ opair (app i s) (opair f g) ∈ app i Γ ∧ Hgt N (app i D) (app i Γ) f (app (app i F) g) ∧
+      app i t = Tp (app i T) (app (app i F) g) (tu f ∅ (app i D) (app i Γ)) := by
+  obtain ⟨L, hL, hL', h1⟩ := hi.exists_lvl (c := ![D, Γ, X, F]) (forall_vecCons hD (forall_vecCons hΓ (forall_vecCons hX (forall_vecCons hF forall_vecEmpty))))
+  have hTM := hM.trans _ hD _ hT
+  have h2 := (hi.d0 (p := fun _ c => ∀ f, f ∈ c 10 → LowerW (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) f (c 9)) (by simp only [LowerW]; prove_dl)
+    (c := ![omega, Vs omega, L, D, Γ, T, X, F, s, t, Y]) (forall_vecCons hi.dom.nat (forall_vecCons hi.dom.codes (forall_vecCons hL (forall_vecCons hD (forall_vecCons hΓ
+      (forall_vecCons hTM (forall_vecCons hX (forall_vecCons hF (forall_vecCons hs (forall_vecCons ht (forall_vecCons hY forall_vecEmpty)))))))))))).2
+        fun f hf => (lowerW_iff hM hL' (h1 3) (h1 2) hT).2 (h f hf)
+  change ∀ f, f ∈ app i Y → LowerW (app i omega) (app i (Vs omega)) (app i L) (app i D) (app i Γ) (app i T) (app i X) (app i F) (app i s) f (app i t) at h2
+  rw [hi.nat, hi.codes] at h2
+  have hiL := hi.lvl L hL hL'
+  exact fun f hf => (lowerW_iff hN hiL (hi.map_mem hL hM.trans (h1 3)) (hi.map_mem hL hM.trans (h1 2)) (hi.map_mem hD hM.trans hT)).1 (h2 f hf)
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- **The first ultrapower of a round.** The model `O` belongs to the record `(K, K', g)` of an earlier round, and `F` is the function of this round in the present model
 `M`. An extender of `M` stretches the types over `K`, and `O` is replaced by its ultrapower `N`, which contains a `g'` that is related to the image of `g` and
 that has the type of almost all `f`. -/
@@ -313,39 +356,6 @@ theorem round₁ {O M D D' Γ Γ' Z' R' c c' U U' s X F G K K' g w : V} (hO : MC
   have hCD : C ⊆ app (ultEmb O K v) D' := fun x hx => hD''.1.trans _ (hi.map_mem (h6 hO.D_mem_c) hO.mdl.trans hKe.1) _ (hE.sub_app hN x hx)
   exact (Hgt.new_iff hM hNM hH.1 (hCD _ hHC) hF₁.1 (hi.map_hgt hO.mdl (hO.hgt hgc)) (Tp_eq_of_subset (hC.1.trans _ hHC) h5.symm) hT'H
     (hH.1.trans _ hKH _ hs) (hH.1.full _ hT'H _ huD (hu ▸ Tp_subset _ _ _))).1 ⟨f, hfg, hu⟩
-
-/-! ### The second ultrapower -/
-
-/-- The bounded form of the relation between the type of `⟨f, ∅, D, Γ⟩` in `F(g)` over `T` and the set `t`, for a `g ∈ X` that is related to `f`. -/
-def LowerW (o W L D Γ T X F s f t : V) : Prop := ∃ g, g ∈ X ∧ GmW Γ s f g ∧ ∃ α, α ∈ L ∧ α = app F g ∧ HgtW o W L D Γ f α ∧ ∃ e, e ∈ L ∧ (∀ z, z ∉ e) ∧ TypW o W L D Γ T α f e t
-
-theorem lowerW_iff {M L D Γ T X F s f t : V} (hM : IsMdl M) (hL : IsLvl M L) (hF : F ∈ L) (hX : X ∈ L) (hT : T ∈ D) : LowerW omega (Vs omega) L D Γ T X F s f t ↔
-    ∃ g, g ∈ X ∧ opair s (opair f g) ∈ Γ ∧ Hgt M D Γ f (app F g) ∧ t = Tp T (app F g) (tu f ∅ D Γ) := by
-  have h0 : ∀ {g}, g ∈ X → app F g ∈ L := fun hg => hL.app_mem hF (hL.trans _ hX _ hg)
-  constructor
-  · rintro ⟨g, hg, h1, _, -, rfl, h2, h3⟩
-    have h2 := ((hgtW_iff hM hL).1 h2).2
-    refine ⟨g, hg, gmW_iff.1 h1, h2, ?_⟩
-    exact (typW_iff hM hL h2.1 (h0 hg) (h2.1.trans _ (h2.1.trans _ h2.2.1 _ hT)) h2.2.2.2 h2.1.empty_mem h2.2.1 h2.2.2.1).1 ((exists_empty_iff hL.empty_mem).1 h3)
-  · rintro ⟨g, hg, h1, h2, h3⟩
-    refine ⟨g, hg, gmW_iff.2 h1, _, h0 hg, rfl, (hgtW_iff hM hL).2 ⟨h0 hg, h2⟩, (exists_empty_iff hL.empty_mem).2 ?_⟩
-    exact (typW_iff hM hL h2.1 (h0 hg) (h2.1.trans _ (h2.1.trans _ h2.2.1 _ hT)) h2.2.2.2 h2.1.empty_mem h2.2.1 h2.2.2.1).2 h3
-
-/-- Elementary maps preserve the relation of `lowerW_iff` for the elements of a set. -/
-theorem map_lower {i M N D Γ T X F s t Y : V} (hi : PEmb i M M N) (hM : IsMdl M) (hN : IsMdl N) (hD : D ∈ M) (hΓ : Γ ∈ M) (hT : T ∈ D) (hX : X ∈ M) (hF : F ∈ M) (hs : s ∈ M)
-    (ht : t ∈ M) (hY : Y ∈ M) (h : ∀ f, f ∈ Y → ∃ g, g ∈ X ∧ opair s (opair f g) ∈ Γ ∧ Hgt M D Γ f (app F g) ∧ t = Tp T (app F g) (tu f ∅ D Γ)) :
-    ∀ f, f ∈ app i Y → ∃ g, g ∈ app i X ∧ opair (app i s) (opair f g) ∈ app i Γ ∧ Hgt N (app i D) (app i Γ) f (app (app i F) g) ∧
-      app i t = Tp (app i T) (app (app i F) g) (tu f ∅ (app i D) (app i Γ)) := by
-  obtain ⟨L, hL, hL', h1⟩ := hi.exists_lvl (c := ![D, Γ, X, F]) (forall_vecCons hD (forall_vecCons hΓ (forall_vecCons hX (forall_vecCons hF forall_vecEmpty))))
-  have hTM := hM.trans _ hD _ hT
-  have h2 := (hi.d0 (p := fun _ c => ∀ f, f ∈ c 10 → LowerW (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) (c 7) (c 8) f (c 9)) (by simp only [LowerW]; prove_dl)
-    (c := ![omega, Vs omega, L, D, Γ, T, X, F, s, t, Y]) (forall_vecCons hi.dom.nat (forall_vecCons hi.dom.codes (forall_vecCons hL (forall_vecCons hD (forall_vecCons hΓ
-      (forall_vecCons hTM (forall_vecCons hX (forall_vecCons hF (forall_vecCons hs (forall_vecCons ht (forall_vecCons hY forall_vecEmpty)))))))))))).2
-        fun f hf => (lowerW_iff hM hL' (h1 3) (h1 2) hT).2 (h f hf)
-  change ∀ f, f ∈ app i Y → LowerW (app i omega) (app i (Vs omega)) (app i L) (app i D) (app i Γ) (app i T) (app i X) (app i F) (app i s) f (app i t) at h2
-  rw [hi.nat, hi.codes] at h2
-  have hiL := hi.lvl L hL hL'
-  exact fun f hf => (lowerW_iff hN hiL (hi.map_mem hL hM.trans (h1 3)) (hi.map_mem hL hM.trans (h1 2)) (hi.map_mem hD hM.trans hT)).1 (h2 f hf)
 
 /-- **The second ultrapower of a round.** The model `O` is the ultrapower of the first half, and it contains a `g'` that has the type of almost all `f` in `M`. An extender of
 `O` stretches the types over `T`, and `M` is replaced by its ultrapower `N`, which contains the function `F'` of the round. -/
@@ -448,5 +458,7 @@ theorem round₂ {O M D D' Γ Γ' Z Z' R' c c' cM s X F G Y H T T' u g : V} (hO 
     ∃ α, α ∈ L ∧ α = app (app (ultEmb M T v) F) g ∧ app F' f ∈ α at h9
   obtain ⟨h10, g', hg', h11, _, -, rfl, h12⟩ := h9
   exact ⟨((tyW_iff hNM hL hK'i).1 h10).2, g', hg', gmW_iff.1 h11, h12⟩
+
+end ZFC
 
 end SetModel

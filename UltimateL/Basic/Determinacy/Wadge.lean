@@ -23,7 +23,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Plays -/
 
@@ -92,22 +96,6 @@ structure IsHalf (a : V → V) : Prop where
   lt : ∀ k n, k ∈ (omega : V) → n ∈ (omega : V) → (a k ∈ dbl n ↔ k ∈ n)
   extend : ∀ x : V, IsFunc x omega omega → ∃ x', IsFunc x' omega (omega : V) ∧ ∀ k, k ∈ (omega : V) → app x' (a k) = app x k
 
-theorem isHalf_dbl : IsHalf (dbl : V → V) where
-  dt := by prove_def
-  mem _ hk := dbl_mem hk
-  lt _ _ hk hn := ⟨mem_of_dbl_mem hk hn, fun h => dbl_lt' hn h⟩
-  extend x hx := by
-    obtain ⟨w, hw, h1, -⟩ := exists_pairR hx hx
-    exact ⟨w, hw, fun k hk => by rw [← h1, evn, app_lam hk]⟩
-
-theorem isHalf_succ_dbl : IsHalf (fun k : V => succ (dbl k)) where
-  dt := by prove_def
-  mem _ hk := succ_mem_omega (dbl_mem hk)
-  lt k n hk hn := ⟨fun h => mem_of_dbl_mem hk hn ((isOrd_of_mem_omega (dbl_mem hn)).1 _ h _ (by simp)), fun h => dbl_lt hn k h⟩
-  extend x hx := by
-    obtain ⟨w, hw, -, h1⟩ := exists_pairR hx hx
-    exact ⟨w, hw, fun k hk => by rw [← h1, odd, app_lam hk]⟩
-
 /-- The half of the real `w` that `a` lists. -/
 noncomputable def hlf (a : V → V) (w : V) : V := lam omega fun k => app w (a k)
 
@@ -122,36 +110,6 @@ theorem IsHalf.isFunc {a : V → V} (ha : IsHalf a) {w : V} (hw : IsFunc w omega
 theorem IsHalf.app_hlf {a : V → V} (ha : IsHalf a) {w k : V} (hk : k ∈ (omega : V)) : app (hlf a w) k = app w (a k) := by
   have ha' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => a (f c) := fun hf => ha.dt.subst (t := fun _ => _) fun _ => hf
   exact app_lam hk
-
-/-- **A strategy is a continuous function** from the digits of the opponent to those of the player: the player moves at `b k`, the opponent at `a k`. -/
-theorem exists_isCts_of_strategy {a b : V → V} (ha : IsHalf a) (hb : IsHalf b) {σ E : V} (hσ : IsFunc σ (FinSeq omega) omega)
-    (haE : ∀ k, k ∈ (omega : V) → a k ∉ E) (hE : ∀ n, n ∈ (omega : V) → n ∉ E → ∃ k, k ∈ (omega : V) ∧ n = a k) :
-    ∃ f, IsCts f ∧ ∀ x, x ∈ Rl V → ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = app f x := by
-  have ha' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf a (f c) := ha.dt_hlf
-  have hb' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf b (f c) := hb.dt_hlf
-  obtain ⟨f, hf, h1⟩ := exists_fn (R := fun x y => ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = y) (Rl V) (fun x hx => by
-    obtain ⟨x', hx', h2⟩ := ha.extend x (mem_Rl.1 hx)
-    obtain ⟨w, hw, h3, h4⟩ := exists_against (E := E) hσ hx'
-    exact ⟨_, w, hw, h3, (ha.isFunc hw).isFn.ext (mem_Rl.1 hx).isFn fun k hk => by rw [ha.app_hlf hk, h4 _ (ha.mem k hk) (haE k hk), h2 k hk], rfl⟩) (by prove_def)
-  have hfR : IsFunc f (Rl V) (Rl V) := hf.isFunc fun x hx => by
-    obtain ⟨w, hw, -, -, h2⟩ := h1 x hx
-    rw [← h2]; exact mem_Rl.2 (hb.isFunc hw)
-  refine ⟨f, ⟨hfR, fun O hO => ⟨fun x hx => (mem_pre.1 hx).1, fun x hx => ?_⟩⟩, h1⟩
-  obtain ⟨hx, hxO⟩ := mem_pre.1 hx
-  obtain ⟨n, hn, h2⟩ := hO.2 _ hxO
-  refine ⟨n, hn, fun y hy hyx => mem_pre.2 ⟨hy, h2 _ (hfR.app_mem hy) ?_⟩⟩
-  obtain ⟨w, hw, h3, h4, h5⟩ := h1 x hx
-  obtain ⟨w', hw', h3', h4', h5'⟩ := h1 y hy
-  have hnω := mem_omega_subset hn
-  have h6 := h3'.rst_eq h3 hw' hw (dbl_mem hn) fun m hm hmE => by
-    obtain ⟨k, hk, rfl⟩ := hE m (mem_omega_subset (dbl_mem hn) _ hm) hmE
-    have hkn := (ha.lt k n hk hn).1 hm
-    rw [← ha.app_hlf hk, ← ha.app_hlf hk, h4, h4', ← (mem_Rl.1 hy).app_rst hnω hkn, hyx, (mem_Rl.1 hx).app_rst hnω hkn]
-  refine ((mem_Rl.1 (hfR.app_mem hy)).rst hnω).ext ((mem_Rl.1 (hfR.app_mem hx)).rst hnω) fun k hk => ?_
-  have hkω := hnω k hk
-  have hbk := (hb.lt k n hkω hn).2 hk
-  rw [(mem_Rl.1 (hfR.app_mem hy)).app_rst hnω hk, (mem_Rl.1 (hfR.app_mem hx)).app_rst hnω hk, ← h5, ← h5', hb.app_hlf hkω, hb.app_hlf hkω,
-    ← hw'.app_rst (mem_omega_subset (dbl_mem hn)) hbk, h6, hw.app_rst (mem_omega_subset (dbl_mem hn)) hbk]
 
 /-- The halves of a real are continuous functions of it. -/
 theorem IsHalf.isCts {a : V → V} (ha : IsHalf a) : IsCts (lam (Rl V) fun w => hlf a w) := by
@@ -182,6 +140,60 @@ theorem IsContr.isCts {f : V} (hf : IsContr f) : IsCts f := by
   obtain ⟨n, hn, h⟩ := hO.2 _ hxO
   have hs : n ⊆ succ n := fun z hz => mem_succ.2 (.inl hz)
   exact ⟨n, hn, fun y hy hyx => mem_pre.2 ⟨hy, h _ (hf.1.app_mem hy) (by rw [← rst_rst hs, hf.2 y x n hy hx hn hyx, rst_rst hs])⟩⟩
+
+/-! ### The Wadge game -/
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem isHalf_dbl : IsHalf (dbl : V → V) where
+  dt := by prove_def
+  mem _ hk := dbl_mem hk
+  lt _ _ hk hn := ⟨mem_of_dbl_mem hk hn, fun h => dbl_lt' hn h⟩
+  extend x hx := by
+    obtain ⟨w, hw, h1, -⟩ := exists_pairR hx hx
+    exact ⟨w, hw, fun k hk => by rw [← h1, evn, app_lam hk]⟩
+
+theorem isHalf_succ_dbl : IsHalf (fun k : V => succ (dbl k)) where
+  dt := by prove_def
+  mem _ hk := succ_mem_omega (dbl_mem hk)
+  lt k n hk hn := ⟨fun h => mem_of_dbl_mem hk hn ((isOrd_of_mem_omega (dbl_mem hn)).1 _ h _ (by simp)), fun h => dbl_lt hn k h⟩
+  extend x hx := by
+    obtain ⟨w, hw, -, h1⟩ := exists_pairR hx hx
+    exact ⟨w, hw, fun k hk => by rw [← h1, odd, app_lam hk]⟩
+
+/-- **A strategy is a continuous function** from the digits of the opponent to those of the player: the player moves at `b k`, the opponent at `a k`. -/
+theorem exists_isCts_of_strategy {a b : V → V} (ha : IsHalf a) (hb : IsHalf b) {σ E : V} (hσ : IsFunc σ (FinSeq omega) omega)
+    (haE : ∀ k, k ∈ (omega : V) → a k ∉ E) (hE : ∀ n, n ∈ (omega : V) → n ∉ E → ∃ k, k ∈ (omega : V) ∧ n = a k) :
+    ∃ f, IsCts f ∧ ∀ x, x ∈ Rl V → ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = app f x := by
+  have ha' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf a (f c) := ha.dt_hlf
+  have hb' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf b (f c) := hb.dt_hlf
+  obtain ⟨f, hf, h1⟩ := exists_fn (R := fun x y => ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = y) (Rl V) (fun x hx => by
+    obtain ⟨x', hx', h2⟩ := ha.extend x (mem_Rl.1 hx)
+    obtain ⟨w, hw, h3, h4⟩ := exists_against (E := E) hσ hx'
+    exact ⟨_, w, hw, h3, (ha.isFunc hw).isFn.ext (mem_Rl.1 hx).isFn fun k hk => by rw [ha.app_hlf hk, h4 _ (ha.mem k hk) (haE k hk), h2 k hk], rfl⟩) (by prove_def)
+  have hfR : IsFunc f (Rl V) (Rl V) := hf.isFunc fun x hx => by
+    obtain ⟨w, hw, -, -, h2⟩ := h1 x hx
+    rw [← h2]; exact mem_Rl.2 (hb.isFunc hw)
+  refine ⟨f, ⟨hfR, fun O hO => ⟨fun x hx => (mem_pre.1 hx).1, fun x hx => ?_⟩⟩, h1⟩
+  obtain ⟨hx, hxO⟩ := mem_pre.1 hx
+  obtain ⟨n, hn, h2⟩ := hO.2 _ hxO
+  refine ⟨n, hn, fun y hy hyx => mem_pre.2 ⟨hy, h2 _ (hfR.app_mem hy) ?_⟩⟩
+  obtain ⟨w, hw, h3, h4, h5⟩ := h1 x hx
+  obtain ⟨w', hw', h3', h4', h5'⟩ := h1 y hy
+  have hnω := mem_omega_subset hn
+  have h6 := h3'.rst_eq h3 hw' hw (dbl_mem hn) fun m hm hmE => by
+    obtain ⟨k, hk, rfl⟩ := hE m (mem_omega_subset (dbl_mem hn) _ hm) hmE
+    have hkn := (ha.lt k n hk hn).1 hm
+    rw [← ha.app_hlf hk, ← ha.app_hlf hk, h4, h4', ← (mem_Rl.1 hy).app_rst hnω hkn, hyx, (mem_Rl.1 hx).app_rst hnω hkn]
+  refine ((mem_Rl.1 (hfR.app_mem hy)).rst hnω).ext ((mem_Rl.1 (hfR.app_mem hx)).rst hnω) fun k hk => ?_
+  have hkω := hnω k hk
+  have hbk := (hb.lt k n hkω hn).2 hk
+  rw [(mem_Rl.1 (hfR.app_mem hy)).app_rst hnω hk, (mem_Rl.1 (hfR.app_mem hx)).app_rst hnω hk, ← h5, ← h5', hb.app_hlf hkω, hb.app_hlf hkω,
+    ← hw'.app_rst (mem_omega_subset (dbl_mem hn)) hbk, h6, hw.app_rst (mem_omega_subset (dbl_mem hn)) hbk]
 
 /-- A strategy of the first player is a contraction. -/
 theorem exists_isContr_of_strategy {σ E : V} (hσ : IsFunc σ (FinSeq omega) omega) (hE : ∀ n, n ∈ (omega : V) → (n ∈ E ↔ ∃ k, k ∈ (omega : V) ∧ n = dbl k)) :
@@ -216,8 +228,6 @@ theorem exists_isContr_of_strategy {σ E : V} (hσ : IsFunc σ (FinSeq omega) om
     · exact mem_succ.2 (.inr rfl)
   rw [(mem_Rl.1 (hf.1.app_mem hx)).app_rst hkω' hj, (mem_Rl.1 (hf.1.app_mem hy)).app_rst hkω' hj, ← h5, ← h5', h0.app_hlf hjω, h0.app_hlf hjω,
     ← hw.app_rst (mem_omega_subset hN) hdj, h6, hw'.app_rst (mem_omega_subset hN) hdj]
-
-/-! ### The Wadge game -/
 
 /-- The Wadge game for two universally Baire sets is determined, if there are arbitrarily large Woodin cardinals: the second player has a continuous function, or the first player a
 contraction. -/
@@ -271,5 +281,7 @@ theorem IsUB.wadge [Countable V] (hW : ManyWoodin V) {A B : V} (hA : IsUB A) (hB
   refine (hA.wadge_game hW hB).imp_right fun ⟨f, hf, h⟩ => ⟨f, hf.isCts, SetModel.ext fun y => ?_⟩
   rw [mem_pre, mem_sdiff]
   exact ⟨fun hy => ⟨hB.1 y hy, hf.1.app_mem (hB.1 y hy), (h y (hB.1 y hy)).1 hy⟩, fun hy => (h y hy.1).2 hy.2.2⟩
+
+end ZFC
 
 end SetModel

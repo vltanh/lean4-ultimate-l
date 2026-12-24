@@ -26,7 +26,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### The conditions on the models -/
 
@@ -145,31 +149,6 @@ theorem HullP.exists_hull {N T D L y : V} (hN : IsMdl N) (h : HullP N T D L) (hT
     exact ⟨z, hz, h11⟩
   · obtain ⟨x, hx, e⟩ := h4 i hi; exact e ▸ hx
 
-/-- The collapse of an elementary subset that is closed under sequences of length `ω` is a model. -/
-theorem TV.isMdl {H T : V} (h : TV H T) (hT : IsMdl T) (hH : OmCl H) (hW : Vs omega ⊆ H) (hω : omega ∈ H) (hW' : Vs omega ∈ H) :
-    IsMdl (clp H) ∧ col H omega = omega ∧ col H (Vs omega) = Vs omega ∧ (∀ c, c ∈ Vs (omega : V) → col H c = c) := by
-  have hc : ∀ c, c ⊆ Vs (omega : V) → col H c = c := fun c hc => col_eq_self (isTrans_Vs isOrd_omega) hW hc
-  have hc1 : col H omega = omega := hc _ fun i hi => omega_subset_Vs hi
-  have hc2 : col H (Vs omega) = Vs omega := hc _ (Subset.refl _)
-  have hc3 : ∀ c, c ∈ Vs (omega : V) → col H c = c := fun c h1 => hc _ (isTrans_Vs isOrd_omega _ h1)
-  refine ⟨isMdl_of_lvlP (isTrans_clp H) (fun s hs => ?_) ?_, hc1, hc2, hc3⟩
-  · obtain ⟨t, ht, ht'⟩ := exists_fn (R := fun i x => x ∈ H ∧ app s i = col H x) omega fun i hi => mem_clp.1 (hs.app_mem hi)
-    have htH := hH t (ht.isFunc fun i hi => (ht' i hi).1)
-    have h1 := (h.d0 hT.trans (p := fun _ c => IsFn (c 0) (c 1)) (.isFn ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![t, omega])
-      (forall_vecCons htH (forall_vecCons hω forall_vecEmpty))).2 ht
-    change IsFn (col H t) (col H omega) at h1
-    rw [hc1] at h1
-    refine mem_clp.2 ⟨t, htH, hs.isFn.ext h1 fun i hi => ?_⟩
-    have h2 := (h.d0 hT.trans (p := fun _ c => c 2 = app (c 0) (c 1)) (.eqApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![t, i, app t i])
-      (forall_vecCons htH (forall_vecCons (hW _ (omega_subset_Vs hi)) (forall_vecCons (ht' i hi).1 forall_vecEmpty)))).2 rfl
-    change col H (app t i) = app (col H t) (col H i) at h2
-    rw [hc3 _ (omega_subset_Vs hi)] at h2
-    rw [(ht' i hi).2, h2]
-  · have h1 := (h.d0_rel hT.trans (p := fun _ c => LvlP (c 0) (c 1) (c 2)) (.lvlP ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![omega, Vs omega])
-      (forall_vecCons hω (forall_vecCons hW' forall_vecEmpty))).2 hT.lvlP
-    change LvlP (col H omega) (col H (Vs omega)) (clp H) at h1
-    rwa [hc1, hc2] at h1
-
 /-- A nonempty set has an element with a minimal value of `e`. -/
 theorem exists_min_app {d e x : V} (hx : x ∈ d) : ∃ a, a ∈ d ∧ ∀ y, y ∈ d → app e y ∉ app e a := by
   obtain ⟨z, hz, h1⟩ := IsZ.foundation (repl d (app e)) ⟨_, (mem_repl).2 ⟨x, hx, rfl⟩⟩
@@ -220,6 +199,37 @@ theorem clp_mem {R D H T e : V} (hR : IsMdl R) (hRc : CollW R) (hT : IsTrans T) 
     exact ⟨_, he.app_mem hx, key x hx⟩
 
 /-! ### The step of the copying argument -/
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+/-- The collapse of an elementary subset that is closed under sequences of length `ω` is a model. -/
+theorem TV.isMdl {H T : V} (h : TV H T) (hT : IsMdl T) (hH : OmCl H) (hW : Vs omega ⊆ H) (hω : omega ∈ H) (hW' : Vs omega ∈ H) :
+    IsMdl (clp H) ∧ col H omega = omega ∧ col H (Vs omega) = Vs omega ∧ (∀ c, c ∈ Vs (omega : V) → col H c = c) := by
+  have hc : ∀ c, c ⊆ Vs (omega : V) → col H c = c := fun c hc => col_eq_self (isTrans_Vs isOrd_omega) hW hc
+  have hc1 : col H omega = omega := hc _ fun i hi => omega_subset_Vs hi
+  have hc2 : col H (Vs omega) = Vs omega := hc _ (Subset.refl _)
+  have hc3 : ∀ c, c ∈ Vs (omega : V) → col H c = c := fun c h1 => hc _ (isTrans_Vs isOrd_omega _ h1)
+  refine ⟨isMdl_of_lvlP (isTrans_clp H) (fun s hs => ?_) ?_, hc1, hc2, hc3⟩
+  · obtain ⟨t, ht, ht'⟩ := exists_fn (R := fun i x => x ∈ H ∧ app s i = col H x) omega fun i hi => mem_clp.1 (hs.app_mem hi)
+    have htH := hH t (ht.isFunc fun i hi => (ht' i hi).1)
+    have h1 := (h.d0 hT.trans (p := fun _ c => IsFn (c 0) (c 1)) (.isFn ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![t, omega])
+      (forall_vecCons htH (forall_vecCons hω forall_vecEmpty))).2 ht
+    change IsFn (col H t) (col H omega) at h1
+    rw [hc1] at h1
+    refine mem_clp.2 ⟨t, htH, hs.isFn.ext h1 fun i hi => ?_⟩
+    have h2 := (h.d0 hT.trans (p := fun _ c => c 2 = app (c 0) (c 1)) (.eqApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![t, i, app t i])
+      (forall_vecCons htH (forall_vecCons (hW _ (omega_subset_Vs hi)) (forall_vecCons (ht' i hi).1 forall_vecEmpty)))).2 rfl
+    change col H (app t i) = app (col H t) (col H i) at h2
+    rw [hc3 _ (omega_subset_Vs hi)] at h2
+    rw [(ht' i hi).2, h2]
+  · have h1 := (h.d0_rel hT.trans (p := fun _ c => LvlP (c 0) (c 1) (c 2)) (.lvlP ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (c := ![omega, Vs omega])
+      (forall_vecCons hω (forall_vecCons hW' forall_vecEmpty))).2 hT.lvlP
+    change LvlP (col H omega) (col H (Vs omega)) (clp H) at h1
+    rwa [hc1, hc2] at h1
 
 namespace CopyCtx
 
@@ -338,5 +348,7 @@ theorem exists_step (hN : IsDom (X ∩ N) N) {T D L R' y : V} (hTX : T ∈ X) (h
     exact col_eq_self hDt' hDH (hDt' _ ((hj.mem_map (hsubN hx hxT) hDN).2 hxD))
 
 end CopyCtx
+
+end ZFC
 
 end SetModel

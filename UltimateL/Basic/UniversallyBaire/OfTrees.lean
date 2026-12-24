@@ -20,54 +20,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
 
-open Classical in
-/-- A set of nonempty sets has a maximal subset of disjoint sets. -/
-theorem exists_max_disjoint (S : V) (hS : ∀ U, U ∈ S → ∃ x, x ∈ U) : ∃ A, A ⊆ S ∧
-    (∀ U W x, U ∈ A → W ∈ A → x ∈ U → x ∈ W → U = W) ∧ ∀ U, U ∈ S → ∃ W, W ∈ A ∧ ∃ x, x ∈ U ∧ x ∈ W := by
-  obtain ⟨θ, e, hθ, he, hran, -⟩ := exists_ordinal_enum S
-  let F : V → V → V := fun ξ h => if ∀ η, η ∈ ξ → app h η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η then upair ∅ ∅ else ∅
-  have hF : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun k => F (f k) (g k) := fun hf hg => by
-    simp only [F]; prove_def
-  obtain ⟨c, hcd, h1⟩ : ∃ c : V → V, (∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun k => c (f k)) ∧
-      ∀ ξ, c ξ = F ξ (lam ξ c) := ⟨recV F, fun hf => by prove_def, fun ξ => recV_eq ξ⟩
-  have hc : ∀ ξ, c ξ = upair ∅ ∅ ↔ ∀ η, η ∈ ξ → c η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η := fun ξ => by
-    have h2 : (∅ : V) ≠ upair (∅ : V) (∅ : V) := fun h => by
-      have h' : (∅ : V) ∈ upair (∅ : V) ∅ := by simp
-      rw [← h] at h'
-      exact notMem_empty _ h'
-    have h3 : (∀ η, η ∈ ξ → app (lam ξ c) η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η) ↔
-        ∀ η, η ∈ ξ → c η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η :=
-      forall_congr' fun η => forall_congr' fun hη => by
-        rw [show app (lam ξ c) η = c η from app_lam hη (by prove_def)]
-    rw [h1, ← h3]
-    simp only [F]
-    split
-    · exact iff_of_true rfl ‹_›
-    · exact iff_of_false (fun h => h2 h) ‹_›
-  have hA : ∀ U, U ∈ repl (sep θ fun ξ => c ξ = upair ∅ ∅) (app e) ↔ ∃ ξ, (ξ ∈ θ ∧ c ξ = upair ∅ ∅) ∧ U = app e ξ :=
-    fun U => (mem_repl).trans (exists_congr fun ξ => and_congr_left fun _ => mem_sep)
-  have heS : ∀ ξ, ξ ∈ θ → app e ξ ∈ S := fun ξ hξ => hran ▸ he.app_mem hξ
-  refine ⟨repl (sep θ fun ξ => c ξ = upair ∅ ∅) (app e), fun U hU => ?_, fun U W x hU hW hxU hxW => ?_, fun U hU => ?_⟩
-  · obtain ⟨ξ, ⟨hξ, -⟩, rfl⟩ := (hA U).1 hU
-    exact heS ξ hξ
-  · obtain ⟨ξ, ⟨hξ, h1⟩, rfl⟩ := (hA U).1 hU
-    obtain ⟨η, ⟨hη, h2⟩, rfl⟩ := (hA W).1 hW
-    rcases (hθ.mem hξ).trichotomy (hθ.mem hη) with h | rfl | h
-    · exact ((hc η).1 h2 ξ h h1 x hxW hxU).elim
-    · rfl
-    · exact ((hc ξ).1 h1 η h h2 x hxU hxW).elim
-  · obtain ⟨ξ, h1⟩ := mem_ran.1 (hran ▸ hU)
-    obtain ⟨ξ', hξ, h2⟩ := he.mem_iff.1 h1
-    obtain ⟨rfl, rfl⟩ := opair_inj.1 h2
-    by_cases h : c ξ = upair ∅ ∅
-    · obtain ⟨x, hx⟩ := hS _ hU
-      exact ⟨_, (hA _).2 ⟨ξ, ⟨hξ, h⟩, rfl⟩, x, hx, hx⟩
-    · rw [hc] at h
-      push Not at h
-      obtain ⟨η, hη, h3, x, hx, hx'⟩ := h
-      exact ⟨_, (hA _).2 ⟨η, ⟨hθ.trans hη hξ, h3⟩, rfl⟩, x, hx, hx'⟩
+section ZF
+
+variable [IsZF V]
 
 namespace OpenForcing
 
@@ -203,6 +160,118 @@ theorem exists_const_rst (hτ : IsTop X τ) (hf : IsContR X τ f) {U x n : V} (h
   refine ⟨_, hτ.2.2.1 _ _ hU (hf.2 _ h1), mem_inter.2 ⟨hx, mem_pre.2 ⟨hxX, (hO _).2 ⟨hf.1.app_mem hxX, rfl⟩⟩⟩,
     fun z hz => (mem_inter.1 hz).1, fun z hz => ((hO _).1 (mem_pre.1 (mem_inter.1 hz).2).2).2⟩
 
+/-- A definable form of "the condition forces that `σ` is a branch over the generic real". -/
+theorem exists_forcesBranch (hτ : IsTop X τ) (hX : ∃ x, x ∈ X) (f T α : V) : ∃ F : V → V → Prop,
+    (DP fun c : Fin 2 → V => F (c 0) (c 1)) ∧
+    (∀ U σ, F U σ → ∀ H : Generic (opF hτ hX), U ∈ H → IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ)) ∧
+    (∀ (H : Generic (opF hτ hX)) (σ : V), IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ) → ∃ U, U ∈ H ∧ F U σ) ∧
+    ∀ U W σ, F U σ → Le (opF hτ hX).P (opF hτ hX).R W U → F W σ := by
+  obtain ⟨χ, hχ⟩ : UP.{u} fun _ (c : Fin 4 → _) => IsBranch (c 0) (c 1) (c 2) (c 3) := by prove_up
+  let v : V → Fin 4 → V := fun σ => ![chk T, chk α, selN (rN τ f), σ]
+  have hv : ∀ (H : Generic (opF hτ hX)) (U σ : V), IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ) ↔
+      ∃ U, U ∈ H ∧ Forces (opF hτ hX).P (opF hτ hX).R χ U (v σ) := fun H _ σ => by
+    have h1 := H.realize_iff χ (v σ)
+    rw [show (fun j => H.val (v σ j)) = ![H.chkEmb T, H.chkEmb α, gR H f, H.val σ] from by
+      funext j; fin_cases j <;> rfl] at h1
+    exact (hχ ⟨H.Ext⟩ ![H.chkEmb T, H.chkEmb α, gR H f, H.val σ]).trans h1
+  refine ⟨fun U σ => Forces (opF hτ hX).P (opF hτ hX).R χ U (v σ), ?_, fun U σ h H hH => (hv H U σ).2 ⟨U, hH, h⟩,
+    fun H σ h => (hv H ∅ σ).1 h, fun U W σ h hW => h.mono (opF hτ hX).isPoset hW⟩
+  refine (DP.forces χ (v := ![fun _ => chk T, fun _ => chk α, fun _ => selN (rN τ f), fun c => c 1]) (.const _) (.const _)
+    (.var 0) ?_).congr fun c => iff_of_eq (congrArg (Forces (opF hτ hX).P (opF hτ hX).R χ (c 0)) ?_)
+  · intro i; fin_cases i
+    · exact .const _
+    · exact .const _
+    · exact .const _
+    · exact .var 1
+  · ext i; fin_cases i <;> rfl
+
+/-- A definable form of "the condition forces that `t` is the restriction of `σ` to `n`". -/
+theorem exists_forcesRst (ℙ : ForcingNotion V) : ∃ F : V → V → V → V → Prop,
+    (DP fun c : Fin 4 → V => F (c 0) (c 1) (c 2) (c 3)) ∧
+    (∀ W σ n t, F W σ n t → ∀ H : Generic ℙ, W ∈ H → rst (H.val σ) (H.chkEmb n) = H.chkEmb t) ∧
+    (∀ (H : Generic ℙ) (σ n t : V), rst (H.val σ) (H.chkEmb n) = H.chkEmb t → ∃ W, W ∈ H ∧ F W σ n t) ∧
+    ∀ U W σ n t, F U σ n t → Le ℙ.P ℙ.R W U → F W σ n t := by
+  obtain ⟨χ, hχ⟩ : UP.{u} fun _ (c : Fin 3 → _) => rst (c 0) (c 1) = c 2 := by prove_up
+  let v : V → V → V → Fin 3 → V := fun σ n t => ![σ, chk n, chk t]
+  have hv : ∀ (H : Generic ℙ) (σ n t : V), rst (H.val σ) (H.chkEmb n) = H.chkEmb t ↔
+      ∃ U, U ∈ H ∧ Forces ℙ.P ℙ.R χ U (v σ n t) := fun H σ n t => by
+    have h1 := H.realize_iff χ (v σ n t)
+    rw [show (fun j => H.val (v σ n t j)) = ![H.val σ, H.chkEmb n, H.chkEmb t] from by
+      funext j; fin_cases j <;> rfl] at h1
+    exact (hχ ⟨H.Ext⟩ ![H.val σ, H.chkEmb n, H.chkEmb t]).trans h1
+  refine ⟨fun U σ n t => Forces ℙ.P ℙ.R χ U (v σ n t), ?_, fun W σ n t h H hH => (hv H σ n t).2 ⟨W, hH, h⟩,
+    fun H σ n t h => (hv H σ n t).1 h, fun U W σ n t h hW => h.mono ℙ.isPoset hW⟩
+  refine (DP.forces χ (v := ![fun c : Fin 4 → V => c 1, fun c => chk (c 2), fun c => chk (c 3)]) (.const _) (.const _)
+    (.var 0) ?_).congr fun c => iff_of_eq (congrArg (Forces ℙ.P ℙ.R χ (c 0)) ?_)
+  · intro i; fin_cases i
+    · exact .var 1
+    · exact (by prove_def : DT fun c : Fin 4 → V => chk (c 2))
+    · exact (by prove_def : DT fun c : Fin 4 → V => chk (c 3))
+  · ext i; fin_cases i <;> rfl
+
+end OpenForcing
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+open Classical in
+/-- A set of nonempty sets has a maximal subset of disjoint sets. -/
+theorem exists_max_disjoint (S : V) (hS : ∀ U, U ∈ S → ∃ x, x ∈ U) : ∃ A, A ⊆ S ∧
+    (∀ U W x, U ∈ A → W ∈ A → x ∈ U → x ∈ W → U = W) ∧ ∀ U, U ∈ S → ∃ W, W ∈ A ∧ ∃ x, x ∈ U ∧ x ∈ W := by
+  obtain ⟨θ, e, hθ, he, hran, -⟩ := exists_ordinal_enum S
+  let F : V → V → V := fun ξ h => if ∀ η, η ∈ ξ → app h η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η then upair ∅ ∅ else ∅
+  have hF : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun k => F (f k) (g k) := fun hf hg => by
+    simp only [F]; prove_def
+  obtain ⟨c, hcd, h1⟩ : ∃ c : V → V, (∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun k => c (f k)) ∧
+      ∀ ξ, c ξ = F ξ (lam ξ c) := ⟨recV F, fun hf => by prove_def, fun ξ => recV_eq ξ⟩
+  have hc : ∀ ξ, c ξ = upair ∅ ∅ ↔ ∀ η, η ∈ ξ → c η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η := fun ξ => by
+    have h2 : (∅ : V) ≠ upair (∅ : V) (∅ : V) := fun h => by
+      have h' : (∅ : V) ∈ upair (∅ : V) ∅ := by simp
+      rw [← h] at h'
+      exact notMem_empty _ h'
+    have h3 : (∀ η, η ∈ ξ → app (lam ξ c) η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η) ↔
+        ∀ η, η ∈ ξ → c η = upair ∅ ∅ → ∀ x, x ∈ app e ξ → x ∉ app e η :=
+      forall_congr' fun η => forall_congr' fun hη => by
+        rw [show app (lam ξ c) η = c η from app_lam hη (by prove_def)]
+    rw [h1, ← h3]
+    simp only [F]
+    split
+    · exact iff_of_true rfl ‹_›
+    · exact iff_of_false (fun h => h2 h) ‹_›
+  have hA : ∀ U, U ∈ repl (sep θ fun ξ => c ξ = upair ∅ ∅) (app e) ↔ ∃ ξ, (ξ ∈ θ ∧ c ξ = upair ∅ ∅) ∧ U = app e ξ :=
+    fun U => (mem_repl).trans (exists_congr fun ξ => and_congr_left fun _ => mem_sep)
+  have heS : ∀ ξ, ξ ∈ θ → app e ξ ∈ S := fun ξ hξ => hran ▸ he.app_mem hξ
+  refine ⟨repl (sep θ fun ξ => c ξ = upair ∅ ∅) (app e), fun U hU => ?_, fun U W x hU hW hxU hxW => ?_, fun U hU => ?_⟩
+  · obtain ⟨ξ, ⟨hξ, -⟩, rfl⟩ := (hA U).1 hU
+    exact heS ξ hξ
+  · obtain ⟨ξ, ⟨hξ, h1⟩, rfl⟩ := (hA U).1 hU
+    obtain ⟨η, ⟨hη, h2⟩, rfl⟩ := (hA W).1 hW
+    rcases (hθ.mem hξ).trichotomy (hθ.mem hη) with h | rfl | h
+    · exact ((hc η).1 h2 ξ h h1 x hxW hxU).elim
+    · rfl
+    · exact ((hc ξ).1 h1 η h h2 x hxU hxW).elim
+  · obtain ⟨ξ, h1⟩ := mem_ran.1 (hran ▸ hU)
+    obtain ⟨ξ', hξ, h2⟩ := he.mem_iff.1 h1
+    obtain ⟨rfl, rfl⟩ := opair_inj.1 h2
+    by_cases h : c ξ = upair ∅ ∅
+    · obtain ⟨x, hx⟩ := hS _ hU
+      exact ⟨_, (hA _).2 ⟨ξ, ⟨hξ, h⟩, rfl⟩, x, hx, hx⟩
+    · rw [hc] at h
+      push Not at h
+      obtain ⟨η, hη, h3, x, hx, hx'⟩ := h
+      exact ⟨_, (hA _).2 ⟨η, ⟨hθ.trans hη hξ, h3⟩, rfl⟩, x, hx, hx'⟩
+
+namespace OpenForcing
+
+variable {X τ f : V}
+
+variable {hτ : IsTop X τ} {hX : ∃ x, x ∈ X}
+
+variable (G : Generic (opF hτ hX))
+
 /-- If near `x` the open sets decide all finite restrictions of a branch over the generic real, then the decided values form a
 branch over `f(x)`. -/
 theorem mem_proj_of_decided [Countable V] (hf : IsContR X τ f) {T α σ x U : V} (hU : U ∈ τ)
@@ -254,55 +323,6 @@ theorem mem_proj_of_decided [Countable V] (hf : IsContR X τ f) {T α σ x U : V
   have h4 := (hB H hUH).2 _ (H.chkEmb.mem_omega_iff.2 hn)
   rw [h2, h3, ← H.chkEmb.map_opair, H.chkEmb.mem_iff] at h4
   rwa [h1]
-
-/-- A definable form of "the condition forces that `σ` is a branch over the generic real". -/
-theorem exists_forcesBranch (hτ : IsTop X τ) (hX : ∃ x, x ∈ X) (f T α : V) : ∃ F : V → V → Prop,
-    (DP fun c : Fin 2 → V => F (c 0) (c 1)) ∧
-    (∀ U σ, F U σ → ∀ H : Generic (opF hτ hX), U ∈ H → IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ)) ∧
-    (∀ (H : Generic (opF hτ hX)) (σ : V), IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ) → ∃ U, U ∈ H ∧ F U σ) ∧
-    ∀ U W σ, F U σ → Le (opF hτ hX).P (opF hτ hX).R W U → F W σ := by
-  obtain ⟨χ, hχ⟩ : UP.{u} fun _ (c : Fin 4 → _) => IsBranch (c 0) (c 1) (c 2) (c 3) := by prove_up
-  let v : V → Fin 4 → V := fun σ => ![chk T, chk α, selN (rN τ f), σ]
-  have hv : ∀ (H : Generic (opF hτ hX)) (U σ : V), IsBranch (H.chkEmb T) (H.chkEmb α) (gR H f) (H.val σ) ↔
-      ∃ U, U ∈ H ∧ Forces (opF hτ hX).P (opF hτ hX).R χ U (v σ) := fun H _ σ => by
-    have h1 := H.realize_iff χ (v σ)
-    rw [show (fun j => H.val (v σ j)) = ![H.chkEmb T, H.chkEmb α, gR H f, H.val σ] from by
-      funext j; fin_cases j <;> rfl] at h1
-    exact (hχ ⟨H.Ext⟩ ![H.chkEmb T, H.chkEmb α, gR H f, H.val σ]).trans h1
-  refine ⟨fun U σ => Forces (opF hτ hX).P (opF hτ hX).R χ U (v σ), ?_, fun U σ h H hH => (hv H U σ).2 ⟨U, hH, h⟩,
-    fun H σ h => (hv H ∅ σ).1 h, fun U W σ h hW => h.mono (opF hτ hX).isPoset hW⟩
-  refine (DP.forces χ (v := ![fun _ => chk T, fun _ => chk α, fun _ => selN (rN τ f), fun c => c 1]) (.const _) (.const _)
-    (.var 0) ?_).congr fun c => iff_of_eq (congrArg (Forces (opF hτ hX).P (opF hτ hX).R χ (c 0)) ?_)
-  · intro i; fin_cases i
-    · exact .const _
-    · exact .const _
-    · exact .const _
-    · exact .var 1
-  · ext i; fin_cases i <;> rfl
-
-/-- A definable form of "the condition forces that `t` is the restriction of `σ` to `n`". -/
-theorem exists_forcesRst (ℙ : ForcingNotion V) : ∃ F : V → V → V → V → Prop,
-    (DP fun c : Fin 4 → V => F (c 0) (c 1) (c 2) (c 3)) ∧
-    (∀ W σ n t, F W σ n t → ∀ H : Generic ℙ, W ∈ H → rst (H.val σ) (H.chkEmb n) = H.chkEmb t) ∧
-    (∀ (H : Generic ℙ) (σ n t : V), rst (H.val σ) (H.chkEmb n) = H.chkEmb t → ∃ W, W ∈ H ∧ F W σ n t) ∧
-    ∀ U W σ n t, F U σ n t → Le ℙ.P ℙ.R W U → F W σ n t := by
-  obtain ⟨χ, hχ⟩ : UP.{u} fun _ (c : Fin 3 → _) => rst (c 0) (c 1) = c 2 := by prove_up
-  let v : V → V → V → Fin 3 → V := fun σ n t => ![σ, chk n, chk t]
-  have hv : ∀ (H : Generic ℙ) (σ n t : V), rst (H.val σ) (H.chkEmb n) = H.chkEmb t ↔
-      ∃ U, U ∈ H ∧ Forces ℙ.P ℙ.R χ U (v σ n t) := fun H σ n t => by
-    have h1 := H.realize_iff χ (v σ n t)
-    rw [show (fun j => H.val (v σ n t j)) = ![H.val σ, H.chkEmb n, H.chkEmb t] from by
-      funext j; fin_cases j <;> rfl] at h1
-    exact (hχ ⟨H.Ext⟩ ![H.val σ, H.chkEmb n, H.chkEmb t]).trans h1
-  refine ⟨fun U σ n t => Forces ℙ.P ℙ.R χ U (v σ n t), ?_, fun W σ n t h H hH => (hv H σ n t).2 ⟨W, hH, h⟩,
-    fun H σ n t h => (hv H σ n t).1 h, fun U W σ n t h hW => h.mono ℙ.isPoset hW⟩
-  refine (DP.forces χ (v := ![fun c : Fin 4 → V => c 1, fun c => chk (c 2), fun c => chk (c 3)]) (.const _) (.const _)
-    (.var 0) ?_).congr fun c => iff_of_eq (congrArg (Forces ℙ.P ℙ.R χ (c 0)) ?_)
-  · intro i; fin_cases i
-    · exact .var 1
-    · exact (by prove_def : DT fun c : Fin 4 → V => chk (c 2))
-    · exact (by prove_def : DT fun c : Fin 4 → V => chk (c 3))
-  · ext i; fin_cases i <;> rfl
 
 end OpenForcing
 
@@ -420,5 +440,7 @@ decides it (`IsUB.exists_isCompl`), and the converse takes the trees for the for
 theorem isUB_iff_isCompl [Countable V] {A : V} (hA : A ⊆ Rl V) :
     IsUB A ↔ ∀ ℙ : ForcingNotion V, ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α :=
   ⟨fun h ℙ => h.exists_isCompl ℙ, isUB_of_isCompl hA⟩
+
+end ZFC
 
 end SetModel

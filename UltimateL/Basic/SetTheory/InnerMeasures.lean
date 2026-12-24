@@ -22,7 +22,7 @@ universe u v
 
 section Projection
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The projection of a normal measure on `Pk δ Y` to `Pk δ X`, for `X ⊆ Y`. -/
 theorem IsNormalMeasure.proj {U δ X Y : V} (hU : IsNormalMeasure U δ Y) (hδ : omega ∈ δ) (hX : X ⊆ Y) :
@@ -52,16 +52,15 @@ theorem IsNormalMeasure.proj {U δ X Y : V} (hU : IsNormalMeasure U δ Y) (hδ :
       (by prove_def) fun ξ hξ => ((hW _).1 (hk.app_mem hξ)).2)
   · exact (hWP (by prove_def)).2 (hU.ae_mono (by prove_def) (by prove_def) (hU.ae_fine (hX x hx)) fun s _ h =>
       mem_inter.2 ⟨h, hx⟩)
-  · obtain ⟨ξ, -, h1⟩ := hU.ae_normal hδ (R := fun ξ s => app k (s ∩ X) = ξ) (by prove_def)
-      (hU.ae_mono (by prove_def) (by prove_def) ((hWP (by prove_def)).1 h) fun s _ hs =>
-        ⟨_, (mem_inter.1 hs).1, rfl⟩)
+  · obtain ⟨ξ, -, h1⟩ := hU.ae_eq_of_mem hδ (F := fun s => app k (s ∩ X)) (by prove_def)
+      (hU.ae_mono (by prove_def) (by prove_def) ((hWP (by prove_def)).1 h) fun s _ hs => (mem_inter.1 hs).1)
     exact ⟨ξ, (hWP (by prove_def)).2 h1⟩
 
 end Projection
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 theorem leC {x y : W} (h : x ≼ᶜ y) : e x ≼ᶜ e y := let ⟨f, hf⟩ := h; ⟨e f, e.isInj_iff.2 hf⟩
 
@@ -71,8 +70,8 @@ theorem sizeLt_iff_of_ord {s δ : W} (hs : ∀ a, a ∈ s → IsOrd a) (hδ : Is
   constructor
   · rintro ⟨α, hα, h⟩
     have h1 : IsOrd (col s s) := isOrd_otp hs
-    have h2 : col s s ≼ᶜ s := leC_of_surj (F := col s) fun b hb => by
-      obtain ⟨a, ha, -, rfl⟩ := mem_col.1 hb; exact ⟨a, ha, rfl⟩
+    have h2 : col s s ≼ᶜ s := leC_of_bij (F := col s) (fun b hb => by
+      obtain ⟨a, ha, -, rfl⟩ := mem_col.1 hb; exact ⟨a, ha, rfl⟩) fun a b ha hb hab => (isExt_of_isOrd hs).col_inj ha hb hab
     have h3 : s ≼ᶜ col s s := leC_of (F := col s) (fun a ha => col_mem_col ha ha) fun a b ha hb hab =>
       (isExt_of_isOrd hs).col_inj ha hb hab
     refine ⟨col s s, e.mem_iff.1 (((e.isOrd_iff.2 h1).mem_or_subset hδ.1).resolve_right fun h4 => ?_), h3⟩
@@ -124,10 +123,10 @@ theorem isNormalMeasure_trace {δ l D : W} {D' : U} (hl : IsOrd l) (hδ : IsCard
       rwa [← e.map_app, e.mem_iff] at this
   · exact key _ (fun s => e x ∈ s) (fun s hs => ((mem_sep).1 hs).1) (by prove_def) (hD'.ae_fine (e.mem_iff.2 hx))
       fun s hs hs' => (mem_sep).2 ⟨hs, e.mem_iff.1 hs'⟩
-  · obtain ⟨ξ, -, h1⟩ := hD'.ae_normal hω' (R := fun ξ s => app (e f) s = ξ) (by prove_def)
+  · obtain ⟨ξ, -, h1⟩ := hD'.ae_eq_of_mem hω' (F := app (e f)) (by prove_def)
       (hD'.ae_mono (by prove_def) (by prove_def) (hae _ h) fun s _ hs => by
         obtain ⟨w, hw, rfl⟩ := e.mem_map.1 hs
-        exact ⟨_, by rw [← e.map_app]; exact e.mem_iff.2 ((mem_sep).1 hw).2, rfl⟩)
+        rw [← e.map_app]; exact e.mem_iff.2 ((mem_sep).1 hw).2)
     obtain ⟨s, -, h2, h3⟩ := hD'.ae_exists (by prove_def) (hD'.ae_and hω' (by prove_def) (by prove_def) h1 (hae _ h))
     obtain ⟨w, hw, rfl⟩ := e.mem_map.1 h3
     refine ⟨app f w, key _ (fun s => app (e f) s = ξ) (fun s hs => ((mem_sep).1 hs).1) (by prove_def) h1 fun s hs hs' =>

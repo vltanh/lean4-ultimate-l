@@ -17,7 +17,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- **Inductively defined sets.** Let `Φ p X` be monotone in `X`. There are a subset `W` of `S` and a function `r` on `W` to the ordinals such that every `p ∈ W`
 satisfies `Φ p X` for the set `X` of the elements of `W` of smaller rank, and every `p ∈ S` with `Φ p W` belongs to `W`. -/

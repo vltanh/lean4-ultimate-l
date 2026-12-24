@@ -286,9 +286,9 @@ end Z
 
 section ZFC
 
-variable [IsZFC W] [IsZFC U]
+variable [IsZF W] [IsZF U]
 
-omit [IsZFC W] [IsZFC U] in
+omit [IsZF W] [IsZF U] in
 @[simp] theorem isOrd_iff {x : W} : IsOrd (e x) ↔ IsOrd x := by
   unfold IsOrd; rw [isTrans_iff, e.forall_mem]; simp
 
@@ -343,7 +343,7 @@ theorem mem_Vs_iff {α x : W} (hα : IsOrd α) : e x ∈ Vs (e α) ↔ x ∈ Vs 
   rw [mem_Vs hα, mem_Vs (e.isOrd_iff.2 hα), ← e.map_rk, e.mem_iff]
 
 /-- Every finite set is the range of a function on a natural number. -/
-theorem _root_.SetModel.exists_fin_enum {V : Type*} [L.Structure V] [IsZFC V] {X s : V} (h : s ∈ fins X) :
+theorem _root_.SetModel.exists_fin_enum {V : Type*} [L.Structure V] [IsZF V] {X s : V} (h : s ∈ fins X) :
     ∃ k, k ∈ (omega : V) ∧ ∃ f, IsFunc f k X ∧ ran f = s := by
   refine fins_induction (P := fun s => ∃ k, k ∈ (omega : V) ∧ ∃ f, IsFunc f k X ∧ ran f = s) ?_ ?_ h
   · refine ⟨∅, empty_mem_omega, ∅, ⟨fun z hz => (notMem_empty z hz).elim, fun z hz =>
@@ -379,7 +379,7 @@ theorem _root_.SetModel.exists_fin_enum {V : Type*} [L.Structure V] [IsZFC V] {X
         · exact ⟨k, .inr ⟨rfl, rfl⟩⟩
 
 /-- The range of a function on a natural number is finite. -/
-theorem _root_.SetModel.ran_mem_fins {V : Type*} [L.Structure V] [IsZFC V] {X k f : V} (hk : k ∈ (omega : V))
+theorem _root_.SetModel.ran_mem_fins {V : Type*} [L.Structure V] [IsZF V] {X k f : V} (hk : k ∈ (omega : V))
     (hf : IsFunc f k X) : ran f ∈ fins X := by
   refine omega_induction (P := fun k => ∀ f, IsFunc f k X → ran f ∈ fins X) (by prove_def) (fun f hf => ?_)
     (fun k _ ih f hf => ?_) hk f hf

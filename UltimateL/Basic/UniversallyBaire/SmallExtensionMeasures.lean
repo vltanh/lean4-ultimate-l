@@ -23,7 +23,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {ℙ : ForcingNotion V} {κ : V}
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V] {ℙ : ForcingNotion V} {κ : V}
 
 theorem IsCM.self_mem {Y U : V} (hU : IsCM κ Y U) (h0 : ∅ ∈ Vs κ) : Y ∈ U := by
   have h1 := hU.inter ∅ ∅ h0 fun i hi => (notMem_empty i hi).elim
@@ -93,6 +97,47 @@ variable (hκ : IsLim κ) (hω : omega ∈ κ) (hP : ℙ.P ∈ Vs κ) {U : V} (h
 
 include hκ hω hP hU
 
+omit hκ hω hP hU
+
+/-- If `⟨σ(e(n))⟩` is not countably complete, then `b` is a sequence of sets without a thread that witnesses it. -/
+def Wit (σ e b : V) : Prop :=
+  ¬ CC (lam omega fun n => app σ (app e n)) → (∀ n, n ∈ (omega : V) → app b n ∈ app σ (app e n)) ∧ ¬ Thr b
+
+@[defn] protected theorem DP.wit {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DP fun c => Wit (f c) (g c) (h c) := by
+  unfold Wit; prove_def
+
+theorem exists_wit (σ e : V) : ∃ b, Wit σ e b := by
+  by_cases h : CC (lam omega fun n => app σ (app e n))
+  · exact ⟨∅, fun h' => (h' h).elim⟩
+  · have h' := h
+    unfold CC at h'
+    push Not at h'
+    obtain ⟨b, h1, h2⟩ := h'
+    exact ⟨b, fun _ => ⟨fun n hn => by have := h1 n hn; rwa [app_lam hn] at this, h2⟩⟩
+
+/-- `Z` is a lower bound of the witnesses `β(e)` for the sequences `e` that extend `s`. -/
+def Low (σ β s Z : V) : Prop := ∀ n, n ∈ (omega : V) → IsFunc s (succ n) omega → Z ∈ app σ (app s n) ∧
+  ∀ e, e ∈ Rl V → rst e (succ n) = s → ¬ CC (lam omega fun n => app σ (app e n)) → Z ⊆ app (app β e) n
+
+@[defn] protected theorem DP.low {n : ℕ} {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) :
+    DP fun c => Low (f c) (g c) (h c) (k c) := by unfold Low; prove_def
+
+end Generic
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V] {ℙ : ForcingNotion V} {κ : V}
+
+namespace Generic
+
+variable (G : Generic ℙ)
+
+variable (hκ : IsLim κ) (hω : omega ∈ κ) (hP : ℙ.P ∈ Vs κ) {U : V} (hU : IsCM κ (Vs κ) U)
+
+include hκ hω hP hU
+
 /-- **Uniform lower bounds.** -/
 theorem exists_mem_subset (F : G.Ext) : ∃ Z, Z ∈ U ∧ ∀ r, IsFunc r omega omega → app F r ∈ G.chkEmb U → G.chkEmb Z ⊆ app F r := by
   obtain ⟨Q, hQ, hQ'⟩ := G.exists_decides_sel F
@@ -148,30 +193,17 @@ theorem exists_mem_agree {f : G.Ext} (hf : ∀ u, u ∈ Vs κ → ∃ v, app f (
   obtain ⟨f', -, hf'⟩ := exists_fn (R := fun u v => Q p u v) (Yp p) fun u hu => ((hYp p u).1 hu).2
   exact ⟨_, f', h2, fun u hu => (hQ1 _ _).1 ⟨p, hp, hf' u hu⟩⟩
 
+end Generic
+
+namespace Generic
+
+variable (G : Generic ℙ)
+
+variable (hκ : IsLim κ) (hω : omega ∈ κ) (hP : ℙ.P ∈ Vs κ) {U : V} (hU : IsCM κ (Vs κ) U)
+
+include hκ hω hP hU
+
 omit hκ hω hP hU
-
-/-- If `⟨σ(e(n))⟩` is not countably complete, then `b` is a sequence of sets without a thread that witnesses it. -/
-def Wit (σ e b : V) : Prop :=
-  ¬ CC (lam omega fun n => app σ (app e n)) → (∀ n, n ∈ (omega : V) → app b n ∈ app σ (app e n)) ∧ ¬ Thr b
-
-@[defn] protected theorem DP.wit {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DP fun c => Wit (f c) (g c) (h c) := by
-  unfold Wit; prove_def
-
-theorem exists_wit (σ e : V) : ∃ b, Wit σ e b := by
-  by_cases h : CC (lam omega fun n => app σ (app e n))
-  · exact ⟨∅, fun h' => (h' h).elim⟩
-  · have h' := h
-    unfold CC at h'
-    push Not at h'
-    obtain ⟨b, h1, h2⟩ := h'
-    exact ⟨b, fun _ => ⟨fun n hn => by have := h1 n hn; rwa [app_lam hn] at this, h2⟩⟩
-
-/-- `Z` is a lower bound of the witnesses `β(e)` for the sequences `e` that extend `s`. -/
-def Low (σ β s Z : V) : Prop := ∀ n, n ∈ (omega : V) → IsFunc s (succ n) omega → Z ∈ app σ (app s n) ∧
-  ∀ e, e ∈ Rl V → rst e (succ n) = s → ¬ CC (lam omega fun n => app σ (app e n)) → Z ⊆ app (app β e) n
-
-@[defn] protected theorem DP.low {n : ℕ} {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) :
-    DP fun c => Low (f c) (g c) (h c) (k c) := by unfold Low; prove_def
 
 include hκ hω hP
 
@@ -207,5 +239,7 @@ theorem exists_uniform {σ : G.Ext} (hσ : IsFunc σ omega (G.chkEmb (cms κ (Vs
   exact (hB1 n _ hn (he.rst (mem_omega_subset (succ_mem_omega hn)))).2 e (mem_Rl.2 he) rfl hcc
 
 end Generic
+
+end ZFC
 
 end SetModel

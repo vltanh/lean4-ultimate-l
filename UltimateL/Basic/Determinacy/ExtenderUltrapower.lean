@@ -28,14 +28,18 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Finite sequences as sequences of length `ω` -/
 
 /-- The sequence of length `ω` with the first values `c 0, …, c (k - 1)`, and the other values `∅`. -/
 noncomputable def vc {k : ℕ} (c : Fin k → V) : V := lam omega (app (sq c))
 
-theorem exists_bound {V : Type u} [L.Structure V] [IsZFC V] : ∀ {k : ℕ} (c : Fin k → V), ∃ X : V, ∀ i, c i ∈ X
+theorem exists_bound {V : Type u} [L.Structure V] [IsZF V] : ∀ {k : ℕ} (c : Fin k → V), ∃ X : V, ∀ i, c i ∈ X
   | 0, _ => ⟨(∅ : V), fun i => i.elim0⟩
   | k + 1, c => by
     obtain ⟨X, hX⟩ := exists_bound fun i : Fin k => c i.castSucc
@@ -144,27 +148,6 @@ theorem al_iff {X : V} (hX : X ∈ P) : Al E P a (fun u => u ∈ X) ↔ a ∈ ap
   have := h3 ∅ empty_mem_omega
   rwa [hv _ empty_mem_omega] at this
 
-/-- Countably many properties that hold almost everywhere hold together almost everywhere. -/
-theorem al_nat {p : V → V → Prop} (hp : DP fun c : Fin 2 → V => p (c 0) (c 1)) (h1 : ∀ i, i ∈ (omega : V) → Al E P a (p i)) :
-    Al E P a fun u => ∀ i, i ∈ (omega : V) → p i u := by
-  have hp' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => p (f c) (g c) := fun hf hg => DP.comp₂ hp hf hg
-  obtain ⟨F, hF, hF'⟩ := exists_fn (R := fun i X => X ∈ P ∧ a ∈ app E X ∧ ∀ u, u ∈ X → p i u) omega h1
-  have hFP : IsFunc F omega P := hF.isFunc fun i hi => (hF' i hi).1
-  have hFM : F ∈ M := h.mdl.omCl _ (hF.isFunc fun i hi => ((h.mem_P _).1 (hF' i hi).1).1)
-  obtain ⟨h2, h3⟩ := h.sep_mem (p := fun _ c => ∀ i, i ∈ c 1 → c 2 ∈ app (c 0) i) (by prove_d0) (c := ![F, omega])
-    (forall_vecCons hFM (forall_vecCons h.omega_mem forall_vecEmpty))
-  refine ⟨_, h2, h.ext.2.2.2.2.1 F (h.seqW _ hFP) hFP _ h2 (fun u hu h4 => (h3 u).2 ⟨hu, h4⟩) a ha fun i hi => ⟨_, (hF' i hi).1, rfl, (hF' i hi).2.1⟩,
-    fun u hu i hi => (hF' i hi).2.2 u (((h3 u).1 hu).2 i hi)⟩
-
-theorem al_and {p q : V → Prop} (h1 : Al E P a p) (h2 : Al E P a q) : Al E P a fun u => p u ∧ q u := by
-  obtain ⟨X, hX, h3, h4⟩ := h1
-  obtain ⟨Y, hY, h5, h6⟩ := h2
-  refine (h.al_nat ha (p := fun i u => u ∈ app (tw X Y) i) (by prove_def) fun i hi => ?_).mono fun u hu =>
-    ⟨h4 u (by have := hu ∅ empty_mem_omega; rwa [app_tw_zero] at this), h6 u (by have := hu _ one_mem_omega; rwa [app_tw_one] at this)⟩
-  by_cases h0 : i = ∅
-  · subst h0; exact ⟨X, hX, h3, fun u hu => by rwa [app_tw_zero]⟩
-  · exact ⟨Y, hY, h5, fun u hu => by rwa [app_tw_of_ne hi h0]⟩
-
 theorem al_em {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin (k + 1) → A) → Prop} (hp : D0 p) {c : Fin k → V} (hc : ∀ i, c i ∈ M) :
     Al E P a (fun u => p ⟨V⟩ (Fin.snoc c u)) ∨ Al E P a fun u => ¬ p ⟨V⟩ (Fin.snoc c u) := by
   obtain ⟨h1, h2⟩ := h.sep_mem hp hc
@@ -180,9 +163,6 @@ theorem al_exists {p : V → Prop} (h1 : Al E P a p) : ∃ u, u ∈ B ∧ p u :=
   by_contra hcon
   push Not at hcon
   refine (h.ext.2.2.2.1 X hX B h.B_mem_P (fun u hu => iff_of_true hu fun h4 => hcon u hu (h3 u h4)) a ha).1 (h.ext.2.2.1 a ha) h2
-
-theorem not_al_and_not {p : V → Prop} (h1 : Al E P a p) (h2 : Al E P a fun u => ¬ p u) : False :=
-  let ⟨_, _, h3, h4⟩ := h.al_exists ha (h.al_and ha h1 h2); h4 h3
 
 /-- The ultrafilter of `a(i)` is the image of the ultrafilter of `a` under `u ↦ u(i)`. -/
 theorem al_app {i : V} (hi : i ∈ (omega : V)) {p : V → Prop} : Al E P (app a i) p ↔ Al E P a fun u => p (app u i) := by
@@ -224,34 +204,7 @@ theorem al_nest {i m k : V} (hi : i ∈ (omega : V)) (hm : m ∈ (omega : V)) (h
   change w = app u k at h7
   rw [← h5, ← h6, h7]
 
-theorem al_mem_iff {i k : V} (hi : i ∈ (omega : V)) (hk : k ∈ (omega : V)) : Al E P a (fun u => app u i ∈ app u k) ↔ app a i ∈ app a k := by
-  obtain ⟨h3, h4⟩ := h.sep_mem (p := fun _ c => app (c 2) (c 0) ∈ app (c 2) (c 1)) (by prove_d0) (c := ![i, k])
-    (forall_vecCons (h.nat_mem hi) (forall_vecCons (h.nat_mem hk) forall_vecEmpty))
-  rw [← h.ext.2.2.2.2.2.2.1 i hi k hk _ h3 (fun u hu => (h4 u).trans (and_iff_right hu)) a ha, ← h.al_iff ha h3]
-  exact ⟨fun h1 => (h.al_and ha (h.al_mem ha) h1).mono fun u hu => (h4 u).2 hu, fun h1 => h1.mono fun u hu => ((h4 u).1 hu).2⟩
-
 end
-
-/-- Coordinates with the same values give the same ultrafilter on pairs. -/
-theorem al_pair {e e' i k i' k' : V} (he : e ∈ C) (he' : e' ∈ C) (hi : i ∈ (omega : V)) (hk : k ∈ (omega : V)) (hi' : i' ∈ (omega : V))
-    (hk' : k' ∈ (omega : V)) (h1 : app e i = app e' i') (h2 : app e k = app e' k') {q : V → V → Prop}
-    (hq : Al E P e fun u => q (app u i) (app u k)) : Al E P e' fun u => q (app u i') (app u k') := by
-  have hz : vc ![e, e', app e i, app e k] ∈ C := h.vcC (forall_vecCons he (forall_vecCons he' (forall_vecCons (h.appC e he i)
-    (forall_vecCons (h.appC e he k) forall_vecEmpty))))
-  have hn : ∀ j : ℕ, (num j : V) ∈ (omega : V) := num_mem_omega
-  have z0 : app (vc ![e, e', app e i, app e k]) (num 0) = e := app_vc ![e, e', app e i, app e k] 0
-  have z1 : app (vc ![e, e', app e i, app e k]) (num 1) = e' := app_vc ![e, e', app e i, app e k] 1
-  have z2 : app (vc ![e, e', app e i, app e k]) (num 2) = app e i := app_vc ![e, e', app e i, app e k] 2
-  have z3 : app (vc ![e, e', app e i, app e k]) (num 3) = app e k := app_vc ![e, e', app e i, app e k] 3
-  generalize vc ![e, e', app e i, app e k] = z at hz z0 z1 z2 z3
-  rw [← z0, h.al_app hz (hn 0)] at hq
-  rw [← z1, h.al_app hz (hn 1)]
-  have h3 := h.al_nest hz (hn 0) hi (hn 2) (by rw [z0, z2])
-  have h4 := h.al_nest hz (hn 0) hk (hn 3) (by rw [z0, z3])
-  have h5 := h.al_nest hz (hn 1) hi' (hn 2) (by rw [z1, z2, h1])
-  have h6 := h.al_nest hz (hn 1) hk' (hn 3) (by rw [z1, z3, h2])
-  refine (h.al_and hz hq (h.al_and hz (h.al_and hz h3 h4) (h.al_and hz h5 h6))).mono fun u ⟨h7, ⟨h8, h9⟩, h10, h11⟩ => ?_
-  rwa [h10, h11, ← h8, ← h9]
 
 end UltCtx
 
@@ -296,6 +249,87 @@ theorem isUlt_iff {E P B C M N v : V} : IsUlt E P B C M N v ↔ IsTrans N ∧ Is
 @[defn] protected theorem DP.isUlt {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅)
     (h₆ : DT f₆) (h₇ : DT f₇) : DP fun c => IsUlt (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) :=
   (by prove_def : DP fun c => _).congr fun _ => isUlt_iff
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace UltCtx
+
+variable {M W E P B C : V} (h : UltCtx M W E P B C)
+
+include h
+
+section
+
+variable {a : V} (ha : a ∈ C)
+
+include ha
+
+/-- Countably many properties that hold almost everywhere hold together almost everywhere. -/
+theorem al_nat {p : V → V → Prop} (hp : DP fun c : Fin 2 → V => p (c 0) (c 1)) (h1 : ∀ i, i ∈ (omega : V) → Al E P a (p i)) :
+    Al E P a fun u => ∀ i, i ∈ (omega : V) → p i u := by
+  have hp' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => p (f c) (g c) := fun hf hg => DP.comp₂ hp hf hg
+  obtain ⟨F, hF, hF'⟩ := exists_fn (R := fun i X => X ∈ P ∧ a ∈ app E X ∧ ∀ u, u ∈ X → p i u) omega h1
+  have hFP : IsFunc F omega P := hF.isFunc fun i hi => (hF' i hi).1
+  have hFM : F ∈ M := h.mdl.omCl _ (hF.isFunc fun i hi => ((h.mem_P _).1 (hF' i hi).1).1)
+  obtain ⟨h2, h3⟩ := h.sep_mem (p := fun _ c => ∀ i, i ∈ c 1 → c 2 ∈ app (c 0) i) (by prove_d0) (c := ![F, omega])
+    (forall_vecCons hFM (forall_vecCons h.omega_mem forall_vecEmpty))
+  refine ⟨_, h2, h.ext.2.2.2.2.1 F (h.seqW _ hFP) hFP _ h2 (fun u hu h4 => (h3 u).2 ⟨hu, h4⟩) a ha fun i hi => ⟨_, (hF' i hi).1, rfl, (hF' i hi).2.1⟩,
+    fun u hu i hi => (hF' i hi).2.2 u (((h3 u).1 hu).2 i hi)⟩
+
+theorem al_and {p q : V → Prop} (h1 : Al E P a p) (h2 : Al E P a q) : Al E P a fun u => p u ∧ q u := by
+  obtain ⟨X, hX, h3, h4⟩ := h1
+  obtain ⟨Y, hY, h5, h6⟩ := h2
+  refine (h.al_nat ha (p := fun i u => u ∈ app (tw X Y) i) (by prove_def) fun i hi => ?_).mono fun u hu =>
+    ⟨h4 u (by have := hu ∅ empty_mem_omega; rwa [app_tw_zero] at this), h6 u (by have := hu _ one_mem_omega; rwa [app_tw_one] at this)⟩
+  by_cases h0 : i = ∅
+  · subst h0; exact ⟨X, hX, h3, fun u hu => by rwa [app_tw_zero]⟩
+  · exact ⟨Y, hY, h5, fun u hu => by rwa [app_tw_of_ne hi h0]⟩
+
+theorem not_al_and_not {p : V → Prop} (h1 : Al E P a p) (h2 : Al E P a fun u => ¬ p u) : False :=
+  let ⟨_, _, h3, h4⟩ := h.al_exists ha (h.al_and ha h1 h2); h4 h3
+
+theorem al_mem_iff {i k : V} (hi : i ∈ (omega : V)) (hk : k ∈ (omega : V)) : Al E P a (fun u => app u i ∈ app u k) ↔ app a i ∈ app a k := by
+  obtain ⟨h3, h4⟩ := h.sep_mem (p := fun _ c => app (c 2) (c 0) ∈ app (c 2) (c 1)) (by prove_d0) (c := ![i, k])
+    (forall_vecCons (h.nat_mem hi) (forall_vecCons (h.nat_mem hk) forall_vecEmpty))
+  rw [← h.ext.2.2.2.2.2.2.1 i hi k hk _ h3 (fun u hu => (h4 u).trans (and_iff_right hu)) a ha, ← h.al_iff ha h3]
+  exact ⟨fun h1 => (h.al_and ha (h.al_mem ha) h1).mono fun u hu => (h4 u).2 hu, fun h1 => h1.mono fun u hu => ((h4 u).1 hu).2⟩
+
+end
+
+end UltCtx
+
+namespace UltCtx
+
+variable {M W E P B C : V} (h : UltCtx M W E P B C)
+
+include h
+
+/-- Coordinates with the same values give the same ultrafilter on pairs. -/
+theorem al_pair {e e' i k i' k' : V} (he : e ∈ C) (he' : e' ∈ C) (hi : i ∈ (omega : V)) (hk : k ∈ (omega : V)) (hi' : i' ∈ (omega : V))
+    (hk' : k' ∈ (omega : V)) (h1 : app e i = app e' i') (h2 : app e k = app e' k') {q : V → V → Prop}
+    (hq : Al E P e fun u => q (app u i) (app u k)) : Al E P e' fun u => q (app u i') (app u k') := by
+  have hz : vc ![e, e', app e i, app e k] ∈ C := h.vcC (forall_vecCons he (forall_vecCons he' (forall_vecCons (h.appC e he i)
+    (forall_vecCons (h.appC e he k) forall_vecEmpty))))
+  have hn : ∀ j : ℕ, (num j : V) ∈ (omega : V) := num_mem_omega
+  have z0 : app (vc ![e, e', app e i, app e k]) (num 0) = e := app_vc ![e, e', app e i, app e k] 0
+  have z1 : app (vc ![e, e', app e i, app e k]) (num 1) = e' := app_vc ![e, e', app e i, app e k] 1
+  have z2 : app (vc ![e, e', app e i, app e k]) (num 2) = app e i := app_vc ![e, e', app e i, app e k] 2
+  have z3 : app (vc ![e, e', app e i, app e k]) (num 3) = app e k := app_vc ![e, e', app e i, app e k] 3
+  generalize vc ![e, e', app e i, app e k] = z at hz z0 z1 z2 z3
+  rw [← z0, h.al_app hz (hn 0)] at hq
+  rw [← z1, h.al_app hz (hn 1)]
+  have h3 := h.al_nest hz (hn 0) hi (hn 2) (by rw [z0, z2])
+  have h4 := h.al_nest hz (hn 0) hk (hn 3) (by rw [z0, z3])
+  have h5 := h.al_nest hz (hn 1) hi' (hn 2) (by rw [z1, z2, h1])
+  have h6 := h.al_nest hz (hn 1) hk' (hn 3) (by rw [z1, z3, h2])
+  refine (h.al_and hz hq (h.al_and hz (h.al_and hz h3 h4) (h.al_and hz h5 h6))).mono fun u ⟨h7, ⟨h8, h9⟩, h10, h11⟩ => ?_
+  rwa [h10, h11, ← h8, ← h9]
+
+end UltCtx
 
 namespace UltCtx
 
@@ -423,6 +457,14 @@ theorem exists_diff (hf : f ∈ Fun M B) (ha : a ∈ C) (hg : g ∈ Fun M B) (hb
 
 end
 
+end UltCtx
+
+namespace UltCtx
+
+variable {M W E P B C : V} (h : UltCtx M W E P B C)
+
+include h
+
 /-- The membership relation of the ultrapower is well-founded. -/
 theorem wf {D : V} (hD : D ⊆ prod (Fun M B) C) (hD0 : ∃ x, x ∈ D) :
     ∃ x, x ∈ D ∧ ∀ y, y ∈ D → ¬ UMem E P (pfst y) (psnd y) (pfst x) (psnd x) := by
@@ -498,5 +540,7 @@ theorem exists_isUlt : ∃ N v, IsUlt E P B C M N v := by
     exact ⟨h.uMem_congr_right he ha hb h1, h.uMem_congr_right he hb ha (h.uEq_symm ha hb h1)⟩
 
 end UltCtx
+
+end ZFC
 
 end SetModel

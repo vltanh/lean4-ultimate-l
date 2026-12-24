@@ -25,36 +25,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V}
+variable {V : Type u} [L.Structure V] {δ : V}
 
-theorem IsInacc.Vs_leC (hδ : IsInacc δ) : Vs δ ≼ᶜ δ := by
-  have h1 : Vs δ ⊆ bigU δ Vs := fun x hx => by
-    obtain ⟨β, hβ, h⟩ := mem_Vs'.1 hx
-    exact (mem_bigU).2 ⟨succ β, hδ.1.1.2.2 _ hβ, by rw [Vs_succ (hδ.1.1.1.mem hβ)]; exact mem_power.2 h⟩
-  refine (leC_of_subset h1).trans ((bigU_leC (by prove_def) fun β hβ => ?_).trans (square_leC (leC_of_subset (hδ.1.1.1.1 _ hδ.2.1))))
-  obtain ⟨γ, hγ, h⟩ := hδ.sizeLt_Vs hβ
-  exact h.trans (leC_of_subset (hδ.1.1.1.1 _ hγ))
+section ZF
 
-/-- The set of the countable subsets of a set of `V_δ` is a condition of the countable tower. -/
-theorem countable_subsets_mem_condQ (hl : IsLim δ) {S : V} (hS : S ∈ Vs δ) :
-    sep (power S) (fun x => x ≼ᶜ omega) ∈ condQ δ ∧ sUnion (sep (power S) fun x => x ≼ᶜ omega) = S := by
-  have hm : ∀ x, x ∈ sep (power S) (fun x => x ≼ᶜ omega) ↔ x ⊆ S ∧ x ≼ᶜ omega := fun x => by rw [mem_sep, mem_power]
-  have hU : sUnion (sep (power S) fun x => x ≼ᶜ omega) = S := ext fun z => by
-    rw [mem_sUnion]
-    constructor
-    · rintro ⟨x, hx, hz⟩; exact ((hm x).1 hx).1 z hz
-    · exact fun hz => ⟨upair z z, (hm _).2 ⟨fun w hw => by rw [mem_upair, or_self] at hw; exact hw ▸ hz, fins_leC_omega (singleton_mem_fins hz)⟩, by simp⟩
-  refine ⟨mem_condQ.2 ⟨isTrans_mem_Vs hl (fun x hx => mem_power.2 ((hm x).1 hx).1) (power_mem_Vs hl hS), fun F hF => ?_, fun x hx => ((hm x).1 hx).2⟩, hU⟩
-  rw [hU] at hF
-  obtain ⟨h, hh⟩ := exists_fins_enum hF
-  obtain ⟨Y, hYω, -, hωY, hhY, happ, -, -, hfin⟩ := (isStat_one (V := V)).exists_closed (fun x hx => by
-    rw [mem_upair, or_self] at hx; exact hx ▸ leC_of_subset fun z hz => (notMem_empty z hz).elim) (rk S) h
-  have hYS : Y ∩ S ⊆ S := fun z hz => (mem_inter.1 hz).2
-  refine ⟨Y ∩ S, (hm _).2 ⟨hYS, (leC_of_subset fun z hz => (mem_inter.1 hz).1).trans hYω⟩, fun s hs y hy => ?_⟩
-  have hs' := fins_mono hYS s hs
-  obtain ⟨k, hk, rfl⟩ := (hh s hs').2 y hy
-  refine mem_inter.2 ⟨happ _ _ (happ _ _ hhY (hfin s (fins_mono (fun z hz => (mem_inter.1 hz).1) s hs) fun z hz => ?_)) (hωY k hk), fins_subset (hF.app_mem hs') _ hy⟩
-  exact (mem_Vs (isOrd_rk _).succ).2 (mem_succ.2 (.inl (rk_mem (fins_subset hs' z hz))))
+variable [IsZF V]
 
 open NameSpace
 
@@ -114,6 +89,68 @@ theorem IsStat.superset {a b : V} (ha : IsStat a) (hab : a ⊆ b) (h : sUnion a 
   obtain ⟨x, hx, h1⟩ := ha F hF
   exact ⟨x, hab x hx, h1⟩
 
+theorem rst_succ {f y n : V} (hf : IsFunc f omega y) (hn : n ∈ (omega : V)) : rst f (succ n) = rst f n ∪ upair (opair n (app f n)) (opair n (app f n)) :=
+  ext fun p => by
+    rw [mem_rst_iff, mem_union, mem_rst_iff, mem_upair, or_self]
+    constructor
+    · rintro ⟨hp, k, hk, z, rfl⟩
+      rcases mem_succ.1 hk with hk | rfl
+      · exact .inl ⟨hp, k, hk, z, rfl⟩
+      · exact .inr (by rw [(hf.opair_mem_iff hn).1 hp])
+    · rintro (⟨hp, k, hk, z, rfl⟩ | rfl)
+      · exact ⟨hp, k, mem_succ.2 (.inl hk), z, rfl⟩
+      · exact ⟨hf.opair_app_mem hn, n, mem_succ.2 (.inr rfl), _, rfl⟩
+
+theorem repl_succ {n : V} {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) : repl (succ n) F = repl n F ∪ upair (F n) (F n) := ext fun p => by
+  rw [mem_union, mem_repl hF, mem_repl hF, mem_upair, or_self]
+  constructor
+  · rintro ⟨k, hk, rfl⟩
+    rcases mem_succ.1 hk with hk | rfl
+    · exact .inl ⟨k, hk, rfl⟩
+    · exact .inr rfl
+  · rintro (⟨k, hk, rfl⟩ | rfl)
+    · exact ⟨k, mem_succ.2 (.inl hk), rfl⟩
+    · exact ⟨n, mem_succ.2 (.inr rfl), rfl⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem IsInacc.Vs_leC (hδ : IsInacc δ) : Vs δ ≼ᶜ δ := by
+  have h1 : Vs δ ⊆ bigU δ Vs := fun x hx => by
+    obtain ⟨β, hβ, h⟩ := mem_Vs'.1 hx
+    exact (mem_bigU).2 ⟨succ β, hδ.1.1.2.2 _ hβ, by rw [Vs_succ (hδ.1.1.1.mem hβ)]; exact mem_power.2 h⟩
+  refine (leC_of_subset h1).trans ((bigU_leC (by prove_def) fun β hβ => ?_).trans (square_leC (leC_of_subset (hδ.1.1.1.1 _ hδ.2.1))))
+  obtain ⟨γ, hγ, h⟩ := hδ.sizeLt_Vs hβ
+  exact h.trans (leC_of_subset (hδ.1.1.1.1 _ hγ))
+
+/-- The set of the countable subsets of a set of `V_δ` is a condition of the countable tower. -/
+theorem countable_subsets_mem_condQ (hl : IsLim δ) {S : V} (hS : S ∈ Vs δ) :
+    sep (power S) (fun x => x ≼ᶜ omega) ∈ condQ δ ∧ sUnion (sep (power S) fun x => x ≼ᶜ omega) = S := by
+  have hm : ∀ x, x ∈ sep (power S) (fun x => x ≼ᶜ omega) ↔ x ⊆ S ∧ x ≼ᶜ omega := fun x => by rw [mem_sep, mem_power]
+  have hU : sUnion (sep (power S) fun x => x ≼ᶜ omega) = S := ext fun z => by
+    rw [mem_sUnion]
+    constructor
+    · rintro ⟨x, hx, hz⟩; exact ((hm x).1 hx).1 z hz
+    · exact fun hz => ⟨upair z z, (hm _).2 ⟨fun w hw => by rw [mem_upair, or_self] at hw; exact hw ▸ hz, fins_leC_omega (singleton_mem_fins hz)⟩, by simp⟩
+  refine ⟨mem_condQ.2 ⟨isTrans_mem_Vs hl (fun x hx => mem_power.2 ((hm x).1 hx).1) (power_mem_Vs hl hS), fun F hF => ?_, fun x hx => ((hm x).1 hx).2⟩, hU⟩
+  rw [hU] at hF
+  obtain ⟨h, hh⟩ := exists_fins_enum hF
+  obtain ⟨Y, hYω, -, hωY, hhY, happ, -, -, hfin⟩ := (isStat_one (V := V)).exists_closed (fun x hx => by
+    rw [mem_upair, or_self] at hx; exact hx ▸ leC_of_subset fun z hz => (notMem_empty z hz).elim) (rk S) h
+  have hYS : Y ∩ S ⊆ S := fun z hz => (mem_inter.1 hz).2
+  refine ⟨Y ∩ S, (hm _).2 ⟨hYS, (leC_of_subset fun z hz => (mem_inter.1 hz).1).trans hYω⟩, fun s hs y hy => ?_⟩
+  have hs' := fins_mono hYS s hs
+  obtain ⟨k, hk, rfl⟩ := (hh s hs').2 y hy
+  refine mem_inter.2 ⟨happ _ _ (happ _ _ hhY (hfin s (fins_mono (fun z hz => (mem_inter.1 hz).1) s hs) fun z hz => ?_)) (hωY k hk), fins_subset (hF.app_mem hs') _ hy⟩
+  exact (mem_Vs (isOrd_rk _).succ).2 (mem_succ.2 (.inl (rk_mem (fins_subset hs' z hz))))
+
+section
+
+open NameSpace
+
 /-- For stationarily many `x ∈ q`, every finite set `v ⊆ x` of conditions captured by `x` is captured by stationarily many elements of `q`. -/
 theorem exists_sep_capZ {q : V} (hq : IsStat q) (hω : ∀ x, x ∈ q → x ≼ᶜ omega) : ∃ q₂, IsStat q₂ ∧ sUnion q₂ = sUnion q ∧ q₂ ⊆ q ∧
     ∀ x, x ∈ q₂ → ∀ v, v ∈ fins x → (∀ b, b ∈ v → x ∩ sUnion b ∈ b) → IsStat (capZ q v) ∧ sUnion (capZ q v) = sUnion q := by
@@ -137,29 +174,6 @@ theorem exists_sep_capZ {q : V} (hq : IsStat q) (hω : ∀ x, x ∈ q → x ≼�
     have hU : sUnion (capZ q v) = sUnion q := Subset.antisymm (sUnion_mono (capZ_subset q v)) (by rw [← h2, ← h4]; exact sUnion_mono hsub)
     obtain ⟨x, hx⟩ := h3.nonempty
     exact ((hm' x).1 hx).2.2.2 ⟨h3.superset hsub (by rw [h4, h2, hU]), hU⟩
-
-theorem rst_succ {f y n : V} (hf : IsFunc f omega y) (hn : n ∈ (omega : V)) : rst f (succ n) = rst f n ∪ upair (opair n (app f n)) (opair n (app f n)) :=
-  ext fun p => by
-    rw [mem_rst_iff, mem_union, mem_rst_iff, mem_upair, or_self]
-    constructor
-    · rintro ⟨hp, k, hk, z, rfl⟩
-      rcases mem_succ.1 hk with hk | rfl
-      · exact .inl ⟨hp, k, hk, z, rfl⟩
-      · exact .inr (by rw [(hf.opair_mem_iff hn).1 hp])
-    · rintro (⟨hp, k, hk, z, rfl⟩ | rfl)
-      · exact ⟨hp, k, mem_succ.2 (.inl hk), z, rfl⟩
-      · exact ⟨hf.opair_app_mem hn, n, mem_succ.2 (.inr rfl), _, rfl⟩
-
-theorem repl_succ {n : V} {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) : repl (succ n) F = repl n F ∪ upair (F n) (F n) := ext fun p => by
-  rw [mem_union, mem_repl hF, mem_repl hF, mem_upair, or_self]
-  constructor
-  · rintro ⟨k, hk, rfl⟩
-    rcases mem_succ.1 hk with hk | rfl
-    · exact .inl ⟨k, hk, rfl⟩
-    · exact .inr rfl
-  · rintro (⟨k, hk, rfl⟩ | rfl)
-    · exact ⟨k, mem_succ.2 (.inl hk), rfl⟩
-    · exact ⟨n, mem_succ.2 (.inr rfl), rfl⟩
 
 /-- **A countable system for a universally Baire set.** -/
 theorem exists_countable_system {A : V} (hδ : HasStrongEmb δ) (hA : IsUB A) :
@@ -353,5 +367,9 @@ theorem exists_countable_system {A : V} (hδ : HasStrongEmb δ) (hA : IsUB A) :
   refine hxG _ ((isFn_lam _).isFunc fun n hn => ?_) hgood
   rw [app_lam hn]
   exact mem_inter.2 ⟨hXe ▸ mem_inter.2 ⟨happ _ _ hEY (hrY n hn), hSU _ (hES n hn)⟩, hES n hn⟩
+
+end
+
+end ZFC
 
 end SetModel

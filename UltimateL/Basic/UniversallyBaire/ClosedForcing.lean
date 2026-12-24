@@ -25,7 +25,11 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The members of `S ⊆ τ` and the sets `N k`, nowhere dense for the base `τ`, witness the property of Baire of the set of the
 `x ∈ X` with `f(x) ∈ y`. The variable `w` stands for `ω`. -/
@@ -87,6 +91,98 @@ def Ref (P R z' z : V) : Prop := pfst z' ⊆ pfst z ∧ Le P R (psnd z') (psnd z
 @[defn] protected theorem DP.ref {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) :
     DP fun c => Ref (f c) (g c) (h c) (k c) := by unfold SetModel.BaseBP.Ref; prove_def
 
+end Families
+
+theorem of_empty {X τ f y w : V} (hτ : IsBase X τ) (hX : ¬ ∃ x, x ∈ X) : BaseBP w X τ f y ∅ ∅ :=
+  ⟨fun U hU => (notMem_empty U hU).elim, fun _ _ O hO ⟨x, hx, _⟩ => (hX ⟨x, hτ.1 O hO x hx⟩).elim,
+    fun x hx => (hX ⟨x, hx⟩).elim⟩
+
+end BaseBP
+
+/-! ### The topology of a base -/
+
+/-- The topology with the base `τ`. -/
+noncomputable def topOf (X τ : V) : V := sep (power X) fun O => ∀ x, x ∈ O → ∃ U, U ∈ τ ∧ x ∈ U ∧ U ⊆ O
+
+theorem mem_topOf {X τ O : V} : O ∈ topOf X τ ↔ O ⊆ X ∧ ∀ x, x ∈ O → ∃ U, U ∈ τ ∧ x ∈ U ∧ U ⊆ O := by
+  rw [topOf, mem_sep, mem_power]
+
+theorem IsBase.mem_topOf {X τ U : V} (h : IsBase X τ) (hU : U ∈ τ) : U ∈ topOf X τ :=
+  SetModel.mem_topOf.2 ⟨h.1 U hU, fun _ hx => ⟨U, hU, hx, Subset.refl _⟩⟩
+
+theorem IsBase.isTop {X τ : V} (h : IsBase X τ) : IsTop X (topOf X τ) := by
+  refine ⟨fun U hU => (SetModel.mem_topOf.1 hU).1, h.mem_topOf h.2.1, fun U W hU hW => ?_, fun S hS => ?_⟩
+  · obtain ⟨hU, hU'⟩ := SetModel.mem_topOf.1 hU
+    obtain ⟨hW, hW'⟩ := SetModel.mem_topOf.1 hW
+    refine SetModel.mem_topOf.2 ⟨fun x hx => hU x (mem_inter.1 hx).1, fun x hx => ?_⟩
+    obtain ⟨hx, hx'⟩ := mem_inter.1 hx
+    obtain ⟨A, hA, hxA, hAU⟩ := hU' x hx
+    obtain ⟨B, hB, hxB, hBW⟩ := hW' x hx'
+    exact ⟨A ∩ B, h.inter hA hB, mem_inter.2 ⟨hxA, hxB⟩, fun z hz =>
+      mem_inter.2 ⟨hAU z (mem_inter.1 hz).1, hBW z (mem_inter.1 hz).2⟩⟩
+  · refine SetModel.mem_topOf.2 ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> obtain ⟨U, hU, hx⟩ := mem_sUnion.1 hx
+    · exact (SetModel.mem_topOf.1 (hS U hU)).1 x hx
+    · obtain ⟨A, hA, hxA, hAU⟩ := (SetModel.mem_topOf.1 (hS U hU)).2 x hx
+      exact ⟨A, hA, hxA, fun z hz => mem_sUnion.2 ⟨U, hU, hAU z hz⟩⟩
+
+/-- For a universally Baire set `y`, the preimages under continuous functions have the property of Baire, in terms of a base. -/
+theorem IsUB.exists_baseBP {X τ f y Y : V} (hy : IsUB y) (hτ : IsBase X τ) (hf : UBForm.ContD omega Y X τ f) :
+    ∃ S N, BaseBP omega X τ f y S N := by
+  have hf' : UBForm.ContD omega Y X (topOf X τ) f := ⟨hf.1, hf.2.1, fun x hx n hn =>
+    let ⟨U, hU, h⟩ := hf.2.2 x hx n hn; ⟨U, hτ.mem_topOf hU, h⟩⟩
+  have hc := UBForm.isContR_of_contD hτ.isTop hf'
+  obtain ⟨U, N, hU, h1, h2⟩ := (UBForm.exists_bpD hc).2 (hy.2 X _ f hτ.isTop hc)
+  have hS : ∀ W, W ∈ sep τ (fun W => W ⊆ U) ↔ W ∈ τ ∧ W ⊆ U := fun W => mem_sep
+  refine ⟨sep τ fun W => W ⊆ U, N, fun W hW => ((hS W).1 hW).1, fun k hk O hO hO' => ?_, fun x hx hxN => ?_⟩
+  · obtain ⟨W, hW, ⟨x, hx, -⟩, h3, h4⟩ := h1 k hk O (hτ.mem_topOf hO) hO'
+    obtain ⟨A, hA, hxA, hAW⟩ := (mem_topOf.1 hW).2 x hx
+    exact ⟨A, hA, ⟨x, hxA, hxA⟩, fun z hz => h3 z (hAW z hz), fun z hz => h4 z (hAW z hz)⟩
+  · rw [h2 x hx hxN]
+    exact ⟨fun h => let ⟨A, hA, hxA, hAU⟩ := (mem_topOf.1 hU).2 x h; ⟨A, (hS A).2 ⟨hA, hAU⟩, hxA⟩,
+      fun ⟨A, hA, hxA⟩ => ((hS A).1 hA).2 x hxA⟩
+
+theorem hasBP_of_baseBP {X τ f y S N : V} (hτ : IsTop X τ) (hf : IsContR X τ f) (h : BaseBP omega X τ f y S N) :
+    HasBP X τ (pre X f y) := by
+  refine (UBForm.exists_bpD hf).1 ⟨sUnion S, N, hτ.2.2.2 S h.1, h.2.1, fun x hx hxN => ?_⟩
+  rw [h.2.2 x hx hxN, mem_sUnion]
+
+/-! ### The formula -/
+
+/-- For the tuple `a = ⟨X, τ, f, y⟩`, the set of the `x ∈ X` with `f(x) ∈ y` does not have the property of Baire with respect to
+the base `τ`. -/
+def NoBP (a : V) : Prop := ∀ X τ f y b c w S N, a = opair X b → b = opair τ c → c = opair f y → w = omega → ¬ BaseBP w X τ f y S N
+
+theorem noBP_iff {X τ f y : V} : NoBP (opair X (opair τ (opair f y))) ↔ ¬ ∃ S N, BaseBP omega X τ f y S N := by
+  constructor
+  · rintro h ⟨S, N, h1⟩
+    exact h X τ f y _ _ omega S N rfl rfl rfl rfl h1
+  · rintro h X' τ' f' y' b c w S N h1 h2 h3 rfl h4
+    subst h2 h3
+    simp only [opair_inj] at h1
+    obtain ⟨rfl, rfl, rfl, rfl⟩ := h1
+    exact h ⟨S, N, h4⟩
+
+theorem exists_pi2_noBP : ∃ φ : L.BoundedFormula Empty 1, IsPi2 φ ∧
+    ∀ (A : ZModel.{u}) (a : A), φ.Realize Empty.elim ![a] ↔ NoBP a := by
+  obtain ⟨φ, hφ, h⟩ : P2.{u} fun _ (c : Fin 1 → _) => NoBP (c 0) := by
+    unfold NoBP
+    refine .all (.all (.all (.all (.all (.all (.all (.all (.all (.of_s1 (.of_d0 ?_))))))))))
+    unfold BaseBP
+    prove_d0
+  exact ⟨φ, hφ, fun A a => (h A ![a]).symm⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace BaseBP
+
+section Families
+
+variable {τ P R h₀ : V}
+
 /-- A family can be refined to one whose members have a property that is dense. -/
 theorem Fam.exists_ref {X : V} (hτ : IsBase X τ) (hP : IsPoset P R) {F : V} (hF : Fam τ P R h₀ F) {Q : V → V → Prop}
     (hQ : DP fun c : Fin 2 → V => Q (c 0) (c 1))
@@ -124,10 +220,6 @@ theorem Fam.exists_ref {X : V} (hτ : IsBase X τ) (hP : IsPoset P R) {F : V} (h
     exact ⟨h1, h2⟩
 
 end Families
-
-theorem of_empty {X τ f y w : V} (hτ : IsBase X τ) (hX : ¬ ∃ x, x ∈ X) : BaseBP w X τ f y ∅ ∅ :=
-  ⟨fun U hU => (notMem_empty U hU).elim, fun _ _ O hO ⟨x, hx, _⟩ => (hX ⟨x, hτ.1 O hO x hx⟩).elim,
-    fun x hx => (hX ⟨x, hx⟩).elim⟩
 
 end BaseBP
 
@@ -298,76 +390,6 @@ theorem Generic.exists_baseBP [Countable V] {ℙ : ForcingNotion V} {κ : V} (h�
       obtain ⟨W, hW, h5⟩ := h4.2 H (hqH _ h0)
       exact h3.2 H (hqH _ h0) W hW _ hxz' (h5 _ hxz')
 
-/-! ### The topology of a base -/
-
-/-- The topology with the base `τ`. -/
-noncomputable def topOf (X τ : V) : V := sep (power X) fun O => ∀ x, x ∈ O → ∃ U, U ∈ τ ∧ x ∈ U ∧ U ⊆ O
-
-theorem mem_topOf {X τ O : V} : O ∈ topOf X τ ↔ O ⊆ X ∧ ∀ x, x ∈ O → ∃ U, U ∈ τ ∧ x ∈ U ∧ U ⊆ O := by
-  rw [topOf, mem_sep, mem_power]
-
-theorem IsBase.mem_topOf {X τ U : V} (h : IsBase X τ) (hU : U ∈ τ) : U ∈ topOf X τ :=
-  SetModel.mem_topOf.2 ⟨h.1 U hU, fun _ hx => ⟨U, hU, hx, Subset.refl _⟩⟩
-
-theorem IsBase.isTop {X τ : V} (h : IsBase X τ) : IsTop X (topOf X τ) := by
-  refine ⟨fun U hU => (SetModel.mem_topOf.1 hU).1, h.mem_topOf h.2.1, fun U W hU hW => ?_, fun S hS => ?_⟩
-  · obtain ⟨hU, hU'⟩ := SetModel.mem_topOf.1 hU
-    obtain ⟨hW, hW'⟩ := SetModel.mem_topOf.1 hW
-    refine SetModel.mem_topOf.2 ⟨fun x hx => hU x (mem_inter.1 hx).1, fun x hx => ?_⟩
-    obtain ⟨hx, hx'⟩ := mem_inter.1 hx
-    obtain ⟨A, hA, hxA, hAU⟩ := hU' x hx
-    obtain ⟨B, hB, hxB, hBW⟩ := hW' x hx'
-    exact ⟨A ∩ B, h.inter hA hB, mem_inter.2 ⟨hxA, hxB⟩, fun z hz =>
-      mem_inter.2 ⟨hAU z (mem_inter.1 hz).1, hBW z (mem_inter.1 hz).2⟩⟩
-  · refine SetModel.mem_topOf.2 ⟨fun x hx => ?_, fun x hx => ?_⟩ <;> obtain ⟨U, hU, hx⟩ := mem_sUnion.1 hx
-    · exact (SetModel.mem_topOf.1 (hS U hU)).1 x hx
-    · obtain ⟨A, hA, hxA, hAU⟩ := (SetModel.mem_topOf.1 (hS U hU)).2 x hx
-      exact ⟨A, hA, hxA, fun z hz => mem_sUnion.2 ⟨U, hU, hAU z hz⟩⟩
-
-/-- For a universally Baire set `y`, the preimages under continuous functions have the property of Baire, in terms of a base. -/
-theorem IsUB.exists_baseBP {X τ f y Y : V} (hy : IsUB y) (hτ : IsBase X τ) (hf : UBForm.ContD omega Y X τ f) :
-    ∃ S N, BaseBP omega X τ f y S N := by
-  have hf' : UBForm.ContD omega Y X (topOf X τ) f := ⟨hf.1, hf.2.1, fun x hx n hn =>
-    let ⟨U, hU, h⟩ := hf.2.2 x hx n hn; ⟨U, hτ.mem_topOf hU, h⟩⟩
-  have hc := UBForm.isContR_of_contD hτ.isTop hf'
-  obtain ⟨U, N, hU, h1, h2⟩ := (UBForm.exists_bpD hc).2 (hy.2 X _ f hτ.isTop hc)
-  have hS : ∀ W, W ∈ sep τ (fun W => W ⊆ U) ↔ W ∈ τ ∧ W ⊆ U := fun W => mem_sep
-  refine ⟨sep τ fun W => W ⊆ U, N, fun W hW => ((hS W).1 hW).1, fun k hk O hO hO' => ?_, fun x hx hxN => ?_⟩
-  · obtain ⟨W, hW, ⟨x, hx, -⟩, h3, h4⟩ := h1 k hk O (hτ.mem_topOf hO) hO'
-    obtain ⟨A, hA, hxA, hAW⟩ := (mem_topOf.1 hW).2 x hx
-    exact ⟨A, hA, ⟨x, hxA, hxA⟩, fun z hz => h3 z (hAW z hz), fun z hz => h4 z (hAW z hz)⟩
-  · rw [h2 x hx hxN]
-    exact ⟨fun h => let ⟨A, hA, hxA, hAU⟩ := (mem_topOf.1 hU).2 x h; ⟨A, (hS A).2 ⟨hA, hAU⟩, hxA⟩,
-      fun ⟨A, hA, hxA⟩ => ((hS A).1 hA).2 x hxA⟩
-
-theorem hasBP_of_baseBP {X τ f y S N : V} (hτ : IsTop X τ) (hf : IsContR X τ f) (h : BaseBP omega X τ f y S N) :
-    HasBP X τ (pre X f y) := by
-  refine (UBForm.exists_bpD hf).1 ⟨sUnion S, N, hτ.2.2.2 S h.1, h.2.1, fun x hx hxN => ?_⟩
-  rw [h.2.2 x hx hxN, mem_sUnion]
-
-/-! ### The formula -/
-
-/-- For the tuple `a = ⟨X, τ, f, y⟩`, the set of the `x ∈ X` with `f(x) ∈ y` does not have the property of Baire with respect to
-the base `τ`. -/
-def NoBP (a : V) : Prop := ∀ X τ f y b c w S N, a = opair X b → b = opair τ c → c = opair f y → w = omega → ¬ BaseBP w X τ f y S N
-
-theorem noBP_iff {X τ f y : V} : NoBP (opair X (opair τ (opair f y))) ↔ ¬ ∃ S N, BaseBP omega X τ f y S N := by
-  constructor
-  · rintro h ⟨S, N, h1⟩
-    exact h X τ f y _ _ omega S N rfl rfl rfl rfl h1
-  · rintro h X' τ' f' y' b c w S N h1 h2 h3 rfl h4
-    subst h2 h3
-    simp only [opair_inj] at h1
-    obtain ⟨rfl, rfl, rfl, rfl⟩ := h1
-    exact h ⟨S, N, h4⟩
-
-theorem exists_pi2_noBP : ∃ φ : L.BoundedFormula Empty 1, IsPi2 φ ∧
-    ∀ (A : ZModel.{u}) (a : A), φ.Realize Empty.elim ![a] ↔ NoBP a := by
-  obtain ⟨φ, hφ, h⟩ : P2.{u} fun _ (c : Fin 1 → _) => NoBP (c 0) := by
-    unfold NoBP
-    refine .all (.all (.all (.all (.all (.all (.all (.all (.all (.of_s1 (.of_d0 ?_))))))))))
-    unfold BaseBP
-    prove_d0
-  exact ⟨φ, hφ, fun A a => (h A ![a]).symm⟩
+end ZFC
 
 end SetModel

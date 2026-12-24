@@ -22,7 +22,7 @@ namespace SetModel
 
 universe u v w w'
 
-theorem isUB_empty {V : Type u} [L.Structure V] [IsZFC V] : IsUB (∅ : V) := by
+theorem isUB_empty {V : Type u} [L.Structure V] [IsZF V] : IsUB (∅ : V) := by
   refine ⟨fun x hx => absurd hx (notMem_empty x), fun X τ f hX _ => ⟨∅, ?_, lam omega fun _ => ∅, isFn_lam _, fun k hk => ?_, fun x _ _ => ?_⟩⟩
   · have h : sUnion (∅ : V) = ∅ := SetModel.ext fun z => by simp [mem_sUnion]
     exact h ▸ hX.2.2.2 ∅ fun x hx => absurd hx (notMem_empty x)
@@ -33,7 +33,7 @@ theorem isUB_empty {V : Type u} [L.Structure V] [IsZFC V] : IsUB (∅ : V) := by
 namespace EndEmb
 
 variable {V : Type w} {X : Type u} {Y : Type w'} {U : Type v} [L.Structure V] [L.Structure X] [L.Structure Y] [L.Structure U]
-  [IsZFC V] [IsZFC X] [IsZFC Y] [IsZFC U]
+  [IsZF V] [IsZF X] [IsZF Y] [IsZF U]
 
 theorem isFn_omega_iff (e : EndEmb X U) {f : X} : IsFn (e f) omega ↔ IsFn f omega := by rw [← e.map_omega, e.isFn_iff]
 
@@ -121,16 +121,16 @@ theorem cc_of_carries (h : Carries j b a) (h' : Carries i a b) (hab : ∀ v, a (
 end EndEmb
 
 /-- `x` belongs to the set of reals that is given by the sequence `σ` of measures and the set `E`. -/
-def Coded {V : Type u} [L.Structure V] [IsZFC V] (σ E x : V) : Prop :=
+def Coded {V : Type u} [L.Structure V] [IsZF V] (σ E x : V) : Prop :=
   ∃ e, IsFunc e omega omega ∧ CC (lam omega fun n => app σ (app e n)) ∧ ∀ n, n ∈ (omega : V) → opair (app e n) (rst x n) ∈ E
 
-@[defn] protected theorem DP.coded {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
+@[defn] protected theorem DP.coded {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
     DP fun c => Coded (f c) (g c) (h c) := by unfold Coded; prove_def
 
 namespace EndEmb
 
 variable {V : Type w} {X : Type u} {Y : Type w'} {U : Type v} [L.Structure V] [L.Structure X] [L.Structure Y] [L.Structure U]
-  [IsZFC V] [IsZFC X] [IsZFC Y] [IsZFC U] {i : EndEmb V X} {j : EndEmb V Y} {a : EndEmb X U} {b : EndEmb Y U}
+  [IsZF V] [IsZF X] [IsZF Y] [IsZF U] {i : EndEmb V X} {j : EndEmb V Y} {a : EndEmb X U} {b : EndEmb Y U}
 
 theorem Carries.coded (h : Carries i a b) (h' : Carries j b a) (hab : ∀ v, a (i v) = b (j v)) {σ E x : X} {σ' E' x' : Y} {S : V}
     (hσ : IsFunc σ' omega (j S)) (h1 : b σ' = a σ) (h2 : b E' = a E) (h3 : b x' = a x) (hx : Coded σ E x) : Coded σ' E' x' := by
@@ -148,7 +148,7 @@ theorem Carries.coded (h : Carries i a b) (h' : Carries j b a) (hab : ∀ v, a (
 
 end EndEmb
 
-section Extensions
+section ZFC
 
 variable {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {ℙ ℙ' : ForcingNotion V} {U : Type v} [L.Structure U] [IsZFC U]
 
@@ -220,6 +220,6 @@ theorem Generic.map_uBs_eq (G : Generic ℙ) (G' : Generic ℙ') (hW : ManyWoodi
     obtain ⟨A', h1, h2⟩ := G'.exists_isUB G hW (fun v => (hab v).symm) h' h (mem_uBs.1 hA)
     rw [← h1, a.mem_iff]; exact mem_uBs.2 h2
 
-end Extensions
+end ZFC
 
 end SetModel

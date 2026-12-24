@@ -18,7 +18,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- The ultrafilter on `Y` that the embedding `j` and the point `u` generate. -/
 noncomputable def der (j Y u : V) : V := sep (power Y) fun Z => u ∈ app j Z
@@ -32,46 +36,6 @@ namespace StrongEmb
 
 variable {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
 include h
-
-/-- The critical point of a strong embedding is an inaccessible cardinal. -/
-theorem isInacc : IsInacc κ := by
-  have := h.isZT
-  have hκO := h.lim.1
-  refine ⟨h.isReg, h.omega_mem, fun α hα => ?_⟩
-  by_contra hcon
-  have hpV : power α ∈ Vs κ := power_mem_Vs h.lim (ord_mem_Vs h.lim hα)
-  obtain ⟨f, hf, hfi⟩ := not_not.1 fun h1 => hcon (h.isReg.isCard.sizeLt_iff.2 h1)
-  let g : V := lam (power α) fun x => sUnion (sep κ fun ξ => app f ξ = x)
-  have hg : ∀ ξ, ξ ∈ κ → app g (app f ξ) = ξ := fun ξ hξ => by
-    rw [show app g (app f ξ) = _ from app_lam (hf.app_mem hξ)]
-    refine SetModel.ext fun z => ?_
-    rw [mem_sUnion]
-    constructor
-    · rintro ⟨η, hη, hz⟩
-      obtain ⟨h1, h2⟩ := (mem_sep).1 hη
-      rwa [← hfi η ξ h1 hξ h2]
-    · exact fun hz => ⟨ξ, (mem_sep).2 ⟨hξ, rfl⟩, hz⟩
-  have hgκ : IsFunc g (power α) κ := (isFn_lam _).isFunc fun x hx => by
-    by_cases h1 : ∃ ξ, ξ ∈ κ ∧ app f ξ = x
-    · obtain ⟨ξ, hξ, rfl⟩ := h1; rw [hg ξ hξ]; exact hξ
-    · rw [show app g x = _ from app_lam hx, show sUnion (sep κ fun ξ => app f ξ = x) = ∅ from eq_empty_iff.2 fun z hz => by
-        obtain ⟨η, hη, -⟩ := mem_sUnion.1 hz; exact h1 ⟨η, (mem_sep).1 hη⟩]
-      exact empty_mem_lim h.lim
-  have hκV : κ ∈ Vs μ := ord_mem_Vs h.card.1.1 h.κ_mem
-  have hpV' := h.mem_of_mem hpV
-  have hgV : g ∈ Vs μ := isTrans_mem_Vs h.card.1.1 hgκ.1 (prod_mem_Vs h.card.1.1 hpV' hκV)
-  obtain ⟨x, hx, h2⟩ := (h.emb.d0_iff h.isTrans_Vs h.trans
-    (P := fun _ c => ∀ y, y ∈ c 0 → ∃ x, x ∈ c 1 ∧ y = app (c 2) x) (by prove_d0) ![κ, power α, g]
-    (by simp [Fin.forall_fin_succ, hκV, hpV', hgV])).2 (fun ξ hξ => ⟨_, hf.app_mem hξ, (hg ξ hξ).symm⟩) κ h.crit.2
-  change x ∈ app j (power α) at hx
-  change κ = app (app j g) x at h2
-  rw [h.app_eq_self hpV] at hx
-  have hxV : x ∈ Vs κ := SetModel.isTrans_Vs hκO _ hpV x hx
-  have h3 := (h.emb.map_app h.isTrans_Vs h.trans hgV (h.mem_of_mem hxV)).2
-  rw [h.app_eq_self hxV, h.crit.1 _ (hgκ.app_mem hx), ← h2] at h3
-  exact mem_irrefl κ (by have := hgκ.app_mem hx; rwa [h3] at this)
-
-theorem sizeLt_Vsκ : SizeLt (Vs κ) μ := ⟨κ, h.κ_mem, h.isInacc.Vs_leC⟩
 
 
 /-- A point of `j(V_κ)` generates a `κ`-complete ultrafilter. -/
@@ -124,5 +88,60 @@ theorem isCM_der {u : V} (hu : u ∈ app j (Vs κ)) : IsCM κ (Vs κ) (der j (Vs
     exact ⟨i, hi, mem_der.2 ⟨h1 i hi, h4⟩⟩
 
 end StrongEmb
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace StrongEmb
+
+variable {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
+include h
+
+/-- The critical point of a strong embedding is an inaccessible cardinal. -/
+theorem isInacc : IsInacc κ := by
+  have := h.isZT
+  have hκO := h.lim.1
+  refine ⟨h.isReg, h.omega_mem, fun α hα => ?_⟩
+  by_contra hcon
+  have hpV : power α ∈ Vs κ := power_mem_Vs h.lim (ord_mem_Vs h.lim hα)
+  obtain ⟨f, hf, hfi⟩ := not_not.1 fun h1 => hcon (h.isReg.isCard.sizeLt_iff.2 h1)
+  let g : V := lam (power α) fun x => sUnion (sep κ fun ξ => app f ξ = x)
+  have hg : ∀ ξ, ξ ∈ κ → app g (app f ξ) = ξ := fun ξ hξ => by
+    rw [show app g (app f ξ) = _ from app_lam (hf.app_mem hξ)]
+    refine SetModel.ext fun z => ?_
+    rw [mem_sUnion]
+    constructor
+    · rintro ⟨η, hη, hz⟩
+      obtain ⟨h1, h2⟩ := (mem_sep).1 hη
+      rwa [← hfi η ξ h1 hξ h2]
+    · exact fun hz => ⟨ξ, (mem_sep).2 ⟨hξ, rfl⟩, hz⟩
+  have hgκ : IsFunc g (power α) κ := (isFn_lam _).isFunc fun x hx => by
+    by_cases h1 : ∃ ξ, ξ ∈ κ ∧ app f ξ = x
+    · obtain ⟨ξ, hξ, rfl⟩ := h1; rw [hg ξ hξ]; exact hξ
+    · rw [show app g x = _ from app_lam hx, show sUnion (sep κ fun ξ => app f ξ = x) = ∅ from eq_empty_iff.2 fun z hz => by
+        obtain ⟨η, hη, -⟩ := mem_sUnion.1 hz; exact h1 ⟨η, (mem_sep).1 hη⟩]
+      exact empty_mem_lim h.lim
+  have hκV : κ ∈ Vs μ := ord_mem_Vs h.card.1.1 h.κ_mem
+  have hpV' := h.mem_of_mem hpV
+  have hgV : g ∈ Vs μ := isTrans_mem_Vs h.card.1.1 hgκ.1 (prod_mem_Vs h.card.1.1 hpV' hκV)
+  obtain ⟨x, hx, h2⟩ := (h.emb.d0_iff h.isTrans_Vs h.trans
+    (P := fun _ c => ∀ y, y ∈ c 0 → ∃ x, x ∈ c 1 ∧ y = app (c 2) x) (by prove_d0) ![κ, power α, g]
+    (by simp [Fin.forall_fin_succ, hκV, hpV', hgV])).2 (fun ξ hξ => ⟨_, hf.app_mem hξ, (hg ξ hξ).symm⟩) κ h.crit.2
+  change x ∈ app j (power α) at hx
+  change κ = app (app j g) x at h2
+  rw [h.app_eq_self hpV] at hx
+  have hxV : x ∈ Vs κ := SetModel.isTrans_Vs hκO _ hpV x hx
+  have h3 := (h.emb.map_app h.isTrans_Vs h.trans hgV (h.mem_of_mem hxV)).2
+  rw [h.app_eq_self hxV, h.crit.1 _ (hgκ.app_mem hx), ← h2] at h3
+  exact mem_irrefl κ (by have := hgκ.app_mem hx; rwa [h3] at this)
+
+theorem sizeLt_Vsκ : SizeLt (Vs κ) μ := ⟨κ, h.κ_mem, h.isInacc.Vs_leC⟩
+
+end StrongEmb
+
+end ZFC
 
 end SetModel

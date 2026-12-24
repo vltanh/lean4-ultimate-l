@@ -19,16 +19,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
 
-/-- An uncountable regular cardinal has the closure properties of `SmallCard`. -/
-theorem IsReg.smallCard {κ : V} (h : IsReg κ) (hω : omega ∈ κ) : SmallCard κ := by
-  refine ⟨h, hω, fun x y ⟨α, hα, hx⟩ ⟨β, hβ, hy⟩ => ?_⟩
-  have hO := h.1.1
-  have h1 : α ∪ β ∪ omega ∈ κ := hO.union_mem (hO.union_mem hα hβ) hω
-  have h2 : ∀ {z γ : V}, z ≼ᶜ γ → γ ⊆ α ∪ β ∪ omega → z ≼ᶜ α ∪ β ∪ omega := fun h h' => h.trans (leC_of_subset h')
-  exact ⟨_, h1, (prod_leC (h2 hx fun z hz => mem_union.2 (.inl (mem_union.2 (.inl hz))))
-    (h2 hy fun z hz => mem_union.2 (.inl (mem_union.2 (.inr hz))))).trans (square_leC (leC_of_subset fun z hz => mem_union.2 (.inr hz)))⟩
+section ZF
+
+variable [IsZF V]
 
 namespace Generic
 
@@ -78,41 +73,6 @@ theorem isReg_chk {μ : V} (hμ : SmallCard μ) (hP : SizeLt ℙ.P μ) : IsReg (
   rw [hFv _ β hβ h3 fun β' _ h5 => i.inj (((hG ξ β').1 ⟨p, hp, h5⟩).symm.trans h2)] at h4
   rw [h2]
   exact i.mem_iff.2 (mem_succ.2 (.inl h4))
-
-theorem smallCard_chk {μ : V} (hμ : SmallCard μ) (hP : SizeLt ℙ.P μ) : SmallCard (G.chkEmb μ) :=
-  (G.isReg_chk hμ hP).smallCard (by rw [← G.chkEmb.map_omega]; exact G.chkEmb.mem_iff.2 hμ.2.1)
-
-theorem isInacc_chk {δ : V} (hδ : IsInacc δ) (hP : ℙ.P ∈ Vs δ) : IsInacc (G.chkEmb δ) := by
-  let i := G.chkEmb
-  have hs := G.smallCard_chk hδ.smallCard (hδ.sizeLt_of_mem hP)
-  refine ⟨hs.1, hs.2.1, fun α' hα' => ?_⟩
-  obtain ⟨α, hα, rfl⟩ := i.mem_map.1 hα'
-  have hl := hδ.1.1
-  let Q : V := power (prod α ℙ.P)
-  have hQ : Q ∈ Vs δ := power_mem_Vs hl (prod_mem_Vs hl (ord_mem_Vs hl hα) hP)
-  obtain ⟨γ, hγ, f, hf⟩ := hδ.sizeLt_of_mem hQ
-  refine ⟨i γ, i.mem_iff.2 hγ, LeC.trans (leC_of_surj (x := i Q) (F := fun s => sep (i α) fun ξ => ∃ p, p ∈ G.gen ∧ opair ξ p ∈ s) fun b hb => ?_)
-    ⟨i f, i.isInj_iff.2 hf⟩⟩
-  obtain ⟨bn, rfl⟩ := G.val_surjective b
-  let s : V := sep (prod α ℙ.P) fun z => FMem ℙ.P ℙ.R (psnd z) (chk (pfst z)) bn
-  have hs : ∀ ξ p, opair ξ p ∈ s ↔ (ξ ∈ α ∧ p ∈ ℙ.P) ∧ FMem ℙ.P ℙ.R p (chk ξ) bn := fun ξ p => by
-    rw [mem_sep, opair_mem_prod, psnd_opair, pfst_opair]
-  refine ⟨i s, i.mem_iff.2 (mem_power.2 fun z hz => ((mem_sep).1 hz).1), SetModel.ext fun z => ?_⟩
-  rw [mem_sep]
-  constructor
-  · rintro ⟨hz, p', hp', h⟩
-    obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 hz
-    obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hp'
-    change opair (i ξ) (i p) ∈ i s at h
-    rw [← i.map_opair, i.mem_iff, hs] at h
-    exact G.val_mem_val.2 ⟨p, hp, h.2⟩
-  · intro hz
-    have h1 := mem_power.1 hb z hz
-    obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 h1
-    obtain ⟨p, hp, h⟩ := G.val_mem_val.1 hz
-    refine ⟨h1, i p, G.chk_mem_gen.2 hp, ?_⟩
-    rw [← i.map_opair, i.mem_iff, hs]
-    exact ⟨⟨hξ, G.mem_P hp⟩, h⟩
 
 /-- `V[G]_μ` is the set of the values of the names in `V_μ`. -/
 theorem Vs_chk {μ : V} (hμ : IsReg μ) (hP : ℙ.P ∈ Vs μ) : Vs (G.chkEmb μ) = G.sExt (Vs μ) := SetModel.ext fun x => by
@@ -188,6 +148,68 @@ noncomputable def capN (ℙ : ForcingNotion V) (δ d : V) : V := sep (prod (Vs �
 
 theorem mem_capN {δ d c p : V} : opair c p ∈ capN ℙ δ d ↔ (c ∈ Vs δ ∧ p ∈ ℙ.P) ∧ FMem ℙ.P ℙ.R p c d := by
   rw [capN, mem_sep, opair_mem_prod, psnd_opair, pfst_opair]
+
+end Lift
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+/-- An uncountable regular cardinal has the closure properties of `SmallCard`. -/
+theorem IsReg.smallCard {κ : V} (h : IsReg κ) (hω : omega ∈ κ) : SmallCard κ := by
+  refine ⟨h, hω, fun x y ⟨α, hα, hx⟩ ⟨β, hβ, hy⟩ => ?_⟩
+  have hO := h.1.1
+  have h1 : α ∪ β ∪ omega ∈ κ := hO.union_mem (hO.union_mem hα hβ) hω
+  have h2 : ∀ {z γ : V}, z ≼ᶜ γ → γ ⊆ α ∪ β ∪ omega → z ≼ᶜ α ∪ β ∪ omega := fun h h' => h.trans (leC_of_subset h')
+  exact ⟨_, h1, (prod_leC (h2 hx fun z hz => mem_union.2 (.inl (mem_union.2 (.inl hz))))
+    (h2 hy fun z hz => mem_union.2 (.inl (mem_union.2 (.inr hz))))).trans (square_leC (leC_of_subset fun z hz => mem_union.2 (.inr hz)))⟩
+
+namespace Generic
+
+variable {ℙ : ForcingNotion V} (G : Generic ℙ)
+
+theorem smallCard_chk {μ : V} (hμ : SmallCard μ) (hP : SizeLt ℙ.P μ) : SmallCard (G.chkEmb μ) :=
+  (G.isReg_chk hμ hP).smallCard (by rw [← G.chkEmb.map_omega]; exact G.chkEmb.mem_iff.2 hμ.2.1)
+
+theorem isInacc_chk {δ : V} (hδ : IsInacc δ) (hP : ℙ.P ∈ Vs δ) : IsInacc (G.chkEmb δ) := by
+  let i := G.chkEmb
+  have hs := G.smallCard_chk hδ.smallCard (hδ.sizeLt_of_mem hP)
+  refine ⟨hs.1, hs.2.1, fun α' hα' => ?_⟩
+  obtain ⟨α, hα, rfl⟩ := i.mem_map.1 hα'
+  have hl := hδ.1.1
+  let Q : V := power (prod α ℙ.P)
+  have hQ : Q ∈ Vs δ := power_mem_Vs hl (prod_mem_Vs hl (ord_mem_Vs hl hα) hP)
+  obtain ⟨γ, hγ, f, hf⟩ := hδ.sizeLt_of_mem hQ
+  refine ⟨i γ, i.mem_iff.2 hγ, LeC.trans (leC_of_surj (x := i Q) (F := fun s => sep (i α) fun ξ => ∃ p, p ∈ G.gen ∧ opair ξ p ∈ s) fun b hb => ?_)
+    ⟨i f, i.isInj_iff.2 hf⟩⟩
+  obtain ⟨bn, rfl⟩ := G.val_surjective b
+  let s : V := sep (prod α ℙ.P) fun z => FMem ℙ.P ℙ.R (psnd z) (chk (pfst z)) bn
+  have hs : ∀ ξ p, opair ξ p ∈ s ↔ (ξ ∈ α ∧ p ∈ ℙ.P) ∧ FMem ℙ.P ℙ.R p (chk ξ) bn := fun ξ p => by
+    rw [mem_sep, opair_mem_prod, psnd_opair, pfst_opair]
+  refine ⟨i s, i.mem_iff.2 (mem_power.2 fun z hz => ((mem_sep).1 hz).1), SetModel.ext fun z => ?_⟩
+  rw [mem_sep]
+  constructor
+  · rintro ⟨hz, p', hp', h⟩
+    obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 hz
+    obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hp'
+    change opair (i ξ) (i p) ∈ i s at h
+    rw [← i.map_opair, i.mem_iff, hs] at h
+    exact G.val_mem_val.2 ⟨p, hp, h.2⟩
+  · intro hz
+    have h1 := mem_power.1 hb z hz
+    obtain ⟨ξ, hξ, rfl⟩ := i.mem_map.1 h1
+    obtain ⟨p, hp, h⟩ := G.val_mem_val.1 hz
+    refine ⟨h1, i p, G.chk_mem_gen.2 hp, ?_⟩
+    rw [← i.map_opair, i.mem_iff, hs]
+    exact ⟨⟨hξ, G.mem_P hp⟩, h⟩
+
+end Generic
+
+section Lift
+
+variable {ℙ : ForcingNotion V} (G : Generic ℙ)
 
 variable {κ l μ N j : V}
 
@@ -359,5 +381,7 @@ theorem Generic.hasStrongEmb_chk {δ : V} (hδ : HasStrongEmb δ) (hP : ℙ.P �
   exact ⟨_, _, _, hj⟩
 
 end Lift
+
+end ZFC
 
 end SetModel

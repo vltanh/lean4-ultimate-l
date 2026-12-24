@@ -28,7 +28,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Tall ordinals above a cardinal -/
 
@@ -36,6 +40,58 @@ variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 def IsTl (δ η : V) : Prop := IsTall η ∧ δ ∈ η ∧ ∀ s, s ⊆ Vs η → SizeLt s δ → s ∈ Vs η
 
 @[defn] protected theorem DP.isTl {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => IsTl (f c) (g c) := by unfold SetModel.IsTl; prove_def
+
+namespace IsTl
+
+variable {δ η : V} (h : IsTl δ η)
+
+include h
+
+theorem isLim : IsLim η := h.1.isLim
+
+end IsTl
+
+/-! ### The recursion -/
+
+/-- The condition on the values of the recursion. -/
+def TltP (δ β x u η : V) : Prop := IsTl δ η ∧ β ∈ η ∧ ∀ y, y ∈ x → app u y ∈ η
+
+@[defn] protected theorem DP.tltP {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
+    DP fun c => TltP (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.TltP; prove_def
+
+/-- One step of the recursion: the least tall ordinal above `β` and the values of `u` on `x`. -/
+noncomputable def tltS (δ β x u : V) : V := lst fun η => TltP δ β x u η
+
+@[defn] protected theorem DT.tltS {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) :
+    DT fun c => tltS (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by unfold SetModel.tltS; prove_def
+
+/-- An ordinal `η` with `IsTl δ η` that is larger than `β` and than `tlt δ β y` for all `y ∈ x`. -/
+noncomputable def tlt (δ β x : V) : V := recT (tltS δ β) x
+
+@[defn] protected theorem DT.tlt {f₁ f₂ f₃ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) :
+    DT fun c => tlt (f₁ c) (f₂ c) (f₃ c) := by unfold SetModel.tlt; prove_def
+
+theorem isOrd_tlt (δ β x : V) : IsOrd (tlt δ β x) := by rw [tlt, recT_eq, tltS]; exact isOrd_lst _
+
+/-! ### Two heights with equal types -/
+
+/-- The next level is the same for a level of a model that is itself a model. -/
+theorem nx_eq_of_isLvl {M A Q : V} (hA : IsMdl A) (hM : IsMdl M) (hMA : IsLvl A M) (hQ : Q ∈ M) : nx M Q = nx A Q :=
+  (nxW_iff hA (hA.trans _ hMA.mem _ hQ)).1 ((nxW_iff_of_mem hA.trans hMA (hM.nx_mem hQ)).1 (nxW_nx hM hQ))
+
+theorem MC.mono {M A D Γ Z R c c' : V} (h : MC M D Γ Z R c c') (hA : IsMdl A) (hMA : IsLvl A M) (hwd : WD A D) : MC A D Γ Z R c c' := by
+  have h1 : ∀ {Q}, IsLvl M Q → IsLvl A Q := fun hQ => (IsLvl.iff_of_mem hA.trans hMA hQ.mem).2 hQ
+  have h2 : ∀ {Q}, Q ∈ M → nx M Q = nx A Q := fun hQ => nx_eq_of_isLvl hA h.mdl hMA hQ
+  have hc := h.lvlc.mem
+  have h3 : nx₃ M c = nx₃ A c := by
+    rw [nx₃, nx₂, h2 (h.mdl.nx_mem (h.mdl.nx_mem hc)), h2 (h.mdl.nx_mem hc), h2 hc]; rfl
+  exact ⟨hA, hwd, h1 h.lvlR, h.D_mem, h.Γ_mem, h.Z_mem, h1 h.lvlc, h.R_mem, h1 h.lvlc', h3 ▸ h.mem', by rw [← h2 hc, ← h2 h.lvlc'.mem]; exact h.ind⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 theorem exists_isTl {δ α₀ : V} (hδ : SmallCard δ) (hα₀ : IsOrd α₀) : ∃ η : V, IsTl δ η ∧ α₀ ∈ η := by
   let H : V → V := fun a => lst fun κ : V => ¬ κ ≼ᶜ Vs a
@@ -62,8 +118,6 @@ namespace IsTl
 variable {δ η : V} (h : IsTl δ η)
 
 include h
-
-theorem isLim : IsLim η := h.1.isLim
 
 theorem fnCl (hδ : IsInacc δ) {M K : V} (hK : K ∈ Vs δ) : FnCl M K (Vs η) := fun f _ hf => by
   refine h.2.2 f (fun p hp => ?_) (SmallCard.mono ?_ (hδ.sizeLt_of_mem hK))
@@ -92,28 +146,6 @@ theorem hl (hδ : IsInacc δ) {Θ : V} (hΘ : IsTl δ Θ) (hη : η ∈ Θ) : HL
   exact hullP_Vs hΘ.isLim h2 h4 h.isLim hηL h.1.2 h6 h7 (h.isLim.1.1 _ h10) (h2.1.trans h10 hηL) (h9 ▸ hD'.2)
 
 end IsTl
-
-/-! ### The recursion -/
-
-/-- The condition on the values of the recursion. -/
-def TltP (δ β x u η : V) : Prop := IsTl δ η ∧ β ∈ η ∧ ∀ y, y ∈ x → app u y ∈ η
-
-@[defn] protected theorem DP.tltP {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
-    DP fun c => TltP (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.TltP; prove_def
-
-/-- One step of the recursion: the least tall ordinal above `β` and the values of `u` on `x`. -/
-noncomputable def tltS (δ β x u : V) : V := lst fun η => TltP δ β x u η
-
-@[defn] protected theorem DT.tltS {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) :
-    DT fun c => tltS (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by unfold SetModel.tltS; prove_def
-
-/-- An ordinal `η` with `IsTl δ η` that is larger than `β` and than `tlt δ β y` for all `y ∈ x`. -/
-noncomputable def tlt (δ β x : V) : V := recT (tltS δ β) x
-
-@[defn] protected theorem DT.tlt {f₁ f₂ f₃ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) :
-    DT fun c => tlt (f₁ c) (f₂ c) (f₃ c) := by unfold SetModel.tlt; prove_def
-
-theorem isOrd_tlt (δ β x : V) : IsOrd (tlt δ β x) := by rw [tlt, recT_eq, tltS]; exact isOrd_lst _
 
 theorem exists_tltP {δ β x u : V} (hδ : SmallCard δ) (hβ : IsOrd β) (hu : ∀ y, y ∈ x → IsOrd (app u y)) : ∃ η, IsOrd η ∧ TltP δ β x u η := by
   have hσ : IsOrd (bigU x fun y => succ (app u y)) := isOrd_sUnion fun α hα => by
@@ -147,20 +179,6 @@ theorem lad_Vs {δ β I θ : V} (hδ : IsInacc δ) (hβ : IsOrd β) (hI : IsTran
   · rw [app_lam hα]; exact (hs α).1.tl hδ hθ (h1 α hα)
   · rw [app_lam hb, app_lam (hI _ hb _ hα)]; exact (hs α).1.hl hδ (hs b).1 ((hs b).2.2 α hα)
 
-/-! ### Two heights with equal types -/
-
-/-- The next level is the same for a level of a model that is itself a model. -/
-theorem nx_eq_of_isLvl {M A Q : V} (hA : IsMdl A) (hM : IsMdl M) (hMA : IsLvl A M) (hQ : Q ∈ M) : nx M Q = nx A Q :=
-  (nxW_iff hA (hA.trans _ hMA.mem _ hQ)).1 ((nxW_iff_of_mem hA.trans hMA (hM.nx_mem hQ)).1 (nxW_nx hM hQ))
-
-theorem MC.mono {M A D Γ Z R c c' : V} (h : MC M D Γ Z R c c') (hA : IsMdl A) (hMA : IsLvl A M) (hwd : WD A D) : MC A D Γ Z R c c' := by
-  have h1 : ∀ {Q}, IsLvl M Q → IsLvl A Q := fun hQ => (IsLvl.iff_of_mem hA.trans hMA hQ.mem).2 hQ
-  have h2 : ∀ {Q}, Q ∈ M → nx M Q = nx A Q := fun hQ => nx_eq_of_isLvl hA h.mdl hMA hQ
-  have hc := h.lvlc.mem
-  have h3 : nx₃ M c = nx₃ A c := by
-    rw [nx₃, nx₂, h2 (h.mdl.nx_mem (h.mdl.nx_mem hc)), h2 (h.mdl.nx_mem hc), h2 hc]; rfl
-  exact ⟨hA, hwd, h1 h.lvlR, h.D_mem, h.Γ_mem, h.Z_mem, h1 h.lvlc, h.R_mem, h1 h.lvlc', h3 ▸ h.mem', by rw [← h2 hc, ← h2 h.lvlc'.mem]; exact h.ind⟩
-
 theorem exists_mC {δ Γ Z : V} (hδ : HasStrongEmb δ) : ∃ θ R c c', IsTl δ θ ∧ MC (Vs θ) (Vs δ) Γ Z R c c' := by
   have hδs := hδ.1.smallCard
   -- a level that contains the parameters
@@ -193,5 +211,7 @@ theorem exists_mC {δ Γ Z : V} (hδ : HasStrongEmb δ) : ∃ θ R c c', IsTl δ
   have h6 : ∀ {Q}, Q ∈ Vs (tlt δ ρ β) → nx (Vs (tlt δ ρ β)) Q = nx (Vs θ) Q := fun hQ => nx_eq_of_isLvl hA hM (hlvl β hβ) hQ
   rw [nx₃, nx₂, ← h6 hc, ← h6 (hM.nx_mem hc), ← h6 (hM.nx_mem (hM.nx_mem hc))]
   exact hM.nx_mem (hM.nx_mem (hM.nx_mem hc))
+
+end ZFC
 
 end SetModel

@@ -23,7 +23,7 @@ universe u
 
 section Rel
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 theorem IsDelta0.exists_rel {n : ℕ} {φ : L.BoundedFormula Empty n} (hφ : IsDelta0 φ) : ∀ j : Fin n, ∃ ψ : L.BoundedFormula Empty n, ∀ M : V, IsTrans M →
     ∀ c c' : Fin n → V, c j = M → c' j ∈ M → (∀ i, i ≠ j → c i ∈ M ∧ c' i = c i) → (φ.Realize Empty.elim c ↔ RIn M ψ c') := by
@@ -106,7 +106,7 @@ end Rel
 
 /-! ### The criterion of Tarski and Vaught -/
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- `H` is an elementary subset of `T`, by the criterion of Tarski and Vaught. -/
 def TV (H T : V) : Prop := H ⊆ T ∧ (∃ x, x ∈ H) ∧ ∀ c, c ∈ Vs (omega : V) → ∀ s, s ∈ FinSeq H → (∃ x, x ∈ T ∧ snoc s x ∈ Sat T c) → ∃ x, x ∈ H ∧ snoc s x ∈ Sat T c

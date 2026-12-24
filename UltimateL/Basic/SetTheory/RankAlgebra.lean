@@ -15,7 +15,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Closure of elementary submodels of rank-initial segments -/
 
@@ -123,11 +127,19 @@ theorem exists_add_omega {α : V} (hα : IsOrd α) :
   · obtain ⟨k, hk, h4⟩ := h2 β hβ
     exact ⟨k, hk, (hO k hk).1 β h4, h1 k hk⟩
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- Every set is in an algebra. -/
 theorem exists_isAlg_mem (a : V) : ∃ l g : V, IsLim l ∧ a ∈ Vs l ∧ IsAlg (Vs l) g a := by
   obtain ⟨l, hl, h, -⟩ := exists_add_omega (isOrd_rk a)
   obtain ⟨g, hg⟩ := exists_isAlg hl
   have ha := (mem_Vs hl.1).2 h
   exact ⟨l, g, hl, ha, hg a ha⟩
+
+end ZFC
 
 end SetModel

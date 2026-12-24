@@ -16,7 +16,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 theorem rk_mem_of_mem_tc {x y : V} (h : y ∈ tc x) : rk y ∈ rk x := by
   refine mem_induction (P := fun x => ∀ y, y ∈ tc x → rk y ∈ rk x) (by prove_def) (fun x ih y hy => ?_) x y h

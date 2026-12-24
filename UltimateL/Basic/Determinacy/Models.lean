@@ -24,7 +24,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 theorem D0.dp_snoc {k : ℕ} {P : ∀ A : ZModel.{u}, (Fin (k + 1) → A) → Prop} (hP : D0 P) (c : Fin k → V) :
     DP fun d : Fin 1 → V => P ⟨V⟩ (Fin.snoc c (d 0)) := by
@@ -402,7 +406,7 @@ theorem sep_mem {k : ℕ} {P : ∀ A : ZModel.{u}, (Fin (k + 1) → A) → Prop}
   obtain ⟨Q, hQ, h1, h2⟩ := h.exists_lvl c hc a ha
   exact h.trans _ hQ.mem _ (hQ.sep_mem hP h2 h1)
 
-omit [IsZFC V] h in
+omit [IsZF V] h in
 theorem _root_.SetModel.D0.snoc₂ {k m : ℕ} {R : ∀ A : ZModel.{u}, (Fin (k + 2) → A) → Prop} (hR : D0 R)
     {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A} (ht : ∀ i, Vr (t i)) {f g : ∀ A : ZModel.{u}, (Fin m → A) → A} (hf : Vr f) (hg : Vr g) :
     D0 fun A c => R A (Fin.snoc (Fin.snoc (fun i => t i A c) (f A c) : Fin (k + 1) → A) (g A c)) := by
@@ -413,7 +417,7 @@ theorem _root_.SetModel.D0.snoc₂ {k m : ℕ} {R : ∀ A : ZModel.{u}, (Fin (k 
   · rw [Fin.snoc_castSucc]
     exact Fin.lastCases (by simpa using hf) (fun i => by simpa using ht i) i
 
-omit [IsZFC V] h in
+omit [IsZF V] h in
 /-- The graph of the function that chooses, by `g`, an element `y ∈ b` with `R x y`. -/
 theorem _root_.SetModel.D0.pickGraph {k : ℕ} {R : ∀ A : ZModel.{u}, (Fin (k + 2) → A) → Prop} (hR : D0 R) :
     D0 fun A (e : Fin (k + 5) → A) => ∃ x, x ∈ e (Fin.last k).castSucc.castSucc.castSucc.castSucc ∧
@@ -484,6 +488,20 @@ end IsMdl
 
 /-! ### Rank-initial segments of the universe -/
 
+theorem SmallCard.omCl_Vs {θ : V} (hθ : SmallCard θ) : OmCl (Vs θ) := fun s hs => by
+  have hl := hθ.1.1
+  obtain ⟨β, hβ, h1⟩ := hθ.bounded hθ.omega_lt (F := fun i => rk (app s i)) (by prove_def) fun i hi => (SetModel.mem_Vs hl.1).1 (hs.app_mem hi)
+  refine isTrans_mem_Vs hl (fun p hp => ?_) (prod_mem_Vs hl (ord_mem_Vs hl hθ.2.1) (Vs_mem_Vs hl hβ))
+  obtain ⟨i, x, hi, -, rfl⟩ := mem_prod.1 (hs.1 p hp)
+  rw [(hs.opair_mem_iff hi).1 hp]
+  exact mem_prod.2 ⟨i, _, hi, (SetModel.mem_Vs (hl.1.mem hβ)).2 (h1 i hi), rfl⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 theorem isLvl_Vs {θ η : V} (hθ : IsLim θ) (hη : IsLim η) (hω : omega ∈ η) (h : η ∈ θ) : IsLvl (Vs θ) (Vs η) := by
   have hQ := Vs_mem_Vs hθ h
   have hωθ : Vs (omega : V) ∈ Vs θ := isTrans_Vs hθ.1 _ hQ _ (Vs_mem_Vs hη hω)
@@ -533,14 +551,6 @@ theorem isLvl_Vs {θ η : V} (hθ : IsLim θ) (hη : IsLim η) (hω : omega ∈ 
     have := h1 z hz
     rwa [app_lam (hyQ z hz), app_lam hx] at this
 
-theorem SmallCard.omCl_Vs {θ : V} (hθ : SmallCard θ) : OmCl (Vs θ) := fun s hs => by
-  have hl := hθ.1.1
-  obtain ⟨β, hβ, h1⟩ := hθ.bounded hθ.omega_lt (F := fun i => rk (app s i)) (by prove_def) fun i hi => (SetModel.mem_Vs hl.1).1 (hs.app_mem hi)
-  refine isTrans_mem_Vs hl (fun p hp => ?_) (prod_mem_Vs hl (ord_mem_Vs hl hθ.2.1) (Vs_mem_Vs hl hβ))
-  obtain ⟨i, x, hi, -, rfl⟩ := mem_prod.1 (hs.1 p hp)
-  rw [(hs.opair_mem_iff hi).1 hp]
-  exact mem_prod.2 ⟨i, _, hi, (SetModel.mem_Vs (hl.1.mem hβ)).2 (h1 i hi), rfl⟩
-
 /-- For an uncountable regular cardinal `θ`, the elements of `V_θ` belong to levels `V_η` with `η < θ`. -/
 theorem SmallCard.exists_lvl {θ x : V} (hθ : SmallCard θ) (hx : x ∈ Vs θ) :
     ∃ η, η ∈ θ ∧ IsLim η ∧ omega ∈ η ∧ x ∈ Vs η ∧ IsLvl (Vs θ) (Vs η) := by
@@ -555,5 +565,7 @@ theorem SmallCard.exists_lvl {θ x : V} (hθ : SmallCard θ) (hx : x ∈ Vs θ) 
 /-- `V_θ` is a model for an uncountable regular cardinal `θ`. -/
 theorem SmallCard.isMdl {θ : V} (hθ : SmallCard θ) : IsMdl (Vs θ) :=
   ⟨isTrans_Vs hθ.isOrd, hθ.omCl_Vs, fun _ hx => let ⟨_, _, _, _, h1, h2⟩ := hθ.exists_lvl hx; ⟨_, h2, h1⟩⟩
+
+end ZFC
 
 end SetModel

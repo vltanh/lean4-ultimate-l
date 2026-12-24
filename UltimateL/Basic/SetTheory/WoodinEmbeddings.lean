@@ -44,7 +44,11 @@ theorem EndEmb.rIn_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U]
     rw [e.forall_mem (P := fun x => RIn (e A) φ (Fin.snoc (fun i => e (c i)) x))]
     exact forall_congr' fun x => imp_congr_right fun _ => by rw [hs, ih]
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 namespace SetEmb
 
@@ -77,11 +81,11 @@ theorem restrict (hM : IsTrans M) (hN : IsTrans N) {X : V} (hX : X ∈ M) : SetE
       (fun c => ((setEmb hN).rIn_iff φ fun i => c i.castSucc).symm) (Fin.snoc c X) (Fin.lastCases (by simpa using hX) fun i => by simpa using hcM i)
     simpa using h1
 
-omit h [IsZFC V] in
+omit h [IsZF V] in
 theorem _root_.SetModel.forall_setSub {M : V} {P : V → Prop} (h : ∀ x, x ∉ M → P x) : (∀ x : setSub M, P x) ↔ ∀ x, P x :=
   ⟨fun h1 x => by_cases (fun hx : x ∈ M => h1 ⟨x, hx⟩) (h x), fun h1 x => h1 x⟩
 
-omit h [IsZFC V] in
+omit h [IsZF V] in
 theorem _root_.SetModel.IsTrans.of_opair_mem [IsZ V] {M x y : V} (hM : IsTrans M) (h : opair x y ∈ M) : x ∈ M ∧ y ∈ M := by
   have h1 : upair x y ∈ M := hM _ h _ (by simp [opair])
   exact ⟨hM _ h1 x (by simp), hM _ h1 y (by simp)⟩
@@ -226,6 +230,119 @@ structure StrongEmb (A κ l μ N j : V) : Prop where
   Vs_sub : Vs l ⊆ app j (Vs κ)
   agree : app j (A ∩ Vs κ) ∩ Vs l = A ∩ Vs l
 
+/-- A regular cardinal is a limit of limit ordinals. -/
+theorem SmallCard.exists_isLim {δ α : V} (hδ : SmallCard δ) (hα : α ∈ δ) :
+    ∃ l, l ∈ δ ∧ IsLim l ∧ α ∈ l ∧ ∀ β, β ∈ l → ∃ k, k ∈ (omega : V) ∧ β ⊆ addN α k ∧ addN α k ∈ l := by
+  have hδO := hδ.isOrd
+  obtain ⟨l, hl, hαl, hlm⟩ := exists_add_omega (hδO.mem hα)
+  have h3 : ∀ k, k ∈ (omega : V) → addN α k ∈ δ := fun k hk =>
+    omega_induction (P := fun k => addN α k ∈ δ) (by unfold addN; prove_def) (by rwa [addN_zero])
+      (fun k _ h => by rw [addN_succ]; exact hδ.1.1.2.2 _ h) hk
+  obtain ⟨γ, hγ, h4⟩ := hδ.bounded hδ.omega_lt (F := addN α) (by unfold addN; prove_def) h3
+  refine ⟨l, hl.1.mem_of_subset_of_mem hδO (fun z hz => ?_) hγ, hl, hαl, hlm⟩
+  obtain ⟨k, hk, h5, -⟩ := hlm z hz
+  exact (hl.1.mem hz).mem_of_subset_of_mem (hδO.mem hγ) h5 (h4 k hk)
+
+/-- An inaccessible cardinal with the strong embeddings of a Woodin cardinal. -/
+def HasStrongEmb (δ : V) : Prop := IsInacc δ ∧ ∀ A α, α ∈ δ → ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ ∀ l, l ∈ δ → ∃ μ N j, StrongEmb A κ l μ N j
+
+namespace StrongEmb
+
+variable {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
+include h
+
+theorem isTrans_Vs : IsTrans (Vs μ) := SetModel.isTrans_Vs h.card.1.1.1
+
+theorem isZT : IsZT (setSub (Vs μ)) := isZT_Vs h.card.1.1 h.card.2.1
+
+theorem isZT' : IsZT (setSub N) := have := h.isZT; IsZT.of_emb h.emb.emb
+
+theorem Vsκ_mem : Vs κ ∈ Vs μ := Vs_mem_Vs h.card.1.1 h.κ_mem
+
+theorem mem_of_mem {x : V} (hx : x ∈ Vs κ) : x ∈ Vs μ := h.isTrans_Vs _ h.Vsκ_mem x hx
+
+theorem mem_of_subset {x : V} (hx : x ⊆ Vs κ) : x ∈ Vs μ := isTrans_mem_Vs h.card.1.1 hx h.Vsκ_mem
+
+theorem lam_Vs_mem : lam κ Vs ∈ Vs μ := h.mem_of_subset fun p hp => by
+  obtain ⟨β, hβ, rfl⟩ := (mem_lam).1 hp
+  exact opair_mem_Vs h.lim (ord_mem_Vs h.lim hβ) (Vs_mem_Vs h.lim hβ)
+
+theorem omega_mem : omega ∈ κ := by
+  have := h.isZT
+  rcases (isOrd_omega.subset_iff h.lim.1).1 h.omega_sub with h1 | h1
+  · exact h1
+  · exact (mem_irrefl κ (by simpa [← h1, (h.emb.map_omega h.isTrans_Vs h.trans).2] using h.crit.2)).elim
+
+/-- The embedding is the identity on `V_κ`. -/
+theorem app_eq_self {x : V} (hx : x ∈ Vs κ) : app j x = x := by
+  have := h.isZT
+  have := h.isZT'
+  have hμ := h.card.1.1
+  have hκO := h.lim.1
+  let w : V := lam κ Vs
+  have hw : ∀ β, β ∈ κ → app w β = Vs β := fun β hβ => app_lam hβ
+  have hwM : w ∈ Vs μ := h.lam_Vs_mem
+  have hκM : κ ∈ Vs μ := ord_mem_Vs hμ h.κ_mem
+  have key : ∀ {M : V} (hM : IsTrans M) [IsZT (setSub M)] (c : Fin 2 → setSub M),
+      (∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ) ↔
+        ∀ β, β ∈ (c 0 : V) → ∀ x, x ∈ app (c 1 : V) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1 : V) γ := fun {M} hM _ c => by
+    refine Iff.trans ?_ ((setEmb hM).forall_mem (x := c 0) (P := fun β => ∀ x, x ∈ app (c 1 : V) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1 : V) γ)).symm
+    refine forall_congr' fun β => imp_congr_right fun _ => ?_
+    rw [show app (c 1 : V) (setEmb hM β) = setEmb hM (app (c 1) β) from ((setEmb hM).map_app _ _).symm, (setEmb hM).forall_mem]
+    refine forall_congr' fun x => imp_congr_right fun _ => ?_
+    rw [(setEmb hM).exists_mem]
+    refine exists_congr fun γ => and_congr_right fun _ => ?_
+    rw [show app (c 1 : V) (setEmb hM γ) = setEmb hM (app (c 1) γ) from ((setEmb hM).map_app _ _).symm, (setEmb hM).subset_iff]
+  have h1 := (h.emb.iff_of (P := fun c : Fin 2 → V => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
+    (PM := fun c => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
+    (PN := fun c => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
+    (by unfold SetModel.app ran; prove_same) (key h.isTrans_Vs) (key h.trans) ![κ, w] (by simp [Fin.forall_fin_two, hκM, hwM])).2
+    fun β hβ x hx => by
+      change β ∈ κ at hβ
+      change x ∈ app w β at hx
+      change ∃ γ, γ ∈ β ∧ x ⊆ app w γ
+      rw [hw β hβ] at hx
+      obtain ⟨γ, hγ, h2⟩ := mem_Vs'.1 hx
+      exact ⟨γ, hγ, by rwa [hw γ (hκO.trans hγ hβ)]⟩
+  have hcr := h.crit
+  have hκj : ∀ β, β ∈ κ → β ∈ app j κ := fun β hβ => by
+    have := (h.emb.mem_iff (h.isTrans_Vs κ hκM β hβ) hκM).2 hβ
+    rwa [hcr.1 β hβ] at this
+  have h2 : ∀ β, β ∈ κ → app (app j w) β ⊆ Vs β := by
+    intro β hβ
+    refine mem_induction (P := fun β => β ∈ κ → app (app j w) β ⊆ Vs β) (by prove_def) (fun β ih hβ x hx => ?_) β hβ
+    obtain ⟨γ, hγ, h3⟩ := h1 β (hκj β hβ) x hx
+    exact mem_Vs'.2 ⟨γ, hγ, Subset.trans h3 (ih γ hγ (hκO.trans hγ hβ))⟩
+  have h3 : ∀ β, β ∈ κ → app j (Vs β) ⊆ Vs β := fun β hβ => by
+    have := (h.emb.map_app h.isTrans_Vs h.trans hwM (h.isTrans_Vs κ hκM β hβ)).2
+    rw [hw β hβ, hcr.1 β hβ] at this
+    rw [this]; exact h2 β hβ
+  -- the induction on the rank
+  have h4 : ∀ β, β ∈ κ → ∀ x, x ∈ Vs β → app j x = x := by
+    intro β hβ
+    refine mem_induction (P := fun β => β ∈ κ → ∀ x, x ∈ Vs β → app j x = x) (by prove_def) (fun β ih hβ x hx => ?_) β hβ
+    obtain ⟨γ, hγ, h5⟩ := mem_Vs'.1 hx
+    have hγκ := hκO.trans hγ hβ
+    have hVγ := Vs_mem_Vs h.lim hγκ
+    have hxM := h.mem_of_subset (Subset.trans h5 (SetModel.isTrans_Vs hκO _ hVγ))
+    have h6 : ∀ y, y ∈ Vs γ → y ∈ Vs μ := fun y hy => h.mem_of_mem (SetModel.isTrans_Vs hκO _ hVγ y hy)
+    refine SetModel.ext fun y => ⟨fun hy => ?_, fun hy => ?_⟩
+    · have hy' := h3 γ hγκ y ((h.emb.subset_iff h.isTrans_Vs h.trans hxM (h.mem_of_mem hVγ)).2 h5 y hy)
+      rw [← ih γ hγ hγκ y hy'] at hy
+      exact (h.emb.mem_iff (h6 y hy') hxM).1 hy
+    · have := (h.emb.mem_iff (h6 y (h5 y hy)) hxM).2 hy
+      rwa [ih γ hγ hγκ y (h5 y hy)] at this
+  obtain ⟨β, hβ, h5⟩ := mem_Vs'.1 hx
+  exact h4 (succ β) (h.lim.2.2 _ hβ) x (mem_Vs'.2 ⟨β, by simp, h5⟩)
+
+end StrongEmb
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- An elementary embedding of `V_θ` with critical point `κ`, where `θ` does not inject into `κ`, restricts to an elementary embedding of
 `V_μ`, where `μ` is the cardinal successor of `κ`. -/
 theorem SetEmb.exists_restrict {j θ N κ : V} (hθ : IsOrd θ) (hκ : IsOrd κ) (hc : ¬ θ ≼ᶜ κ) (hN : IsTrans N) (h : SetEmb j (Vs θ) N)
@@ -247,19 +364,6 @@ theorem SetEmb.exists_restrict {j θ N κ : V} (hθ : IsOrd θ) (hκ : IsOrd κ)
       h.restrict (isTrans_Vs hθ) hN hX, hsub, fun x hx => app_lam hx⟩
   · subst h1
     exact ⟨μ, N, j, hμ, hκμ, hl, hω, hN, h, hsub, fun _ _ => rfl⟩
-
-/-- A regular cardinal is a limit of limit ordinals. -/
-theorem SmallCard.exists_isLim {δ α : V} (hδ : SmallCard δ) (hα : α ∈ δ) :
-    ∃ l, l ∈ δ ∧ IsLim l ∧ α ∈ l ∧ ∀ β, β ∈ l → ∃ k, k ∈ (omega : V) ∧ β ⊆ addN α k ∧ addN α k ∈ l := by
-  have hδO := hδ.isOrd
-  obtain ⟨l, hl, hαl, hlm⟩ := exists_add_omega (hδO.mem hα)
-  have h3 : ∀ k, k ∈ (omega : V) → addN α k ∈ δ := fun k hk =>
-    omega_induction (P := fun k => addN α k ∈ δ) (by unfold addN; prove_def) (by rwa [addN_zero])
-      (fun k _ h => by rw [addN_succ]; exact hδ.1.1.2.2 _ h) hk
-  obtain ⟨γ, hγ, h4⟩ := hδ.bounded hδ.omega_lt (F := addN α) (by unfold addN; prove_def) h3
-  refine ⟨l, hl.1.mem_of_subset_of_mem hδO (fun z hz => ?_) hγ, hl, hαl, hlm⟩
-  obtain ⟨k, hk, h5, -⟩ := hlm z hz
-  exact (hl.1.mem hz).mem_of_subset_of_mem (hδO.mem hγ) h5 (h4 k hk)
 
 /-- **The embeddings of a Woodin cardinal.** For `A ⊆ V_δ` and `α < δ` there is one `κ` above `α` such that for every `l < δ` an elementary
 embedding with critical point `κ` is `l`-strong for `A`. -/
@@ -390,100 +494,8 @@ theorem IsWoodin.exists_strongEmb {δ A α : V} (hδ : IsWoodin δ) (hα : α �
   exact ⟨κ, hκδ, (hδO.mem hα).mem_of_subset_of_mem hκO (fun z hz => mem_succ.2 (.inl (mem_union.2 (.inl hz)))) hβκ,
     fun l hl => (key l hl).2⟩
 
-/-- An inaccessible cardinal with the strong embeddings of a Woodin cardinal. -/
-def HasStrongEmb (δ : V) : Prop := IsInacc δ ∧ ∀ A α, α ∈ δ → ∃ κ, κ ∈ δ ∧ α ∈ κ ∧ ∀ l, l ∈ δ → ∃ μ N j, StrongEmb A κ l μ N j
-
 theorem IsWoodin.hasStrongEmb {δ : V} (hδ : IsWoodin δ) : HasStrongEmb δ := ⟨hδ.1, fun _ _ hα => hδ.exists_strongEmb hα⟩
 
-namespace StrongEmb
-
-variable {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
-include h
-
-theorem isTrans_Vs : IsTrans (Vs μ) := SetModel.isTrans_Vs h.card.1.1.1
-
-theorem isZT : IsZT (setSub (Vs μ)) := isZT_Vs h.card.1.1 h.card.2.1
-
-theorem isZT' : IsZT (setSub N) := have := h.isZT; IsZT.of_emb h.emb.emb
-
-theorem Vsκ_mem : Vs κ ∈ Vs μ := Vs_mem_Vs h.card.1.1 h.κ_mem
-
-theorem mem_of_mem {x : V} (hx : x ∈ Vs κ) : x ∈ Vs μ := h.isTrans_Vs _ h.Vsκ_mem x hx
-
-theorem mem_of_subset {x : V} (hx : x ⊆ Vs κ) : x ∈ Vs μ := isTrans_mem_Vs h.card.1.1 hx h.Vsκ_mem
-
-theorem lam_Vs_mem : lam κ Vs ∈ Vs μ := h.mem_of_subset fun p hp => by
-  obtain ⟨β, hβ, rfl⟩ := (mem_lam).1 hp
-  exact opair_mem_Vs h.lim (ord_mem_Vs h.lim hβ) (Vs_mem_Vs h.lim hβ)
-
-theorem omega_mem : omega ∈ κ := by
-  have := h.isZT
-  rcases (isOrd_omega.subset_iff h.lim.1).1 h.omega_sub with h1 | h1
-  · exact h1
-  · exact (mem_irrefl κ (by simpa [← h1, (h.emb.map_omega h.isTrans_Vs h.trans).2] using h.crit.2)).elim
-
-/-- The embedding is the identity on `V_κ`. -/
-theorem app_eq_self {x : V} (hx : x ∈ Vs κ) : app j x = x := by
-  have := h.isZT
-  have := h.isZT'
-  have hμ := h.card.1.1
-  have hκO := h.lim.1
-  let w : V := lam κ Vs
-  have hw : ∀ β, β ∈ κ → app w β = Vs β := fun β hβ => app_lam hβ
-  have hwM : w ∈ Vs μ := h.lam_Vs_mem
-  have hκM : κ ∈ Vs μ := ord_mem_Vs hμ h.κ_mem
-  have key : ∀ {M : V} (hM : IsTrans M) [IsZT (setSub M)] (c : Fin 2 → setSub M),
-      (∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ) ↔
-        ∀ β, β ∈ (c 0 : V) → ∀ x, x ∈ app (c 1 : V) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1 : V) γ := fun {M} hM _ c => by
-    refine Iff.trans ?_ ((setEmb hM).forall_mem (x := c 0) (P := fun β => ∀ x, x ∈ app (c 1 : V) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1 : V) γ)).symm
-    refine forall_congr' fun β => imp_congr_right fun _ => ?_
-    rw [show app (c 1 : V) (setEmb hM β) = setEmb hM (app (c 1) β) from ((setEmb hM).map_app _ _).symm, (setEmb hM).forall_mem]
-    refine forall_congr' fun x => imp_congr_right fun _ => ?_
-    rw [(setEmb hM).exists_mem]
-    refine exists_congr fun γ => and_congr_right fun _ => ?_
-    rw [show app (c 1 : V) (setEmb hM γ) = setEmb hM (app (c 1) γ) from ((setEmb hM).map_app _ _).symm, (setEmb hM).subset_iff]
-  have h1 := (h.emb.iff_of (P := fun c : Fin 2 → V => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
-    (PM := fun c => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
-    (PN := fun c => ∀ β, β ∈ c 0 → ∀ x, x ∈ app (c 1) β → ∃ γ, γ ∈ β ∧ x ⊆ app (c 1) γ)
-    (by unfold SetModel.app ran; prove_same) (key h.isTrans_Vs) (key h.trans) ![κ, w] (by simp [Fin.forall_fin_two, hκM, hwM])).2
-    fun β hβ x hx => by
-      change β ∈ κ at hβ
-      change x ∈ app w β at hx
-      change ∃ γ, γ ∈ β ∧ x ⊆ app w γ
-      rw [hw β hβ] at hx
-      obtain ⟨γ, hγ, h2⟩ := mem_Vs'.1 hx
-      exact ⟨γ, hγ, by rwa [hw γ (hκO.trans hγ hβ)]⟩
-  have hcr := h.crit
-  have hκj : ∀ β, β ∈ κ → β ∈ app j κ := fun β hβ => by
-    have := (h.emb.mem_iff (h.isTrans_Vs κ hκM β hβ) hκM).2 hβ
-    rwa [hcr.1 β hβ] at this
-  have h2 : ∀ β, β ∈ κ → app (app j w) β ⊆ Vs β := by
-    intro β hβ
-    refine mem_induction (P := fun β => β ∈ κ → app (app j w) β ⊆ Vs β) (by prove_def) (fun β ih hβ x hx => ?_) β hβ
-    obtain ⟨γ, hγ, h3⟩ := h1 β (hκj β hβ) x hx
-    exact mem_Vs'.2 ⟨γ, hγ, Subset.trans h3 (ih γ hγ (hκO.trans hγ hβ))⟩
-  have h3 : ∀ β, β ∈ κ → app j (Vs β) ⊆ Vs β := fun β hβ => by
-    have := (h.emb.map_app h.isTrans_Vs h.trans hwM (h.isTrans_Vs κ hκM β hβ)).2
-    rw [hw β hβ, hcr.1 β hβ] at this
-    rw [this]; exact h2 β hβ
-  -- the induction on the rank
-  have h4 : ∀ β, β ∈ κ → ∀ x, x ∈ Vs β → app j x = x := by
-    intro β hβ
-    refine mem_induction (P := fun β => β ∈ κ → ∀ x, x ∈ Vs β → app j x = x) (by prove_def) (fun β ih hβ x hx => ?_) β hβ
-    obtain ⟨γ, hγ, h5⟩ := mem_Vs'.1 hx
-    have hγκ := hκO.trans hγ hβ
-    have hVγ := Vs_mem_Vs h.lim hγκ
-    have hxM := h.mem_of_subset (Subset.trans h5 (SetModel.isTrans_Vs hκO _ hVγ))
-    have h6 : ∀ y, y ∈ Vs γ → y ∈ Vs μ := fun y hy => h.mem_of_mem (SetModel.isTrans_Vs hκO _ hVγ y hy)
-    refine SetModel.ext fun y => ⟨fun hy => ?_, fun hy => ?_⟩
-    · have hy' := h3 γ hγκ y ((h.emb.subset_iff h.isTrans_Vs h.trans hxM (h.mem_of_mem hVγ)).2 h5 y hy)
-      rw [← ih γ hγ hγκ y hy'] at hy
-      exact (h.emb.mem_iff (h6 y hy') hxM).1 hy
-    · have := (h.emb.mem_iff (h6 y (h5 y hy)) hxM).2 hy
-      rwa [ih γ hγ hγκ y (h5 y hy)] at this
-  obtain ⟨β, hβ, h5⟩ := mem_Vs'.1 hx
-  exact h4 (succ β) (h.lim.2.2 _ hβ) x (mem_Vs'.2 ⟨β, by simp, h5⟩)
-
-end StrongEmb
+end ZFC
 
 end SetModel

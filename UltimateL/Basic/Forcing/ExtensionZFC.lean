@@ -4,10 +4,11 @@ public import UltimateL.Basic.Forcing.ExtensionAxioms
 public import UltimateL.Basic.SetTheory.Choice
 
 /-!
-# ZFC in a generic extension
+# ZF and ZFC in a generic extension
 
-A generic extension of a model of ZFC is a model of ZFC. Replacement follows from collection in the
-ground model, and choice from an enumeration, by an ordinal of the ground model, of a set of names.
+A generic extension of a model of ZF is a model of ZF, and a generic extension of a model of ZFC is a model of ZFC.
+Replacement follows from collection in the ground model, and choice from an enumeration, by an ordinal of the ground model,
+of a set of names.
 -/
 
 @[expose] public section
@@ -91,7 +92,9 @@ end ZT
 
 namespace Generic
 
-variable [IsZFC V] {ℙ : ForcingNotion V} (G : Generic ℙ)
+section ZF
+
+variable [IsZF V] {ℙ : ForcingNotion V} (G : Generic ℙ)
 
 theorem replacement_axiom (F : G.Ext → G.Ext → Prop) (hF : DP fun c : Fin 2 → G.Ext => F (c 0) (c 1))
     (x : G.Ext) (hfun : ∀ w, w ∈ x → ∀ y z, F w y → F w z → y = z) :
@@ -142,6 +145,16 @@ theorem replacement_axiom (F : G.Ext → G.Ext → Prop) (hF : DP fun c : Fin 2 
     obtain ⟨b', hb', h'⟩ := hB (opair c p) (opair_mem_prod.2 ⟨hT a haT c s hc, G.mem_P hp⟩)
     have h2 : F (G.val c) (G.val b') := (hw c b').2 ⟨p, hp, h' c p rfl ⟨b, h⟩⟩
     exact ⟨b', hb', hfun _ hv _ _ hvy h2, hfun _ hv _ _ hvy h2 ▸ ⟨_, hv, hvy⟩⟩
+
+/-- A generic extension of a model of ZF is a model of ZF. -/
+instance : IsZF G.Ext where
+  replacement := G.replacement_axiom
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V] {ℙ : ForcingNotion V} (G : Generic ℙ)
 
 theorem choice_axiom (x : G.Ext) (hne : ∀ w, w ∈ x → ∃ y, y ∈ w)
     (hdisj : ∀ w w', w ∈ x → w' ∈ x → (∃ z, z ∈ w ∧ z ∈ w') → w = w') :
@@ -196,8 +209,9 @@ theorem choice_axiom (x : G.Ext) (hne : ∀ w, w ∈ x → ∃ y, y ∈ w)
 
 /-- A generic extension of a model of ZFC is a model of ZFC. -/
 instance : IsZFC G.Ext where
-  replacement := G.replacement_axiom
   choice := G.choice_axiom
+
+end ZFC
 
 end Generic
 

@@ -25,7 +25,7 @@ universe u v
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-! ### Finite sequences -/
 
@@ -101,6 +101,22 @@ theorem snoc_mem_FinSeq {M s x : V} (hs : s ∈ FinSeq M) (hx : x ∈ M) : snoc 
 
 theorem empty_mem_FinSeq (M : V) : ∅ ∈ FinSeq M :=
   mem_FinSeq.2 ⟨∅, empty_mem_omega, fun _ h => (notMem_empty _ h).elim, fun _ h => (notMem_empty _ h).elim⟩
+
+/-- Finitely many choices: a definable relation with a value at each element of the natural number `N` contains a function on `N`. -/
+theorem exists_fn_of_mem_omega {R : V → V → Prop} {N : V} (hN : N ∈ (omega : V)) (h : ∀ j, j ∈ N → ∃ y, R j y)
+    (hR : DP fun c : Fin 2 → V => R (c 0) (c 1) := by prove_def) : ∃ f, IsFn f N ∧ ∀ j, j ∈ N → R j (app f j) := by
+  have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) := fun hf hg => DP.comp₂ hR hf hg
+  revert h
+  refine omega_induction (P := fun N => (∀ j, j ∈ N → ∃ y, R j y) → ∃ f, IsFn f N ∧ ∀ j, j ∈ N → R j (app f j)) (by prove_def)
+    (fun _ => ⟨lam ∅ fun z => z, isFn_lam _, fun j hj => (notMem_empty j hj).elim⟩) (fun k _ ih h => ?_) hN
+  obtain ⟨f, hf, h1⟩ := ih fun j hj => h j (mem_succ.2 (.inl hj))
+  obtain ⟨y, hy⟩ := h k (mem_succ.2 (.inr rfl))
+  have hf' : IsFunc f k (ran f ∪ upair y y) := hf.isFunc fun j hj => mem_union.2 (.inl (IsFunc.app_mem hf hj))
+  have hyM : y ∈ ran f ∪ upair y y := mem_union.2 (.inr (by simp))
+  refine ⟨snoc f y, (isFunc_snoc hf' hyM).isFn, fun j hj => ?_⟩
+  rcases mem_succ.1 hj with hj | rfl
+  · rw [app_snoc_of_mem hf' hyM hj]; exact h1 j hj
+  · rw [app_snoc_last hf' hyM]; exact hy
 
 /-! ### Satisfaction -/
 
@@ -383,7 +399,7 @@ end Defs
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 @[simp] theorem map_FinSeq (M : W) : e (FinSeq M) = FinSeq (e M) := by
   rw [FinSeq, FinSeq, e.map_sep (P' := fun s => ∃ n, n ∈ (omega : U) ∧ IsFunc s n (e M)) fun s _ => ?_]

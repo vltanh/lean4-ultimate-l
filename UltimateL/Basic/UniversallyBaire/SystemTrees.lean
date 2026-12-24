@@ -30,7 +30,7 @@ universe u v
 
 section Basic
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {U : Type v} [L.Structure U] [IsZFC U]
+variable {V : Type u} [L.Structure V] [IsZF V] {U : Type v} [L.Structure U] [IsZF U]
 
 theorem rst_lam {a b : V} {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : b ⊆ a) : rst (lam a F) b = lam b F :=
   ((isFn_lam a hF).rst h).ext (isFn_lam b hF) fun u hu => by rw [(isFn_lam a hF).app_rst h hu, app_lam (h u hu) hF, app_lam hu hF]
@@ -43,7 +43,7 @@ end Basic
 
 section Trees
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The condition of the tree that searches for a thread. The value `app π (t j)` is `((m, e(j)), t(j))`. -/
 def Cond₁ (π E B k s t : V) : Prop := pfst (pfst (app π (app t ∅))) ∈ (omega : V) ∧ opair (psnd (pfst (app π (app t k)))) (rst s k) ∈ E ∧
@@ -99,7 +99,7 @@ theorem exists_of_mem_proj₁ {π E B σ x α : V} (hE : E ⊆ prod omega (fins 
   exact hB e he hcc ⟨t, isFn_lam _, m, (h1 _ empty_mem_omega).1, fun n hn hmn => by rw [app_lam hn]; exact (h1 n hn).2.2 hmn⟩
 
 /-- An eventual thread gives a branch of the first tree, also in an outer model. -/
-theorem EndEmb.mem_proj₁ {U : Type v} [L.Structure U] [IsZFC U] (j : EndEmb V U) {π ρ E B Y S α : V} (hY : IsTrans Y) (hS : prod (prod omega omega) Y ⊆ S)
+theorem EndEmb.mem_proj₁ {U : Type v} [L.Structure U] [IsZF U] (j : EndEmb V U) {π ρ E B Y S α : V} (hY : IsTrans Y) (hS : prod (prod omega omega) Y ⊆ S)
     (hρ : ∀ z, z ∈ S → app ρ z ∈ α ∧ app π (app ρ z) = z) {x e : U} (hx : IsFunc x omega omega) (he : IsFunc e omega omega)
     (heE : ∀ n, n ∈ (omega : U) → opair (app e n) (rst x n) ∈ j E) (hBY : ∀ n, n ∈ (omega : U) → app (j B) (rst e (succ n)) ⊆ j Y)
     (ht : Thr (lam omega fun n => app (j B) (rst e (succ n)))) : x ∈ proj (j (iniTree α (Cond₁ π E B))) (j α) := by
@@ -139,6 +139,12 @@ theorem EndEmb.mem_proj₁ {U : Type v} [L.Structure U] [IsZFC U] (j : EndEmb V 
     rw [← j.mem_iff, j.map_app, h6, h7, j.map_succ]
     rwa [show lam (j k) (app t) = rst t (j k) from (isFn_lam _).ext (ht.rst (mem_omega_subset hk')) fun l hl => by rw [app_lam hl, ht.app_rst (mem_omega_subset hk') hl],
       show lam (succ (j k)) (app e) = rst e (succ (j k)) from (isFn_lam _).ext (he.isFn.rst hsk) fun l hl => by rw [app_lam hl, he.app_rst hsk hl]]
+
+end Trees
+
+section ZFC
+
+variable {V : Type u} [L.Structure V] [IsZFC V]
 
 /-- A real in the projection of the second tree is not in the set given by the system. -/
 theorem EndEmb.not_cc_of_mem_proj₂ {W : Type u} [L.Structure W] [IsZFC W] (i : EndEmb V W) {κ F : V} {π E ν σ x α e : W}
@@ -194,6 +200,6 @@ theorem EndEmb.not_cc_of_mem_proj₂ {W : Type u} [L.Structure W] [IsZFC W] (i :
   have h2 := (hB _ hn').2 n hn rfl _ (h1 _ hn' fun z hz => mem_succ.2 (.inl (hmn z hz))) (ht.rst (mem_omega_subset hn'))
   rwa [rst_rst fun z hz => mem_succ.2 (.inl hz)] at h2
 
-end Trees
+end ZFC
 
 end SetModel

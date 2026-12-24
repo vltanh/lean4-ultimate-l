@@ -9,8 +9,9 @@ public import UltimateL.Basic.SetTheory.Reflection
 /-!
 # Elementary extensions with a reflecting stage
 
-A countable model `V` of ZFC has a countable elementary extension `W` with an ordinal `Θ` such that
-`V_Θ` is an elementary submodel of `W` for all formulas of the language (`exists_reflecting_extension`).
+A countable model `V` of ZF has a countable elementary extension `W` with an ordinal `Θ` such that
+`V_Θ` is an elementary submodel of `W` for all formulas of the language (`exists_reflecting_extension_zf`). If `V` satisfies
+the axiom of choice, then so does `W` (`exists_reflecting_extension`).
 -/
 
 @[expose] public section
@@ -64,8 +65,8 @@ def elemOf {W : Type*} [L.Structure W] (e : V → W)
 @[simp] theorem elemOf_apply {W : Type*} [L.Structure W] (e : V → W) (h) (x : V) :
     elemOf e h x = e x := rfl
 
-/-- A model of ZFC is infinite. -/
-theorem infinite_of_isZFC [IsZFC V] : Infinite V := by
+/-- A model of ZF is infinite. -/
+theorem infinite_of_isZF [IsZF V] : Infinite V := by
   by_contra hfin
   rw [not_infinite_iff_finite] at hfin
   have : ∀ s : Set V, s.Finite → ∃ A : V, ∀ x ∈ s, x ∈ A := by
@@ -81,8 +82,9 @@ theorem infinite_of_isZFC [IsZFC V] : Infinite V := by
   obtain ⟨A, hA⟩ := this Set.univ Set.finite_univ
   exact rk_notMem A (hA _ (Set.mem_univ _))
 
-theorem exists_reflecting_extension [Countable V] [IsZFC V] {δ : V} (hδ : IsReg δ) (a : V) :
-    ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W) (e : V ↪ₑ[L] W) (Θ : W),
+/-- A countable model of ZF has a countable elementary extension with a stage that reflects all formulas. -/
+theorem exists_reflecting_extension_zf [Countable V] [IsZF V] {δ : V} (hδ : IsReg δ) (a : V) :
+    ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZF W) (e : V ↪ₑ[L] W) (Θ : W),
       IsLim Θ ∧ e a ∈ Vs Θ ∧ (∀ s, s ⊆ Vs Θ → SizeLt s (e δ) → s ∈ Vs Θ) ∧
         ∀ (n : ℕ) (φ : L.BoundedFormula Empty n), Reflects φ Θ := by
   classical
@@ -101,15 +103,15 @@ theorem exists_reflecting_extension [Countable V] [IsZFC V] {δ : V} (hδ : IsRe
   let D : Ultrafilter ℕ := Filter.hyperfilter ℕ
   let M := (D : Filter ℕ).Product fun _ : ℕ => V
   let : L.Structure M := Ultraproduct.structure
-  have : M ⊨ ZFC := by
+  have : M ⊨ ZF := by
     refine (Theory.model_iff _).2 fun φ hφ => ?_
     exact (Ultraproduct.sentence_realize (M := fun _ : ℕ => V) (u := D) φ).2
-      (Filter.Eventually.of_forall fun _ => (models_ZFC (V := V)).realize_of_mem φ hφ)
-  have : IsZFC M := inferInstance
+      (Filter.Eventually.of_forall fun _ => (models_ZF (V := V)).realize_of_mem φ hφ)
+  have : IsZF M := inferInstance
   let i : V → M := fun v => seqCls D fun _ => v
   let Θ' : M := seqCls D Θ
   -- a countable elementary submodel of the ultrapower
-  have hinf : Infinite M := infinite_of_isZFC
+  have hinf : Infinite M := infinite_of_isZF
   obtain ⟨S, hS, hcard⟩ := exists_elementarySubstructure_card_eq L (insert Θ' (Set.range i))
     Cardinal.aleph0.{u} le_rfl
     (by
@@ -122,8 +124,8 @@ theorem exists_reflecting_extension [Countable V] [IsZFC V] {δ : V} (hδ : IsRe
   have hc : Countable S := by
     rw [← Cardinal.mk_le_aleph0_iff]
     simpa using hcard.le
-  have hZ : IsZFC S := by
-    have : S ⊨ ZFC := S.theory_model
+  have hZ : IsZF S := by
+    have : S ⊨ ZF := S.theory_model
     infer_instance
   have hi : ∀ v, i v ∈ S := fun v => hS (.inr ⟨v, rfl⟩)
   have hsub : ∀ (n : ℕ) (φ : L.BoundedFormula Empty n) (x : Fin n → S),
@@ -161,5 +163,16 @@ theorem exists_reflecting_extension [Countable V] [IsZFC V] {δ : V} (hδ : IsRe
   have h9 : ∀ᶠ j in (D : Filter ℕ), k ≤ j := Filter.hyperfilter_le_cofinite h8
   exact h9.mono fun j hj => h4 j ⟨n, φ⟩
     (List.mem_map.2 ⟨k, List.mem_range.2 (by omega), hk⟩)
+
+/-- A countable model of ZFC has a countable elementary extension with a stage that reflects all formulas. -/
+theorem exists_reflecting_extension [Countable V] [IsZFC V] {δ : V} (hδ : IsReg δ) (a : V) :
+    ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W) (e : V ↪ₑ[L] W) (Θ : W),
+      IsLim Θ ∧ e a ∈ Vs Θ ∧ (∀ s, s ⊆ Vs Θ → SizeLt s (e δ) → s ∈ Vs Θ) ∧
+        ∀ (n : ℕ) (φ : L.BoundedFormula Empty n), Reflects φ Θ := by
+  obtain ⟨W, _, hc, _, e, Θ, h⟩ := exists_reflecting_extension_zf hδ a
+  have hZ : IsZFC W := by
+    have : W ⊨ ZFC := (e.theory_model_iff ZFC).1 models_ZFC
+    infer_instance
+  exact ⟨W, _, hc, hZ, e, Θ, h⟩
 
 end SetModel

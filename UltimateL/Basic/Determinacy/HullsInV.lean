@@ -29,7 +29,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Tall ordinals -/
 
@@ -37,25 +41,6 @@ variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 def IsTall (η : V) : Prop := IsBeth η ∧ OmCl (Vs η)
 
 @[defn] protected theorem DP.isTall {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsTall (f c) := by unfold SetModel.IsTall; prove_def
-
-theorem exists_isTall {α₀ : V} (hα₀ : IsOrd α₀) : ∃ η : V, IsTall η ∧ α₀ ∈ η := by
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  let H : V → V := fun a => lst fun κ : V => ¬ κ ≼ᶜ Vs a
-  have hH : ∀ a, IsOrd (H a) ∧ ¬ H a ≼ᶜ Vs a := fun a => by
-    obtain ⟨κ, hκ, h⟩ := exists_hartogs (Vs a)
-    exact ⟨isOrd_lst _, (lst_spec (V := V) hκ.1 (P := fun κ => ¬ κ ≼ᶜ Vs a) (fun h1 => mem_irrefl κ ((h κ).2 ⟨hκ.1, h1⟩))
-      (by prove_def)).2.1⟩
-  obtain ⟨l, hl, h1, h2, h3⟩ := exists_closed_stage hω₁.smallCard.1 (hα₀.union isOrd_omega) (G := H) (by prove_def) fun α _ => (hH α).1
-  have hα : α₀ ∈ l := hα₀.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inl hz)) h1
-  have hω : omega ∈ l := isOrd_omega.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inr hz)) h1
-  refine ⟨l, ⟨⟨hl, hω, fun a ha h => ?_⟩, fun s hs => h3 s (fun p hp => ?_) (hω₁.smallCard.of_countable ?_)⟩, hα⟩
-  · obtain ⟨β, hβ, haβ⟩ := mem_Vs'.1 ha
-    exact (hH β).2 ((leC_of_subset (hl.1.1 _ (h2 β hβ))).trans (h.trans (leC_of_subset haβ)))
-  · obtain ⟨i, x, hi, hx, rfl⟩ := mem_prod.1 (hs.1 p hp)
-    exact opair_mem_Vs hl (ord_mem_Vs hl (hl.1.trans hi hω)) hx
-  · refine leC_of_surj (F := fun i => opair i (app s i)) (fun p hp => ?_) (by prove_def)
-    obtain ⟨i, hi, e⟩ := hs.isFn.mem_iff.1 hp
-    exact ⟨i, hi, e.symm⟩
 
 namespace IsTall
 
@@ -73,68 +58,6 @@ theorem mem_of_leC {a α : V} (ha : a ∈ Vs η) (hα : IsOrd α) (h1 : α ≼�
   · exact h2
   · exact (h.1.2.2 a ha h1).elim
   · exact (h.1.2.2 a ha ((leC_of_subset (hα.1 _ h2)).trans h1)).elim
-
-theorem isMdl : IsMdl (Vs η) := by
-  refine ⟨isTrans_Vs h.isLim.1, h.2, fun x hx => ?_⟩
-  have hx' := (SetModel.mem_Vs h.isLim.1).1 hx
-  -- the supremum of `α + n` is smaller than `η`
-  have hO := h.isLim.1.union_mem hx' h.omega_mem
-  obtain ⟨F, hF, hF0, hF1⟩ := exists_dc (S := η) (R := fun _ a b => b = succ a) (by prove_def) hO fun _ _ a ha => ⟨_, h.isLim.2.2 a ha, rfl⟩
-  have hFV := h.2 F (hF.isFn.isFunc fun i hi => ord_mem_Vs h.isLim (hF.app_mem hi))
-  let ζ : V := bigU omega (app F)
-  have hζO : IsOrd ζ := isOrd_sUnion fun α hα => by
-    obtain ⟨i, hi, rfl⟩ := (mem_repl).1 hα; exact h.isLim.1.mem (hF.app_mem hi)
-  have hsub : ∀ {i}, i ∈ (omega : V) → app F i ∈ ζ := fun {i} hi => (mem_bigU).2 ⟨_, succ_mem_omega hi, by rw [hF1 i hi]; exact mem_succ.2 (.inr rfl)⟩
-  have hζ : ζ ∈ η := by
-    have h1 : rk F ∈ η := (SetModel.mem_Vs h.isLim.1).1 hFV
-    refine hζO.mem_of_subset_of_mem h.isLim.1 (fun z hz => ?_) h1
-    obtain ⟨i, hi, hz⟩ := (mem_bigU).1 hz
-    have h2 : app F i ∈ rk F := by
-      have h3 : opair i (app F i) ∈ F := (hF.opair_mem_iff hi).2 rfl
-      have h4 := rk_mem h3
-      have h5 : rk (upair i (app F i)) ∈ rk (opair i (app F i)) := rk_mem (by simp [opair])
-      have h6 : rk (app F i) ∈ rk (upair i (app F i)) := rk_mem (by simp)
-      rw [rk_ord (h.isLim.1.mem (hF.app_mem hi))] at h6
-      exact (isOrd_rk F).trans ((isOrd_rk _).trans h6 h5) h4
-    exact (isOrd_rk F).trans hz h2
-  have hlim : IsLim ζ := by
-    refine ⟨hζO, ⟨_, hsub empty_mem_omega⟩, fun β hβ => ?_⟩
-    obtain ⟨i, hi, hβ⟩ := (mem_bigU).1 hβ
-    refine (mem_bigU).2 ⟨_, succ_mem_omega hi, ?_⟩
-    rw [hF1 i hi]
-    have hα := h.isLim.1.mem (hF.app_mem hi)
-    exact ((hα.mem hβ).succ.mem_succ_iff hα).2 fun z hz => (mem_succ.1 hz).elim (fun h1 => hα.trans h1 hβ) fun h1 => h1 ▸ hβ
-  have h0 := hsub empty_mem_omega
-  rw [hF0] at h0
-  have h2 : rk x ∈ ζ := (isOrd_rk x).mem_of_subset_of_mem hζO (fun z hz => mem_union.2 (.inl hz)) h0
-  have h3 : omega ∈ ζ := isOrd_omega.mem_of_subset_of_mem hζO (fun z hz => mem_union.2 (.inr hz)) h0
-  exact ⟨Vs ζ, isLvl_Vs h.isLim hlim h3 hζ, (SetModel.mem_Vs hζO).2 h2⟩
-
-theorem collW : CollW (Vs η) := fun d hd r hr hwf => by
-  have hl := h.isLim
-  obtain ⟨c, hc⟩ := exists_collapse (S := d) (R := fun y x => opair y x ∈ r) (by prove_def) fun B hB ⟨x, hx⟩ =>
-    hwf B (isTrans_mem_Vs hl hB hd) hB ⟨x, hx, hx⟩
-  -- the ranks of the values form an ordinal that injects into `d`
-  let A : V := repl d fun x => rk (app c x)
-  have h1 : ∀ w x, x ∈ d → app c x = w → rk w ⊆ A := fun w => by
-    refine mem_induction (P := fun w => ∀ x, x ∈ d → app c x = w → rk w ⊆ A) (by prove_def) (fun w ih x hx e α hα => ?_) w
-    obtain ⟨z, hz, hα⟩ := mem_rk.1 hα
-    obtain ⟨y, hy, -, rfl⟩ := (hc x hx z).1 (e ▸ hz)
-    rcases mem_succ.1 hα with hα | rfl
-    · exact ih _ hz y hy rfl α hα
-    · exact (mem_repl).2 ⟨y, hy, rfl⟩
-  have hA : IsOrd A := by
-    refine ⟨fun y hy z hz => ?_, fun y hy => ?_⟩ <;> obtain ⟨x, hx, rfl⟩ := (mem_repl).1 hy
-    · exact h1 _ x hx rfl z hz
-    · exact (isOrd_rk _).1
-  have hAη := h.mem_of_leC hd hA (repl_leC d)
-  have h2 : ∀ x, x ∈ d → app c x ∈ Vs A := fun x hx => (SetModel.mem_Vs hA).2 ((mem_repl).2 ⟨x, hx, rfl⟩)
-  refine ⟨lam d (app c), isTrans_mem_Vs hl ((isFn_lam d).isFunc fun x hx => by rw [app_lam hx]; exact h2 x hx).1 (prod_mem_Vs hl hd (Vs_mem_Vs hl hAη)),
-    isFn_lam d, fun x hx => ⟨fun y hy hyx => ?_, fun z _ hz => ?_⟩⟩
-  · rw [app_lam hx, app_lam hy]; exact (hc x hx _).2 ⟨y, hy, hyx, rfl⟩
-  · rw [app_lam hx] at hz
-    obtain ⟨y, hy, hyx, rfl⟩ := (hc x hx z).1 hz
-    exact ⟨y, hy, hyx, by rw [app_lam hy]⟩
 
 end IsTall
 
@@ -206,6 +129,124 @@ theorem hl_three {s k w : V} (hs : IsFn s k) (hw : lam k (fun i => hl T g y (app
   rw [hlVal, pfst_opair, ite_eq_right (num_ne (by decide)), ite_eq_right (num_ne (by decide)), ite_eq_right (num_ne (by decide)), psnd_opair,
     cmp_hl hs fun i hi => tc_mono mem_tc_opair _ (mem_tc_of_mem_dom hs hi), hw]
 
+end Hull
+
+/-- A level `V_ρ` is closed under finite sequences. -/
+theorem seq_mem_Vs {ρ k s : V} (hρ : IsLim ρ) (hω : omega ∈ ρ) (hk : k ∈ (omega : V)) (hs : IsFunc s k (Vs ρ)) : s ∈ Vs ρ := by
+  refine omega_induction (P := fun k => ∀ s, IsFunc s k (Vs ρ) → s ∈ Vs ρ) (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
+  · rw [show s = ∅ from eq_empty_iff.2 fun p hp => by obtain ⟨a, _, ha, -, -⟩ := mem_prod.1 (hs.1 p hp); exact notMem_empty a ha]
+    exact ord_mem_Vs hρ (empty_mem_lim hρ)
+  · have h3 := hs.rst fun i hi => mem_succ.2 (.inl hi)
+    have h4 := hs.app_mem (mem_succ.2 (.inr rfl))
+    have hkρ : k ∈ Vs ρ := ord_mem_Vs hρ (hρ.1.trans hk hω)
+    rw [show s = snoc (rst s k) (app s k) from hs.isFn.ext (isFunc_snoc h3 h4).isFn fun i hi => ?_]
+    · rw [snoc, h3.isFn.dom_eq]
+      exact union_mem_Vs hρ (ih _ h3) (upair_mem_Vs hρ (opair_mem_Vs hρ hkρ h4) (opair_mem_Vs hρ hkρ h4))
+    · rcases mem_succ.1 hi with hi | rfl
+      · rw [app_snoc_of_mem h3 h4 hi, hs.app_rst (fun i hi => mem_succ.2 (.inl hi)) hi]
+      · rw [app_snoc_last h3 h4]
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem exists_isTall {α₀ : V} (hα₀ : IsOrd α₀) : ∃ η : V, IsTall η ∧ α₀ ∈ η := by
+  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
+  let H : V → V := fun a => lst fun κ : V => ¬ κ ≼ᶜ Vs a
+  have hH : ∀ a, IsOrd (H a) ∧ ¬ H a ≼ᶜ Vs a := fun a => by
+    obtain ⟨κ, hκ, h⟩ := exists_hartogs (Vs a)
+    exact ⟨isOrd_lst _, (lst_spec (V := V) hκ.1 (P := fun κ => ¬ κ ≼ᶜ Vs a) (fun h1 => mem_irrefl κ ((h κ).2 ⟨hκ.1, h1⟩))
+      (by prove_def)).2.1⟩
+  obtain ⟨l, hl, h1, h2, h3⟩ := exists_closed_stage hω₁.smallCard.1 (hα₀.union isOrd_omega) (G := H) (by prove_def) fun α _ => (hH α).1
+  have hα : α₀ ∈ l := hα₀.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inl hz)) h1
+  have hω : omega ∈ l := isOrd_omega.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inr hz)) h1
+  refine ⟨l, ⟨⟨hl, hω, fun a ha h => ?_⟩, fun s hs => h3 s (fun p hp => ?_) (hω₁.smallCard.of_countable ?_)⟩, hα⟩
+  · obtain ⟨β, hβ, haβ⟩ := mem_Vs'.1 ha
+    exact (hH β).2 ((leC_of_subset (hl.1.1 _ (h2 β hβ))).trans (h.trans (leC_of_subset haβ)))
+  · obtain ⟨i, x, hi, hx, rfl⟩ := mem_prod.1 (hs.1 p hp)
+    exact opair_mem_Vs hl (ord_mem_Vs hl (hl.1.trans hi hω)) hx
+  · refine leC_of_surj (F := fun i => opair i (app s i)) (fun p hp => ?_) (by prove_def)
+    obtain ⟨i, hi, e⟩ := hs.isFn.mem_iff.1 hp
+    exact ⟨i, hi, e.symm⟩
+
+namespace IsTall
+
+variable {η : V} (h : IsTall η)
+
+include h
+
+theorem isMdl : IsMdl (Vs η) := by
+  refine ⟨isTrans_Vs h.isLim.1, h.2, fun x hx => ?_⟩
+  have hx' := (SetModel.mem_Vs h.isLim.1).1 hx
+  -- the supremum of `α + n` is smaller than `η`
+  have hO := h.isLim.1.union_mem hx' h.omega_mem
+  obtain ⟨F, hF, hF0, hF1⟩ := exists_dc (S := η) (R := fun _ a b => b = succ a) (by prove_def) hO fun _ _ a ha => ⟨_, h.isLim.2.2 a ha, rfl⟩
+  have hFV := h.2 F (hF.isFn.isFunc fun i hi => ord_mem_Vs h.isLim (hF.app_mem hi))
+  let ζ : V := bigU omega (app F)
+  have hζO : IsOrd ζ := isOrd_sUnion fun α hα => by
+    obtain ⟨i, hi, rfl⟩ := (mem_repl).1 hα; exact h.isLim.1.mem (hF.app_mem hi)
+  have hsub : ∀ {i}, i ∈ (omega : V) → app F i ∈ ζ := fun {i} hi => (mem_bigU).2 ⟨_, succ_mem_omega hi, by rw [hF1 i hi]; exact mem_succ.2 (.inr rfl)⟩
+  have hζ : ζ ∈ η := by
+    have h1 : rk F ∈ η := (SetModel.mem_Vs h.isLim.1).1 hFV
+    refine hζO.mem_of_subset_of_mem h.isLim.1 (fun z hz => ?_) h1
+    obtain ⟨i, hi, hz⟩ := (mem_bigU).1 hz
+    have h2 : app F i ∈ rk F := by
+      have h3 : opair i (app F i) ∈ F := (hF.opair_mem_iff hi).2 rfl
+      have h4 := rk_mem h3
+      have h5 : rk (upair i (app F i)) ∈ rk (opair i (app F i)) := rk_mem (by simp [opair])
+      have h6 : rk (app F i) ∈ rk (upair i (app F i)) := rk_mem (by simp)
+      rw [rk_ord (h.isLim.1.mem (hF.app_mem hi))] at h6
+      exact (isOrd_rk F).trans ((isOrd_rk _).trans h6 h5) h4
+    exact (isOrd_rk F).trans hz h2
+  have hlim : IsLim ζ := by
+    refine ⟨hζO, ⟨_, hsub empty_mem_omega⟩, fun β hβ => ?_⟩
+    obtain ⟨i, hi, hβ⟩ := (mem_bigU).1 hβ
+    refine (mem_bigU).2 ⟨_, succ_mem_omega hi, ?_⟩
+    rw [hF1 i hi]
+    have hα := h.isLim.1.mem (hF.app_mem hi)
+    exact ((hα.mem hβ).succ.mem_succ_iff hα).2 fun z hz => (mem_succ.1 hz).elim (fun h1 => hα.trans h1 hβ) fun h1 => h1 ▸ hβ
+  have h0 := hsub empty_mem_omega
+  rw [hF0] at h0
+  have h2 : rk x ∈ ζ := (isOrd_rk x).mem_of_subset_of_mem hζO (fun z hz => mem_union.2 (.inl hz)) h0
+  have h3 : omega ∈ ζ := isOrd_omega.mem_of_subset_of_mem hζO (fun z hz => mem_union.2 (.inr hz)) h0
+  exact ⟨Vs ζ, isLvl_Vs h.isLim hlim h3 hζ, (SetModel.mem_Vs hζO).2 h2⟩
+
+theorem collW : CollW (Vs η) := fun d hd r hr hwf => by
+  have hl := h.isLim
+  obtain ⟨c, hc⟩ := exists_collapse (S := d) (R := fun y x => opair y x ∈ r) (by prove_def) fun B hB ⟨x, hx⟩ =>
+    hwf B (isTrans_mem_Vs hl hB hd) hB ⟨x, hx, hx⟩
+  -- the ranks of the values form an ordinal that injects into `d`
+  let A : V := repl d fun x => rk (app c x)
+  have h1 : ∀ w x, x ∈ d → app c x = w → rk w ⊆ A := fun w => by
+    refine mem_induction (P := fun w => ∀ x, x ∈ d → app c x = w → rk w ⊆ A) (by prove_def) (fun w ih x hx e α hα => ?_) w
+    obtain ⟨z, hz, hα⟩ := mem_rk.1 hα
+    obtain ⟨y, hy, -, rfl⟩ := (hc x hx z).1 (e ▸ hz)
+    rcases mem_succ.1 hα with hα | rfl
+    · exact ih _ hz y hy rfl α hα
+    · exact (mem_repl).2 ⟨y, hy, rfl⟩
+  have hA : IsOrd A := by
+    refine ⟨fun y hy z hz => ?_, fun y hy => ?_⟩ <;> obtain ⟨x, hx, rfl⟩ := (mem_repl).1 hy
+    · exact h1 _ x hx rfl z hz
+    · exact (isOrd_rk _).1
+  have hAη := h.mem_of_leC hd hA (repl_leC d)
+  have h2 : ∀ x, x ∈ d → app c x ∈ Vs A := fun x hx => (SetModel.mem_Vs hA).2 ((mem_repl).2 ⟨x, hx, rfl⟩)
+  refine ⟨lam d (app c), isTrans_mem_Vs hl ((isFn_lam d).isFunc fun x hx => by rw [app_lam hx]; exact h2 x hx).1 (prod_mem_Vs hl hd (Vs_mem_Vs hl hAη)),
+    isFn_lam d, fun x hx => ⟨fun y hy hyx => ?_, fun z _ hz => ?_⟩⟩
+  · rw [app_lam hx, app_lam hy]; exact (hc x hx _).2 ⟨y, hy, hyx, rfl⟩
+  · rw [app_lam hx] at hz
+    obtain ⟨y, hy, hyx, rfl⟩ := (hc x hx z).1 hz
+    exact ⟨y, hy, hyx, by rw [app_lam hy]⟩
+
+end IsTall
+
+section Hull
+
+variable (T g y : V)
+
+variable {T g y}
+
 /-- **Elementary subsets that are closed under sequences of length `ω`.** -/
 theorem exists_hull {T D y : V} (hDT : D ⊆ T) (hT : OmCl T) (hD : OmCl D) (hW : Vs omega ⊆ D) (hp : ∀ a, a ∈ D → ∀ b, b ∈ D → opair a b ∈ D)
     (hf : ∀ k, k ∈ (omega : V) → ∀ s, IsFunc s k D → s ∈ D) (hy : IsFunc y omega T) :
@@ -240,21 +281,6 @@ theorem exists_hull {T D y : V} (hDT : D ⊆ T) (hT : OmCl T) (hD : OmCl D) (hW 
 
 end Hull
 
-/-- A level `V_ρ` is closed under finite sequences. -/
-theorem seq_mem_Vs {ρ k s : V} (hρ : IsLim ρ) (hω : omega ∈ ρ) (hk : k ∈ (omega : V)) (hs : IsFunc s k (Vs ρ)) : s ∈ Vs ρ := by
-  refine omega_induction (P := fun k => ∀ s, IsFunc s k (Vs ρ) → s ∈ Vs ρ) (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
-  · rw [show s = ∅ from eq_empty_iff.2 fun p hp => by obtain ⟨a, _, ha, -, -⟩ := mem_prod.1 (hs.1 p hp); exact notMem_empty a ha]
-    exact ord_mem_Vs hρ (empty_mem_lim hρ)
-  · have h3 := hs.rst fun i hi => mem_succ.2 (.inl hi)
-    have h4 := hs.app_mem (mem_succ.2 (.inr rfl))
-    have hkρ : k ∈ Vs ρ := ord_mem_Vs hρ (hρ.1.trans hk hω)
-    rw [show s = snoc (rst s k) (app s k) from hs.isFn.ext (isFunc_snoc h3 h4).isFn fun i hi => ?_]
-    · rw [snoc, h3.isFn.dom_eq]
-      exact union_mem_Vs hρ (ih _ h3) (upair_mem_Vs hρ (opair_mem_Vs hρ hkρ h4) (opair_mem_Vs hρ hkρ h4))
-    · rcases mem_succ.1 hi with hi | rfl
-      · rw [app_snoc_of_mem h3 h4 hi, hs.app_rst (fun i hi => mem_succ.2 (.inl hi)) hi]
-      · rw [app_snoc_last h3 h4]
-
 /-- **The levels of `V` contain the elementary subsets of smaller levels that are generated by a level.** -/
 theorem hullP_Vs {Θ θ η ρ : V} (hΘ : IsLim Θ) (hθ : IsLim θ) (hθΘ : θ ∈ Θ) (hη : IsLim η) (hηθ : η ∈ θ) (hη' : OmCl (Vs η)) (hρ : IsLim ρ) (hω : omega ∈ ρ)
     (hρη : ρ ⊆ η) (hρη' : ρ ∈ θ) (hρ' : OmCl (Vs ρ)) : HullP (Vs Θ) (Vs η) (Vs ρ) (Vs θ) := by
@@ -266,5 +292,7 @@ theorem hullP_Vs {Θ θ η ρ : V} (hΘ : IsLim Θ) (hθ : IsLim θ) (hθΘ : θ
     (fun k hk s hs => seq_mem_Vs hρ hω hk hs) hy
   exact ⟨H, isTrans_mem_Vs hθ hHT hTθ, e, isTrans_mem_Vs hθ (fun p hp => by
     obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 (h2.1.1 p hp); exact opair_mem_prod.2 ⟨ha, hHT _ hb⟩) (prod_mem_Vs hθ hDθ hTθ), h2, fun s _ hs => h1 s hs, h3⟩
+
+end ZFC
 
 end SetModel

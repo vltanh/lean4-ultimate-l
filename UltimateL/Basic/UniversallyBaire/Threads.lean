@@ -19,7 +19,11 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- `B` has a thread: a function `t` on `ω` with `t ↾ n ∈ B n` for all large `n`. -/
 def Thr (B : V) : Prop := ∃ t, IsFn t omega ∧ ∃ m, m ∈ (omega : V) ∧ ∀ n, n ∈ (omega : V) → m ⊆ n → rst t n ∈ app B n
@@ -60,6 +64,91 @@ theorem not_descending_from {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0
   obtain ⟨y, hy, h1⟩ := exists_disjoint (x := repl (sep omega fun n => m ⊆ n) F) (nonempty_iff.2 ⟨_, (hB _).2 ⟨m, ⟨hm, Subset.refl m⟩, rfl⟩⟩)
   obtain ⟨n, ⟨hn, hmn⟩, rfl⟩ := (hB y).1 hy
   exact h1 _ (h n hn hmn) ((hB _).2 ⟨_, ⟨succ_mem_omega hn, fun z hz => mem_succ.2 (.inl (hmn z hz))⟩, rfl⟩)
+
+/-! ### Complete ultrafilters -/
+
+/-- The closure properties of a `κ`-complete ultrafilter `U` on `Y`, for families indexed by elements of `V_κ`. -/
+structure IsCM (κ Y U : V) : Prop where
+  sub : ∀ Z, Z ∈ U → Z ⊆ Y
+  up : ∀ Z Z', Z ∈ U → Z ⊆ Z' → Z' ⊆ Y → Z' ∈ U
+  inter : ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ∈ U) → sep Y (fun y => ∀ i, i ∈ I → y ∈ app F i) ∈ U
+  union : ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ⊆ Y) → sep Y (fun y => ∃ i, i ∈ I ∧ y ∈ app F i) ∈ U → ∃ i, i ∈ I ∧ app F i ∈ U
+
+theorem isCM_iff {κ Y U : V} : IsCM κ Y U ↔ (∀ Z, Z ∈ U → Z ⊆ Y) ∧ (∀ Z Z', Z ∈ U → Z ⊆ Z' → Z' ⊆ Y → Z' ∈ U) ∧
+    (∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ∈ U) → sep Y (fun y => ∀ i, i ∈ I → y ∈ app F i) ∈ U) ∧
+      ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ⊆ Y) → sep Y (fun y => ∃ i, i ∈ I ∧ y ∈ app F i) ∈ U → ∃ i, i ∈ I ∧ app F i ∈ U :=
+  ⟨fun h => ⟨h.1, h.2, h.3, h.4⟩, fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+
+@[defn] protected theorem DP.isCM {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
+    DP fun c => IsCM (f c) (g c) (h c) := by simp only [isCM_iff]; prove_def
+
+/-- The set of the ultrafilters `U` on `Y` with `IsCM κ Y U`. For an inaccessible cardinal `κ` these are the `κ`-complete ultrafilters on `Y`. -/
+noncomputable def cms (κ Y : V) : V := sep (power (power Y)) (IsCM κ Y)
+
+@[defn] protected theorem DT.cms {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => cms (f c) (g c) := by
+  unfold SetModel.cms; prove_def
+
+theorem mem_cms {κ Y U : V} : U ∈ cms κ Y ↔ IsCM κ Y U := by
+  rw [cms, mem_sep, mem_power]
+  exact and_iff_right_of_imp fun h Z hZ => mem_power.2 (h.sub Z hZ)
+
+/-! ### Absoluteness for classes that are closed under countable sequences -/
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+theorem thr_iff (hc : ∀ g : U, IsFn g omega → (∀ n, n ∈ (omega : U) → ∃ a, e a = app g n) → ∃ a, e a = g) {B : W} : Thr (e B) ↔ Thr B := by
+  constructor
+  · rintro ⟨t, ht, m, hm, h⟩
+    obtain ⟨m, hm', rfl⟩ := e.exists_omega hm
+    obtain ⟨t, rfl⟩ := hc t ht fun k hk => by
+      obtain ⟨k, hk', rfl⟩ := e.exists_omega hk
+      obtain ⟨p, hp', hkp, hmp⟩ : ∃ p, p ∈ (omega : W) ∧ k ∈ p ∧ m ⊆ p := by
+        rcases (isOrd_of_mem_omega (succ_mem_omega hk')).mem_or_subset (isOrd_of_mem_omega hm') with h1 | h1
+        · exact ⟨m, hm', (isOrd_of_mem_omega hm').1 _ h1 _ (by simp), Subset.refl m⟩
+        · exact ⟨succ k, succ_mem_omega hk', by simp, h1⟩
+      have h2 := h (e p) (e.mem_omega_iff.2 hp') (e.subset_iff.2 hmp)
+      rw [← e.map_app] at h2
+      obtain ⟨s, -, hs⟩ := e.mem_map.1 h2
+      exact ⟨app s k, by rw [e.map_app, ← hs, ht.app_rst (mem_omega_subset (e.mem_omega_iff.2 hp')) (e.mem_iff.2 hkp)]⟩
+    refine ⟨t, by rwa [← e.map_omega, e.isFn_iff] at ht, m, hm', fun n hn hmn => ?_⟩
+    have h2 := h (e n) (e.mem_omega_iff.2 hn) (e.subset_iff.2 hmn)
+    rwa [← e.map_app, ← e.map_rst, e.mem_iff] at h2
+  · rintro ⟨t, ht, m, hm, h⟩
+    refine ⟨e t, by rw [← e.map_omega, e.isFn_iff]; exact ht, e m, e.mem_omega_iff.2 hm, fun n hn hmn => ?_⟩
+    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
+    rw [← e.map_app, ← e.map_rst, e.mem_iff]
+    exact h n hn' (e.subset_iff.1 hmn)
+
+theorem cc_iff (hc : ∀ g : U, IsFn g omega → (∀ n, n ∈ (omega : U) → ∃ a, e a = app g n) → ∃ a, e a = g) {h : W} : CC (e h) ↔ CC h := by
+  constructor
+  · intro h1 B hB
+    refine (e.thr_iff hc).1 (h1 (e B) fun n hn => ?_)
+    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
+    rw [← e.map_app, ← e.map_app, e.mem_iff]
+    exact hB n hn'
+  · intro h1 B hB
+    have hv : ∀ n, n ∈ (omega : U) → app (lam omega (app B)) n = app B n := fun n hn => app_lam hn
+    obtain ⟨B₀, hB₀⟩ := hc (lam omega (app B)) (isFn_lam _) fun n hn => by
+      have h2 := hB n hn
+      obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
+      rw [← e.map_app] at h2
+      obtain ⟨b, -, hb⟩ := e.mem_map.1 h2
+      exact ⟨b, by rw [hv _ hn, hb]⟩
+    have h3 : Thr (e B₀) := (e.thr_iff hc).2 (h1 B₀ fun n hn => by
+      have hn' := e.mem_omega_iff.2 hn
+      have h2 := hB (e n) hn'
+      rwa [← hv _ hn', ← hB₀, ← e.map_app, ← e.map_app, e.mem_iff] at h2)
+    exact h3.congr fun n hn => by rw [hB₀, hv n hn]; exact Subset.refl _
+
+end EndEmb
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **The rank function of a sequence without threads.** It decreases when a finite sequence is extended by one step, and its values are sets of
 its values. -/
@@ -143,83 +232,6 @@ theorem exists_ranks {B Y : V} (h : ¬ Thr B) : ∃ r, (∀ n, n ∈ (omega : V)
   · rw [hr n hn, hr _ (succ_mem_omega hn), app_lam hsY, app_lam hsY']
     exact hc' n hn s s' hs hs' hsY hsY' h1 h2 h3
 
-/-! ### Complete ultrafilters -/
-
-/-- The closure properties of a `κ`-complete ultrafilter `U` on `Y`, for families indexed by elements of `V_κ`. -/
-structure IsCM (κ Y U : V) : Prop where
-  sub : ∀ Z, Z ∈ U → Z ⊆ Y
-  up : ∀ Z Z', Z ∈ U → Z ⊆ Z' → Z' ⊆ Y → Z' ∈ U
-  inter : ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ∈ U) → sep Y (fun y => ∀ i, i ∈ I → y ∈ app F i) ∈ U
-  union : ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ⊆ Y) → sep Y (fun y => ∃ i, i ∈ I ∧ y ∈ app F i) ∈ U → ∃ i, i ∈ I ∧ app F i ∈ U
-
-theorem isCM_iff {κ Y U : V} : IsCM κ Y U ↔ (∀ Z, Z ∈ U → Z ⊆ Y) ∧ (∀ Z Z', Z ∈ U → Z ⊆ Z' → Z' ⊆ Y → Z' ∈ U) ∧
-    (∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ∈ U) → sep Y (fun y => ∀ i, i ∈ I → y ∈ app F i) ∈ U) ∧
-      ∀ I F, I ∈ Vs κ → (∀ i, i ∈ I → app F i ⊆ Y) → sep Y (fun y => ∃ i, i ∈ I ∧ y ∈ app F i) ∈ U → ∃ i, i ∈ I ∧ app F i ∈ U :=
-  ⟨fun h => ⟨h.1, h.2, h.3, h.4⟩, fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
-
-@[defn] protected theorem DP.isCM {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
-    DP fun c => IsCM (f c) (g c) (h c) := by simp only [isCM_iff]; prove_def
-
-/-- The set of the ultrafilters `U` on `Y` with `IsCM κ Y U`. For an inaccessible cardinal `κ` these are the `κ`-complete ultrafilters on `Y`. -/
-noncomputable def cms (κ Y : V) : V := sep (power (power Y)) (IsCM κ Y)
-
-@[defn] protected theorem DT.cms {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => cms (f c) (g c) := by
-  unfold SetModel.cms; prove_def
-
-theorem mem_cms {κ Y U : V} : U ∈ cms κ Y ↔ IsCM κ Y U := by
-  rw [cms, mem_sep, mem_power]
-  exact and_iff_right_of_imp fun h Z hZ => mem_power.2 (h.sub Z hZ)
-
-/-! ### Absoluteness for classes that are closed under countable sequences -/
-
-namespace EndEmb
-
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
-
-theorem thr_iff (hc : ∀ g : U, IsFn g omega → (∀ n, n ∈ (omega : U) → ∃ a, e a = app g n) → ∃ a, e a = g) {B : W} : Thr (e B) ↔ Thr B := by
-  constructor
-  · rintro ⟨t, ht, m, hm, h⟩
-    obtain ⟨m, hm', rfl⟩ := e.exists_omega hm
-    obtain ⟨t, rfl⟩ := hc t ht fun k hk => by
-      obtain ⟨k, hk', rfl⟩ := e.exists_omega hk
-      obtain ⟨p, hp', hkp, hmp⟩ : ∃ p, p ∈ (omega : W) ∧ k ∈ p ∧ m ⊆ p := by
-        rcases (isOrd_of_mem_omega (succ_mem_omega hk')).mem_or_subset (isOrd_of_mem_omega hm') with h1 | h1
-        · exact ⟨m, hm', (isOrd_of_mem_omega hm').1 _ h1 _ (by simp), Subset.refl m⟩
-        · exact ⟨succ k, succ_mem_omega hk', by simp, h1⟩
-      have h2 := h (e p) (e.mem_omega_iff.2 hp') (e.subset_iff.2 hmp)
-      rw [← e.map_app] at h2
-      obtain ⟨s, -, hs⟩ := e.mem_map.1 h2
-      exact ⟨app s k, by rw [e.map_app, ← hs, ht.app_rst (mem_omega_subset (e.mem_omega_iff.2 hp')) (e.mem_iff.2 hkp)]⟩
-    refine ⟨t, by rwa [← e.map_omega, e.isFn_iff] at ht, m, hm', fun n hn hmn => ?_⟩
-    have h2 := h (e n) (e.mem_omega_iff.2 hn) (e.subset_iff.2 hmn)
-    rwa [← e.map_app, ← e.map_rst, e.mem_iff] at h2
-  · rintro ⟨t, ht, m, hm, h⟩
-    refine ⟨e t, by rw [← e.map_omega, e.isFn_iff]; exact ht, e m, e.mem_omega_iff.2 hm, fun n hn hmn => ?_⟩
-    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
-    rw [← e.map_app, ← e.map_rst, e.mem_iff]
-    exact h n hn' (e.subset_iff.1 hmn)
-
-theorem cc_iff (hc : ∀ g : U, IsFn g omega → (∀ n, n ∈ (omega : U) → ∃ a, e a = app g n) → ∃ a, e a = g) {h : W} : CC (e h) ↔ CC h := by
-  constructor
-  · intro h1 B hB
-    refine (e.thr_iff hc).1 (h1 (e B) fun n hn => ?_)
-    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
-    rw [← e.map_app, ← e.map_app, e.mem_iff]
-    exact hB n hn'
-  · intro h1 B hB
-    have hv : ∀ n, n ∈ (omega : U) → app (lam omega (app B)) n = app B n := fun n hn => app_lam hn
-    obtain ⟨B₀, hB₀⟩ := hc (lam omega (app B)) (isFn_lam _) fun n hn => by
-      have h2 := hB n hn
-      obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
-      rw [← e.map_app] at h2
-      obtain ⟨b, -, hb⟩ := e.mem_map.1 h2
-      exact ⟨b, by rw [hv _ hn, hb]⟩
-    have h3 : Thr (e B₀) := (e.thr_iff hc).2 (h1 B₀ fun n hn => by
-      have hn' := e.mem_omega_iff.2 hn
-      have h2 := hB (e n) hn'
-      rwa [← hv _ hn', ← hB₀, ← e.map_app, ← e.map_app, e.mem_iff] at h2)
-    exact h3.congr fun n hn => by rw [hB₀, hv n hn]; exact Subset.refl _
-
-end EndEmb
+end ZFC
 
 end SetModel

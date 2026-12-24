@@ -24,7 +24,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The properties of the level `Q` of the model `O`, the level `Q'` of its ultrapower, and the level `Qm` of the model `M` that contains the extender. -/
 structure StageP (Q Qm W E P K C Q' N v : V) : Prop where
@@ -34,6 +38,12 @@ structure StageP (Q Qm W E P K C Q' N v : V) : Prop where
   mem' : P ∈ Q
   pairB : prod K K ⊆ K
   lvl : IsLvl N Q'
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **One stage.** The map `e : A → O` gives the levels `q(β)` of `O`; the extender `E` of `M` gives the ultrapower `O'` of `O`. -/
 theorem StrCtx.stage {A B D I q O M D₁ W E K C O' v e Qm β α Dm : V} (h : StrCtx O M D₁ W E K C) (hU : IsUlt E (power K ∩ D₁) K C O O' v) (hq : Lad A D I q)
@@ -75,5 +85,7 @@ theorem StrCtx.stage {A B D I q O M D₁ W E K C O' v e Qm β α Dm : V} (h : St
     exact h.hK.1.opair_mem ha hb
   · rw [hiQ]; exact h1
   · rw [hiQ]; exact h2 Dm hDm
+
+end ZFC
 
 end SetModel

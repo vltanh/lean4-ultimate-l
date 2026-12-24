@@ -6,7 +6,7 @@ public import UltimateL.Basic.SetTheory.Collapse
 /-!
 # Elementary submodels of the universe
 
-An elementary substructure `M` of `V` is a model of ZFC. Every notion defined without parameters has the same
+An elementary substructure `M` of a model `V` of ZF is a model of ZF, and of ZFC if `V` is. Every notion defined without parameters has the same
 meaning in `M` as in `V` (`M.subtype` with `DP2.map` and `DT2.map`). If `κ ∈ M` and the elements of `κ` in `M` are subsets of `M`,
 then so are the sets of size less than `κ` in `M` (`subset_of_sizeLt`).
 -/
@@ -19,27 +19,20 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Sizes of rank-initial segments -/
 
 theorem Vs_eq_bigU (α : V) : Vs α = bigU α fun β => power (Vs β) := ext fun x => by
   rw [mem_Vs', mem_bigU]; simp only [mem_power]
 
-theorem IsInacc.sizeLt_Vs {δ : V} (hδ : IsInacc δ) {ξ : V} (hξ : ξ ∈ δ) : SizeLt (Vs ξ) δ := by
-  refine mem_induction (P := fun ξ => ξ ∈ δ → SizeLt (Vs ξ) δ) (by prove_def) (fun ξ ih hξ => ?_) ξ hξ
-  rw [Vs_eq_bigU]
-  exact hδ.smallCard.bigU ⟨ξ, hξ, .refl _⟩ (by prove_def) fun β hβ =>
-    hδ.power (ih β hβ (hδ.1.1.1.trans hβ hξ))
-
 theorem SmallCard.mem_Vs {δ : V} (hδ : SmallCard δ) {s : V} (hs : SizeLt s δ) (h : s ⊆ Vs δ) : s ∈ Vs δ := by
   obtain ⟨β, hβ, h1⟩ := hδ.bounded hs (F := rk) (by prove_def) fun x hx => (SetModel.mem_Vs hδ.isOrd).1 (h x hx)
   exact (SetModel.mem_Vs hδ.isOrd).2 ((isOrd_rk s).mem_of_subset_of_mem hδ.isOrd (rk_subset (hδ.isOrd.mem hβ) h1) hβ)
-
-/-- The members of `V_δ` are small. -/
-theorem IsInacc.sizeLt_of_mem {δ : V} (hδ : IsInacc δ) {x : V} (hx : x ∈ Vs δ) : SizeLt x δ :=
-  SmallCard.subset (isTrans_Vs (hδ.1.1.1.mem (hδ.1.1.2.2 _ ((mem_Vs hδ.1.1.1).1 hx))) x (mem_Vs_succ_rk x))
-    (hδ.sizeLt_Vs (hδ.1.1.2.2 _ ((mem_Vs hδ.1.1.1).1 hx)))
 
 /-! ### Elementary submodels -/
 
@@ -47,19 +40,19 @@ namespace Sub
 
 variable (M : L.ElementarySubstructure V)
 
-instance : IsZFC M := by
-  have h : M ⊨ ZFC := (M.theory_model_iff ZFC).2 models_ZFC
+instance : IsZF M := by
+  have h : M ⊨ ZF := (M.theory_model_iff ZF).2 models_ZF
   infer_instance
 
 /-- The inclusion, as an elementary embedding. -/
 def inc : M ↪ₑ[L] V := M.subtype
 
-omit [IsZFC V] in
+omit [IsZF V] in
 @[simp] theorem inc_apply (x : M) : inc M x = (x : V) := rfl
 
 variable {M}
 
-omit [IsZFC V] in
+omit [IsZF V] in
 @[simp] theorem coe_mem {x y : M} : (x : V) ∈ (y : V) ↔ x ∈ y := coe_mem_coe (M := M.toSubstructure)
 
 theorem ext {x y : V} (hx : x ∈ M) (hy : y ∈ M) (h : ∀ z, z ∈ M → (z ∈ x ↔ z ∈ y)) : x = y := by
@@ -67,63 +60,63 @@ theorem ext {x y : V} (hx : x ∈ M) (hy : y ∈ M) (h : ∀ z, z ∈ M → (z �
     rw [← coe_mem, ← coe_mem]; exact h z z.2
   exact congrArg Subtype.val this
 
-omit [IsZFC V] in
+omit [IsZF V] in
 /-- A value of an operation defined without parameters. -/
 theorem mem_of₁ {F : M → M} {F' : V → V} (h : DT2 (fun c : Fin 1 → M => F (c 0)) fun c : Fin 1 → V => F' (c 0))
     {x : V} (hx : x ∈ M) : F' x ∈ M := by
   have := h.map (inc M) ![⟨x, hx⟩]
   exact this ▸ (F _).2
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem mem_of₂ {F : M → M → M} {F' : V → V → V}
     (h : DT2 (fun c : Fin 2 → M => F (c 0) (c 1)) fun c : Fin 2 → V => F' (c 0) (c 1)) {x y : V} (hx : x ∈ M)
     (hy : y ∈ M) : F' x y ∈ M := by
   have := h.map (inc M) ![⟨x, hx⟩, ⟨y, hy⟩]
   exact this ▸ (F _ _).2
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem mem_of₃ {F : M → M → M → M} {F' : V → V → V → V}
     (h : DT2 (fun c : Fin 3 → M => F (c 0) (c 1) (c 2)) fun c : Fin 3 → V => F' (c 0) (c 1) (c 2)) {x y z : V}
     (hx : x ∈ M) (hy : y ∈ M) (hz : z ∈ M) : F' x y z ∈ M := by
   have := h.map (inc M) ![⟨x, hx⟩, ⟨y, hy⟩, ⟨z, hz⟩]
   exact this ▸ (F _ _ _).2
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem mem_of_fin {n : ℕ} {F : (Fin n → M) → M} {F' : (Fin n → V) → V} (h : DT2 F F') (c : Fin n → M) :
     F' (fun i => (c i : V)) ∈ M := by
   have := h.map (inc M) c
   exact this ▸ (F _).2
 
-omit [IsZFC V] in
+omit [IsZF V] in
 /-- A notion defined without parameters has the same meaning in `M` as in `V`. -/
 theorem iff₁ {P : M → Prop} {P' : V → Prop} (h : DP2 (fun c : Fin 1 → M => P (c 0)) fun c : Fin 1 → V => P' (c 0))
     (x : M) : P x ↔ P' x := (h.map (inc M) ![x]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem iff₂ {P : M → M → Prop} {P' : V → V → Prop}
     (h : DP2 (fun c : Fin 2 → M => P (c 0) (c 1)) fun c : Fin 2 → V => P' (c 0) (c 1)) (x y : M) : P x y ↔ P' x y :=
   (h.map (inc M) ![x, y]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem iff₃ {P : M → M → M → Prop} {P' : V → V → V → Prop}
     (h : DP2 (fun c : Fin 3 → M => P (c 0) (c 1) (c 2)) fun c : Fin 3 → V => P' (c 0) (c 1) (c 2)) (x y z : M) :
     P x y z ↔ P' x y z := (h.map (inc M) ![x, y, z]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem iff₄ {P : M → M → M → M → Prop} {P' : V → V → V → V → Prop}
     (h : DP2 (fun c : Fin 4 → M => P (c 0) (c 1) (c 2) (c 3)) fun c : Fin 4 → V => P' (c 0) (c 1) (c 2) (c 3))
     (x y z w : M) : P x y z w ↔ P' x y z w := (h.map (inc M) ![x, y, z, w]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem eq₁ {F : M → M} {F' : V → V} (h : DT2 (fun c : Fin 1 → M => F (c 0)) fun c : Fin 1 → V => F' (c 0))
     (x : M) : (F x : V) = F' x := (h.map (inc M) ![x]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem eq₂ {F : M → M → M} {F' : V → V → V}
     (h : DT2 (fun c : Fin 2 → M => F (c 0) (c 1)) fun c : Fin 2 → V => F' (c 0) (c 1)) (x y : M) :
     (F x y : V) = F' x y := (h.map (inc M) ![x, y]).symm
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem eq₃ {F : M → M → M → M} {F' : V → V → V → V}
     (h : DT2 (fun c : Fin 3 → M => F (c 0) (c 1) (c 2)) fun c : Fin 3 → V => F' (c 0) (c 1) (c 2)) (x y z : M) :
     (F x y z : V) = F' x y z := (h.map (inc M) ![x, y, z]).symm
@@ -203,5 +196,30 @@ noncomputable def colEmb (m : V) (hm : ∀ x, x ∈ m ↔ x ∈ M) : EndEmb M V 
 @[simp] theorem colEmb_apply (m : V) (hm : ∀ x, x ∈ m ↔ x ∈ M) (x : M) : colEmb m hm x = col m x := rfl
 
 end Sub
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem IsInacc.sizeLt_Vs {δ : V} (hδ : IsInacc δ) {ξ : V} (hξ : ξ ∈ δ) : SizeLt (Vs ξ) δ := by
+  refine mem_induction (P := fun ξ => ξ ∈ δ → SizeLt (Vs ξ) δ) (by prove_def) (fun ξ ih hξ => ?_) ξ hξ
+  rw [Vs_eq_bigU]
+  exact hδ.smallCard.bigU ⟨ξ, hξ, .refl _⟩ (by prove_def) fun β hβ =>
+    hδ.power (ih β hβ (hδ.1.1.1.trans hβ hξ))
+
+/-- The members of `V_δ` are small. -/
+theorem IsInacc.sizeLt_of_mem {δ : V} (hδ : IsInacc δ) {x : V} (hx : x ∈ Vs δ) : SizeLt x δ :=
+  SmallCard.subset (isTrans_Vs (hδ.1.1.1.mem (hδ.1.1.2.2 _ ((mem_Vs hδ.1.1.1).1 hx))) x (mem_Vs_succ_rk x))
+    (hδ.sizeLt_Vs (hδ.1.1.2.2 _ ((mem_Vs hδ.1.1.1).1 hx)))
+
+instance Sub.instIsZFC (M : L.ElementarySubstructure V) : IsZFC M := by
+  have h : M ⊨ ZFC := (M.theory_model_iff ZFC).2 models_ZFC
+  infer_instance
+
+end ZFC
 
 end SetModel

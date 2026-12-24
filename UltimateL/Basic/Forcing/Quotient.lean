@@ -21,7 +21,7 @@ universe u v
 
 section GenIn
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- `s` is a filter on the partial order `P` with the relation `R`, and it meets every dense set that belongs to `𝒟`. -/
 def GenIn (P R 𝒟 s : V) : Prop := (∀ p, p ∈ s → p ∈ P) ∧ (∀ p, p ∈ s → ∀ q, Le P R p q → q ∈ s) ∧
@@ -34,7 +34,7 @@ def GenIn (P R 𝒟 s : V) : Prop := (∀ p, p ∈ s → p ∈ P) ∧ (∀ p, p 
 theorem UP.genIn : UP.{u} fun _ (c : Fin 4 → _) => GenIn (c 0) (c 1) (c 2) (c 3) := by unfold GenIn; prove_up
 
 /-- The generic filters of `V` that belong to `U`. -/
-theorem EndEmb.genIn_iff {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U) {ℚ : ForcingNotion V} {s : U} :
+theorem EndEmb.genIn_iff {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U) {ℚ : ForcingNotion V} {s : U} :
     GenIn (e ℚ.P) (e ℚ.R) (e (power ℚ.P)) s ↔ ∃ k : Generic ℚ, ∀ x, x ∈ s ↔ ∃ q, q ∈ k ∧ x = e q := by
   constructor
   · rintro ⟨h1, h2, h3, h4⟩
@@ -70,7 +70,7 @@ theorem EndEmb.genIn_iff {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U)
 
 end GenIn
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 namespace QuotientForcing
 

@@ -26,7 +26,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Games -/
 
@@ -111,6 +115,60 @@ def LoseStep (E M Y T p X : V) : Prop :=
 @[defn] protected theorem DP.loseStep {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅)
     (h₆ : DT f₆) : DP fun c => LoseStep (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.LoseStep; prove_def
 
+/-- A play that follows the strategy given by the measures and stays in the projection of the tree has a thread that is a play of the auxiliary game. -/
+theorem IsHomSys.exists_thread {κ Z M Y T μ E g σ x : V} (h : IsHomSys κ Z M Y T μ) (hκ : IsLim κ) (hω : omega ∈ κ)
+    (hσ' : ∀ s, s ∈ FinSeq M → sep Z (fun u => app g (opair s u) = app σ s) ∈ app μ s) (hx : IsFunc x omega M) (hfol : Follows σ (omega \ E) x)
+    (hxA : x ∈ projM T M Y) : ∃ t, IsFunc t omega Y ∧ ∀ k, k ∈ (omega : V) → opair (rst x k) (rst t k) ∈ T ∧ (k ∉ E → app g (opair (rst x k) (rst t k)) = app x k) := by
+  have hd : ∀ k, k ∈ (omega : V) → dom (rst x k) = k := fun k hk => (hx.rst (mem_omega_subset hk)).dom_eq
+  let B : V := lam omega fun k => sep Z fun u => opair (rst x k) u ∈ T ∧ ∀ i, i ∈ k → i ∉ E → app g (opair (rst x i) (rst u i)) = app x i
+  have hB : ∀ k, k ∈ (omega : V) → ∀ u, u ∈ app B k ↔ u ∈ Z ∧ opair (rst x k) u ∈ T ∧ ∀ i, i ∈ k → i ∉ E → app g (opair (rst x i) (rst u i)) = app x i :=
+    fun k hk u => by rw [show app B k = _ from app_lam hk, mem_sep]
+  obtain ⟨t, ht, m, hm, h1⟩ := h.cc x hx (mem_projM.1 hxA).2 B fun k hk => by
+    rw [app_lam hk]
+    have hs := hx.rst_mem_FinSeq hk
+    have hc := h.cm _ hs
+    have hωκ : k ∈ Vs κ := ord_mem_Vs hκ (hκ.1.trans hk hω)
+    have h2 := hc.inter k (lam k fun i => sep Z fun u => i ∉ E → app g (opair (rst x i) (rst u i)) = app x i) hωκ fun i hi => by
+      rw [app_lam hi]
+      have hiω := mem_omega_subset hk i hi
+      by_cases hE : i ∈ E
+      · exact hc.up _ _ (h.large _ hs) (fun u hu => (mem_sep).2 ⟨((mem_sep).1 hu).1, fun h' => (h' hE).elim⟩) fun u hu => ((mem_sep).1 hu).1
+      · have h3 := hσ' _ (hx.rst_mem_FinSeq hiω)
+        rw [← hfol i hiω (mem_sdiff.2 ⟨hiω, hE⟩)] at h3
+        have hik : i ⊆ k := (isOrd_of_mem_omega hk).1 i hi
+        have h4 := h.coh _ hs i (by rwa [hd k hk]) _ (by rwa [rst_rst hik])
+        refine hc.up _ _ h4 (fun u hu => ?_) fun u hu => ((mem_sep).1 hu).1
+        obtain ⟨hu, h5⟩ := (mem_sep).1 hu
+        exact (mem_sep).2 ⟨hu, fun _ => ((mem_sep).1 h5).2⟩
+    refine hc.up _ _ (hc.inter_mem hκ hω (h.large _ hs) h2) (fun u hu => ?_) fun u hu => ((hB k hk u).1 hu).1
+    obtain ⟨h3, h4⟩ := mem_inter.1 hu
+    obtain ⟨hu, h3⟩ := (mem_sep).1 h3
+    refine (hB k hk u).2 ⟨hu, h3, fun i hi hE => ?_⟩
+    have h5 := ((mem_sep).1 h4).2 i hi
+    rw [app_lam hi] at h5
+    exact ((mem_sep).1 h5).2 hE
+  have h2 : ∀ N, N ∈ (omega : V) → m ⊆ N → IsFunc (rst t N) N Y ∧ opair (rst x N) (rst t N) ∈ T ∧
+      ∀ i, i ∈ N → i ∉ E → app g (opair (rst x i) (rst t i)) = app x i := fun N hN hmN => by
+    obtain ⟨-, h3, h4⟩ := (hB N hN _).1 (h1 N hN hmN)
+    obtain ⟨k, -, h5, h6⟩ := h.tree _ _ h3
+    rw [← h5.dom_eq, hd N hN] at h6
+    exact ⟨h6, h3, fun i hi hE => by rw [← h4 i hi hE, rst_rst ((isOrd_of_mem_omega hN).1 i hi)]⟩
+  have htY : IsFunc t omega Y := ht.isFunc fun k hk => by
+    obtain ⟨N, hN, hmN, hkN⟩ := exists_omega_max hm hk
+    rw [← ht.app_rst (mem_omega_subset hN) hkN]; exact (h2 N hN hmN).1.app_mem hkN
+  refine ⟨t, htY, fun k hk => ?_⟩
+  obtain ⟨N, hN, hmN, hkN⟩ := exists_omega_max hm hk
+  have h4 := (isOrd_of_mem_omega hN).1 k hkN
+  have h5 := h.restr _ _ k (h2 N hN hmN).2.1 hk
+  rw [rst_rst h4, rst_rst h4] at h5
+  exact ⟨h5, (h2 N hN hmN).2.2 k hkN⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- The player on `E` wins the game on the projection of a tree `T` if some position is not in a set `W` that contains the positions with `LoseStep`. -/
 theorem exists_wins_of_notMem {E M Y T W m₀ : V} (hm₀ : m₀ ∈ M) (htree : ∀ s u, opair s u ∈ T → ∃ k, k ∈ (omega : V) ∧ IsFunc s k M ∧ IsFunc u k Y)
     (hW : ∀ p, p ∈ T → LoseStep E M Y T p W → p ∈ W) (h0 : opair ∅ ∅ ∈ T) (h0' : opair ∅ ∅ ∉ W) : ∃ σ, Wins M σ E (projM T M Y) := by
@@ -182,54 +240,6 @@ theorem exists_wins_of_notMem {E M Y T W m₀ : V} (hm₀ : m₀ ∈ M) (htree :
   rw [hc k hk, (hFf k hk).dom_eq] at h2
   exact h2 ▸ (key k hk).1
 
-/-- A play that follows the strategy given by the measures and stays in the projection of the tree has a thread that is a play of the auxiliary game. -/
-theorem IsHomSys.exists_thread {κ Z M Y T μ E g σ x : V} (h : IsHomSys κ Z M Y T μ) (hκ : IsLim κ) (hω : omega ∈ κ)
-    (hσ' : ∀ s, s ∈ FinSeq M → sep Z (fun u => app g (opair s u) = app σ s) ∈ app μ s) (hx : IsFunc x omega M) (hfol : Follows σ (omega \ E) x)
-    (hxA : x ∈ projM T M Y) : ∃ t, IsFunc t omega Y ∧ ∀ k, k ∈ (omega : V) → opair (rst x k) (rst t k) ∈ T ∧ (k ∉ E → app g (opair (rst x k) (rst t k)) = app x k) := by
-  have hd : ∀ k, k ∈ (omega : V) → dom (rst x k) = k := fun k hk => (hx.rst (mem_omega_subset hk)).dom_eq
-  let B : V := lam omega fun k => sep Z fun u => opair (rst x k) u ∈ T ∧ ∀ i, i ∈ k → i ∉ E → app g (opair (rst x i) (rst u i)) = app x i
-  have hB : ∀ k, k ∈ (omega : V) → ∀ u, u ∈ app B k ↔ u ∈ Z ∧ opair (rst x k) u ∈ T ∧ ∀ i, i ∈ k → i ∉ E → app g (opair (rst x i) (rst u i)) = app x i :=
-    fun k hk u => by rw [show app B k = _ from app_lam hk, mem_sep]
-  obtain ⟨t, ht, m, hm, h1⟩ := h.cc x hx (mem_projM.1 hxA).2 B fun k hk => by
-    rw [app_lam hk]
-    have hs := hx.rst_mem_FinSeq hk
-    have hc := h.cm _ hs
-    have hωκ : k ∈ Vs κ := ord_mem_Vs hκ (hκ.1.trans hk hω)
-    have h2 := hc.inter k (lam k fun i => sep Z fun u => i ∉ E → app g (opair (rst x i) (rst u i)) = app x i) hωκ fun i hi => by
-      rw [app_lam hi]
-      have hiω := mem_omega_subset hk i hi
-      by_cases hE : i ∈ E
-      · exact hc.up _ _ (h.large _ hs) (fun u hu => (mem_sep).2 ⟨((mem_sep).1 hu).1, fun h' => (h' hE).elim⟩) fun u hu => ((mem_sep).1 hu).1
-      · have h3 := hσ' _ (hx.rst_mem_FinSeq hiω)
-        rw [← hfol i hiω (mem_sdiff.2 ⟨hiω, hE⟩)] at h3
-        have hik : i ⊆ k := (isOrd_of_mem_omega hk).1 i hi
-        have h4 := h.coh _ hs i (by rwa [hd k hk]) _ (by rwa [rst_rst hik])
-        refine hc.up _ _ h4 (fun u hu => ?_) fun u hu => ((mem_sep).1 hu).1
-        obtain ⟨hu, h5⟩ := (mem_sep).1 hu
-        exact (mem_sep).2 ⟨hu, fun _ => ((mem_sep).1 h5).2⟩
-    refine hc.up _ _ (hc.inter_mem hκ hω (h.large _ hs) h2) (fun u hu => ?_) fun u hu => ((hB k hk u).1 hu).1
-    obtain ⟨h3, h4⟩ := mem_inter.1 hu
-    obtain ⟨hu, h3⟩ := (mem_sep).1 h3
-    refine (hB k hk u).2 ⟨hu, h3, fun i hi hE => ?_⟩
-    have h5 := ((mem_sep).1 h4).2 i hi
-    rw [app_lam hi] at h5
-    exact ((mem_sep).1 h5).2 hE
-  have h2 : ∀ N, N ∈ (omega : V) → m ⊆ N → IsFunc (rst t N) N Y ∧ opair (rst x N) (rst t N) ∈ T ∧
-      ∀ i, i ∈ N → i ∉ E → app g (opair (rst x i) (rst t i)) = app x i := fun N hN hmN => by
-    obtain ⟨-, h3, h4⟩ := (hB N hN _).1 (h1 N hN hmN)
-    obtain ⟨k, -, h5, h6⟩ := h.tree _ _ h3
-    rw [← h5.dom_eq, hd N hN] at h6
-    exact ⟨h6, h3, fun i hi hE => by rw [← h4 i hi hE, rst_rst ((isOrd_of_mem_omega hN).1 i hi)]⟩
-  have htY : IsFunc t omega Y := ht.isFunc fun k hk => by
-    obtain ⟨N, hN, hmN, hkN⟩ := exists_omega_max hm hk
-    rw [← ht.app_rst (mem_omega_subset hN) hkN]; exact (h2 N hN hmN).1.app_mem hkN
-  refine ⟨t, htY, fun k hk => ?_⟩
-  obtain ⟨N, hN, hmN, hkN⟩ := exists_omega_max hm hk
-  have h4 := (isOrd_of_mem_omega hN).1 k hkN
-  have h5 := h.restr _ _ k (h2 N hN hmN).2.1 hk
-  rw [rst_rst h4, rst_rst h4] at h5
-  exact ⟨h5, (h2 N hN hmN).2.2 k hkN⟩
-
 /-- **The games on homogeneous sets are determined** (Martin). -/
 theorem IsHomSys.isDet {κ Z M Y T μ E : V} (h : IsHomSys κ Z M Y T μ) (hκ : IsLim κ) (hω : omega ∈ κ) (hM : M ∈ Vs κ) (hM0 : ∃ a, a ∈ M) :
     IsDet M E (projM T M Y) := by
@@ -272,5 +282,7 @@ theorem IsHomSys.isDet {κ Z M Y T μ E : V} (h : IsHomSys κ Z M Y T μ) (hκ :
     by_contra hcon
     exact h0 ⟨h4, hcon⟩
   exact not_descending_from (F := fun k => app r (opair (rst x k) (rst t k))) (by prove_def) empty_mem_omega fun k hk _ => (hstep k hk (hWk k hk)).2
+
+end ZFC
 
 end SetModel

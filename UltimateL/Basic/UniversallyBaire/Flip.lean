@@ -17,12 +17,16 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### The space of the reals -/
 
 /-- The set of the open sets of reals. -/
-noncomputable def opR (V : Type u) [L.Structure V] [IsZFC V] : V := sep (power (Rl V)) IsOpenR
+noncomputable def opR (V : Type u) [L.Structure V] [IsZF V] : V := sep (power (Rl V)) IsOpenR
 
 theorem mem_opR {O : V} : O ∈ opR V ↔ IsOpenR O := by rw [opR, mem_sep, mem_power]; exact and_iff_right_of_imp fun h => h.1
 
@@ -214,6 +218,12 @@ theorem flp_mem_nb {n s z : V} (hs : s ∈ FinSeq (omega : V)) (hz : z ∈ nb s)
   refine mem_nb.2 ⟨isFunc_flp h1, ?_⟩
   rw [(flp_mem_FinSeq hs).2, rst_flp h1 (mem_omega_subset (mem_FinSeq_dom hs).1), h2]
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- Countably many nowhere dense sets are avoided by a real together with its change at the digit `n`. -/
 theorem exists_avoid_flp {N n t : V} (hN : ∀ k, k ∈ (omega : V) → IsNwd (opR V) (app N k)) (ht : t ∈ FinSeq (omega : V)) :
     ∃ z, z ∈ nb t ∧ ∀ k, k ∈ (omega : V) → z ∉ app N k ∧ flp n z ∉ app N k := by
@@ -281,5 +291,7 @@ theorem IsUB.false_of_flip {S : V} (hS : IsUB S)
   rw [hb _ (mem_nb.2 ⟨hzf, hzs⟩)] at h3
   rw [hb _ hz1] at h4
   tauto
+
+end ZFC
 
 end SetModel

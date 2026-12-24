@@ -19,7 +19,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The relation `f = f'` modulo `g`. -/
 def Eqr (g f f' : V) : Prop := ∃ c, c ∈ g ∧ Pr c (dom f) ∧ Pr c (dom f') ∧ ∀ x, x ∈ c → kk x f = kk x f'
@@ -44,6 +48,23 @@ theorem eqr_gen (G : Generic ℙ) {f f' : V} : Eqr G.gen (G.chkEmb f) (G.chkEmb 
     exact ⟨c, hc, (h c).1 h1⟩
   · rintro ⟨c, hc, h1⟩
     exact ⟨i c, G.chk_mem_gen.2 hc, (h c).2 h1⟩
+
+variable {J : Generic ℙ} {h : IsTower δ ℙ}
+
+theorem dom_mem_gen {f : V} : dom (J.chkEmb f) ∈ J.gen ↔ dom f ∈ J := by
+  rw [← J.chkEmb.map_dom]; exact J.chk_mem_gen
+
+end Generic
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace Generic
+
+variable {δ : V} {ℙ : ForcingNotion V}
 
 variable {J : Generic ℙ} {h : IsTower δ ℙ}
 
@@ -92,9 +113,6 @@ theorem app_isColl_congr {N : V} {c : J.Ext} (hc : IsColl J.gen (J.chkEmb (fnS �
     (hf : f.1 ∈ fnS ℙ.P N) (hf' : f'.1 ∈ fnS ℙ.P N)
     (e : (J.uf h).cls f = (J.uf h).cls f') : app c (J.chkEmb f.1) = app c (J.chkEmb f'.1) := ext fun z => by
   rw [mem_app_isColl hc hf, mem_app_isColl hc hf', e]
-
-theorem dom_mem_gen {f : V} : dom (J.chkEmb f) ∈ J.gen ↔ dom f ∈ J := by
-  rw [← J.chkEmb.map_dom]; exact J.chk_mem_gen
 
 /-- An internal collapse is injective on the classes. -/
 theorem app_isColl_inj {N : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) {c : J.Ext}
@@ -246,5 +264,7 @@ theorem existsUnique_isCollapse (h : IsTower δ ℙ)
   exact (app_isColl_eq ht (hne hl) (Subset.refl _) hc hc' hf).symm
 
 end Generic
+
+end ZFC
 
 end SetModel

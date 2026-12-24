@@ -23,7 +23,7 @@ universe u
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- `t` is the finite sequence `s` followed by `x`. -/
 def SnocW (o t s x : V) : Prop := ∃ k, k ∈ o ∧ IsFn s k ∧ (∀ p, p ∈ s → p ∈ t) ∧ opair k x ∈ t ∧ ∀ p, p ∈ t → p ∈ s ∨ p = opair k x

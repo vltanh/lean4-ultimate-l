@@ -22,7 +22,45 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {X τ : V}
+variable {V : Type u} [L.Structure V] {X τ : V}
+
+section ZF
+
+variable [IsZF V]
+
+theorem IsTop.empty_mem (hX : IsTop X τ) : (∅ : V) ∈ τ := by
+  have h : sUnion (∅ : V) = ∅ := SetModel.ext fun z => by simp [mem_sUnion]
+  exact h ▸ hX.2.2.2 ∅ fun x hx => absurd hx (notMem_empty x)
+
+/-- The union of the open sets with a property is open. -/
+theorem IsTop.sUnion_sep (hX : IsTop X τ) (P : V → Prop) (hP : DP fun c : Fin 1 → V => P (c 0)) : sUnion (sep τ P) ∈ τ :=
+  hX.2.2.2 _ fun _ hU => ((mem_sep hP).1 hU).1
+
+theorem sdiff_sdiff_Rl {A : V} (hA : A ⊆ Rl V) : Rl V \ (Rl V \ A) = A := SetModel.ext fun x => by
+  rw [mem_sdiff, mem_sdiff]
+  exact ⟨fun ⟨h1, h2⟩ => by_contra fun h3 => h2 ⟨h1, h3⟩, fun h => ⟨hA x h, fun h2 => h2.2 h⟩⟩
+
+/-- The continuous functions from the reals to the reals. -/
+def IsCts (F : V) : Prop := IsFunc F (Rl V) (Rl V) ∧ ∀ O, IsOpenR O → IsOpenR (pre (Rl V) F O)
+
+@[defn] protected theorem DP.isCts {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsCts (f c) := by unfold SetModel.IsCts; prove_def
+
+/-- The preimage of a universally Baire set under a continuous function is universally Baire. -/
+theorem IsUB.pre {A F : V} (hA : IsUB A) (hF : IsCts F) : IsUB (pre (Rl V) F A) := by
+  refine ⟨fun x hx => (mem_pre.1 hx).1, fun X τ f hX hf => ?_⟩
+  have h1 : ∀ x, x ∈ X → app (lam X fun x => app F (app f x)) x = app F (app f x) := fun x hx => app_lam hx
+  have h2 : ∀ B, SetModel.pre X (lam X fun x => app F (app f x)) B = SetModel.pre X f (SetModel.pre (Rl V) F B) := fun B => SetModel.ext fun x => by
+    rw [mem_pre, mem_pre, mem_pre]
+    exact ⟨fun ⟨h3, h4⟩ => ⟨h3, hf.1.app_mem h3, h1 x h3 ▸ h4⟩, fun ⟨h3, _, h4⟩ => ⟨h3, (h1 x h3).symm ▸ h4⟩⟩
+  rw [← h2]
+  exact hA.2 X τ _ hX ⟨(isFn_lam X).isFunc fun x hx => by rw [h1 x hx]; exact hF.1.app_mem (hf.1.app_mem hx), fun O hO => by
+    rw [h2]; exact hf.2 _ (hF.2 O hO)⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- The property of Baire from a cover by countably many nowhere dense sets that are indexed by an arbitrary countable set. -/
 theorem HasBP.of_cover {I B U : V} {N : V → V} (hN : DT fun c : Fin 1 → V => N (c 0)) (hI : I ≼ᶜ omega) (hU : U ∈ τ) (h1 : ∀ i, i ∈ I → IsNwd τ (N i))
@@ -42,14 +80,6 @@ theorem HasBP.of_cover {I B U : V} {N : V → V} (hN : DT fun c : Fin 1 → V =>
     rcases hM' k hk with ⟨-, e⟩ | ⟨h, -⟩
     · exact h3 k hk (e ▸ hxi)
     · exact h hi
-
-theorem IsTop.empty_mem (hX : IsTop X τ) : (∅ : V) ∈ τ := by
-  have h : sUnion (∅ : V) = ∅ := SetModel.ext fun z => by simp [mem_sUnion]
-  exact h ▸ hX.2.2.2 ∅ fun x hx => absurd hx (notMem_empty x)
-
-/-- The union of the open sets with a property is open. -/
-theorem IsTop.sUnion_sep (hX : IsTop X τ) (P : V → Prop) (hP : DP fun c : Fin 1 → V => P (c 0)) : sUnion (sep τ P) ∈ τ :=
-  hX.2.2.2 _ fun _ hU => ((mem_sep hP).1 hU).1
 
 theorem HasBP.sdiff {B : V} (hX : IsTop X τ) (h : HasBP X τ B) : HasBP X τ (X \ B) := by
   obtain ⟨U, hU, N, -, h1, h2⟩ := h
@@ -103,7 +133,7 @@ theorem HasBP.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (hX : 
 /-- The complement of a universally Baire set is universally Baire. -/
 theorem IsUB.compl {A : V} (hA : IsUB A) : IsUB (Rl V \ A) := by
   refine ⟨fun x hx => (mem_sdiff.1 hx).1, fun X τ f hX hf => ?_⟩
-  rw [show pre X f (Rl V \ A) = X \ pre X f A from SetModel.ext fun x => ?_]
+  rw [show SetModel.pre X f (Rl V \ A) = X \ SetModel.pre X f A from SetModel.ext fun x => ?_]
   · exact (hA.2 X τ f hX hf).sdiff hX
   · rw [mem_pre, mem_sdiff, mem_sdiff, mem_pre]
     exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, fun h3 => h2 h3.2⟩, fun ⟨h1, h2⟩ => ⟨h1, hf.1.app_mem h1, fun h3 => h2 ⟨h1, h3⟩⟩⟩
@@ -114,7 +144,7 @@ theorem IsUB.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : �
   refine ⟨fun x hx => ?_, fun X τ f hX hf => ?_⟩
   · obtain ⟨n, hn, hx⟩ := (mem_bigU hF).1 hx
     exact (h n hn).1 _ hx
-  · rw [show pre X f (SetModel.bigU omega F) = SetModel.bigU omega fun n => pre X f (F n) from SetModel.ext fun x => ?_]
+  · rw [show SetModel.pre X f (SetModel.bigU omega F) = SetModel.bigU omega fun n => SetModel.pre X f (F n) from SetModel.ext fun x => ?_]
     · exact HasBP.bigU (by prove_def) hX fun n hn => (h n hn).2 X τ f hX hf
     · rw [mem_pre, mem_bigU hF, mem_bigU (by prove_def)]
       exact ⟨fun ⟨h1, n, hn, h2⟩ => ⟨n, hn, mem_pre.2 ⟨h1, h2⟩⟩, fun ⟨n, hn, h2⟩ => ⟨(mem_pre.1 h2).1, n, hn, (mem_pre.1 h2).2⟩⟩
@@ -137,10 +167,6 @@ theorem IsUB.union {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∪ B) := by
       · rw [ite_eq_left h0] at h; exact .inl h
       · rw [ite_eq_right h0] at h; exact .inr h
 
-theorem sdiff_sdiff_Rl {A : V} (hA : A ⊆ Rl V) : Rl V \ (Rl V \ A) = A := SetModel.ext fun x => by
-  rw [mem_sdiff, mem_sdiff]
-  exact ⟨fun ⟨h1, h2⟩ => by_contra fun h3 => h2 ⟨h1, h3⟩, fun h => ⟨hA x h, fun h2 => h2.2 h⟩⟩
-
 theorem IsUB.inter {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∩ B) := by
   have h := (hA.compl.union hB.compl).compl
   rwa [show Rl V \ ((Rl V \ A) ∪ (Rl V \ B)) = A ∩ B from SetModel.ext fun x => ?_] at h
@@ -151,20 +177,6 @@ theorem IsUB.inter {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∩ B) := by
   · rintro ⟨h1, h2⟩
     exact ⟨hA.1 x h1, fun h3 => h3.elim (fun h => h.2 h1) fun h => h.2 h2⟩
 
-/-- The continuous functions from the reals to the reals. -/
-def IsCts (F : V) : Prop := IsFunc F (Rl V) (Rl V) ∧ ∀ O, IsOpenR O → IsOpenR (pre (Rl V) F O)
-
-@[defn] protected theorem DP.isCts {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsCts (f c) := by unfold SetModel.IsCts; prove_def
-
-/-- The preimage of a universally Baire set under a continuous function is universally Baire. -/
-theorem IsUB.pre {A F : V} (hA : IsUB A) (hF : IsCts F) : IsUB (pre (Rl V) F A) := by
-  refine ⟨fun x hx => (mem_pre.1 hx).1, fun X τ f hX hf => ?_⟩
-  have h1 : ∀ x, x ∈ X → app (lam X fun x => app F (app f x)) x = app F (app f x) := fun x hx => app_lam hx
-  have h2 : ∀ B, SetModel.pre X (lam X fun x => app F (app f x)) B = SetModel.pre X f (SetModel.pre (Rl V) F B) := fun B => SetModel.ext fun x => by
-    rw [mem_pre, mem_pre, mem_pre]
-    exact ⟨fun ⟨h3, h4⟩ => ⟨h3, hf.1.app_mem h3, h1 x h3 ▸ h4⟩, fun ⟨h3, _, h4⟩ => ⟨h3, (h1 x h3).symm ▸ h4⟩⟩
-  rw [← h2]
-  exact hA.2 X τ _ hX ⟨(isFn_lam X).isFunc fun x hx => by rw [h1 x hx]; exact hF.1.app_mem (hf.1.app_mem hx), fun O hO => by
-    rw [h2]; exact hf.2 _ (hF.2 O hO)⟩
+end ZFC
 
 end SetModel

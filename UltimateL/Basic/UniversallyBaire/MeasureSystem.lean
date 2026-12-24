@@ -20,7 +20,42 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
+
+variable {ℙ : ForcingNotion V} (G : Generic ℙ)
+
+namespace Generic
+
+/-- The relation "`p` forces that `z ∈ T`", for a set `T` of the extension. -/
+theorem exists_decides_mem (T : G.Ext) : ∃ Q : V → V → Prop, (DP fun c : Fin 2 → V => Q (c 0) (c 1)) ∧
+    ∀ z, (∃ p, p ∈ G ∧ Q p z) ↔ G.chkEmb z ∈ T := by
+  obtain ⟨d, rfl⟩ := G.val_surjective T
+  exact ⟨fun p z => FMem ℙ.P ℙ.R p (chk z) d, by prove_def, fun z => G.val_mem_val.symm⟩
+
+theorem chkEmb_mem_Vs {δ x : V} (hδ : IsOrd δ) (hx : x ∈ Vs δ) : G.chkEmb x ∈ Vs (G.chkEmb δ) := by
+  rw [mem_Vs (G.chkEmb.isOrd_iff.2 hδ), ← G.chkEmb.map_rk, G.chkEmb.mem_iff]; exact (mem_Vs hδ).1 hx
+
+theorem app_liftS_chkEmb {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
+    (happ : ∀ a, a ∈ Vs μ → app (G.liftS j (Vs μ)) (G.val a) = G.val (app j a)) {x : V} (hx : x ∈ Vs μ) :
+    app (G.liftS j (Vs μ)) (G.chkEmb x) = G.chkEmb (app j x) := by
+  have := h.isZT
+  have h0 : (∅ : V) ∈ Vs μ := ord_mem_Vs h.card.1.1 (empty_mem_lim h.card.1.1)
+  have h1 := h.emb.map_opair h.isTrans_Vs h.trans h0 hx
+  rw [h.emb.map_empty h.isTrans_Vs h.trans] at h1
+  change app _ (G.val (chk x)) = G.val (chk (app j x))
+  exact (happ _ h1.1).trans (congrArg G.val h1.2)
+
+end Generic
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- A set of reals that is given by the sequences in a countable set `s` of measures is given by the subsequences of one sequence `σ` of measures. -/
 theorem exists_subsequences {T δ A S s : V} (hT : IsTreeOn T δ) (hTA : proj T δ ⊆ A) (hsS : s ⊆ S) (hsω : s ≼ᶜ omega)
@@ -68,28 +103,11 @@ theorem exists_subsequences {T δ A S s : V} (hT : IsTreeOn T δ) (hTA : proj T 
       have h3 := hT.2 _ _ n (h2 p hp hmp) hn
       rwa [rst_rst hnp, rst_rst hnp] at h3
 
+section
+
 variable {ℙ : ForcingNotion V} (G : Generic ℙ)
 
 namespace Generic
-
-/-- The relation "`p` forces that `z ∈ T`", for a set `T` of the extension. -/
-theorem exists_decides_mem (T : G.Ext) : ∃ Q : V → V → Prop, (DP fun c : Fin 2 → V => Q (c 0) (c 1)) ∧
-    ∀ z, (∃ p, p ∈ G ∧ Q p z) ↔ G.chkEmb z ∈ T := by
-  obtain ⟨d, rfl⟩ := G.val_surjective T
-  exact ⟨fun p z => FMem ℙ.P ℙ.R p (chk z) d, by prove_def, fun z => G.val_mem_val.symm⟩
-
-theorem chkEmb_mem_Vs {δ x : V} (hδ : IsOrd δ) (hx : x ∈ Vs δ) : G.chkEmb x ∈ Vs (G.chkEmb δ) := by
-  rw [mem_Vs (G.chkEmb.isOrd_iff.2 hδ), ← G.chkEmb.map_rk, G.chkEmb.mem_iff]; exact (mem_Vs hδ).1 hx
-
-theorem app_liftS_chkEmb {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
-    (happ : ∀ a, a ∈ Vs μ → app (G.liftS j (Vs μ)) (G.val a) = G.val (app j a)) {x : V} (hx : x ∈ Vs μ) :
-    app (G.liftS j (Vs μ)) (G.chkEmb x) = G.chkEmb (app j x) := by
-  have := h.isZT
-  have h0 : (∅ : V) ∈ Vs μ := ord_mem_Vs h.card.1.1 (empty_mem_lim h.card.1.1)
-  have h1 := h.emb.map_opair h.isTrans_Vs h.trans h0 hx
-  rw [h.emb.map_empty h.isTrans_Vs h.trans] at h1
-  change app _ (G.val (chk x)) = G.val (chk (app j x))
-  exact (happ _ h1.1).trans (congrArg G.val h1.2)
 
 /-- **The measures of a branch.** The ultrafilters that the restrictions of a branch `g` of `T` over `x` generate are countably complete as a
 sequence, and each one contains a subset of the section of `T`. -/
@@ -241,5 +259,9 @@ theorem exists_measures {δ α : V} (hδ : HasStrongEmb δ) (hP : ℙ.P ∈ Vs �
   exact exists_subsequences hT hTA hsS hsω hs
 
 end Generic
+
+end
+
+end ZFC
 
 end SetModel

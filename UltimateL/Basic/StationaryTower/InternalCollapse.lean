@@ -22,13 +22,13 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 theorem IsTrans.empty_mem {N : V} (hN : IsTrans N) (h0 : ∃ x, x ∈ N) : ∅ ∈ N := by
   obtain ⟨y, hy, h⟩ := exists_disjoint (nonempty_iff.2 h0)
   rwa [show y = ∅ from eq_empty_iff.2 fun z hz => h z hz (hN y hy z hz)] at hy
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem sUnion_upair_inter [IsZ V] {v N : V} (h : v ∈ N) : sUnion (upair v v ∩ N) = v := ext fun w => by
   rw [mem_sUnion]
   constructor
@@ -37,7 +37,7 @@ theorem sUnion_upair_inter [IsZ V] {v N : V} (h : v ∈ N) : sUnion (upair v v �
     exact hy.1 ▸ hw
   · exact fun hw => ⟨v, mem_inter.2 ⟨by simp, h⟩, hw⟩
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem sUnion_upair_inter_of_notMem [IsZ V] {v N : V} (h : v ∉ N) : sUnion (upair v v ∩ N) = ∅ :=
   eq_empty_iff.2 fun w hw => by
     obtain ⟨y, hy, -⟩ := mem_sUnion.1 hw
@@ -106,7 +106,7 @@ theorem cstF_mem_fnS {P N x : V} (hP : upair ∅ ∅ ∈ P) (hx : x ∈ N) : cst
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 @[simp] theorem pr_iff {a b : W} : Pr (e a) (e b) ↔ Pr a b := by
   unfold Pr

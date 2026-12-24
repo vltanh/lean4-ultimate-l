@@ -21,7 +21,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The satisfaction relation of `Q` as a function on the codes of formulas. -/
 noncomputable def SatF (Q : V) : V := lam (Vs omega) (Sat Q)

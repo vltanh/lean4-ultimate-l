@@ -24,7 +24,7 @@ universe u v
 
 namespace SymmetricCollapse
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U) (δ : V)
+variable {V : Type u} [L.Structure V] [IsZF V] {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U) (δ : V)
 
 /-- The pairs `(α, h)` for which `h` is `V`-generic for `Col(ω, <α)`, with `α < δ`. -/
 noncomputable def HP : U := sep (prod (e δ) (power (e (colP δ)))) fun z =>
@@ -64,15 +64,15 @@ end SymmetricCollapse
 
 open SymmetricCollapse
 
-theorem empty_mem_colP {V : Type u} [L.Structure V] [IsZFC V] (δ : V) : ∅ ∈ colP δ :=
+theorem empty_mem_colP {V : Type u} [L.Structure V] [IsZF V] (δ : V) : ∅ ∈ colP δ :=
   mem_colP.2 ⟨empty_mem_fins _, fun _ _ _ h => (notMem_empty _ h).elim, fun _ _ _ h => (notMem_empty _ h).elim⟩
 
-theorem eq_empty_of_mem_colP {V : Type u} [L.Structure V] [IsZFC V] {q : V} (hq : q ∈ colP (∅ : V)) : q = ∅ := SetModel.ext fun z => ⟨fun hz => by
+theorem eq_empty_of_mem_colP {V : Type u} [L.Structure V] [IsZF V] {q : V} (hq : q ∈ colP (∅ : V)) : q = ∅ := SetModel.ext fun z => ⟨fun hz => by
   obtain ⟨w, v, -, hv, -⟩ := mem_prod.1 (colP_subset hq hz)
   exact (notMem_empty v hv).elim, fun hz => (notMem_empty z hz).elim⟩
 
 /-- If `h ⊆ h'` for generic filters of `Col(ω, <α)` and `Col(ω, <δ)`, then `h` contains the conditions of `Col(ω, <α)` in `h'`. -/
-theorem Generic.mem_of_subset {V : Type u} [L.Structure V] [IsZFC V] {α δ q : V} (h : Generic (levyCol α)) (h' : Generic (levyCol δ)) (hs : ∀ a, a ∈ h → a ∈ h')
+theorem Generic.mem_of_subset {V : Type u} [L.Structure V] [IsZF V] {α δ q : V} (h : Generic (levyCol α)) (h' : Generic (levyCol δ)) (hs : ∀ a, a ∈ h → a ∈ h')
     (hq : q ∈ colP α) (hq' : q ∈ h') : q ∈ h := by
   obtain ⟨a, ha, h1⟩ := h.meets' (D := fun a => q ⊆ a ∨ q ∪ a ∉ colP α) (by prove_def) fun a ha => by
     by_cases h1 : q ∪ a ∈ colP α

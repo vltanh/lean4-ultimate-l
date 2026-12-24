@@ -24,10 +24,14 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
 
 /-- The value of a round at the number `i`. -/
 local notation:max st "⟪" i "⟫" => app st (num i)
+
+section ZF
+
+variable [IsZF V]
 
 /-- The last round `r'` is obtained from the round `r` before it and the round `q` to which the first extender is applied. -/
 def ItStp (D Γ s m r q r' : V) : Prop := Stp₁ D Γ s r⟪0⟫ r⟪1⟫ q⟪3⟫ q⟪4⟫ q⟪5⟫ q⟪6⟫ r⟪9⟫ r'⟪3⟫ r'⟪4⟫ r'⟪5⟫ r'⟪10⟫ r'⟪11⟫ r'⟪12⟫ r'⟪13⟫ r'⟪14⟫ r'⟪15⟫ ∧
@@ -134,6 +138,41 @@ theorem exists_root : ∃ h₀, ItInv A B D Γ Z c Y ν l ∅ h₀ := by
   · exact (hi0 (h3 hi)).elim
   · exact (succ_ne_empty m hm.symm).elim
 
+end MSys
+
+/-! ### The records of the nodes -/
+
+/-- The record `r(s)` of every finite sequence `s`: the last round for `s`. -/
+structure Nodes (A B D Γ Z c S Y ν l r : V) : Prop where
+  root : (app r ∅)⟪0⟫ = (app r ∅)⟪3⟫ ∧ (app r ∅)⟪1⟫ = (app r ∅)⟪4⟫
+  ge : ∀ s, s ∈ FinSeq S → GE A B (app r s)⟪1⟫ (app r s)⟪0⟫
+  func : ∀ s, s ∈ FinSeq S → IsFunc (app r s)⟪2⟫ (succ (dom s)) (app (app r s)⟪1⟫ Y)
+  recs : ∀ s, s ∈ FinSeq S → Rec A B D Γ Z c (app r s)⟪3⟫ (app r s)⟪4⟫ (app r s)⟪5⟫ (app r s)⟪6⟫ (app r s)⟪7⟫ (app r s)⟪8⟫ (app r s)⟪9⟫
+  rel : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → RelM D Γ (app ν (rst s i)) (app r s)⟪0⟫ (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app r (rst s i))⟪3⟫ (app r (rst s i))⟪7⟫
+    (app r (rst s i))⟪8⟫ (app r (rst s i))⟪9⟫
+  low : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → i ≠ ∅ →
+    LowM Γ (app ν (rst s i)) (rst s i) (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app (app r s)⟪2⟫ (app l (rst s i)))
+  stp : ∀ s, s ∈ FinSeq S → ∀ m, dom s = succ m → ItStp D Γ s m (app r (rst s m)) (app r (rst s (app l s))) (app r s)
+
+theorem rst_mem_FinSeq {S s i : V} (hs : s ∈ FinSeq S) (hi : i ∈ succ (dom s)) : rst s i ∈ FinSeq S ∧ dom (rst s i) = i := by
+  obtain ⟨hk, hsf⟩ := mem_FinSeq_dom hs
+  have h1 := hsf.rst (show i ⊆ dom s by
+    rcases mem_succ.1 hi with h1 | rfl
+    exacts [(isOrd_of_mem_omega hk).1 _ h1, fun _ hz => hz])
+  exact ⟨mem_FinSeq.2 ⟨i, isOrd_omega.1 _ (succ_mem_omega hk) _ hi, h1⟩, h1.dom_eq⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace MSys
+
+variable {A B D Γ Z R c c' S ν l Y : V} (h : MSys A B D Γ Z R c c' S ν l Y)
+
+include h
+
 /-- The rounds for `s` can be extended by a round for `s ⌢ a`. -/
 theorem exists_next {s H₀ a : V} (hs : s ∈ FinSeq S) (hh : ItInv A B D Γ Z c Y ν l s H₀) (ha : a ∈ S) : ∃ x, ItInv A B D Γ Z c Y ν l (snoc s a) (snoc H₀ x) := by
   obtain ⟨hk, hsf⟩ := mem_FinSeq_dom hs
@@ -209,27 +248,6 @@ theorem exists_iterations : ∃ F, IsFn F (FinSeq S) ∧ ∀ s, s ∈ FinSeq S �
 
 end MSys
 
-/-! ### The records of the nodes -/
-
-/-- The record `r(s)` of every finite sequence `s`: the last round for `s`. -/
-structure Nodes (A B D Γ Z c S Y ν l r : V) : Prop where
-  root : (app r ∅)⟪0⟫ = (app r ∅)⟪3⟫ ∧ (app r ∅)⟪1⟫ = (app r ∅)⟪4⟫
-  ge : ∀ s, s ∈ FinSeq S → GE A B (app r s)⟪1⟫ (app r s)⟪0⟫
-  func : ∀ s, s ∈ FinSeq S → IsFunc (app r s)⟪2⟫ (succ (dom s)) (app (app r s)⟪1⟫ Y)
-  recs : ∀ s, s ∈ FinSeq S → Rec A B D Γ Z c (app r s)⟪3⟫ (app r s)⟪4⟫ (app r s)⟪5⟫ (app r s)⟪6⟫ (app r s)⟪7⟫ (app r s)⟪8⟫ (app r s)⟪9⟫
-  rel : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → RelM D Γ (app ν (rst s i)) (app r s)⟪0⟫ (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app r (rst s i))⟪3⟫ (app r (rst s i))⟪7⟫
-    (app r (rst s i))⟪8⟫ (app r (rst s i))⟪9⟫
-  low : ∀ s, s ∈ FinSeq S → ∀ i, i ∈ succ (dom s) → i ≠ ∅ →
-    LowM Γ (app ν (rst s i)) (rst s i) (app r s)⟪1⟫ (app (app r s)⟪2⟫ i) (app (app r s)⟪2⟫ (app l (rst s i)))
-  stp : ∀ s, s ∈ FinSeq S → ∀ m, dom s = succ m → ItStp D Γ s m (app r (rst s m)) (app r (rst s (app l s))) (app r s)
-
-theorem rst_mem_FinSeq {S s i : V} (hs : s ∈ FinSeq S) (hi : i ∈ succ (dom s)) : rst s i ∈ FinSeq S ∧ dom (rst s i) = i := by
-  obtain ⟨hk, hsf⟩ := mem_FinSeq_dom hs
-  have h1 := hsf.rst (show i ⊆ dom s by
-    rcases mem_succ.1 hi with h1 | rfl
-    exacts [(isOrd_of_mem_omega hk).1 _ h1, fun _ hz => hz])
-  exact ⟨mem_FinSeq.2 ⟨i, isOrd_omega.1 _ (succ_mem_omega hk) _ hi, h1⟩, h1.dom_eq⟩
-
 theorem MSys.exists_nodes {A B D Γ Z R c c' S ν l Y : V} (h : MSys A B D Γ Z R c c' S ν l Y) : ∃ r, Nodes A B D Γ Z c S Y ν l r := by
   obtain ⟨F, hF, h1⟩ := h.exists_iterations
   -- the rounds for `s` are the last rounds for the restrictions of `s`
@@ -274,5 +292,7 @@ theorem MSys.exists_nodes {A B D Γ Z R c c' S ν l Y : V} (h : MSys A B D Γ Z 
   · have hm' : m ∈ succ (dom s) := mem_succ.2 (.inl (hm ▸ mem_succ.2 (.inr rfl)))
     have hl : app l s ∈ succ (dom s) := mem_succ.2 (.inl (h.l_mem s hs (hm ▸ succ_ne_empty m)))
     rw [hr hs, ← hr' hs hm', ← hr' hs hl]; exact (h1 s hs).1.stp m hm
+
+end ZFC
 
 end SetModel

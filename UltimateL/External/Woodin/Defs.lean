@@ -28,7 +28,7 @@ universe u
 
 section Defs
 
-variable (V : Type u) [L.Structure V] [IsZFC V]
+variable (V : Type u) [L.Structure V] [IsZF V]
 
 /-- `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`: the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)`. -/
 def Sealed : Prop := ∀ A : V, IsUB A ↔ InL (opair (Rl V) (uBs V)) A ∧ A ⊆ Rl V

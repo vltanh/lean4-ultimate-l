@@ -26,7 +26,7 @@ universe u v
 
 section Conditions
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {α δ p : V}
+variable {V : Type u} [L.Structure V] [IsZF V] {α δ p : V}
 
 /-- A condition of `Col(ω, <δ)`, with `δ` a limit ordinal, belongs to `Col(ω, <α)` for some `α < δ`. -/
 theorem exists_mem_colP (hδ : IsLim δ) (hp : p ∈ colP δ) : ∃ α, α ∈ δ ∧ p ∈ colP α := by
@@ -52,6 +52,28 @@ theorem IsInacc.sizeLt_colP (hδ : IsInacc δ) (hα : α ∈ δ) : SizeLt (colP 
   have h1 : SizeLt α δ := ⟨α, hα, .refl α⟩
   have h2 := hδ.smallCard
   exact SmallCard.subset (fun p hp => mem_power.2 fun x hx => colP_subset hp hx) (hδ.power (SmallCard.prod h2 (SmallCard.prod h2 h1 (SmallCard.of_countable h2 (.refl _))) h1))
+
+end Conditions
+
+namespace EndEmb
+
+variable {V : Type u} [L.Structure V] [IsZF V] {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U) {α β δ q x : V}
+
+/-- Every `ω`-sequence of elements of `V` that belongs to `U` is in an extension of `V` by a filter of `U` that is `V`-generic for a forcing notion of `V_δ`. -/
+def Caught (δ : V) : Prop := ∀ F : U, IsFn F omega → (∀ n, n ∈ (omega : U) → ∃ v, app F n = e v) →
+  ∃ ℚ : ForcingNotion V, ℚ.P ∈ Vs δ ∧ ∃ (k : Generic ℚ) (g : U), (∀ x, x ∈ g ↔ ∃ q, q ∈ k ∧ x = e q) ∧ ∃ a, F = ev g (e a)
+
+variable {e}
+
+theorem countable_of_sizeLt (hω₁ : IsOmega1 (e δ)) (hx : SizeLt x δ) : e x ≼ᶜ omega := by
+  obtain ⟨β, hβ, h⟩ := hx
+  exact (e.leC h).trans ((hω₁.2 _).1 (e.mem_iff.2 hβ)).2
+
+end EndEmb
+
+section ZFC
+
+variable {V : Type u} [L.Structure V] [IsZFC V] {α δ p : V}
 
 /-- Below an inaccessible cardinal there is a limit ordinal closed under a given operation. -/
 theorem IsInacc.exists_closed_lim (hδ : IsInacc δ) {θ : V → V} (hθd : DT fun c : Fin 1 → V => θ (c 0)) (hθ : ∀ x, x ∈ δ → θ x ∈ δ) :
@@ -106,21 +128,13 @@ theorem IsInacc.exists_closure_point (hδ : IsInacc δ) {Q : V → V → Prop} (
   obtain ⟨q, hq, h1⟩ := (hθ x (hCδ x hx)).2.2 p hpx n hn h
   exact ⟨q, colP_mono (hCl.1.1 _ (hCθ x hx)) _ hq, h1⟩
 
-end Conditions
+end ZFC
 
 namespace EndEmb
 
 variable {V : Type u} [L.Structure V] [IsZFC V] {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U) {α β δ q x : V}
 
-/-- Every `ω`-sequence of elements of `V` that belongs to `U` is in an extension of `V` by a filter of `U` that is `V`-generic for a forcing notion of `V_δ`. -/
-def Caught (δ : V) : Prop := ∀ F : U, IsFn F omega → (∀ n, n ∈ (omega : U) → ∃ v, app F n = e v) →
-  ∃ ℚ : ForcingNotion V, ℚ.P ∈ Vs δ ∧ ∃ (k : Generic ℚ) (g : U), (∀ x, x ∈ g ↔ ∃ q, q ∈ k ∧ x = e q) ∧ ∃ a, F = ev g (e a)
-
 variable {e}
-
-theorem countable_of_sizeLt (hω₁ : IsOmega1 (e δ)) (hx : SizeLt x δ) : e x ≼ᶜ omega := by
-  obtain ⟨β, hβ, h⟩ := hx
-  exact (e.leC h).trans ((hω₁.2 _).1 (e.mem_iff.2 hβ)).2
 
 /-- **Extension of generic filters.** -/
 theorem Caught.exists_extend [Countable V] (hc : e.Caught δ) (hδ : IsInacc δ) (hω₁ : IsOmega1 (e δ)) (hα : α ∈ δ) (h : Generic (levyCol α)) {hs : U}

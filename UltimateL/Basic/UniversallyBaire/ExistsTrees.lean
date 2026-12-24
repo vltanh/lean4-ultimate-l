@@ -25,7 +25,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- The trees `T₀` and `T₁` on `ω × α` `ℙ`-complement the set of reals `A`. -/
 structure IsCompl (ℙ : ForcingNotion V) (A T₀ T₁ α : V) : Prop where
@@ -240,12 +244,6 @@ theorem _root_.SetModel.IsUB.exists_witBP (hP : IsPoset P R) {A : V} (hA : IsUB 
   refine ⟨U, N, hU, fun k hk q hq => exists_avoid hP (h1 k hk) hq, fun g hg h3 => ?_⟩
   rw [← h2 g hg h3, mem_pre, and_iff_right hg, show app (rdF P R τ) g = _ from app_lam hg]
 
-theorem exists_isWit {A : V} (hA : ∀ τ, τ ∈ nms P R → ∃ U N, WitBP P R τ A U N) : ∃ Φ, IsWit P R A Φ := by
-  obtain ⟨Φ, -, hΦ⟩ := exists_fn (R := fun τ z => WitBP P R τ A (pfst z) (psnd z)) (nms P R) fun τ hτ => by
-    obtain ⟨U, N, h⟩ := hA τ hτ
-    exact ⟨opair U N, by rwa [pfst_opair, psnd_opair]⟩
-  exact ⟨Φ, hΦ⟩
-
 /-- The local condition for the trees, on a natural number, a value, and a pair of a name and a condition. The proposition
 `b` says whether the tree is the one for the set. -/
 def Loc (P R Φ : V) (b : Prop) (k m z : V) : Prop :=
@@ -322,6 +320,24 @@ theorem exists_coh [Countable V] {ℙ : ForcingNotion V} (G : Generic ℙ) {x : 
     rw [hkm] at h1 h2
     obtain ⟨q, hq, h3⟩ := (hval G k m).1 ⟨hx, h1⟩
     exact ⟨q, hq, (hτ _ _ _).2 ⟨⟨G.mem_P hq, hk, G.chkEmb.mem_omega_iff.1 h2⟩, h3⟩⟩
+
+end NameSpace
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace NameSpace
+
+variable {P R τ : V} {n : ℕ}
+
+theorem exists_isWit {A : V} (hA : ∀ τ, τ ∈ nms P R → ∃ U N, WitBP P R τ A U N) : ∃ Φ, IsWit P R A Φ := by
+  obtain ⟨Φ, -, hΦ⟩ := exists_fn (R := fun τ z => WitBP P R τ A (pfst z) (psnd z)) (nms P R) fun τ hτ => by
+    obtain ⟨U, N, h⟩ := hA τ hτ
+    exact ⟨opair U N, by rwa [pfst_opair, psnd_opair]⟩
+  exact ⟨Φ, hΦ⟩
 
 /-- In a generic extension, each real has a branch in one of the two trees. -/
 theorem exists_branch [Countable V] {ℙ : ForcingNotion V} {A Φ α e : V} (hΦ : IsWit ℙ.P ℙ.R A Φ)
@@ -455,5 +471,7 @@ theorem exists_isCompl_of_witBP [Countable V] {A : V} (hAR : A ⊆ Rl V) {ℙ : 
 /-- For a universally Baire set and a forcing notion there are complementing trees. -/
 theorem IsUB.exists_isCompl [Countable V] {A : V} (hA : IsUB A) (ℙ : ForcingNotion V) : ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α :=
   exists_isCompl_of_witBP hA.1 fun τ _ => hA.exists_witBP ℙ.isPoset τ
+
+end ZFC
 
 end SetModel

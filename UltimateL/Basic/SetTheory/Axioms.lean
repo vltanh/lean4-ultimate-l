@@ -4,15 +4,15 @@ public import Mathlib.Data.Finset.Sum
 public import UltimateL.Basic.SetTheory.Definability
 
 /-!
-# Zermelo set theory with transitive closures, and ZFC
+# Zermelo set theory with transitive closures, ZF and ZFC
 
-The theories `ZT` and `ZFC` are sets of sentences of the language of set theory.
+The theories `ZT`, `ZF` and `ZFC` are sets of sentences of the language of set theory.
 
 * `ZT` has extensionality, pairing, union, power set, infinity, foundation, the separation schema,
   and the axiom that every set is an element of a transitive set. Every rank `V_θ` with `θ > ω` a
   limit satisfies it.
-* `ZFC` has the usual axioms: those of `ZT` other than transitive sets, the replacement schema and
-  choice.
+* `ZF` has the usual axioms: those of `ZT` other than transitive sets, and the replacement schema.
+* `ZFC` has the axioms of `ZF` and choice.
 -/
 
 @[expose] public section
@@ -95,11 +95,14 @@ def ZT : L.Theory :=
   {axExt, axPair, axUnion, axPower, axInf, axFound, axTrans} ∪
     Set.range fun φ : Σ n, L.BoundedFormula Empty (n + 1) => axSep φ.1 φ.2
 
-/-- Zermelo-Fraenkel set theory with choice. -/
-def ZFC : L.Theory :=
-  {axExt, axPair, axUnion, axPower, axInf, axFound, axChoice} ∪
+/-- Zermelo-Fraenkel set theory. -/
+def ZF : L.Theory :=
+  {axExt, axPair, axUnion, axPower, axInf, axFound} ∪
     (Set.range fun φ : Σ n, L.BoundedFormula Empty (n + 1) => axSep φ.1 φ.2) ∪
     Set.range fun φ : Σ n, L.BoundedFormula Empty (n + 2) => axRep φ.1 φ.2
+
+/-- Zermelo-Fraenkel set theory with choice. -/
+def ZFC : L.Theory := ZF ∪ {axChoice}
 
 variable {V : Type u} [L.Structure V]
 
@@ -245,29 +248,29 @@ instance [h : V ⊨ ZT] : IsZT V := by
   have h7 := ax axTrans (by simp [ZT])
   exact ⟨by simpa [axTrans, Sentence.Realize, Formula.Realize, Fin.snoc] using h7⟩
 
+instance [h : V ⊨ ZF] : IsZF V := by
+  have ax : ∀ φ ∈ ZF, V ⊨ φ := fun φ hφ => Theory.realize_sentence_of_mem ZF hφ
+  have := isZ_of_axioms (V := V) (fun φ hφ => ax φ (.inl (.inl hφ))) (fun n φ => ax _ (.inl (.inr ⟨⟨n, φ⟩, rfl⟩)))
+  refine { replacement := fun F hF a hfun => ?_ }
+  obtain ⟨n, φ, c, hφ⟩ := hF.exists_formula
+  have key : ∀ x y, F x y ↔
+      φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) := fun x y => by
+    refine (hφ ![x, y]).trans (iff_of_eq (congrArg _ ?_))
+    ext i
+    refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i
+    · rw [Fin.snoc_last]; exact Fin.append_right c ![x, y] 1
+    · rw [Fin.snoc_castSucc, Fin.snoc_last]; exact Fin.append_right c ![x, y] 0
+    · rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact Fin.append_left c ![x, y] k
+  simp only [key] at hfun ⊢
+  exact (realize_axRep φ).1 (ax _ (.inr ⟨⟨n, φ⟩, rfl⟩)) c a fun x y z hx => hfun x hx y z
+
 instance [h : V ⊨ ZFC] : IsZFC V := by
   have ax : ∀ φ ∈ ZFC, V ⊨ φ := fun φ hφ => Theory.realize_sentence_of_mem ZFC hφ
-  have := isZ_of_axioms (V := V)
-    (fun φ hφ => ax φ (.inl (.inl
-      (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hφ ⊢; tauto))))
-    (fun n φ => ax _ (.inl (.inr ⟨⟨n, φ⟩, rfl⟩)))
-  have h7 := ax axChoice (by simp [ZFC])
-  refine { replacement := fun F hF a hfun => ?_, choice := ?_ }
-  · obtain ⟨n, φ, c, hφ⟩ := hF.exists_formula
-    have key : ∀ x y, F x y ↔
-        φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) := fun x y => by
-      refine (hφ ![x, y]).trans (iff_of_eq (congrArg _ ?_))
-      ext i
-      refine Fin.lastCases ?_ (fun j => Fin.lastCases ?_ (fun k => ?_) j) i
-      · rw [Fin.snoc_last]; exact Fin.append_right c ![x, y] 1
-      · rw [Fin.snoc_castSucc, Fin.snoc_last]; exact Fin.append_right c ![x, y] 0
-      · rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact Fin.append_left c ![x, y] k
-    simp only [key] at hfun ⊢
-    exact (realize_axRep φ).1 (ax _ (.inr ⟨⟨n, φ⟩, rfl⟩)) c a fun x y z hx => hfun x hx y z
-  · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using h7
+  have : V ⊨ ZF := (Theory.model_iff _).2 fun φ hφ => ax φ (.inl hφ)
+  exact { choice := by simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using ax axChoice (.inr rfl) }
 
-/-- A model with the laws of ZFC satisfies the theory `ZFC`. -/
-theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
+/-- A model with the laws of ZF satisfies the theory `ZF`. -/
+theorem models_ZF [IsZF V] : V ⊨ ZF := by
   have hdef : ∀ {n k : ℕ} (φ : L.BoundedFormula Empty (n + k)) (c : Fin n → V),
       DP fun x : Fin k → V => φ.Realize Empty.elim (Fin.append c x) := fun φ c =>
     ((DP.of_formula (V := V) φ).subst (t := Fin.append (fun i _ => c i) fun i x => x i)
@@ -277,14 +280,13 @@ theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
   refine (Theory.model_iff _).2 ?_
   rintro φ ((h | ⟨⟨n, φ⟩, rfl⟩) | ⟨⟨n, φ⟩, rfl⟩)
   · simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
-    rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl
+    rcases h with rfl | rfl | rfl | rfl | rfl | rfl
     · simpa [axExt, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.ext (V := V)
     · simpa [axPair, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.pair (V := V)
     · simpa [axUnion, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.union (V := V)
     · simpa [axPower, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.power (V := V)
     · simpa [axInf, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.infinity (V := V)
     · simpa [axFound, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZ.foundation (V := V)
-    · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZFC.choice (V := V)
   · refine (realize_axSep φ).2 fun c a => ?_
     obtain ⟨b, hb⟩ := IsZ.sep (fun x => φ.Realize Empty.elim (Fin.snoc c x)) ((hdef φ c).congr
       fun x => iff_of_eq (congrArg _ (by
@@ -304,5 +306,12 @@ theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
         fun x => iff_of_eq (congrArg _ (by
           rw [key]; exact congrArg _ (funext fun i => by fin_cases i <;> rfl)))) a
       fun x hx y z => h x y z hx
+
+/-- A model with the laws of ZFC satisfies the theory `ZFC`. -/
+theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
+  refine (Theory.model_iff _).2 ?_
+  rintro φ (h | rfl)
+  · exact (Theory.model_iff _).1 models_ZF φ h
+  · simpa [axChoice, Sentence.Realize, Formula.Realize, Fin.snoc] using IsZFC.choice (V := V)
 
 end SetModel

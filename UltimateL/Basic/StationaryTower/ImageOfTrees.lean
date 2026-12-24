@@ -22,11 +22,21 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 theorem countable_of_mem_Vs_omega {x : V} (hx : x ∈ Vs (omega : V)) : x ≼ᶜ omega := by
   obtain ⟨k, hk, h⟩ := mem_Vs'.1 hx
   exact (leC_of_subset h).trans (fins_leC_omega (Vs_mem_fins hk))
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 namespace Generic
 
@@ -97,6 +107,12 @@ theorem IsCollapse.j_eq_proj (hπ : J.IsCollapse hℙ π) (hR : π ((J.uf hℙ).
   rw [h₁] at h2
   exact (hπ.d0_iff (P := fun _ c => ∀ z, z ∈ c 0 → z ∉ c 1) (by prove_d0) ![Rl V \ A, A]).2 (fun z hz => (mem_sdiff.1 hz).2) x h2 hx
 
+end Generic
+
+namespace Generic
+
+variable {δ : V} {ℙ : ForcingNotion V} {hℙ : IsTower δ ℙ} {J : Generic ℙ} {π : (J.uf hℙ).Ult → J.Ext}
+
 variable {hl : IsLim δ}
 
 /-- The embedding is the identity on `V_ω`, for the countable tower. -/
@@ -127,5 +143,7 @@ theorem IsCollapse.j_Rl (hδ : HasStrongEmb δ) {J : Generic (towerQ δ hl)} {π
     exact (hπ.mem_iff _ _).2 (mem_Rl.2 (hπ.emb.isReal_iff.1 (mem_Rl.1 hx)))
 
 end Generic
+
+end ZFC
 
 end SetModel

@@ -24,12 +24,16 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
 
 local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.memApp ?_ ?_ ?_)
 
 /-- The value of a record at the number `i`. -/
 local notation:max st "⟪" i "⟫" => app st (num i)
+
+section ZF
+
+variable [IsZF V]
 
 /-- `A` contains the subsets of its elements. -/
 def PowCl (A : V) : Prop := ∀ x, x ∈ A → ∀ y, y ⊆ x → y ∈ A
@@ -140,6 +144,22 @@ theorem seed_mem (hr : Nodes A B D Γ Z c S Y ν l r) (hY : Y ∈ A) (hY' : FinS
   rw [(hr.ge s hs).emb.map_FinSeq hY hY']
   exact mem_FinSeq_of_isFunc (mem_FinSeq_dom hs).1 (hr.isFunc_seed hs)
 
+end Nodes
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.memApp ?_ ?_ ?_)
+
+namespace Nodes
+
+variable {A B D Γ Z R c c' S ν l Y r : V}
+
 /-- **The seeds are compatible with restriction.** -/
 theorem seed_restr (hr : Nodes A B D Γ Z c S Y ν l r) (hY : Y ∈ A) {X : V} (hX : X ∈ A) {s k : V} (hs : s ∈ FinSeq S) (hk : k ∈ succ (dom s)) :
     rst (app r s)⟪2⟫ k ∈ app (app r s)⟪1⟫ X ↔ seed r (rst s k) ∈ app (app r (rst s k))⟪1⟫ X := by
@@ -177,5 +197,9 @@ theorem seed_restr (hr : Nodes A B D Γ Z c S Y ν l r) (hY : Y ∈ A) {X : V} (
   exact key _ hm s hsf k hk
 
 end Nodes
+
+end
+
+end ZFC
 
 end SetModel

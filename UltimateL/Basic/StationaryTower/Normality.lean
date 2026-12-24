@@ -16,7 +16,25 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
+
+/-- The restriction of a condition of the countable tower to a stationary subset with the same union is a condition. -/
+theorem mem_condQ_of_subset {δ a b : V} (hδ : IsLim δ) (ha : a ∈ condQ δ) (hba : b ⊆ a) (hb : IsStat b) : b ∈ condQ δ := by
+  obtain ⟨h1, -, h2⟩ := mem_condQ.1 ha
+  exact mem_condQ.2 ⟨isTrans_mem_Vs hδ hba h1, hb, fun x hx => h2 x (hba x hx)⟩
+
+theorem Pr.of_subset {a b : V} (hba : b ⊆ a) (h : sUnion b = sUnion a) : Pr b a :=
+  ⟨h ▸ Subset.refl _, fun x hx => by rw [inter_eq_left_of (subset_sUnion (hba x hx))]; exact hba x hx⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- A countable stationary set has an element that is the trace of a countable set `Y` that contains `P` and the natural numbers and is closed under pairs, components,
 the functions in `Y`, and the finite subsets of `V_{κ+1}`. -/
@@ -79,14 +97,6 @@ theorem IsStat.fodor {a : V} (ha : IsStat a) (hω : ∀ x, x ∈ a → x ≼ᶜ 
   exact hH b h1.2 _ hYa hbR fun s hs k hk hkU => mem_inter.2
     ⟨happ _ _ (happ _ _ (happ _ _ hHY h1.1) (hfY s hs)) (hωY k hk), hkU⟩
 
-/-- The restriction of a condition of the countable tower to a stationary subset with the same union is a condition. -/
-theorem mem_condQ_of_subset {δ a b : V} (hδ : IsLim δ) (ha : a ∈ condQ δ) (hba : b ⊆ a) (hb : IsStat b) : b ∈ condQ δ := by
-  obtain ⟨h1, -, h2⟩ := mem_condQ.1 ha
-  exact mem_condQ.2 ⟨isTrans_mem_Vs hδ hba h1, hb, fun x hx => h2 x (hba x hx)⟩
-
-theorem Pr.of_subset {a b : V} (hba : b ⊆ a) (h : sUnion b = sUnion a) : Pr b a :=
-  ⟨h ▸ Subset.refl _, fun x hx => by rw [inter_eq_left_of (subset_sUnion (hba x hx))]; exact hba x hx⟩
-
 /-- **Fodor's lemma for the countable tower.** -/
 theorem exists_condQ_const {δ a : V} (hδ : IsLim δ) (ha : a ∈ condQ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
     (h : ∀ x, x ∈ a → ∃ b, (b ∈ x ∨ b ∈ (omega : V) ∨ b ∈ fins x) ∧ R b x) :
@@ -96,5 +106,7 @@ theorem exists_condQ_const {δ a : V} (hδ : IsLim δ) (ha : a ∈ condQ δ) {R 
   have hm : ∀ x, x ∈ sep a (R b) ↔ x ∈ a ∧ R b x := fun x => mem_sep (DP.comp₂ hR (.const _) (.var 0))
   have hsub : sep a (R b) ⊆ a := fun x hx => ((hm x).1 hx).1
   exact ⟨b, _, mem_condQ_of_subset hδ ha hsub h3, hsub, h4, fun x hx => ((hm x).1 hx).2⟩
+
+end ZFC
 
 end SetModel

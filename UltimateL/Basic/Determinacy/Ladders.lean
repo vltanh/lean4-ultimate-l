@@ -27,7 +27,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.lvlP ?_ ?_ ?_)
 local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.collW ?_)

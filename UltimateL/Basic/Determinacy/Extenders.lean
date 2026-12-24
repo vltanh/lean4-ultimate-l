@@ -30,7 +30,7 @@ universe u
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- `X` contains the sequences of length `ω` of its elements. -/
 def OmCl (X : V) : Prop := ∀ s, IsFunc s omega X → s ∈ X
@@ -317,7 +317,7 @@ theorem forall_vecEmpty {X : Type u} {P : X → Prop} : ∀ i, P (Matrix.vecEmpt
 
 section Strong
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
+variable {V : Type u} [L.Structure V] [IsZF V] {A κ l μ N j : V} (h : StrongEmb A κ l μ N j)
 
 namespace StrongEmb
 

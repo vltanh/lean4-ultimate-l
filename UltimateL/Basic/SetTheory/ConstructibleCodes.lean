@@ -28,7 +28,7 @@ universe u v
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The part of the value of a code that is not defined by a formula. The numbers `0, …, 6` as first component `k` give `i`, `A(i)`, `⋃ A(i)`, `⟨R, Γ⟩`, `{R}`, `{R, Γ}` and `Γ`. -/
 noncomputable def cbase (R Γ A k i : V) : V := sep (tc (upair (opair R Γ) (opair R Γ)) ∪ Vs omega) fun u =>
@@ -184,13 +184,13 @@ theorem exists_code (h : IsCodeBase R Γ) {α : V} (hα : IsOrd α) : ∀ z, z �
   · obtain ⟨hzL, t, ht, s, hs, h1⟩ := mem_PDef.1 hz
     obtain ⟨N, hN, hs⟩ := mem_FinSeq.1 hs
     have hNf : N ∈ fins (omega : V) := mem_fins_of_subset (self_mem_fins hN) (isOrd_omega.1 N hN)
-    obtain ⟨f, hf, hf'⟩ := exists_fn (R := fun j p => pfst p ∈ fins Γ ∧ psnd p ∈ fins β ∧ ∀ A ζ, (∀ B, B ∈ pfst p → ∃ i, i ∈ (omega : V) ∧ app A i = B) →
-        (∀ ξ, ξ ∈ psnd p → ∃ i, i ∈ (omega : V) ∧ app ζ i = ξ) → ∃ c, c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = app s j) N fun j hj => by
+    obtain ⟨f, hf, hf'⟩ := exists_fn_of_mem_omega (R := fun j p => pfst p ∈ fins Γ ∧ psnd p ∈ fins β ∧ ∀ A ζ, (∀ B, B ∈ pfst p → ∃ i, i ∈ (omega : V) ∧ app A i = B) →
+        (∀ ξ, ξ ∈ psnd p → ∃ i, i ∈ (omega : V) ∧ app ζ i = ξ) → ∃ c, c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = app s j) hN fun j hj => by
       obtain ⟨a, ha, b, hb, h2⟩ := ih β hβ (hα.mem hβ) _ (hs.app_mem hj)
       exact ⟨opair a b, by simpa using ha, by simpa using hb, by simpa using h2⟩
     refine ⟨bigU N fun j => pfst (app f j), fins_bigU (by prove_def) hNf fun j hj => (hf' j hj).1, (bigU N fun j => psnd (app f j)) ∪ upair β β,
       union_mem_fins (fins_bigU (by prove_def) hNf fun j hj => fins_mono (hα.1 β hβ) _ (hf' j hj).2.1) (singleton_mem_fins hβ), fun A ζ hA hζ => ?_⟩
-    obtain ⟨g, hg, hg'⟩ := exists_fn (R := fun j c => c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = app s j) N fun j hj =>
+    obtain ⟨g, hg, hg'⟩ := exists_fn_of_mem_omega (R := fun j c => c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = app s j) hN fun j hj =>
       (hf' j hj).2.2 A ζ (fun B hB => hA B ((mem_bigU).2 ⟨j, hj, hB⟩)) fun ξ hξ => hζ ξ (mem_union.2 (.inl ((mem_bigU).2 ⟨j, hj, hξ⟩)))
     obtain ⟨i, hi, hiβ⟩ := hζ β (by simp)
     have hgV : g ∈ Vs (omega : V) := FinSeq_subset_Vs_omega (mem_FinSeq.2 ⟨N, hN, hg.isFunc fun j hj => (hg' j hj).1⟩)
@@ -311,7 +311,7 @@ end Defs
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 @[simp] theorem map_cbase (R Γ A k i : W) : e (cbase R Γ A k i) = cbase (e R) (e Γ) (e A) (e k) (e i) := by
   have h0 : ∀ {x y : W}, e x = e y ↔ x = y := e.eq_iff

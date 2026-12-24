@@ -88,7 +88,7 @@ macro_rules | `(tactic| d0_step) => `(tactic| refine D0.appMemApp ?_ ?_ ?_ ?_)
 macro_rules | `(tactic| d0_step) => `(tactic| refine D0.isFn ?_ ?_)
 
 /-- An elementary embedding between transitive sets preserves bounded formulas. -/
-theorem SetEmb.d0_iff {V : Type u} [L.Structure V] [IsZFC V] {j M N : V} (h : SetEmb j M N) (hM : IsTrans M) (hN : IsTrans N)
+theorem SetEmb.d0_iff {V : Type u} [L.Structure V] [IsZF V] {j M N : V} (h : SetEmb j M N) (hM : IsTrans M) (hN : IsTrans N)
     {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (hP : D0 P) (c : Fin n → V) (hc : ∀ i, c i ∈ M) :
     P ⟨V⟩ (fun i => app j (c i)) ↔ P ⟨V⟩ c := by
   obtain ⟨φ, hφ, h1⟩ := hP

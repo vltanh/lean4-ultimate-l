@@ -15,7 +15,7 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- A name for the set of the `x` with `⟨x, p⟩ ∈ τ` for some `p` in the generic filter. -/
 noncomputable def selN (τ : V) : V :=

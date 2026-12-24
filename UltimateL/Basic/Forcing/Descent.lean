@@ -19,7 +19,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 namespace Descent
 
@@ -41,13 +41,15 @@ def IsGap (γ p m : V) : Prop := m ∈ (omega : V) ∧ (∀ v, opair (opair γ m
 
 variable {𝕋 : ForcingNotion V} {f γ δ r₀ p q F F' m n v : V}
 
-theorem exists_isDesc (hr₀ : r₀ ∈ 𝕋.P) (f γ p : V) : ∃ F, IsDesc 𝕋.P 𝕋.R f γ r₀ p F := by
-  obtain ⟨F, hF, h0, hs⟩ := exists_dc (R := fun n x y => (Le 𝕋.P 𝕋.R (app f (app p (opair γ n))) x ∧ y = app f (app p (opair γ n))) ∨
-    (¬ Le 𝕋.P 𝕋.R (app f (app p (opair γ n))) x ∧ y = x)) (by prove_def) hr₀ fun n _ x hx => by
-      by_cases h : Le 𝕋.P 𝕋.R (app f (app p (opair γ n))) x
-      · exact ⟨_, h.1, .inl ⟨h, rfl⟩⟩
-      · exact ⟨x, hx, .inr ⟨h, rfl⟩⟩
-  exact ⟨F, hF.isFn, h0, hs⟩
+open Classical in
+theorem exists_isDesc (P R f γ r₀ p : V) : ∃ F, IsDesc P R f γ r₀ p F := by
+  obtain ⟨F, hF, h0, hs⟩ := exists_rec_omega r₀
+    (T := fun n x => if Le P R (app f (app p (opair γ n))) x then app f (app p (opair γ n)) else x) (by prove_def)
+  refine ⟨F, hF, h0, fun n hn => ?_⟩
+  rw [hs n hn]
+  by_cases h : Le P R (app f (app p (opair γ n))) (app F n)
+  · exact .inl ⟨h, ite_eq_left h⟩
+  · exact .inr ⟨h, ite_eq_right h⟩
 
 theorem IsDesc.mem (h : IsDesc 𝕋.P 𝕋.R f γ r₀ p F) (hr₀ : r₀ ∈ 𝕋.P) (hn : n ∈ (omega : V)) : app F n ∈ 𝕋.P := by
   refine omega_induction (P := fun n => app F n ∈ 𝕋.P) (by prove_def) (by rw [h.2.1]; exact hr₀) (fun n hn ih => ?_) hn
@@ -105,6 +107,12 @@ theorem exists_isGap (hp : p ∈ colP δ) (γ : V) : ∃ m, IsGap γ p m := by
   by_contra hcon
   exact h3 j hj (isOrd_omega.trans hj hm) fun v hv => hcon ⟨v, hv⟩
 
+theorem IsGap.unique (h : IsGap γ p m) (h' : IsGap γ p n) : m = n := by
+  rcases (isOrd_of_mem_omega h.1).trichotomy (isOrd_of_mem_omega h'.1) with h1 | h1 | h1
+  · obtain ⟨v, hv⟩ := h'.2.2 m h1; exact (h.2.1 v hv).elim
+  · exact h1
+  · obtain ⟨v, hv⟩ := h.2.2 n h1; exact (h'.2.1 v hv).elim
+
 end Descent
 
 open Descent
@@ -132,10 +140,13 @@ theorem exists_descent (𝕋 : ForcingNotion V) {f γ δ r₀ : V} (hf : ∀ t, 
       (∀ p q, p ∈ colP δ → q ∈ colP δ → p ⊆ q → Le 𝕋.P 𝕋.R (app D q) (app D p)) ∧
       ∀ p, p ∈ colP δ → ∀ s, Le 𝕋.P 𝕋.R s (app D p) → ∃ n v, p ∪ upair (opair (opair γ n) v) (opair (opair γ n) v) ∈ colP δ ∧
         Le 𝕋.P 𝕋.R (app D (p ∪ upair (opair (opair γ n) v) (opair (opair γ n) v))) s := by
-  obtain ⟨D, -, hD⟩ := exists_fn (R := fun p r => ∃ F m, IsDesc 𝕋.P 𝕋.R f γ r₀ p F ∧ IsGap γ p m ∧ app F m = r) (colP δ) fun p hp => by
-    obtain ⟨F, hF⟩ := exists_isDesc hr₀ f γ p
+  obtain ⟨D, -, hD⟩ := exists_fn_of_unique (R := fun p r => ∃ F m, IsDesc 𝕋.P 𝕋.R f γ r₀ p F ∧ IsGap γ p m ∧ app F m = r) (colP δ) (fun p hp => by
+    obtain ⟨F, hF⟩ := exists_isDesc 𝕋.P 𝕋.R f γ r₀ p
     obtain ⟨m, hm⟩ := exists_isGap hp γ
-    exact ⟨_, F, m, hF, hm, rfl⟩
+    exact ⟨_, F, m, hF, hm, rfl⟩) (by
+    rintro p hp - - ⟨F, m, h1, h2, rfl⟩ ⟨F', m', h1', h2', rfl⟩
+    rw [h2'.unique h2]
+    exact h1.agree h1' hp hp (Subset.refl p) h2 h2.1 (mem_succ.2 (.inr rfl)))
   refine ⟨D, fun p hp => ?_, fun p hp h => ?_, fun p q hp hq hpq => ?_, fun p hp s hs => ?_⟩
   · obtain ⟨F, m, h1, h2, h3⟩ := hD p hp
     rw [← h3]; exact h1.mem hr₀ h2.1

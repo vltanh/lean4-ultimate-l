@@ -24,12 +24,16 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
 
 local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.memApp ?_ ?_ ?_)
 
 /-- The value of a record at the number `i`. -/
 local notation:max st "⟪" i "⟫" => app st (num i)
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### The tree -/
 
@@ -75,29 +79,6 @@ theorem app_msM {s : V} (hs : s ∈ FinSeq S) : app (msM r S Y) s = sdm (Nodes.s
   app_lam (F := fun s => sdm (Nodes.seed r s) (app r s)⟪1⟫ (FinSeq Y)) hs
 
 namespace Nodes
-
-/-- The map of the last ultrapower restricts the functions of the seed. -/
-theorem seed_succ (hr : Nodes A B D Γ Z c S Y ν l r) (hY : Y ∈ A) {s m : V} (hs : s ∈ FinSeq S) (hm : dom s = succ m) :
-    app (ultEmb (app r (rst s m))⟪0⟫ (app r s)⟪15⟫ (app r s)⟪19⟫) (seed r (rst s m)) = rst (seed r s) m ∧ rst (seed r s) m = rst (app r s)⟪2⟫ m ∧
-      seed r (rst s m) ∈ (app r (rst s m))⟪0⟫ := by
-  have hmω : succ m ∈ (omega : V) := hm ▸ (mem_FinSeq_dom hs).1
-  have hms : m ⊆ succ m := fun z hz => mem_succ.2 (.inl hz)
-  have hm' : m ∈ (omega : V) := isOrd_omega.1 _ hmω _ (mem_succ.2 (.inr rfl))
-  obtain ⟨hsm, hd⟩ := rst_mem_FinSeq hs (i := m) (hm.symm ▸ mem_succ.2 (.inl (mem_succ.2 (.inr rfl))))
-  obtain ⟨-, h1, h2, h3, h4, -⟩ := hr.stp s hs m hm
-  have hge := hr.ge _ hsm
-  have hi := h1.pEmb h2
-  have hu := hr.func _ hsm
-  rw [hd] at hu
-  have hYM := hge.emb.mem hY
-  have hfin : ∀ {f k}, k ∈ (omega : V) → IsFunc f k (app (app r (rst s m))⟪1⟫ Y) → f ∈ (app r (rst s m))⟪0⟫ := fun hk hf =>
-    hi.dom.seq _ (mem_FinSeq_of_isFunc hk (hf.isFn.isFunc fun i hi => hge.mdl.trans _ hYM _ (hf.app_mem hi)))
-  have h5 := hi.map_rst hYM (hfin hmω hu) (hi.dom.fin _ (omega_subset_Vs hmω)) (hi.dom.fin _ (omega_subset_Vs hm')) (hfin hm' (hu.rst hms)) hu hms
-  rw [hi.fix_nat hm', ← h4, rst_rst hms] at h5
-  have h6 : rst (seed r s) m = rst (app r s)⟪2⟫ m := by rw [seed, hm, rst_rst hms]
-  refine ⟨?_, h6, ?_⟩
-  · rw [h6, seed, hd]; exact h5
-  · rw [seed, hd]; exact hfin hm' (hu.rst hms)
 
 /-- The sections of the tree have measure one. -/
 theorem large (hr : Nodes A B D Γ Z c S Y ν l r) (h : MSys A B D Γ Z R c c' S ν l Y) (hA' : PowCl A) (hY' : FinSeq Y ∈ A) (hκ : IsOrd κ) (hω : omega ∈ κ) (hκB : Vs κ ⊆ B)
@@ -176,6 +157,45 @@ theorem large (hr : Nodes A B D Γ Z c S Y ν l r) (h : MSys A B D Γ Z R c c' S
 theorem _root_.SetModel.PowCl.fun_mem {A f a b : V} (hA' : PowCl A) (hA : IsMdl A) (ha : a ∈ A) (hb : b ∈ A) (hf : IsFunc f a b) : f ∈ A := by
   obtain ⟨Λ, hΛ, h1, h2⟩ := hA.exists_lvl ![a] (forall_vecCons ha forall_vecEmpty) b hb
   exact hA' _ (hA.trans _ hΛ.mem _ (hΛ.prod_mem (h2 0) h1)) _ fun p hp => hf.1 p hp
+
+end Nodes
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.memApp ?_ ?_ ?_)
+
+variable {A B D Γ Z R c c' S ν l Y I q r top κ : V}
+
+namespace Nodes
+
+/-- The map of the last ultrapower restricts the functions of the seed. -/
+theorem seed_succ (hr : Nodes A B D Γ Z c S Y ν l r) (hY : Y ∈ A) {s m : V} (hs : s ∈ FinSeq S) (hm : dom s = succ m) :
+    app (ultEmb (app r (rst s m))⟪0⟫ (app r s)⟪15⟫ (app r s)⟪19⟫) (seed r (rst s m)) = rst (seed r s) m ∧ rst (seed r s) m = rst (app r s)⟪2⟫ m ∧
+      seed r (rst s m) ∈ (app r (rst s m))⟪0⟫ := by
+  have hmω : succ m ∈ (omega : V) := hm ▸ (mem_FinSeq_dom hs).1
+  have hms : m ⊆ succ m := fun z hz => mem_succ.2 (.inl hz)
+  have hm' : m ∈ (omega : V) := isOrd_omega.1 _ hmω _ (mem_succ.2 (.inr rfl))
+  obtain ⟨hsm, hd⟩ := rst_mem_FinSeq hs (i := m) (hm.symm ▸ mem_succ.2 (.inl (mem_succ.2 (.inr rfl))))
+  obtain ⟨-, h1, h2, h3, h4, -⟩ := hr.stp s hs m hm
+  have hge := hr.ge _ hsm
+  have hi := h1.pEmb h2
+  have hu := hr.func _ hsm
+  rw [hd] at hu
+  have hYM := hge.emb.mem hY
+  have hfin : ∀ {f k}, k ∈ (omega : V) → IsFunc f k (app (app r (rst s m))⟪1⟫ Y) → f ∈ (app r (rst s m))⟪0⟫ := fun hk hf =>
+    hi.dom.seq _ (mem_FinSeq_of_isFunc hk (hf.isFn.isFunc fun i hi => hge.mdl.trans _ hYM _ (hf.app_mem hi)))
+  have h5 := hi.map_rst hYM (hfin hmω hu) (hi.dom.fin _ (omega_subset_Vs hmω)) (hi.dom.fin _ (omega_subset_Vs hm')) (hfin hm' (hu.rst hms)) hu hms
+  rw [hi.fix_nat hm', ← h4, rst_rst hms] at h5
+  have h6 : rst (seed r s) m = rst (app r s)⟪2⟫ m := by rw [seed, hm, rst_rst hms]
+  refine ⟨?_, h6, ?_⟩
+  · rw [h6, seed, hd]; exact h5
+  · rw [seed, hd]; exact hfin hm' (hu.rst hms)
 
 /-- **The measures along a sequence with ranks are countably complete.** -/
 theorem cc_of_ranks (hr : Nodes A B D Γ Z c S Y ν l r) (h : MSys A B D Γ Z R c c' S ν l Y) (hA' : PowCl A) (hY' : FinSeq Y ∈ A) (hq : Lad A D I q) (htop : top ∈ I)
@@ -309,6 +329,14 @@ theorem cc_of_ranks (hr : Nodes A B D Γ Z c S Y ν l r) (h : MSys A B D Γ Z R 
 
 end Nodes
 
+end
+
+section
+
+local macro_rules | `(tactic| dl_step) => `(tactic| with_reducible refine D0.memApp ?_ ?_ ?_)
+
+variable {A B D Γ Z R c c' S ν l Y I q r top κ : V}
+
 /-- **The theorem of Martin and Steel**: the sequences whose section has ranks are the projection of a homogeneous tree. The hypothesis `hrk` says that a sequence of functions that
 decrease almost everywhere gives ranks. -/
 theorem MSys.exists_homSys (h : MSys A B D Γ Z R c c' S ν l Y) (hA' : PowCl A) (hY' : FinSeq Y ∈ A) (hκ : IsOrd κ) (hω : omega ∈ κ) (hκB : Vs κ ⊆ B) (hq : Lad A D I q)
@@ -405,5 +433,9 @@ theorem MSys.exists_homSys (h : MSys A B D Γ Z R c c' S ν l Y) (hA' : PowCl A)
     have h6 := h5.app_mem (mem_succ.2 (.inr rfl))
     obtain ⟨X, -, h7⟩ := ht.exists_isFunc ∅
     rwa [h7.app_rst (mem_omega_subset hk) (mem_succ.2 (.inr rfl))] at h6
+
+end
+
+end ZFC
 
 end SetModel

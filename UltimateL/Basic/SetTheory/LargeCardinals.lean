@@ -24,7 +24,7 @@ universe u v
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The composition of the function `j` with the finite sequence `s`. -/
 noncomputable def cmp (j s : V) : V := lam (dom s) fun i => app j (app s i)
@@ -85,7 +85,7 @@ theorem UP.isExtendible : UP.{u} fun _ (c : Fin 1 → _) => IsExtendible (c 0) :
 
 /-- One formula: the predicate is preserved by elementary embeddings. -/
 theorem UP.map_iff {n : ℕ} {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : UP P) {W U : Type u} [L.Structure W]
-    [L.Structure U] [IsZFC W] [IsZFC U] (e : W ↪ₑ[L] U) (c : Fin n → W) :
+    [L.Structure U] [IsZF W] [IsZF U] (e : W ↪ₑ[L] U) (c : Fin n → W) :
     P ⟨U⟩ (fun i => e (c i)) ↔ P ⟨W⟩ c := by
   obtain ⟨φ, h⟩ := h
   rw [h, h]
@@ -93,7 +93,7 @@ theorem UP.map_iff {n : ℕ} {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h
   rwa [show e ∘ (Empty.elim : Empty → W) = Empty.elim from funext fun x => x.elim] at this
 
 /-- The levels of the cumulative hierarchy are preserved by full end embeddings. -/
-theorem EndEmb.Full.map_Vs {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] {e : EndEmb W U}
+theorem EndEmb.Full.map_Vs {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] {e : EndEmb W U}
     (he : e.Full) {α : W} (hα : IsOrd α) : e (Vs α) = Vs (e α) := by
   have h1 : ∀ {β : W}, β ∈ succ α → app (e (lam (succ α) Vs)) (e β) = e (Vs β) := fun hβ => by
     rw [← e.map_app, app_lam hβ]
@@ -110,7 +110,7 @@ theorem EndEmb.Full.map_Vs {W : Type u} {U : Type v} [L.Structure W] [L.Structur
 
 section Supercompact
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V}
+variable {V : Type u} [L.Structure V] [IsZF V] {δ : V}
 
 theorem Reflection.col_eq_inter (hδ : IsSupercompact δ) (r : Reflection δ) {A : V} (hA : A ⊆ Vs δ) :
     col r.m A = A ∩ Vs (r.m ∩ δ) := ext fun z => by
@@ -216,6 +216,12 @@ theorem Reflection.isElemEmb_inv (hδ : IsSupercompact δ) (r : Reflection δ) {
       rw [h4, r.ι_apply, hjc _ (app s ⟨i, hiM⟩).2 (by rw [h3]; exact hsV'.app_mem hi), h3]
   rw [h1, ← r.ι.map_Sat, r.ι.mem_iff, hcmp, hcc, ← hsat, SetModel.coe_mem_coe]
 
+end Supercompact
+
+section ZFC
+
+variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V}
+
 /-- A supercompact cardinal is a Woodin cardinal, when there is a stage that reflects all formulas. -/
 theorem IsSupercompact.isWoodin_of_reflects (hδ : IsSupercompact δ) {Θ Λ : V} (hΘ : IsLim Θ)
     (hr : ∀ (n : ℕ) (φ : L.BoundedFormula Empty n), Reflects φ Θ) (hΛ : Λ ∈ Θ) (hc : ¬ Λ ≼ᶜ δ) : IsWoodin δ := by
@@ -281,6 +287,6 @@ theorem IsSupercompact.isWoodin [Countable V] (hδ : IsSupercompact δ) : IsWood
     rwa [rk_ord h1] at h2
   · exact fun h => hc ((UP.map_iff (P := fun _ c => c 0 ≼ᶜ c 1) (by prove_up) e ![Λ, δ]).1 h)
 
-end Supercompact
+end ZFC
 
 end SetModel

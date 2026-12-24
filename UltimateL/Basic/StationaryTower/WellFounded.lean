@@ -22,7 +22,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V}
+variable {V : Type u} [L.Structure V] {δ : V}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The projection of a stationary set is stationary. -/
 theorem IsStat.of_pr {r c : V} (hr : IsStat r) (h : Pr r c) : IsStat c := fun F hF => by
@@ -39,6 +43,26 @@ theorem IsStat.of_pr {r c : V} (hr : IsStat r) (h : Pr r c) : IsStat c := fun F 
   have h2 : s ∈ fins (sUnion c) := fins_mono (fun w hw => (mem_inter.1 hw).2) s hs
   refine mem_inter.2 ⟨hcl s h1 z ?_, fins_subset (hF.app_mem h2) z hz⟩
   rwa [app_lam (fins_mono (subset_sUnion hx) s h1)]
+
+namespace Generic
+
+section Conditions
+
+variable {hl : IsLim δ} (J : Generic (towerQ δ hl))
+
+/-- The projections of the elements of `J` belong to `J`. -/
+theorem mem_of_pr {r c : V} (hr : r ∈ J) (hc : c ∈ Vs δ) (hω : ∀ x, x ∈ c → x ≼ᶜ omega) (h : Pr r c) : c ∈ J :=
+  J.up hr (le_towerRel.2 ⟨J.mem_P hr, mem_condQ.2 ⟨hc, (mem_condQ.1 (J.mem_P hr)).2.1.of_pr h, hω⟩, h⟩)
+
+end Conditions
+
+end Generic
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- A condition of the countable tower lifts to a larger set, with a given element in all its members. -/
 theorem exists_lift (hl : IsLim δ) {p S z : V} (hp : p ∈ condQ δ) (hS : S ∈ Vs δ) (hz : z ∈ S) :
@@ -79,10 +103,6 @@ section Conditions
 
 variable {hl : IsLim δ} (J : Generic (towerQ δ hl))
 
-/-- The projections of the elements of `J` belong to `J`. -/
-theorem mem_of_pr {r c : V} (hr : r ∈ J) (hc : c ∈ Vs δ) (hω : ∀ x, x ∈ c → x ≼ᶜ omega) (h : Pr r c) : c ∈ J :=
-  J.up hr (le_towerRel.2 ⟨J.mem_P hr, mem_condQ.2 ⟨hc, (mem_condQ.1 (J.mem_P hr)).2.1.of_pr h, hω⟩, h⟩)
-
 /-- Below every condition in `J` there is one whose members contain a given set of `V_δ`. -/
 theorem exists_mem_and {q z : V} (hq : q ∈ J) (hz : z ∈ Vs δ) : ∃ r, r ∈ J ∧ Pr r q ∧ ∀ x, x ∈ r → z ∈ x := by
   obtain ⟨r, hr, hrq, h⟩ := J.meets_below (D := fun r => ∀ x, x ∈ r → z ∈ x) (by prove_def) hq fun p hp => by
@@ -106,6 +126,10 @@ theorem countable_mem {S : V} (hS : S ∈ Vs δ) : sep (power S) (fun x => x ≼
   exact (hm _).2 ⟨fun z hz => (mem_inter.1 hz).2, (leC_of_subset fun z hz => (mem_inter.1 hz).1).trans ((mem_condQ.1 (J.mem_P hr)).2.2 x hx)⟩
 
 end Conditions
+
+end Generic
+
+namespace Generic
 
 /-- **The generic ultrapower by the countable tower at a Woodin cardinal is well founded.** A descending sequence in `V[J]` would be captured by a condition
 `q ∈ J`, and would give a descending sequence in `V` for some element of `q`. -/
@@ -165,6 +189,10 @@ theorem exists_isCollapse (hl : IsLim δ) (hδ : HasStrongEmb δ) (J : Generic (
   rw [inter_inter_of hrq'.1, hx₀, hx₁]
   simp only [kk]
   rwa [inter_inter_of (Subset.trans hU₀ hrq'.1), inter_inter_of (Subset.trans hU₁ hrq'.1)]
+
+end Generic
+
+namespace Generic
 
 variable {hl : IsLim δ} {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext}
 
@@ -270,5 +298,7 @@ theorem isOmega1_chk (hδ : HasStrongEmb δ) (J : Generic (towerQ δ hl)) : IsOm
     exact mem_irrefl β (J.chkEmb.mem_iff.1 (h4 ▸ h3 n hn))
 
 end Generic
+
+end ZFC
 
 end SetModel

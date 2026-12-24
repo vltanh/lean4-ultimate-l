@@ -104,7 +104,7 @@ def IsStat (a : V) : Prop :=
 
 end Z
 
-variable [IsZFC V]
+variable [IsZF V]
 
 theorem IsStat.nonempty {a : V} (h : IsStat a) : ∃ x, x ∈ a := by
   obtain ⟨x, hx, -⟩ := h (lam (fins (sUnion a)) fun _ => ∅)

@@ -23,7 +23,7 @@ universe u v
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 open Classical in
 /-- One step of the evaluation of a name, from the values of the names in its transitive closure. -/
@@ -120,7 +120,7 @@ theorem fEq {P R p a b : W} (h : FEq P R p a b) : FEq (e P) (e R) (e p) (e a) (e
 
 end Z
 
-variable [IsZFC W] [IsZFC U]
+variable [IsZF W] [IsZF U]
 
 @[simp] theorem map_pfst (x : W) : e (pfst x) = pfst (e x) := by
   by_cases h : ∃ a b, x = opair a b
@@ -152,7 +152,7 @@ end EndEmb
 
 namespace Generic
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZT W] [IsZFC U]
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZT W] [IsZF U]
   {ℙ : ForcingNotion W} (G : Generic ℙ)
 
 /-- The embedding of a model in its generic extension. -/

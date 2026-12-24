@@ -20,7 +20,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Addition of natural numbers -/
 
@@ -58,6 +62,30 @@ theorem mem_adn_succ {n k : V} (hn : n ∈ (omega : V)) (hk : k ∈ (omega : V))
 def IsFix (F X : V) : Prop := IsFunc X omega (Rl V) ∧ ∀ n, n ∈ (omega : V) → app X n = app (app F n) (app X (succ n))
 
 @[defn] protected theorem DP.isFix {m : ℕ} {f g : (Fin m → V) → V} (hf : DT f) (hg : DT g) : DP fun c => IsFix (f c) (g c) := by unfold SetModel.IsFix; prove_def
+
+/-- The first `k` digits of the `n`-th member of a fixed point depend only on the contractions with the numbers `n, …, n + k - 1`. -/
+theorem IsFix.rst_eq {F F' X X' : V} (h : IsFix F X) (h' : IsFix F' X') (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n)) {k : V} (hk : k ∈ (omega : V)) :
+    ∀ n, n ∈ (omega : V) → (∀ i, i ∈ (omega : V) → n ⊆ i → i ∈ adn n k → app F i = app F' i) → rst (app X n) k = rst (app X' n) k := by
+  refine omega_induction (P := fun k => ∀ n, n ∈ (omega : V) → (∀ i, i ∈ (omega : V) → n ⊆ i → i ∈ adn n k → app F i = app F' i) → rst (app X n) k = rst (app X' n) k)
+    (by prove_def) (fun n _ _ => by rw [rst_empty, rst_empty]) (fun k hk ih n hn hag => ?_) hk
+  have hn' := succ_mem_omega hn
+  have h1 := ih _ hn' fun i hi hni hik => hag i hi (fun z hz => hni z (mem_succ.2 (.inl hz))) (by rwa [adn_succ _ hk, ← succ_adn _ hk])
+  rw [h.2 n hn, h'.2 n hn, ← hag n hn (Subset.refl _) (mem_adn_succ hn hk)]
+  exact (hF n hn).2 _ _ k (h.1.app_mem hn') (h'.1.app_mem hn') hk h1
+
+/-! ### The theorem of Martin and Monk -/
+
+theorem swp_empty_ne : swp (∅ : V) ≠ ∅ := by
+  classical
+  unfold swp
+  rw [ite_eq_left rfl]
+  exact succ_ne_empty _
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n)) : ∃ X, IsFix F X := by
   obtain ⟨e, he, h0⟩ := exists_fn (R := fun t x => x ∈ nb t) (FinSeq (omega : V)) (fun t ht => exists_mem_nb ht) (by prove_def)
@@ -103,24 +131,6 @@ theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n
   rw [← rst_rst hsub, (h3 n hn).2 _ (succ_mem_omega hk), hPs k hk n hn, ← rst_rst (f := app (app F n) (app X (succ n))) hsub]
   congr 1
   exact (hF n hn).2 _ _ k (hq _ _ hk hn').1 hR hk (by rw [(hq _ _ hk hn').2, (h3 _ hn').2 k hk])
-
-/-- The first `k` digits of the `n`-th member of a fixed point depend only on the contractions with the numbers `n, …, n + k - 1`. -/
-theorem IsFix.rst_eq {F F' X X' : V} (h : IsFix F X) (h' : IsFix F' X') (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n)) {k : V} (hk : k ∈ (omega : V)) :
-    ∀ n, n ∈ (omega : V) → (∀ i, i ∈ (omega : V) → n ⊆ i → i ∈ adn n k → app F i = app F' i) → rst (app X n) k = rst (app X' n) k := by
-  refine omega_induction (P := fun k => ∀ n, n ∈ (omega : V) → (∀ i, i ∈ (omega : V) → n ⊆ i → i ∈ adn n k → app F i = app F' i) → rst (app X n) k = rst (app X' n) k)
-    (by prove_def) (fun n _ _ => by rw [rst_empty, rst_empty]) (fun k hk ih n hn hag => ?_) hk
-  have hn' := succ_mem_omega hn
-  have h1 := ih _ hn' fun i hi hni hik => hag i hi (fun z hz => hni z (mem_succ.2 (.inl hz))) (by rwa [adn_succ _ hk, ← succ_adn _ hk])
-  rw [h.2 n hn, h'.2 n hn, ← hag n hn (Subset.refl _) (mem_adn_succ hn hk)]
-  exact (hF n hn).2 _ _ k (h.1.app_mem hn') (h'.1.app_mem hn') hk h1
-
-/-! ### The theorem of Martin and Monk -/
-
-theorem swp_empty_ne : swp (∅ : V) ≠ ∅ := by
-  classical
-  unfold swp
-  rw [ite_eq_left rfl]
-  exact succ_ne_empty _
 
 /-- **The theorem of Martin and Monk.** There is no sequence of universally Baire sets each of which is neither a continuous preimage of the next one nor of its complement. -/
 theorem IsUB.not_descending [Countable V] (hW : ManyWoodin V) {A : V} (hA : ∀ n, n ∈ (omega : V) → IsUB (app A n))
@@ -206,5 +216,7 @@ theorem IsUB.not_descending [Countable V] (hW : ManyWoodin V) {A : V} (hA : ∀ 
         have h9' := (h1 j hj).2 _ h7'
         tauto
   exact h4 n hn ∅ empty_mem_omega (empty_adn hn)
+
+end ZFC
 
 end SetModel

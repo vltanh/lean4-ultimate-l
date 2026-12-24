@@ -49,13 +49,15 @@ theorem mono (hM : IsTrans M) (hN : IsTrans N) (hG : IsTrans G) (h : AgP M N G) 
   ⟨hM _ h.1 _ hG', hN _ h.2.1 _ hG', fun y hy => h.2.2 y fun z hz => hG _ hG' _ (hy z hz)⟩
 
 /-- Levels that belong to `G` are levels of both models. -/
-theorem isLvl_iff [IsZFC V] (hM : IsTrans M) (hN : IsTrans N) (h : AgP M N G) (hG : IsLvl M G) (hG' : G' ∈ G) : IsLvl M G' ↔ IsLvl N G' :=
+theorem isLvl_iff [IsZF V] (hM : IsTrans M) (hN : IsTrans N) (h : AgP M N G) (hG : IsLvl M G) (hG' : G' ∈ G) : IsLvl M G' ↔ IsLvl N G' :=
   (IsLvl.iff_of_mem hM hG hG').trans (IsLvl.iff_of_full hG hN (hN _ h.2.1) (fun x hx y hy hyx =>
     hG.full x hx y ((h.2.2 y fun z hz => hG.trans _ hx _ (hyx z hz)).2 hy) hyx) hG').symm
 
 end AgP
 
-variable [IsZFC V]
+section ZF
+
+variable [IsZF V]
 
 theorem IsLvl.app_mem' {M Q u : V} (h : IsLvl M Q) (hu : u ∈ Q) (i : V) : app u i ∈ Q := by
   by_cases hi : i ∈ Q
@@ -121,7 +123,35 @@ theorem ultCtx : UltCtx O W E (power K ∩ D) K C := by
   · have h1 : y ⊆ K := fun z hz => h.hK.1.trans _ hu _ (hyu z hz)
     exact h.hK.1.full _ hu _ (hsub h1 ((h.agree.2.2 y h1).1 hy)) hyu
 
+end StrCtx
+
+/-- Elastic types give extenders. -/
+theorem Elastic.strCtx {O M D K Q a C W : V} (h : Elastic D K Q a) (hO : IsMdl O) (hM : IsMdl M) (hD : GL M D) (hC : GL D C) (hK : K ∈ C) (hW : IsLvl D W) (hCW : C ∈ W)
+    (hag : AgP O M K) : ∃ E, StrCtx O M D W E K C ∧ app E (Tp K Q a) = Tp C Q a := by
+  obtain ⟨E, hE, h1, h2⟩ := h.2.2 C hC.1.mem hC hK W hW.mem hW hCW
+  exact ⟨E, ⟨hO, hM, hD, h.2.1, hC, hK, hW, hCW, h1, hag, hE⟩, h2⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace StrCtx
+
+variable {O M D W E K C N v : V} (h : StrCtx O M D W E K C)
+
+include h
+
 theorem exists_isUlt : ∃ N v, IsUlt E (power K ∩ D) K C O N v := h.ultCtx.exists_isUlt
+
+end StrCtx
+
+namespace StrCtx
+
+variable {O M D W E K C N v : V} (h : StrCtx O M D W E K C)
+
+include h
 
 section
 
@@ -177,10 +207,6 @@ end
 
 end StrCtx
 
-/-- Elastic types give extenders. -/
-theorem Elastic.strCtx {O M D K Q a C W : V} (h : Elastic D K Q a) (hO : IsMdl O) (hM : IsMdl M) (hD : GL M D) (hC : GL D C) (hK : K ∈ C) (hW : IsLvl D W) (hCW : C ∈ W)
-    (hag : AgP O M K) : ∃ E, StrCtx O M D W E K C ∧ app E (Tp K Q a) = Tp C Q a := by
-  obtain ⟨E, hE, h1, h2⟩ := h.2.2 C hC.1.mem hC hK W hW.mem hW hCW
-  exact ⟨E, ⟨hO, hM, hD, h.2.1, hC, hK, hW, hCW, h1, hag, hE⟩, h2⟩
+end ZFC
 
 end SetModel

@@ -16,7 +16,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The set of the conditions of `Col(ω, <δ)`. -/
 noncomputable def colP (δ : V) : V := sep (fins (prod (prod δ omega) δ)) fun p =>

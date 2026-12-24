@@ -31,7 +31,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Projections of pairs -/
 
@@ -209,14 +213,6 @@ theorem Sk.isFunc (hB : IsAlg B g c) {f : V} (hf : f ∈ Sk B g c) : IsFunc f B 
 
 theorem Sk.app_mem (hB : IsAlg B g c) {f x : V} (hf : f ∈ Sk B g c) (hx : x ∈ B) : app f x ∈ B :=
   (Sk.isFunc hB hf).app_mem hx
-
-/-- There are only countably many Skolem functions. -/
-theorem sizeLt_Sk {κ : V} (hκ : SmallCard κ) : SizeLt (Sk B g c) κ := by
-  have h2 : ∀ x y : V, SizeLt (upair x y) κ := fun x y => by
-    rw [show upair x y = upair x x ∪ upair y y from ext fun z => by simp]
-    exact hκ.union (hκ.singleton x) (hκ.singleton y)
-  exact sizeLt_clo skOp_def hκ (hκ.union (hκ.union (h2 _ _) (h2 _ _)) (hκ.union (h2 _ _) (h2 _ _)))
-    fun x y _ _ => hκ.union (h2 _ _) (h2 _ _)
 
 /-! ### Operations and predicates given by Skolem functions -/
 
@@ -637,10 +633,6 @@ theorem isElem_hul_pair (hB : IsAlg B g c) {X Y : V} (hX : IsElem B g c X) (hY :
   isElem_hul hB hX hY hY0 fun y y' hy hy' => ⟨_, hY2 y y' hy hy', pfst, psnd,
     SkF.fst hB .id, SkF.snd hB .id, by simp, by simp⟩
 
-theorem sizeLt_hul {κ X Y : V} (hκ : SmallCard κ) (hX : SizeLt X κ) (hY : SizeLt Y κ) :
-    SizeLt (hul B g c X Y) κ :=
-  SmallCard.repl (by prove_def) (hκ.prod (sizeLt_Sk hκ) (hκ.prod hX hY))
-
 variable (B g c) in
 /-- The least elementary submodel that contains `S`. -/
 noncomputable def Hull (S : V) : V :=
@@ -675,10 +667,6 @@ theorem isElem_Hull (hB : IsAlg B g c) {S : V} (hS : S ⊆ B) (h0 : ∃ x, x ∈
   simp only [pfst_opair] at h1
   rw [h1]
   exact clo_closed hull_op hx hx _ (mem_union.2 (.inr ((mem_repl).2 ⟨k, hk, rfl⟩)))
-
-theorem sizeLt_Hull {κ S : V} (hκ : SmallCard κ) (hS : SizeLt S κ) : SizeLt (Hull B g c S) κ :=
-  sizeLt_clo hull_op hκ hS fun _ _ _ _ => hκ.union (hκ.singleton _)
-    (SmallCard.repl (by prove_def) (sizeLt_Sk hκ))
 
 end Sk
 
@@ -736,6 +724,32 @@ theorem empty_mem_lim {l : V} (hl : IsLim l) : ∅ ∈ l := by
   obtain ⟨β, hβ⟩ := hl.2.1
   exact isOrd_empty.mem_of_subset_of_mem hl.1 (fun z hz => (notMem_empty z hz).elim) hβ
 
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+variable {B g c : V}
+
+/-- There are only countably many Skolem functions. -/
+theorem sizeLt_Sk {κ : V} (hκ : SmallCard κ) : SizeLt (Sk B g c) κ := by
+  have h2 : ∀ x y : V, SizeLt (upair x y) κ := fun x y => by
+    rw [show upair x y = upair x x ∪ upair y y from ext fun z => by simp]
+    exact hκ.union (hκ.singleton x) (hκ.singleton y)
+  exact sizeLt_clo skOp_def hκ (hκ.union (hκ.union (h2 _ _) (h2 _ _)) (hκ.union (h2 _ _) (h2 _ _)))
+    fun x y _ _ => hκ.union (h2 _ _) (h2 _ _)
+
+theorem sizeLt_hul {κ X Y : V} (hκ : SmallCard κ) (hX : SizeLt X κ) (hY : SizeLt Y κ) :
+    SizeLt (hul B g c X Y) κ :=
+  SmallCard.repl (by prove_def) (hκ.prod (sizeLt_Sk hκ) (hκ.prod hX hY))
+
+theorem sizeLt_Hull {κ S : V} (hκ : SmallCard κ) (hS : SizeLt S κ) : SizeLt (Hull B g c S) κ :=
+  sizeLt_clo hull_op hκ hS fun _ _ _ _ => hκ.union (hκ.singleton _)
+    (SmallCard.repl (by prove_def) (sizeLt_Sk hκ))
+
 /-- The rank-initial segments of limit length are algebras, with any parameter. -/
 theorem exists_isAlg {l : V} (hl : IsLim l) : ∃ g, ∀ c, c ∈ Vs l → IsAlg (Vs l) g c := by
   obtain ⟨g, hg⟩ := exists_choice (Vs l)
@@ -754,5 +768,7 @@ theorem exists_isAlg {l : V} (hl : IsLim l) : ∃ g, ∀ c, c ∈ Vs l → IsAlg
   · rw [app_lam (mem_power.2 hD),
       show sep (app g D) (fun _ => D ≠ ∅) = app g D from ext fun z => by rw [mem_sep]; simp [h] ]
     exact hg D hD h
+
+end ZFC
 
 end SetModel

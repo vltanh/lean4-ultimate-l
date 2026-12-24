@@ -110,6 +110,10 @@ theorem inL_of_isUB {A : V} (hA : IsUB A) : InL (opair (Rl V) (uBs V)) A := by
 
 /-! ### The counterexample in an extension -/
 
+section
+
+variable {V : Type u} [L.Structure V] [IsZF V]
+
 /-- The projections of the trees of `Tr i = ⟨⟨T₀, α⟩, T₁⟩`, for `i ∈ N`. -/
 noncomputable def ext (Tr N : V) : V := lam N fun i => proj (pfst (pfst (app Tr i))) (psnd (pfst (app Tr i)))
 
@@ -120,6 +124,8 @@ def Phi (Tr N c m τ g P : V) : Prop := InBad (Rl V) (uBs V) (ext Tr N) c m (rdn
 
 theorem UP.phi : UP.{u} fun _ (c : Fin 7 → _) => Phi (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) (c 6) := by
   unfold Phi InBad IsLow BadS Woodin.ext; prove_up
+
+end
 
 theorem DP.isCompl [Countable V] (ℙ : ForcingNotion V) : DP fun c : Fin 4 → V => IsCompl ℙ (c 0) (c 1) (c 2) (c 3) := by
   have hU : UP.{u} fun M (c : Fin 3 → M) => proj (c 0) (c 2) = Rl M \ proj (c 1) (c 2) := by prove_up
@@ -479,16 +485,16 @@ theorem sealed_of_towerSealing [Countable V] (hδ : IsSupercompact δ) (hW : Man
 /-! ### Sealing in extensions -/
 
 /-- `Γ` is the set of the sets of reals of `L(R, Γ)`, where `R` is taken as the set of the reals. -/
-def SealedAt {V : Type u} [L.Structure V] [IsZFC V] (R Γ : V) : Prop := ∀ A, A ∈ Γ ↔ InL (opair R Γ) A ∧ A ⊆ R
+def SealedAt {V : Type u} [L.Structure V] [IsZF V] (R Γ : V) : Prop := ∀ A, A ∈ Γ ↔ InL (opair R Γ) A ∧ A ⊆ R
 
-theorem sealed_iff {V : Type u} [L.Structure V] [IsZFC V] : Sealed V ↔ SealedAt (Rl V) (uBs V) :=
+theorem sealed_iff {V : Type u} [L.Structure V] [IsZF V] : Sealed V ↔ SealedAt (Rl V) (uBs V) :=
   forall_congr' fun A => by rw [mem_uBs]
 
 theorem UP.sealed : UP.{u} fun A (_ : Fin 0 → A) => Sealed A := by
   unfold Sealed InL; prove_up
 
 /-- The equality `Γ = L(R, Γ) ∩ P(R)` is absolute between transitive models with the same ordinals. -/
-theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
     (he : ∀ α : U, IsOrd α → ∃ β, e β = α) {R Γ : W} : SealedAt (e R) (e Γ) ↔ SealedAt R Γ := by
   unfold SealedAt
   rw [← e.map_opair]

@@ -27,7 +27,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The measures `ν_s` on `Z`, for the finite sequences `s` of elements of `S`, with the projections given by `Γ` and `l`. The set `Y` contains the functions from `Z` to the
 heights up to `c`. -/
@@ -136,6 +140,20 @@ theorem mem_Y_iff {F : V} (hF : F ∈ M) : F ∈ app j Y ↔ IsFunc F (app j Z) 
   rwa [hj.emb.map_succ hc hc'] at h3
 
 end
+
+end MSys
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace MSys
+
+variable {A B D Γ Z R c c' S ν l Y : V} (h : MSys A B D Γ Z R c c' S ν l Y)
+
+include h
 
 /-- **Every round can be extended by another one.** -/
 theorem step {M j u s n : V} {O e g K K' w G : V → V} (hs : s ∈ FinSeq S) (hd : dom s = succ n) (hn : n ∈ (omega : V)) (hj : GE A B j M) (hu : IsFunc u (succ n) (app j Y))
@@ -290,5 +308,7 @@ theorem step {M j u s n : V} {O e g K K' w G : V → V} (hs : s ∈ FinSeq S) (h
     rwa [happ' h.Γ_mem_A, hfix (hTgl.1.trans _ hBT _ (h.seqs _ hrsi)), ← hui hi, ← hui hli] at h5
 
 end MSys
+
+end ZFC
 
 end SetModel

@@ -20,7 +20,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The property `P` holds for almost all `s ∈ Pk δ X`. -/
 def AEs (U δ X : V) (P : V → Prop) : Prop := sep (Pk δ X) P ∈ U
@@ -105,47 +109,58 @@ theorem ae_and (hω : omega ∈ δ) (hP : DP fun c : Fin 1 → V => P (c 0))
 
 theorem ae_fine {x : V} (hx : x ∈ X) : AEs U δ X fun s => x ∈ s := hU.fine x hx
 
-/-- Normality: a property of some element of `s` that holds almost everywhere holds almost everywhere of
-one element. -/
-theorem ae_normal (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
-    (h : AEs U δ X fun s => ∃ x, x ∈ s ∧ R x s) : ∃ x, x ∈ X ∧ AEs U δ X (R x) := by
+/-- Normality, for a definable operation: an operation whose value at `s` is almost everywhere an element of `s` is constant almost
+everywhere. -/
+theorem ae_eq_of_mem (hω : omega ∈ δ) {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : AEs U δ X fun s => F s ∈ s) :
+    ∃ x, x ∈ X ∧ AEs U δ X fun s => F s = x := by
+  have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
+    hF.subst (t := fun _ => _) fun _ => hf
+  obtain ⟨s₀, hs₀, hx₀⟩ := hU.ae_exists (by prove_def) h
+  have hx₀X := (mem_Pk.1 hs₀).1 _ hx₀
+  classical
+  let G : V → V := fun s => if F s ∈ s then F s else F s₀
+  have hG : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf => by prove_def
+  have hGs : ∀ s, F s ∈ s → G s = F s := fun s hs => ite_eq_left hs
+  have hf : IsFunc (lam (Pk δ X) G) (Pk δ X) X := (isFn_lam _).isFunc fun s hs => by
+    rw [app_lam hs]
+    by_cases h1 : F s ∈ s
+    · rw [hGs s h1]; exact (mem_Pk.1 hs).1 _ h1
+    · rw [show G s = F s₀ from ite_eq_right h1]; exact hx₀X
+  obtain ⟨x, hx⟩ := hU.normal _ hf (hU.ae_mono (by prove_def) (by prove_def) h fun s hs h1 => by
+    rw [app_lam hs, hGs s h1]; exact h1)
+  have h2 : AEs U δ X fun s => app (lam (Pk δ X) G) s = x := hx
+  obtain ⟨s, hs, hsx⟩ := hU.ae_exists (by prove_def) h2
+  refine ⟨x, hsx ▸ hf.app_mem hs, hU.ae_mono (by prove_def) (by prove_def)
+    (hU.ae_and hω (by prove_def) (by prove_def) h h2) fun s hs ⟨h3, h4⟩ => ?_⟩
+  rwa [app_lam hs, hGs s h3] at h4
+
+/-- Normality, for properties of ordinals: a property of some ordinal in `s` that holds almost everywhere holds almost everywhere of
+one ordinal. -/
+theorem ae_normal_ord (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
+    (h : AEs U δ X fun s => ∃ x, x ∈ s ∧ IsOrd x ∧ R x s) : ∃ x, x ∈ X ∧ AEs U δ X (R x) := by
   have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) :=
     fun hf hg => DP.comp₂ hR hf hg
-  obtain ⟨s₀, hs₀, x₀, hx₀, -⟩ := hU.ae_exists (by prove_def) h
-  have hx₀X := (mem_Pk.1 hs₀).1 x₀ hx₀
-  let S : V → V → Prop := fun s x => (x ∈ s ∧ R x s) ∨ (¬ (∃ x, x ∈ s ∧ R x s) ∧ x = x₀)
-  have hS : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => S (f c) (g c) :=
-    fun hf hg => by prove_def
-  obtain ⟨f, hf, hf'⟩ := exists_fn (R := S) (Pk δ X) fun s _ => by
-    by_cases hx : ∃ x, x ∈ s ∧ R x s
-    · obtain ⟨x, hx⟩ := hx; exact ⟨x, .inl hx⟩
-    · exact ⟨x₀, .inr ⟨hx, rfl⟩⟩
-  have hfX : IsFunc f (Pk δ X) X := hf.isFunc fun s hs => by
-    rcases hf' s hs with ⟨h1, -⟩ | ⟨-, h1⟩
-    · exact (mem_Pk.1 hs).1 _ h1
-    · exact h1 ▸ hx₀X
-  have h1 : AEs U δ X fun s => app f s ∈ s ∧ R (app f s) s :=
-    hU.ae_mono (by prove_def) (by prove_def) h fun s hs hx => by
-      rcases hf' s hs with h1 | ⟨h1, -⟩
-      · exact h1
-      · exact (h1 hx).elim
-  obtain ⟨x, hx⟩ := hU.normal f hfX (hU.ae_mono (by prove_def) (by prove_def) h1 fun s _ hs => hs.1)
-  have h2 : AEs U δ X fun s => app f s = x := hx
-  obtain ⟨s, hs, hsx⟩ := hU.ae_exists (by prove_def) h2
-  exact ⟨x, hsx ▸ hfX.app_mem hs, hU.ae_mono (by prove_def) (by prove_def)
-    (hU.ae_and hω (by prove_def) (by prove_def) h1 h2) fun s _ h => h.2 ▸ h.1.2⟩
+  have h1 : ∀ s, (∃ x, x ∈ s ∧ IsOrd x ∧ R x s) → lst (fun x => x ∈ s ∧ R x s) ∈ s ∧ R (lst fun x => x ∈ s ∧ R x s) s :=
+    fun s ⟨x, h2, h3, h4⟩ => (lst_spec (P := fun x => x ∈ s ∧ R x s) h3 ⟨h2, h4⟩).2.1
+  obtain ⟨x, hx, h2⟩ := hU.ae_eq_of_mem hω (F := fun s => lst fun x => x ∈ s ∧ R x s) (by prove_def)
+    (hU.ae_mono (by prove_def) (by prove_def) h fun s _ hs => (h1 s hs).1)
+  exact ⟨x, hx, hU.ae_mono (by prove_def) (by prove_def) (hU.ae_and hω (by prove_def) (by prove_def) h h2)
+    fun s _ ⟨h3, h4⟩ => h4 ▸ (h1 s h3).2⟩
 
-/-- Almost all `s` satisfy, for all their elements `x`, properties `R x` that hold almost everywhere. -/
-theorem ae_diag (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
-    (h : ∀ x, x ∈ X → AEs U δ X (R x)) : AEs U δ X fun s => ∀ x, x ∈ s → R x s := by
+/-- Almost all `s` satisfy, for all ordinals `x` in `s`, properties `R x` that hold almost everywhere. -/
+theorem ae_diag_ord (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
+    (h : ∀ x, x ∈ X → IsOrd x → AEs U δ X (R x)) : AEs U δ X fun s => ∀ x, x ∈ s → IsOrd x → R x s := by
   have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) :=
     fun hf hg => DP.comp₂ hR hf hg
   by_contra hcon
-  obtain ⟨x, hx, h1⟩ := hU.ae_normal hω (R := fun x s => ¬ R x s) (by prove_def)
+  obtain ⟨x, hx, h1⟩ := hU.ae_normal_ord hω (R := fun x s => IsOrd x ∧ ¬ R x s) (by prove_def)
     (hU.ae_mono (by prove_def) (by prove_def) (hU.ae_not (by prove_def) hcon) fun s _ hs => by
-      push Not at hs; exact hs)
-  obtain ⟨s, -, h2, h3⟩ := hU.ae_exists (by prove_def)
-    (hU.ae_and hω (by prove_def) (by prove_def) (h x hx) h1)
+      push Not at hs
+      obtain ⟨x, h1, h2, h3⟩ := hs
+      exact ⟨x, h1, h2, h2, h3⟩)
+  obtain ⟨-, -, hxO, -⟩ := hU.ae_exists (by prove_def) h1
+  obtain ⟨s, -, h2, -, h3⟩ := hU.ae_exists (by prove_def)
+    (hU.ae_and hω (by prove_def) (by prove_def) (h x hx hxO) h1)
   exact h3 h2
 
 /-- An operation with values almost everywhere in a small set is constant almost everywhere. -/
@@ -164,7 +179,7 @@ theorem ae_const (hω : omega ∈ δ) {Y : V} (hY : SizeLt Y δ) {F : V → V}
 /-- The trace on an ordinal whose elements are small is almost everywhere an ordinal. -/
 theorem ae_isOrd_inter (hω : omega ∈ δ) {H : V} (hH : IsOrd H) (hHX : H ⊆ X)
     (hs : ∀ β, β ∈ H → SizeLt β δ) : AEs U δ X fun s => IsOrd (s ∩ H) := by
-  have h1 := hU.ae_diag hω (R := fun x s => x ∈ H → ∀ y, y ∈ x → y ∈ s) (by prove_def) fun x hx => by
+  have h1 := hU.ae_diag_ord hω (R := fun x s => x ∈ H → ∀ y, y ∈ x → y ∈ s) (by prove_def) fun x hx _ => by
     by_cases hxH : x ∈ H
     · exact hU.ae_mono (by prove_def) (by prove_def) (hU.ae_ball (hs x hxH) (R := fun y s => y ∈ s)
         (by prove_def) fun y hy => hU.ae_fine (hHX y (hH.1 x hxH y hy))) fun s _ h _ => h
@@ -172,7 +187,73 @@ theorem ae_isOrd_inter (hω : omega ∈ δ) {H : V} (hH : IsOrd H) (hHX : H ⊆ 
   refine hU.ae_mono (by prove_def) (by prove_def) h1 fun s _ h => ⟨fun y hy z hz => ?_, fun y hy =>
     (hH.mem (mem_inter.1 hy).2).1⟩
   obtain ⟨h2, h3⟩ := mem_inter.1 hy
-  exact mem_inter.2 ⟨h y h2 h3 z hz, hH.1 y h3 z hz⟩
+  exact mem_inter.2 ⟨h y h2 (hH.mem h3) h3 z hz, hH.1 y h3 z hz⟩
+
+end IsNormalMeasure
+
+namespace IsSupercompact
+
+variable {δ : V} (hδ : IsSupercompact δ)
+
+include hδ
+
+/-- Measures on arbitrarily long ordinals. -/
+theorem exists_measure_ord {β : V} (hβ : IsOrd β) : ∃ l U, IsOrd l ∧ δ ⊆ l ∧ β ⊆ l ∧ IsNormalMeasure U δ l := by
+  obtain ⟨U, hU⟩ := hδ.2.2 (δ ∪ β) (hδ.1.union hβ) fun z hz => mem_union.2 (.inl hz)
+  exact ⟨_, U, hδ.1.union hβ, fun z hz => mem_union.2 (.inl hz), fun z hz => mem_union.2 (.inr hz), hU⟩
+
+end IsSupercompact
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace IsNormalMeasure
+
+variable {U δ X : V} (hU : IsNormalMeasure U δ X)
+
+include hU
+
+/-- Normality: a property of some element of `s` that holds almost everywhere holds almost everywhere of
+one element. -/
+theorem ae_normal (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
+    (h : AEs U δ X fun s => ∃ x, x ∈ s ∧ R x s) : ∃ x, x ∈ X ∧ AEs U δ X (R x) := by
+  have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) :=
+    fun hf hg => DP.comp₂ hR hf hg
+  obtain ⟨s₀, hs₀, x₀, -, -⟩ := hU.ae_exists (by prove_def) h
+  let S : V → V → Prop := fun s x => (x ∈ s ∧ R x s) ∨ (¬ (∃ x, x ∈ s ∧ R x s) ∧ x = x₀)
+  have hS : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => S (f c) (g c) :=
+    fun hf hg => by prove_def
+  obtain ⟨f, hf, hf'⟩ := exists_fn (R := S) (Pk δ X) fun s _ => by
+    by_cases hx : ∃ x, x ∈ s ∧ R x s
+    · obtain ⟨x, hx⟩ := hx; exact ⟨x, .inl hx⟩
+    · exact ⟨x₀, .inr ⟨hx, rfl⟩⟩
+  have h1 : AEs U δ X fun s => app f s ∈ s ∧ R (app f s) s :=
+    hU.ae_mono (by prove_def) (by prove_def) h fun s hs hx => by
+      rcases hf' s hs with h1 | ⟨h1, -⟩
+      · exact h1
+      · exact (h1 hx).elim
+  obtain ⟨x, hx, h2⟩ := hU.ae_eq_of_mem hω (F := app f) (by prove_def)
+    (hU.ae_mono (by prove_def) (by prove_def) h1 fun s _ hs => hs.1)
+  exact ⟨x, hx, hU.ae_mono (by prove_def) (by prove_def)
+    (hU.ae_and hω (by prove_def) (by prove_def) h1 h2) fun s _ h => h.2 ▸ h.1.2⟩
+
+/-- Almost all `s` satisfy, for all their elements `x`, properties `R x` that hold almost everywhere. -/
+theorem ae_diag (hω : omega ∈ δ) {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
+    (h : ∀ x, x ∈ X → AEs U δ X (R x)) : AEs U δ X fun s => ∀ x, x ∈ s → R x s := by
+  have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) :=
+    fun hf hg => DP.comp₂ hR hf hg
+  by_contra hcon
+  obtain ⟨x, hx, h1⟩ := hU.ae_normal hω (R := fun x s => ¬ R x s) (by prove_def)
+    (hU.ae_mono (by prove_def) (by prove_def) (hU.ae_not (by prove_def) hcon) fun s _ hs => by
+      push Not at hs; exact hs)
+  obtain ⟨s, -, h2, h3⟩ := hU.ae_exists (by prove_def)
+    (hU.ae_and hω (by prove_def) (by prove_def) (h x hx) h1)
+  exact h3 h2
 
 /-- If the trace on the ordinal `H` is almost everywhere an element of `H`, and the elements of `H` inject
 into a small ordinal, then so does `H`. -/
@@ -201,11 +282,6 @@ namespace IsSupercompact
 variable {δ : V} (hδ : IsSupercompact δ)
 
 include hδ
-
-/-- Measures on arbitrarily long ordinals. -/
-theorem exists_measure_ord {β : V} (hβ : IsOrd β) : ∃ l U, IsOrd l ∧ δ ⊆ l ∧ β ⊆ l ∧ IsNormalMeasure U δ l := by
-  obtain ⟨U, hU⟩ := hδ.2.2 (δ ∪ β) (hδ.1.union hβ) fun z hz => mem_union.2 (.inl hz)
-  exact ⟨_, U, hδ.1.union hβ, fun z hz => mem_union.2 (.inl hz), fun z hz => mem_union.2 (.inr hz), hU⟩
 
 /-- The least cardinal that does not inject into an element of `δ` is an element of `δ`. -/
 theorem hartogs_mem {α H : V} (hα : α ∈ δ) (hH : IsCard H) (hH' : ∀ β, β ∈ H ↔ IsOrd β ∧ β ≼ᶜ α) :
@@ -333,5 +409,7 @@ theorem exists_measure {X : V} (hX : ¬ SizeLt X δ) : ∃ U, IsNormalMeasure U 
     exact ⟨app f ξ, (hWP (by prove_def)).2 h1⟩
 
 end IsSupercompact
+
+end ZFC
 
 end SetModel

@@ -21,7 +21,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 theorem IsOrd.union_mem {μ α β : V} (hμ : IsOrd μ) (hα : α ∈ μ) (hβ : β ∈ μ) : α ∪ β ∈ μ := by
   rcases (hμ.mem hα).mem_or_subset (hμ.mem hβ) with h | h
@@ -69,6 +73,31 @@ variable {μ : V}
 theorem StatO.mono {S T : V} (h : StatO μ S) (hST : S ⊆ T) : StatO μ T := fun f hf =>
   let ⟨α, h1, h2⟩ := h f hf; ⟨α, hST α h1, h2⟩
 
+/-- The part of a stationary set above an ordinal is stationary. -/
+theorem StatO.tail (hμ : SmallCard μ) {S β₀ : V} (hS : StatO μ S) (hβ₀ : β₀ ∈ μ) :
+    StatO μ (sep S fun α => β₀ ∈ α) := fun f hf => by
+  have hO := hμ.isOrd
+  obtain ⟨α, hαS, hαμ, h0, h1⟩ := hS (lam μ fun β => app f β ∪ succ β₀) ((isFn_lam _).isFunc fun β hβ => by
+    rw [app_lam hβ]; exact hO.union_mem (hf.app_mem hβ) (hμ.succ_mem hβ₀))
+  have hαO := hO.mem hαμ
+  have h2 : ∀ β, β ∈ α → app f β ∪ succ β₀ ∈ α := fun β hβ => by
+    have := h1 β hβ
+    rwa [app_lam (hO.trans hβ hαμ)] at this
+  refine ⟨α, (mem_sep).2 ⟨hαS, ?_⟩, hαμ, h0, fun β hβ => ?_⟩
+  · obtain ⟨β, hβ⟩ := h0
+    exact hαO.trans (by simp) (h2 β hβ)
+  · exact (hO.mem (hf.app_mem (hO.trans hβ hαμ))).mem_of_subset_of_mem hαO (fun z hz => mem_union.2 (.inl hz)) (h2 β hβ)
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+variable {μ : V}
+
 /-- **Fodor's lemma.** -/
 theorem StatO.fodor (hμ : SmallCard μ) {S l : V} (hS : StatO μ S) (hl : l ∈ μ) {h : V → V}
     (hh : DT fun c : Fin 1 → V => h (c 0)) (hr : ∀ α, α ∈ S → h α ∈ α ∨ h α ∈ l) :
@@ -112,21 +141,6 @@ theorem StatO.fodor (hμ : SmallCard μ) {S l : V} (hS : StatO μ S) (hl : l ∈
   refine hαO.trans (mem_union.2 (.inr ((mem_bigU).2 ⟨opair (h α) β, opair_mem_prod.2
     ⟨(hO1.mem_succ_iff (hαO.mem hm)).2 fun z hz => mem_union.2 (.inl hz),
       (hO2.mem_succ_iff (hαO.mem hm)).2 fun z hz => mem_union.2 (.inr hz)⟩, by simp⟩))) (h2 _ hm)
-
-/-- The part of a stationary set above an ordinal is stationary. -/
-theorem StatO.tail (hμ : SmallCard μ) {S β₀ : V} (hS : StatO μ S) (hβ₀ : β₀ ∈ μ) :
-    StatO μ (sep S fun α => β₀ ∈ α) := fun f hf => by
-  have hO := hμ.isOrd
-  obtain ⟨α, hαS, hαμ, h0, h1⟩ := hS (lam μ fun β => app f β ∪ succ β₀) ((isFn_lam _).isFunc fun β hβ => by
-    rw [app_lam hβ]; exact hO.union_mem (hf.app_mem hβ) (hμ.succ_mem hβ₀))
-  have hαO := hO.mem hαμ
-  have h2 : ∀ β, β ∈ α → app f β ∪ succ β₀ ∈ α := fun β hβ => by
-    have := h1 β hβ
-    rwa [app_lam (hO.trans hβ hαμ)] at this
-  refine ⟨α, (mem_sep).2 ⟨hαS, ?_⟩, hαμ, h0, fun β hβ => ?_⟩
-  · obtain ⟨β, hβ⟩ := h0
-    exact hαO.trans (by simp) (h2 β hβ)
-  · exact (hO.mem (hf.app_mem (hO.trans hβ hαμ))).mem_of_subset_of_mem hαO (fun z hz => mem_union.2 (.inl hz)) (h2 β hβ)
 
 /-- The ordinals of countable cofinality are stationary. -/
 theorem statO_cof (hμ : SmallCard μ) : StatO μ (cofw μ) := fun f hf => by
@@ -233,5 +247,7 @@ theorem exists_splitting (hμ : SmallCard μ) {ζ : V} (hζ : ζ ∈ μ) :
   · rw [app_lam hj] at h3
     rw [app_lam hj'] at h4
     exact hinj j j' hj hj' (((mem_sep).1 h3).2.symm.trans ((mem_sep).1 h4).2)
+
+end ZFC
 
 end SetModel

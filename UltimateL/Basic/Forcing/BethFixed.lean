@@ -22,12 +22,43 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- There are arbitrarily large beth fixed points `l` such that `V_l` has names for its sets of names. -/
 theorem exists_isBeth_nmL (P T : V) : ∃ l : V, IsBeth l ∧ T ∈ Vs l ∧ ∀ α, α ∈ l → nmL P α ∈ Vs l := by
   obtain ⟨l, hl, h1, h2⟩ := exists_isBeth (isOrd_rk T) (G := fun α => rk (nmL P α)) (by prove_def) fun α _ => isOrd_rk _
   exact ⟨l, hl, (mem_Vs hl.1.1).2 h1, fun α hα => (mem_Vs hl.1.1).2 (h2 α hα)⟩
+
+section Segments
+
+variable {A B : Type u} {U : Type*} [L.Structure A] [L.Structure B] [L.Structure U] [IsZF A] [IsZF B]
+
+/-- Two rank-initial segments with the same image in a third model are isomorphic. -/
+theorem exists_segEquiv (a : EndEmb A U) (b : EndEmb B U) {α : A} {β : B} (h1 : ∀ x, x ∈ Vs α → ∃ y, y ∈ Vs β ∧ b y = a x)
+    (h2 : ∀ y, y ∈ Vs β → ∃ x, x ∈ Vs α ∧ a x = b y) : ∃ t : seg α ≃[L] seg β, ∀ x, b (t x) = a x := by
+  choose f hf hf' using h1
+  let F : seg α → seg β := fun x => ⟨f x x.2, hf x x.2⟩
+  have hF : ∀ x, b (F x) = a x := fun x => hf' x x.2
+  have hbij : Function.Bijective F := ⟨fun x y h => Subtype.ext (a.inj (by rw [← hF x, ← hF y, h])), fun y => by
+    obtain ⟨x, hx, h⟩ := h2 y y.2
+    exact ⟨⟨x, hx⟩, Subtype.ext (b.inj (by rw [hF]; exact h))⟩⟩
+  have h3 : ∀ x y, F x ∈ F y ↔ x ∈ y := fun x y => by
+    have h4 : ((F x : B) ∈ (F y : B)) ↔ ((x : A) ∈ (y : A)) := by rw [← b.mem_iff, hF, hF, a.mem_iff]
+    exact (coe_mem_coe (x := F x) (y := F y)).symm.trans (h4.trans coe_mem_coe)
+  let t : seg α ≃[L] seg β := equivOfMem (Equiv.ofBijective F hbij) h3
+  exact ⟨t, hF⟩
+
+end Segments
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 namespace Generic
 
@@ -83,25 +114,6 @@ theorem isBeth_chk [Countable V] (G : Generic ℙ) {l : V} (hl : IsBeth l) (hP :
 
 end Generic
 
-section Segments
-
-variable {A B : Type u} {U : Type*} [L.Structure A] [L.Structure B] [L.Structure U] [IsZFC A] [IsZFC B]
-
-/-- Two rank-initial segments with the same image in a third model are isomorphic. -/
-theorem exists_segEquiv (a : EndEmb A U) (b : EndEmb B U) {α : A} {β : B} (h1 : ∀ x, x ∈ Vs α → ∃ y, y ∈ Vs β ∧ b y = a x)
-    (h2 : ∀ y, y ∈ Vs β → ∃ x, x ∈ Vs α ∧ a x = b y) : ∃ t : seg α ≃[L] seg β, ∀ x, b (t x) = a x := by
-  choose f hf hf' using h1
-  let F : seg α → seg β := fun x => ⟨f x x.2, hf x x.2⟩
-  have hF : ∀ x, b (F x) = a x := fun x => hf' x x.2
-  have hbij : Function.Bijective F := ⟨fun x y h => Subtype.ext (a.inj (by rw [← hF x, ← hF y, h])), fun y => by
-    obtain ⟨x, hx, h⟩ := h2 y y.2
-    exact ⟨⟨x, hx⟩, Subtype.ext (b.inj (by rw [hF]; exact h))⟩⟩
-  have h3 : ∀ x y, F x ∈ F y ↔ x ∈ y := fun x y => by
-    have h4 : ((F x : B) ∈ (F y : B)) ↔ ((x : A) ∈ (y : A)) := by rw [← b.mem_iff, hF, hF, a.mem_iff]
-    exact (coe_mem_coe (x := F x) (y := F y)).symm.trans (h4.trans coe_mem_coe)
-  let t : seg α ≃[L] seg β := equivOfMem (Equiv.ofBijective F hbij) h3
-  exact ⟨t, hF⟩
-
-end Segments
+end ZFC
 
 end SetModel

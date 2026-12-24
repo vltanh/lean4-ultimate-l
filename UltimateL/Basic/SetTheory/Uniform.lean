@@ -26,11 +26,11 @@ structure ZModel : Type (u + 1) where
   /-- The universe of the model. -/
   carrier : Type u
   [str : L.Structure carrier]
-  [zfc : IsZFC carrier]
+  [zf : IsZF carrier]
 
 instance : CoeSort ZModel.{u} (Type u) := ⟨ZModel.carrier⟩
 
-attribute [instance] ZModel.str ZModel.zfc
+attribute [instance] ZModel.str ZModel.zf
 
 variable {n : ℕ}
 

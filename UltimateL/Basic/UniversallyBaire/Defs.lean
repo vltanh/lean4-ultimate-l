@@ -16,7 +16,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- `τ` is a topology on `X`. -/
 def IsTop (X τ : V) : Prop :=
@@ -50,7 +50,7 @@ disjoint from `N`. -/
 def IsNwd (τ N : V) : Prop :=
   ∀ U, U ∈ τ → (∃ x, x ∈ U) → ∃ W, W ∈ τ ∧ (∃ x, x ∈ W) ∧ W ⊆ U ∧ ∀ x, x ∈ W → x ∉ N
 
-omit [IsZFC V] in
+omit [IsZF V] in
 @[defn] protected theorem DP.isNwd {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => IsNwd (f c) (g c) := by
   unfold SetModel.IsNwd; prove_def
 

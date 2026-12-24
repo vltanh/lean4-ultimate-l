@@ -24,7 +24,7 @@ universe u v
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-! ### The collapse -/
 
@@ -49,7 +49,7 @@ theorem col_mem_col {m x y : V} (h : y ∈ x) (hy : y ∈ m) : col m y ∈ col m
 /-- Distinct elements of `m` differ on `m`. -/
 def IsExt (m : V) : Prop := ∀ x y, x ∈ m → y ∈ m → (∀ z, z ∈ m → (z ∈ x ↔ z ∈ y)) → x = y
 
-omit [IsZFC V] in
+omit [IsZF V] in
 @[defn] protected theorem DP.isExt {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsExt (f c) := by
   unfold IsExt; prove_def
 
@@ -200,7 +200,7 @@ end Defs
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 @[simp] theorem map_col (m x : W) : e (col m x) = col (e m) (e x) :=
   e.map_recV (fun x g _ => by
@@ -223,9 +223,9 @@ theorem map_recT {H : W → W → W} {H' : U → U → U} (h : ∀ x g, e (H x g
   have h3 : e (bigU x (app g)) = bigU (e x) (app (e g)) := e.map_bigU fun w _ => by simp
   simp [h, h3]
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
-omit [IsZFC V] in
+omit [IsZF V] in
 theorem _root_.SetModel.coe_mem_coe {M : L.Substructure V} {x y : M} : (x : V) ∈ (y : V) ↔ x ∈ y := by
   have h := M.subtype.map_rel Rel.mem ![x, y]
   rw [show (M.subtype : M → V) ∘ ![x, y] = ![(x : V), (y : V)] from by

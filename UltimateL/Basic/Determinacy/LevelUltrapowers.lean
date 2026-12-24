@@ -21,7 +21,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- `Q` contains the functions from `B` to `Q` that belong to `M`. -/
 def FnCl (M B Q : V) : Prop := ∀ f, f ∈ M → IsFunc f B Q → f ∈ Q
@@ -58,6 +62,16 @@ theorem UltCtx.of_level (h : UltCtx M W E P B C) (hQ : IsLvl M Q) (hQ' : IsMdl Q
   fullB u hu y hy := h.fullB u hu y (h.mdl.trans _ hQ.mem _ hy)
   tcC := h.tcC
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+variable {M W E P B C N v Q : V}
+
 /-- **The ultrapower of a level** is the image of the level. -/
 theorem IsUlt.of_level (h : UltCtx M W E P B C) (hU : IsUlt E P B C M N v) (hQ : IsLvl M Q) (hcl : FnCl M B Q) :
     IsUlt E P B C Q (iu B v Q) (rst v (prod (Fun Q B) C)) := by
@@ -76,5 +90,9 @@ theorem IsUlt.of_level (h : UltCtx M W E P B C) (hU : IsUlt E P B C M N v) (hQ :
     exact ⟨f, hfQ, a, ha, (hv hfQ ha).symm⟩
   · rw [hv hf ha, hv hg hb]; exact hU.mem_iff f (hF.1 hf).1 a ha g (hF.1 hg).1 b hb
   · rw [hv hf ha, hv hg hb]; exact hU.eq_iff f (hF.1 hf).1 a ha g (hF.1 hg).1 b hb
+
+end
+
+end ZFC
 
 end SetModel

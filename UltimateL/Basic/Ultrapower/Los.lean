@@ -52,7 +52,7 @@ end Pr
 
 variable (V) in
 /-- A directed family of sets of `V` that decides every subset of its members. -/
-structure TowerUF [IsZFC V] where
+structure TowerUF [IsZF V] where
   /-- The members of the family. -/
   J : Set V
   exists_mem : ∃ a, a ∈ J
@@ -63,7 +63,7 @@ structure TowerUF [IsZFC V] where
 
 namespace TowerUF
 
-variable [IsZFC V] (J : TowerUF V)
+variable [IsZF V] (J : TowerUF V)
 
 /-- The functions of `V` with domain in the family. -/
 def Fnc : Type u := {f : V // ∃ a, a ∈ J.J ∧ IsFn f a}
@@ -232,6 +232,29 @@ variable {J} in
 theorem cls_mem {f g : J.Fnc} : J.cls f ∈ J.cls g ↔
     ∃ c, c ∈ J.J ∧ Pr c f.dm ∧ Pr c g.dm ∧ ∀ x, x ∈ c → f.ev x ∈ g.ev x := Iff.rfl
 
+/-- The function with domain `a` and constant value `x`. -/
+noncomputable def cst (x : V) : J.Fnc := J.fnOf J.exists_mem.choose J.exists_mem.choose_spec fun _ => x
+
+theorem cst_ev (x : V) {c z : V} (hc : Pr c (J.cst x).dm) (hz : z ∈ c) : (J.cst x).ev z = x :=
+  J.fnOf_ev J.exists_mem.choose_spec _ (by rwa [cst, fnOf_dm] at hc) hz
+
+/-- The embedding of `V` in its ultrapower. -/
+noncomputable def j (x : V) : J.Ult := J.cls (J.cst x)
+
+end TowerUF
+
+namespace TowerUF
+
+variable [IsZFC V] (J : TowerUF V)
+
+variable {J}
+
+variable (J)
+
+variable {J}
+
+variable (J)
+
 /-- **Łoś's theorem.** -/
 theorem los {n : ℕ} (φ : L.BoundedFormula Empty n) (f : Fin n → J.Fnc) :
     φ.Realize Empty.elim (fun i => J.cls (f i)) ↔ J.AE (fun v => φ.Realize Empty.elim v) f := by
@@ -333,15 +356,6 @@ theorem los {n : ℕ} (φ : L.BoundedFormula Empty n) (f : Fin n → J.Fnc) :
         fun x hx => ?_⟩
       simp only [hsnoc']
       exact BoundedFormula.realize_all.1 (AE.below h1 h2 h3 x hx) _
-
-/-- The function with domain `a` and constant value `x`. -/
-noncomputable def cst (x : V) : J.Fnc := J.fnOf J.exists_mem.choose J.exists_mem.choose_spec fun _ => x
-
-theorem cst_ev (x : V) {c z : V} (hc : Pr c (J.cst x).dm) (hz : z ∈ c) : (J.cst x).ev z = x :=
-  J.fnOf_ev J.exists_mem.choose_spec _ (by rwa [cst, fnOf_dm] at hc) hz
-
-/-- The embedding of `V` in its ultrapower. -/
-noncomputable def j (x : V) : J.Ult := J.cls (J.cst x)
 
 /-- The embedding of a model in its ultrapower is elementary. -/
 theorem realize_j {n : ℕ} (φ : L.BoundedFormula Empty n) (v : Fin n → V) :

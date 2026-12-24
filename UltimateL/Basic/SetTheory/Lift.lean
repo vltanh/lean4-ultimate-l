@@ -16,7 +16,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Finite sets -/
 
@@ -56,39 +60,27 @@ theorem fins_bigU {X Y s : V} {K : V → V} (hK : DT fun c : Fin 1 → V => K (c
         · exact ⟨x, by simp, hz⟩]
     exact union_mem_fins (ih fun z hz => h z (by simp [hz])) (h x (by simp))
 
-theorem fins_sizeLt {κ X : V} (hκ : SmallCard κ) (hX : SizeLt X κ) : SizeLt (fins X) κ := by
-  have hF : DT fun c : Fin 2 → V => upair (c 0 ∪ upair (c 1) (c 1)) (c 0 ∪ upair (c 1) (c 1)) := by prove_def
-  refine SmallCard.subset (y := clo (fun x y => upair (x ∪ upair y y) (x ∪ upair y y)) (upair ∅ ∅ ∪ X)) (fun s hs => ?_)
-    (sizeLt_clo hF hκ (hκ.union (hκ.singleton _) hX) fun _ _ _ _ => hκ.singleton _)
-  exact (mem_fins.1 hs).2 _ (subset_clo hF _ (by simp)) fun t ht x hx => clo_closed hF ht (subset_clo hF x (mem_union.2 (.inr hx))) _ (by simp)
-
 theorem fins_leC_omega {X s : V} (h : s ∈ fins X) : s ≼ᶜ omega := by
   obtain ⟨k, hk, f, hf, rfl⟩ := exists_fin_enum h
-  refine LeC.trans (leC_of_surj (x := k) (F := app f) fun b hb => ?_) (leC_of_subset (isOrd_omega.1 k hk))
+  refine LeC.trans (leC_of_surj_ord (isOrd_of_mem_omega hk) (F := app f) fun b hb => ?_) (leC_of_subset (isOrd_omega.1 k hk))
   obtain ⟨a, ha⟩ := mem_ran.1 hb
   have h1 := (opair_mem_prod.1 (hf.1 _ ha)).1
   exact ⟨a, h1, ((hf.opair_mem_iff h1).1 ha).symm⟩
-
-/-- A set is finite or contains a copy of `ω`. -/
-theorem mem_fins_or_omega_leC (Z : V) : Z ∈ fins Z ∨ omega ≼ᶜ Z := by
-  obtain ⟨α, f, hα, hf, hran, hinj⟩ := exists_ordinal_enum Z
-  have hfZ : ∀ ξ, ξ ∈ α → app f ξ ∈ Z := fun ξ hξ => hran ▸ mem_ran.2 ⟨ξ, hf.opair_app_mem hξ⟩
-  rcases hα.mem_or_subset isOrd_omega with h | h
-  · refine .inl ?_
-    have := ran_mem_fins (X := Z) h (hf.isFunc hfZ)
-    rwa [hran] at this
-  · exact .inr (leC_of (F := app f) (fun ξ hξ => hfZ ξ (h ξ hξ)) fun ξ η hξ hη he =>
-      hinj ξ η (h ξ hξ) (h η hη) he)
 
 /-- An enumeration of a countable set, with a default value. -/
 theorem exists_enum_omega {x : V} (z₀ : V) (h : x ≼ᶜ omega) : ∃ f, IsFn f omega ∧
     (∀ k, k ∈ (omega : V) → app f k ∈ x ∨ app f k = z₀) ∧ ∀ y, y ∈ x → ∃ k, k ∈ (omega : V) ∧ app f k = y := by
   obtain ⟨j, hj, hj'⟩ := h
-  obtain ⟨f, hf, hf'⟩ := exists_fn (R := fun k y => (y ∈ x ∧ app j y = k) ∨
-    (¬ ∃ y, y ∈ x ∧ app j y = k) ∧ y = z₀) (omega : V) fun k _ => by
+  obtain ⟨f, hf, hf'⟩ := exists_fn_of_unique (R := fun k y => (y ∈ x ∧ app j y = k) ∨
+    (¬ ∃ y, y ∈ x ∧ app j y = k) ∧ y = z₀) (omega : V) (fun k _ => by
       by_cases h : ∃ y, y ∈ x ∧ app j y = k
       · obtain ⟨y, hy⟩ := h; exact ⟨y, .inl hy⟩
-      · exact ⟨z₀, .inr ⟨h, rfl⟩⟩
+      · exact ⟨z₀, .inr ⟨h, rfl⟩⟩) (by
+      rintro k - y y' (⟨h1, h2⟩ | ⟨h1, rfl⟩) (⟨h3, h4⟩ | ⟨h3, rfl⟩)
+      · exact hj' y y' h1 h3 (h2.trans h4.symm)
+      · exact (h3 ⟨y, h1, h2⟩).elim
+      · exact (h1 ⟨y', h3, h4⟩).elim
+      · rfl)
   refine ⟨f, hf, fun k hk => (hf' k hk).imp (fun h => h.1) fun h => h.2, fun y hy => ⟨_, hj.app_mem hy, ?_⟩⟩
   rcases hf' _ (hj.app_mem hy) with ⟨h1, h2⟩ | ⟨h1, -⟩
   · exact hj' _ _ h1 hy h2
@@ -128,8 +120,33 @@ theorem Hull_finitary (hB : IsAlg B g c) {x S : V} (hx : x ⊆ B) (hS : S ⊆ B)
   · obtain ⟨t, ht, hz⟩ := (mem_bigU).1 hz
     exact (mem_bigU).2 ⟨t, ht, (hel t ht).2.2.2 f hf z hz⟩
 
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem fins_sizeLt {κ X : V} (hκ : SmallCard κ) (hX : SizeLt X κ) : SizeLt (fins X) κ := by
+  have hF : DT fun c : Fin 2 → V => upair (c 0 ∪ upair (c 1) (c 1)) (c 0 ∪ upair (c 1) (c 1)) := by prove_def
+  refine SmallCard.subset (y := clo (fun x y => upair (x ∪ upair y y) (x ∪ upair y y)) (upair ∅ ∅ ∪ X)) (fun s hs => ?_)
+    (sizeLt_clo hF hκ (hκ.union (hκ.singleton _) hX) fun _ _ _ _ => hκ.singleton _)
+  exact (mem_fins.1 hs).2 _ (subset_clo hF _ (by simp)) fun t ht x hx => clo_closed hF ht (subset_clo hF x (mem_union.2 (.inr hx))) _ (by simp)
+
+/-- A set is finite or contains a copy of `ω`. -/
+theorem mem_fins_or_omega_leC (Z : V) : Z ∈ fins Z ∨ omega ≼ᶜ Z := by
+  obtain ⟨α, f, hα, hf, hran, hinj⟩ := exists_ordinal_enum Z
+  have hfZ : ∀ ξ, ξ ∈ α → app f ξ ∈ Z := fun ξ hξ => hran ▸ mem_ran.2 ⟨ξ, hf.opair_app_mem hξ⟩
+  rcases hα.mem_or_subset isOrd_omega with h | h
+  · refine .inl ?_
+    have := ran_mem_fins (X := Z) h (hf.isFunc hfZ)
+    rwa [hran] at this
+  · exact .inr (leC_of (F := app f) (fun ξ hξ => hfZ ξ (h ξ hξ)) fun ξ η hξ hη he =>
+      hinj ξ η (h ξ hξ) (h η hη) he)
+
 /-- A small elementary submodel, with given parameters, that captures a stationary set of small sets. -/
-theorem IsStat.exists_isElem (hB : IsAlg B g c) {κ a S : V} (hκ : SmallCard κ) (ha : IsStat a)
+theorem IsStat.exists_isElem {B g c : V} (hB : IsAlg B g c) {κ a S : V} (hκ : SmallCard κ) (ha : IsStat a)
     (haκ : ∀ x, x ∈ a → SizeLt x κ) (haB : sUnion a ⊆ B) (hS : S ⊆ B) (h0 : ∃ y, y ∈ S) (hSω : S ≼ᶜ omega) :
     ∃ N, IsElem B g c N ∧ S ⊆ N ∧ SizeLt N κ ∧ N ∩ sUnion a ∈ a := by
   -- it is enough to find `x ∈ a` closed under the traces of the hulls of finite sets
@@ -227,5 +244,7 @@ theorem IsStat.exists_isElem (hB : IsAlg B g c) {κ a S : V} (hκ : SmallCard κ
         constructor
         · tauto
         · exact fun hw => ⟨.inl hw, fun h => hkt (h ▸ hw)⟩]
+
+end ZFC
 
 end SetModel

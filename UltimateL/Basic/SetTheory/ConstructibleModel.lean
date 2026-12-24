@@ -22,7 +22,7 @@ variable {V : Type u} [L.Structure V]
 
 section Z
 
-variable [IsZFC V] {X : V}
+variable [IsZF V] {X : V}
 
 /-- Finitely many sets are in one `V_α`. -/
 theorem exists_Vs_bound : ∀ {k : ℕ} (c : Fin k → V), ∃ α : V, IsOrd α ∧ ∀ i, c i ∈ Vs α
@@ -56,8 +56,7 @@ theorem InL.exists_stage {n k : ℕ} (φ : L.BoundedFormula Empty n) (c : Fin k 
     exact ⟨this.1, this.2.1⟩
   have hQd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => lst (Q (f c)) := fun hf => by prove_def
   obtain ⟨α₀, hα₀, hcα⟩ := exists_Vs_bound c
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  obtain ⟨Θ, hΘ, h2, h3, -⟩ := exists_closed_stage hω₁.smallCard.1 hα₀ (G := fun α => G α ∪ (lst (Q α) ∪ succ (rk (Lv X α)))) (by prove_def)
+  obtain ⟨Θ, hΘ, h2, h3, -⟩ := exists_closed_stage isReg_omega hα₀ (G := fun α => G α ∪ (lst (Q α) ∪ succ (rk (Lv X α)))) (by prove_def)
     fun α hα => (hGo α hα).union ((hQ α).1.union (isOrd_rk _).succ)
   have ho : ∀ α, α ∈ Θ → IsOrd α := fun α hα => hΘ.1.mem hα
   have k1 : ∀ α, α ∈ Θ → G α ∈ Θ := fun α hα => (hGo α (ho α hα)).mem_of_subset_of_mem hΘ.1 (fun z hz => mem_union.2 (.inl hz)) (h3 α hα)

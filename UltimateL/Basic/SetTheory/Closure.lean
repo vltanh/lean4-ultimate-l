@@ -15,7 +15,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- One step of the closure. -/
 noncomputable def cloStep (F : V → V → V) (C : V) : V := C ∪ bigU C fun x => bigU C fun y => F x y
@@ -116,6 +120,18 @@ theorem clo_induction {Q : V → Prop} (hQ : DP fun c : Fin 1 → V => Q (c 0)) 
 theorem clo_subset {C : V} (h0 : A ⊆ C) (hs : ∀ x y, x ∈ C → y ∈ C → F x y ⊆ C) : clo F A ⊆ C :=
   clo_induction hF (Q := fun z => z ∈ C) (by prove_def) h0 fun x y _ _ hx hy => hs x y hx hy
 
+end
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+variable {F : V → V → V} (hF : DT fun c : Fin 2 → V => F (c 0) (c 1)) {A : V}
+
+include hF
+
 /-- The closure of a small set under operations with small values is small. -/
 theorem sizeLt_clo {κ : V} (hκ : SmallCard κ) (hA : SizeLt A κ)
     (hs : ∀ x y, x ∈ clo F A → y ∈ clo F A → SizeLt (F x y) κ) : SizeLt (clo F A) κ := by
@@ -134,6 +150,6 @@ theorem sizeLt_clo {κ : V} (hκ : SmallCard κ) (hA : SizeLt A κ)
       hs x y (h2 x hx) (h2 y hy))
   exact hκ.bigU hκ.omega_lt (by prove_def) fun i hi => key i (isOrd_omega.mem hi) hi
 
-end
+end ZFC
 
 end SetModel

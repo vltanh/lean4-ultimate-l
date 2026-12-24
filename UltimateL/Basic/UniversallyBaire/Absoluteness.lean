@@ -5,7 +5,7 @@ public import UltimateL.Basic.UniversallyBaire.Trees
 /-!
 # Projections of trees in two models
 
-For an end embedding `e` of a model `W` of ZFC in a model `U` of ZFC and trees `S` and `T` of `W`:
+For an end embedding `e` of a model `W` of ZFC in a model `U` of ZF and trees `S` and `T` of `W`:
 
 * a real `x` of `W` is in the projection of `T` in `W` if and only if it is in the projection of `e T` in `U`
   (`EndEmb.mem_proj_iff`);
@@ -22,7 +22,7 @@ namespace SetModel
 
 universe u v
 
-theorem mem_stepR₂ {V : Type u} [L.Structure V] [IsZFC V] {S T s t u s' t' u' : V} :
+theorem mem_stepR₂ {V : Type u} [L.Structure V] [IsZF V] {S T s t u s' t' u' : V} :
     opair (opair s' (opair t' u')) (opair s (opair t u)) ∈ stepR₂ S T ↔ dom s ∈ (omega : V) ∧
       dom t = dom s ∧ dom u = dom s ∧ dom s' = succ (dom s) ∧ dom t' = succ (dom s) ∧ dom u' = succ (dom s) ∧
       s = rst s' (dom s) ∧ t = rst t' (dom s) ∧ u = rst u' (dom s) ∧ opair s t ∈ S ∧ opair s u ∈ T ∧ opair s' t' ∈ S ∧
@@ -41,7 +41,7 @@ theorem mem_stepR₂ {V : Type u} [L.Structure V] [IsZFC V] {S T s t u s' t' u' 
       mem_ran.2 ⟨_, h2⟩⟩
 
 /-- A finite sequence is a finite set. -/
-theorem IsFunc.mem_fins {V : Type u} [L.Structure V] [IsZFC V] {t n Y : V} (ht : IsFunc t n Y) (hn : n ∈ (omega : V)) : t ∈ fins (prod n Y) := by
+theorem IsFunc.mem_fins {V : Type u} [L.Structure V] [IsZF V] {t n Y : V} (ht : IsFunc t n Y) (hn : n ∈ (omega : V)) : t ∈ fins (prod n Y) := by
   have h2 : IsFunc (lam n fun k => opair k (app t k)) n (prod n Y) :=
     (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact opair_mem_prod.2 ⟨hk, ht.app_mem hk⟩
   have h3 : ran (lam n fun k => opair k (app t k)) = t := SetModel.ext fun p => by
@@ -57,7 +57,11 @@ theorem IsFunc.mem_fins {V : Type u} [L.Structure V] [IsZFC V] {t n Y : V} (ht :
 
 namespace EndEmb
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U]
+
+section ZF
+
+variable [IsZF W] [IsZF U] (e : EndEmb W U)
 
 theorem map_rst (f a : W) : e (rst f a) = rst (e f) (e a) := e.eq_of fun u => by
   rw [mem_rst_iff]
@@ -110,12 +114,6 @@ theorem map_stepR (T x : W) : e (stepR T x) = stepR (e T) (e x) := e.eq_of fun u
     obtain ⟨t, t', rfl, -⟩ := ((mem_sep).1 hw).2
     rw [e.map_opair]; exact (h t t').2 hw
 
-/-- **Absoluteness of membership in a projection.** -/
-theorem mem_proj_iff {T Y x : W} (hT : IsTreeOn T Y) : e x ∈ proj (e T) (e Y) ↔ x ∈ proj T Y := by
-  by_cases hx : IsFunc x omega omega
-  · rw [mem_proj_iff_desc (e.isTreeOn hT) (e.isReal_iff.2 hx), mem_proj_iff_desc hT hx, ← e.map_stepR, e.desc_iff]
-  · exact iff_of_false (fun h => hx (e.isReal_iff.1 (mem_proj.1 h).1)) fun h => hx (mem_proj.1 h).1
-
 theorem map_stepR₂ (S T : W) : e (stepR₂ S T) = stepR₂ (e S) (e T) := e.eq_of fun z => by
   have h : ∀ s t u s' t' u' : W, opair (opair (e s') (opair (e t') (e u'))) (opair (e s) (opair (e t) (e u))) ∈
       stepR₂ (e S) (e T) ↔ opair (opair s' (opair t' u')) (opair s (opair t u)) ∈ stepR₂ S T := fun s t u s' t' u' => by
@@ -133,16 +131,32 @@ theorem map_stepR₂ (S T : W) : e (stepR₂ S T) = stepR₂ (e S) (e T) := e.eq
     obtain ⟨s, t, u, s', t', u', rfl, -⟩ := ((mem_sep).1 hw).2
     simp only [e.map_opair]; exact (h s t u s' t' u').2 hw
 
+end ZF
+
+/-! ### Projections, in models with choice -/
+
+section ZFC
+
+variable [IsZFC W] [IsZF U] (e : EndEmb W U)
+
+/-- **Absoluteness of membership in a projection.** -/
+theorem mem_proj_iff {T Y x : W} (hT : IsTreeOn T Y) : e x ∈ proj (e T) (e Y) ↔ x ∈ proj T Y := by
+  by_cases hx : IsFunc x omega omega
+  · rw [mem_proj_iff_desc (e.isTreeOn hT) (e.isReal_iff.2 hx), mem_proj_iff_desc hT hx, ← e.map_stepR, e.desc_iff]
+  · exact iff_of_false (fun h => hx (e.isReal_iff.1 (mem_proj.1 h).1)) fun h => hx (mem_proj.1 h).1
+
 /-- **Absoluteness of the disjointness of two projections.** -/
 theorem disjoint_proj {S T Y Z : W} (hS : IsTreeOn S Y) (hT : IsTreeOn T Z) :
     (∃ x, x ∈ proj (e S) (e Y) ∧ x ∈ proj (e T) (e Z)) ↔ ∃ x, x ∈ proj S Y ∧ x ∈ proj T Z := by
   rw [exists_mem_proj_iff_desc (e.isTreeOn hS) (e.isTreeOn hT), exists_mem_proj_iff_desc hS hT, ← e.map_stepR₂, e.desc_iff]
 
+end ZFC
+
 end EndEmb
 
 section LocalTree
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The local condition of `mkTree` on a pair of sequences. -/
 def Local (P : V → V → V → Prop) (Q : V → V → Prop) (n s t : V) : Prop :=
@@ -210,7 +224,7 @@ theorem exists_of_mem_proj_mkTree (hP : DP fun c : Fin 3 → V => P (c 0) (c 1) 
       hy.app_rst (mem_omega_subset hk') (by simp)] at this
 
 /-- A sequence in an outer model that satisfies the local conditions is a branch. -/
-theorem EndEmb.mem_proj_mkTree {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U)
+theorem EndEmb.mem_proj_mkTree {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U)
     (hP : DP fun c : Fin 3 → V => P (c 0) (c 1) (c 2)) (hQ : DP fun c : Fin 2 → V => Q (c 0) (c 1)) {x y : U}
     (hx : IsFunc x omega omega) (hy : IsFunc y omega (e Y))
     (h1 : ∀ k m ξ, k ∈ (omega : V) → app x (e k) = e m → app y (e k) = e ξ → P k m ξ)

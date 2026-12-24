@@ -25,7 +25,7 @@ universe u v
 
 section Conditions
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {α δ a b p : V}
+variable {V : Type u} [L.Structure V] [IsZF V] {α δ a b p : V}
 
 /-- The set of all triples `((β, n), v)` with `β`, `v ∈ α`. The restriction of a condition `p` to the coordinates below `α` is `p ∩ colS α`. -/
 noncomputable def colS (α : V) : V := prod (prod α omega) α
@@ -63,7 +63,7 @@ theorem union_mem_colP (hα : IsOrd α) (hαδ : α ⊆ δ) (hb : b ∈ colP α)
     · exact h3 β n v (hab _ h)
     · exact h6 β n v h
 
-variable {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U)
+variable {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U)
 
 @[simp] theorem EndEmb.map_colS (α : V) : e (colS α) = colS (e α) := by simp [colS]
 
@@ -90,7 +90,7 @@ end Conditions
 
 namespace Generic
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {α γ δ : V}
+variable {V : Type u} [L.Structure V] [IsZF V] {α γ δ : V}
 
 /-- The density argument for `exists_absorb`. -/
 theorem exists_absorb_step (hα : IsOrd α) (hαδ : α ⊆ δ) (hγα : γ ∉ α) (h : Generic (levyCol α)) {𝕋 : ForcingNotion h.Ext} (k : Generic 𝕋) {D : h.Ext}
@@ -128,6 +128,12 @@ theorem exists_absorb_step (hα : IsOrd α) (hαδ : α ⊆ δ) (hγα : γ ∉ 
   obtain ⟨p', hp', rfl⟩ := i.mem_map.1 hp'δ
   rw [← i.map_inter] at hp'h
   exact ⟨p', i.mem_iff.1 hp'Q, hp', i.subset_iff.1 hpp', h.chk_mem_gen.1 hp'h, k.up hs h3, 𝕋.isPoset.trans h4 h2⟩
+
+end Generic
+
+namespace Generic
+
+variable {V : Type u} [L.Structure V] [IsZFC V] {α γ δ : V}
 
 /-- **Absorption.** A small forcing extension `V[h][k]`, with `h` generic for `Col(ω, <α)`, is contained in `V[h']` for a generic filter `h'` for `Col(ω, <δ)` that extends `h`. The filter `h'` belongs to any model `U` that contains `h` and `k`, and in which
 `𝕋` is countable and the dense sets of `V` for `Col(ω, <δ)` are countably many. -/

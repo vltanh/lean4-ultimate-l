@@ -16,7 +16,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 theorem mem_FinSeq_dom {S s : V} (hs : s ∈ FinSeq S) : dom s ∈ (omega : V) ∧ IsFunc s (dom s) S := by
   obtain ⟨k, hk, h⟩ := mem_FinSeq.1 hs
@@ -34,6 +38,12 @@ theorem rst_snoc_of_subset {S s a k : V} (hs : s ∈ FinSeq S) (ha : a ∈ S) (h
   have h2 := isFunc_snoc h1 ha
   have h3 : k ⊆ succ (dom s) := fun z hz => mem_succ.2 (.inl (hk z hz))
   exact (h2.rst h3).ext (h1.rst hk) fun i hi => by rw [h2.app_rst h3 hi, h1.app_rst hk hi, app_snoc_of_mem h1 ha (hk i hi)]
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **Dependent choices along the finite sequences.** -/
 theorem exists_seq_rec {S h₀ : V} {P : V → V → Prop} (hP : DP fun c : Fin 2 → V => P (c 0) (c 1)) (h0 : P ∅ h₀)
@@ -117,5 +127,7 @@ theorem exists_seq_rec {S h₀ : V} {P : V → V → Prop} (hP : DP fun c : Fin 
   refine ⟨h4, fun a ha => ?_⟩
   rw [app_lam (snoc_mem_FinSeq hs ha), dom_snoc hs ha, hEs _ hd, h2 s hs a ha _ hd (Subset.refl _), rst_snoc_of_subset hs ha (Subset.refl _), hsf.rst_self, app_snoc_last hsf ha]
   exact (hC' hs ha h3 h4).1
+
+end ZFC
 
 end SetModel

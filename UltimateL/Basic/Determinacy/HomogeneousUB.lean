@@ -33,7 +33,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 section Defs
 
@@ -165,6 +169,16 @@ theorem nd_rst (hx : IsFunc x omega omega) {i j m k : V} (hi : i ∈ (omega : V)
   · rw [ndJ, h1, h2, h, pfst_opair]
   · rw [ndM, h1, h2, h, psnd_opair, pfst_opair]
   · rw [ndN, h1, h2, h, psnd_opair, psnd_opair]
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+variable {κ T σ D s x A Y₀ : V}
 
 /-- **The nodes of a real in `A` contain a branch**, and no sequence of functions decreases along it almost everywhere. -/
 theorem not_decreasing_of_mem (hκ : IsLim κ) (hω : omega ∈ κ) (hσ : IsFunc σ omega (cms κ (Vs κ)))
@@ -354,5 +368,9 @@ theorem IsUB.isDet {δ δ' : V} (hA : IsUB A) (hδ : HasStrongEmb δ) (hδ' : Ha
   obtain ⟨κ', hκ', hω, hr⟩ := hδ'.exists_isReg hδ'.1.2.1
   obtain ⟨Y, T, μ, h1, h2⟩ := hA.exists_homSys hδ hδ' h hr.1.1 hω hκ'
   exact h2 ▸ h1.isDet hr.1 hω (ord_mem_Vs hr.1 hω) ⟨∅, empty_mem_omega⟩
+
+end
+
+end ZFC
 
 end SetModel

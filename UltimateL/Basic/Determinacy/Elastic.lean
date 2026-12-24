@@ -28,7 +28,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Levels that are closed under sequences of length `ω` -/
 
@@ -268,6 +272,12 @@ theorem IsReg.omCl_Vs {κ : V} (hκ : IsReg κ) (hω : omega ∈ κ) : OmCl (Vs 
   rw [(hs.opair_mem_iff hi).1 hp]
   exact mem_prod.2 ⟨i, _, hi, (SetModel.mem_Vs (hl.1.mem hβ)).2 h2, rfl⟩
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- **There are many elastic sets below a Woodin cardinal.** -/
 theorem HasStrongEmb.wd {δ θ : V} (hδ : HasStrongEmb δ) (hθ : IsLim θ) (hδθ : δ ∈ θ) : WD (Vs θ) (Vs δ) := by
   have hl : IsLim δ := hδ.1.1.1
@@ -298,5 +308,7 @@ theorem HasStrongEmb.wd {δ θ : V} (hδ : HasStrongEmb δ) (hθ : IsLim θ) (h�
   · have h1 := h.agree
     rw [hsub (Vs_mem_Vs hl hκ), hsub (Vs_mem_Vs hl hlδ)] at h1
     rw [extOf, app_lam (mem_power.2 (Tp_subset _ _ _)), h1]
+
+end ZFC
 
 end SetModel

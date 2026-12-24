@@ -26,92 +26,17 @@ universe u v
 
 open NameSpace
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {ℙ : ForcingNotion V} {κ : V}
+variable {V : Type u} [L.Structure V]
 
-/-- **Absorption.** Let there be a proper class of Woodin cardinals. An extension by a forcing notion with fewer than `κ` conditions is contained in an extension by `Col(ω, <κ)`. -/
-theorem Generic.exists_absorbing [Countable V] (hW : ManyWoodin V) (G : Generic ℙ) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) :
-    ∃ (U : Type u) (_ : L.Structure U) (_ : IsZFC U) (e : EndEmb G.Ext U) (H : Generic (levyCol κ)) (E : EndEmb H.Ext U),
-      (∀ x, E (H.chkEmb x) = e (G.chkEmb x)) ∧ ∀ y, ∃ y', E y' = e y := by
-  -- a Woodin cardinal above everything
-  let D : V := ℙ.P ∪ (ℙ.R ∪ power (colP κ))
-  obtain ⟨δ, hδ, hδW⟩ := hW (rk D) (isOrd_rk _)
-  have hl : IsLim δ := hδW.1.1.1
-  have hD : D ∈ Vs δ := (mem_Vs hl.1).2 hδ
-  have hPδ : ℙ.P ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inl hz)) hD
-  have hRδ : ℙ.R ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inr (mem_union.2 (.inl hz)))) hD
-  have hCδ : power (colP κ) ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inr (mem_union.2 (.inr hz)))) hD
-  have hδG := G.hasStrongEmb_chk hδW.hasStrongEmb hPδ hRδ
-  have hlG : IsLim (G.chkEmb δ) := hδG.1.1.1
-  obtain ⟨J, -⟩ := exists_generic (towerQ (G.chkEmb δ) hlG) (towerQ (G.chkEmb δ) hlG).isPoset.1.choose_spec
-  have hc : ∀ {S : V}, S ∈ Vs δ → J.chkEmb (G.chkEmb S) ≼ᶜ omega := fun hS => J.chk_leC_omega hδG ((G.chkEmb.mem_Vs_iff hl.1).2 hS)
-  let e : EndEmb V J.Ext := J.chkEmb.comp G.chkEmb
-  -- the trivial filter
-  obtain ⟨h, hh⟩ := exists_generic (levyCol (∅ : V)) (empty_mem_colP ∅)
-  have h1 : ∀ q, q ∈ h ↔ q ∈ colP (∅ : V) := fun q => ⟨h.mem_P, fun hq => eq_empty_of_mem_colP hq ▸ hh⟩
-  obtain ⟨𝕋, h𝕋, G', hG'⟩ := G.exists_quotient h (s := G.chkEmb (colP ∅)) fun x => by
-    rw [G.chkEmb.mem_map]; exact exists_congr fun q => by rw [h1]
-  let hs : J.Ext := e (colP ∅)
-  have hhs : ∀ x, x ∈ hs ↔ ∃ q, q ∈ h ∧ x = e q := fun x => by rw [show x ∈ hs ↔ _ from e.mem_map]; exact exists_congr fun q => by rw [h1]
-  have hhs1 : ∀ q, e q ∈ hs ↔ q ∈ h := fun q => (hhs _).trans ⟨fun ⟨q', h1, h2⟩ => e.eq_iff.1 h2 ▸ h1, fun h1 => ⟨q, h1, rfl⟩⟩
-  let E₀ : EndEmb h.Ext J.Ext := Generic.evEmb e hhs1
-  have hE₀ : ∀ x, E₀ (h.chkEmb x) = e x := fun x => Generic.evEmb_chk e hhs1 x
-  -- an enumeration of the conditions
-  obtain ⟨γ, hγ, i, hi, hi'⟩ := hP
-  obtain ⟨f, -, hf⟩ := exists_fn (R := fun v x => (∃ x, x ∈ ℙ.P ∧ app i x = v) → x ∈ ℙ.P ∧ app i x = v) γ fun v _ => by
-    by_cases h1 : ∃ x, x ∈ ℙ.P ∧ app i x = v
-    · obtain ⟨x, hx⟩ := h1; exact ⟨x, fun _ => hx⟩
-    · exact ⟨∅, fun h2 => (h1 h2).elim⟩
-  have hf' : ∀ x, x ∈ ℙ.P → ∃ v, v ∈ γ ∧ x = app f v := fun x hx => by
-    obtain ⟨h1, h2⟩ := hf _ (hi.app_mem hx) ⟨x, hx, rfl⟩
-    exact ⟨_, hi.app_mem hx, (hi' _ _ h1 hx h2).symm⟩
-  obtain ⟨H, s, h2, -, -, h3⟩ := h.exists_absorb isOrd_empty (fun z hz => (notMem_empty z hz).elim) hκ hγ G' (f := f) (fun t ht => by
-      obtain ⟨x, hx, rfl⟩ := h.chkEmb.mem_map.1 (h𝕋 t ht)
-      obtain ⟨v, hv, rfl⟩ := hf' x hx
-      exact ⟨v, hv, rfl⟩) e hhs E₀ (fun a => Generic.evEmb_val e hhs1 a) (ks := J.chkEmb G.gen) (fun x => by
-        rw [J.chkEmb.mem_map]
-        constructor
-        · rintro ⟨w, hw, rfl⟩
-          obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hw
-          exact ⟨_, (hG' _).2 ⟨p, hp, rfl⟩, (hE₀ p).symm⟩
-        · rintro ⟨t, ht, rfl⟩
-          obtain ⟨p, hp, rfl⟩ := (hG' t).1 ht
-          exact ⟨_, G.chk_mem_gen.2 hp, hE₀ p⟩) (hc hCδ)
-      ((leC_of_subset (by rw [show e ℙ.P = E₀ (h.chkEmb ℙ.P) from (hE₀ _).symm]; exact E₀.subset_iff.2 h𝕋)).trans (show e ℙ.P ≼ᶜ omega from hc hPδ))
-      (empty_mem_colP κ) (by rw [eq_empty_of_mem_colP (inter_colS_mem (empty_mem_colP κ) ∅)]; exact hh) fun n v h1 => notMem_empty _ h1
-  have h4 : ∀ q, e q ∈ s ↔ q ∈ H := fun q => (h2 _).trans ⟨fun ⟨q', h1, h2⟩ => e.eq_iff.1 h2 ▸ h1, fun h1 => ⟨q, h1, rfl⟩⟩
-  refine ⟨J.Ext, _, inferInstance, J.chkEmb, H, Generic.evEmb e h4, fun x => Generic.evEmb_chk e h4 x, fun y => ?_⟩
-  obtain ⟨a, rfl⟩ := G.val_surjective y
-  obtain ⟨b, hb⟩ := h3 (h.chkEmb a)
-  refine ⟨H.val b, (Generic.evEmb_val e h4 b).trans (hb.symm.trans ?_)⟩
-  rw [hE₀, show e a = J.chkEmb (G.chkEmb a) from rfl, ← J.chkEmb.map_ev, G.ev_gen]
+section ZF
 
-/-- Trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by smaller forcing notions, if there is a proper class of Woodin cardinals. -/
-theorem IsCompl.of_levyCol [Countable V] (hW : ManyWoodin V) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) {A T₀ T₁ α : V} (h : IsCompl (levyCol κ) A T₀ T₁ α) :
-    IsCompl ℙ A T₀ T₁ α where
-  isOrd := h.isOrd
-  tree₀ := h.tree₀
-  tree₁ := h.tree₁
-  proj₀ := h.proj₀
-  proj₁ := h.proj₁
-  generic G := by
-    obtain ⟨U, _, _, e, H, E, hE, h1⟩ := G.exists_absorbing hW hκ hP
-    refine SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun hx' => ?_⟩, fun hx => ?_⟩
-    · obtain ⟨y, hy, hy'⟩ := (G.chkEmb.disjoint_proj h.tree₀ h.tree₁).1 ⟨x, hx, hx'⟩
-      rw [h.proj₀] at hy
-      rw [h.proj₁] at hy'
-      exact (mem_sdiff.1 hy').2 hy
-    · obtain ⟨hxR, hx1⟩ := mem_sdiff.1 hx
-      obtain ⟨x', hx'⟩ := h1 x
-      have key : ∀ {T}, IsTreeOn T α → (x' ∈ proj (H.chkEmb T) (H.chkEmb α) ↔ x ∈ proj (G.chkEmb T) (G.chkEmb α)) := fun hT => by
-        rw [← E.mem_proj_iff (H.chkEmb.isTreeOn hT), ← e.mem_proj_iff (G.chkEmb.isTreeOn hT), hE, hE, hx']
-      rw [← key h.tree₀, h.generic H, mem_sdiff, key h.tree₁, mem_Rl]
-      exact ⟨E.isReal_iff.1 (by rw [hx']; exact e.isReal_iff.2 (mem_Rl.1 hxR)), hx1⟩
+variable [IsZF V] {ℙ : ForcingNotion V} {κ : V}
 
 /-! ### Reflection below a supercompact cardinal -/
 
 section Reflect
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] {e : EndEmb W U}
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] {e : EndEmb W U}
 
 @[simp] theorem EndEmb.map_colR (e : EndEmb W U) (δ : W) : e (colR δ) = colR (e δ) := by
   rw [colR, e.map_sep (P' := fun z => ∃ q p, z = opair q p ∧ p ⊆ q) fun w _ => ?_, colR]
@@ -218,6 +143,91 @@ theorem UP.exists_failBP : UP.{u} fun _ (c : Fin 2 → _) => ∃ κ τ, κ ∈ c
 
 theorem UP.exists_failBP' : UP.{u} fun _ (c : Fin 1 → _) => ∃ κ τ, FailBP κ τ (c 0) := by prove_up
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V] {ℙ : ForcingNotion V} {κ : V}
+
+/-- **Absorption.** Let there be a proper class of Woodin cardinals. An extension by a forcing notion with fewer than `κ` conditions is contained in an extension by `Col(ω, <κ)`. -/
+theorem Generic.exists_absorbing [Countable V] (hW : ManyWoodin V) (G : Generic ℙ) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) :
+    ∃ (U : Type u) (_ : L.Structure U) (_ : IsZFC U) (e : EndEmb G.Ext U) (H : Generic (levyCol κ)) (E : EndEmb H.Ext U),
+      (∀ x, E (H.chkEmb x) = e (G.chkEmb x)) ∧ ∀ y, ∃ y', E y' = e y := by
+  -- a Woodin cardinal above everything
+  let D : V := ℙ.P ∪ (ℙ.R ∪ power (colP κ))
+  obtain ⟨δ, hδ, hδW⟩ := hW (rk D) (isOrd_rk _)
+  have hl : IsLim δ := hδW.1.1.1
+  have hD : D ∈ Vs δ := (mem_Vs hl.1).2 hδ
+  have hPδ : ℙ.P ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inl hz)) hD
+  have hRδ : ℙ.R ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inr (mem_union.2 (.inl hz)))) hD
+  have hCδ : power (colP κ) ∈ Vs δ := isTrans_mem_Vs hl (fun z hz => mem_union.2 (.inr (mem_union.2 (.inr hz)))) hD
+  have hδG := G.hasStrongEmb_chk hδW.hasStrongEmb hPδ hRδ
+  have hlG : IsLim (G.chkEmb δ) := hδG.1.1.1
+  obtain ⟨J, -⟩ := exists_generic (towerQ (G.chkEmb δ) hlG) (towerQ (G.chkEmb δ) hlG).isPoset.1.choose_spec
+  have hc : ∀ {S : V}, S ∈ Vs δ → J.chkEmb (G.chkEmb S) ≼ᶜ omega := fun hS => J.chk_leC_omega hδG ((G.chkEmb.mem_Vs_iff hl.1).2 hS)
+  let e : EndEmb V J.Ext := J.chkEmb.comp G.chkEmb
+  -- the trivial filter
+  obtain ⟨h, hh⟩ := exists_generic (levyCol (∅ : V)) (empty_mem_colP ∅)
+  have h1 : ∀ q, q ∈ h ↔ q ∈ colP (∅ : V) := fun q => ⟨h.mem_P, fun hq => eq_empty_of_mem_colP hq ▸ hh⟩
+  obtain ⟨𝕋, h𝕋, G', hG'⟩ := G.exists_quotient h (s := G.chkEmb (colP ∅)) fun x => by
+    rw [G.chkEmb.mem_map]; exact exists_congr fun q => by rw [h1]
+  let hs : J.Ext := e (colP ∅)
+  have hhs : ∀ x, x ∈ hs ↔ ∃ q, q ∈ h ∧ x = e q := fun x => by rw [show x ∈ hs ↔ _ from e.mem_map]; exact exists_congr fun q => by rw [h1]
+  have hhs1 : ∀ q, e q ∈ hs ↔ q ∈ h := fun q => (hhs _).trans ⟨fun ⟨q', h1, h2⟩ => e.eq_iff.1 h2 ▸ h1, fun h1 => ⟨q, h1, rfl⟩⟩
+  let E₀ : EndEmb h.Ext J.Ext := Generic.evEmb e hhs1
+  have hE₀ : ∀ x, E₀ (h.chkEmb x) = e x := fun x => Generic.evEmb_chk e hhs1 x
+  -- an enumeration of the conditions
+  obtain ⟨γ, hγ, i, hi, hi'⟩ := hP
+  obtain ⟨f, -, hf⟩ := exists_fn (R := fun v x => (∃ x, x ∈ ℙ.P ∧ app i x = v) → x ∈ ℙ.P ∧ app i x = v) γ fun v _ => by
+    by_cases h1 : ∃ x, x ∈ ℙ.P ∧ app i x = v
+    · obtain ⟨x, hx⟩ := h1; exact ⟨x, fun _ => hx⟩
+    · exact ⟨∅, fun h2 => (h1 h2).elim⟩
+  have hf' : ∀ x, x ∈ ℙ.P → ∃ v, v ∈ γ ∧ x = app f v := fun x hx => by
+    obtain ⟨h1, h2⟩ := hf _ (hi.app_mem hx) ⟨x, hx, rfl⟩
+    exact ⟨_, hi.app_mem hx, (hi' _ _ h1 hx h2).symm⟩
+  obtain ⟨H, s, h2, -, -, h3⟩ := h.exists_absorb isOrd_empty (fun z hz => (notMem_empty z hz).elim) hκ hγ G' (f := f) (fun t ht => by
+      obtain ⟨x, hx, rfl⟩ := h.chkEmb.mem_map.1 (h𝕋 t ht)
+      obtain ⟨v, hv, rfl⟩ := hf' x hx
+      exact ⟨v, hv, rfl⟩) e hhs E₀ (fun a => Generic.evEmb_val e hhs1 a) (ks := J.chkEmb G.gen) (fun x => by
+        rw [J.chkEmb.mem_map]
+        constructor
+        · rintro ⟨w, hw, rfl⟩
+          obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hw
+          exact ⟨_, (hG' _).2 ⟨p, hp, rfl⟩, (hE₀ p).symm⟩
+        · rintro ⟨t, ht, rfl⟩
+          obtain ⟨p, hp, rfl⟩ := (hG' t).1 ht
+          exact ⟨_, G.chk_mem_gen.2 hp, hE₀ p⟩) (hc hCδ)
+      ((leC_of_subset (by rw [show e ℙ.P = E₀ (h.chkEmb ℙ.P) from (hE₀ _).symm]; exact E₀.subset_iff.2 h𝕋)).trans (show e ℙ.P ≼ᶜ omega from hc hPδ))
+      (empty_mem_colP κ) (by rw [eq_empty_of_mem_colP (inter_colS_mem (empty_mem_colP κ) ∅)]; exact hh) fun n v h1 => notMem_empty _ h1
+  have h4 : ∀ q, e q ∈ s ↔ q ∈ H := fun q => (h2 _).trans ⟨fun ⟨q', h1, h2⟩ => e.eq_iff.1 h2 ▸ h1, fun h1 => ⟨q, h1, rfl⟩⟩
+  refine ⟨J.Ext, _, inferInstance, J.chkEmb, H, Generic.evEmb e h4, fun x => Generic.evEmb_chk e h4 x, fun y => ?_⟩
+  obtain ⟨a, rfl⟩ := G.val_surjective y
+  obtain ⟨b, hb⟩ := h3 (h.chkEmb a)
+  refine ⟨H.val b, (Generic.evEmb_val e h4 b).trans (hb.symm.trans ?_)⟩
+  rw [hE₀, show e a = J.chkEmb (G.chkEmb a) from rfl, ← J.chkEmb.map_ev, G.ev_gen]
+
+/-- Trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by smaller forcing notions, if there is a proper class of Woodin cardinals. -/
+theorem IsCompl.of_levyCol [Countable V] (hW : ManyWoodin V) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) {A T₀ T₁ α : V} (h : IsCompl (levyCol κ) A T₀ T₁ α) :
+    IsCompl ℙ A T₀ T₁ α where
+  isOrd := h.isOrd
+  tree₀ := h.tree₀
+  tree₁ := h.tree₁
+  proj₀ := h.proj₀
+  proj₁ := h.proj₁
+  generic G := by
+    obtain ⟨U, _, _, e, H, E, hE, h1⟩ := G.exists_absorbing hW hκ hP
+    refine SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun hx' => ?_⟩, fun hx => ?_⟩
+    · obtain ⟨y, hy, hy'⟩ := (G.chkEmb.disjoint_proj h.tree₀ h.tree₁).1 ⟨x, hx, hx'⟩
+      rw [h.proj₀] at hy
+      rw [h.proj₁] at hy'
+      exact (mem_sdiff.1 hy').2 hy
+    · obtain ⟨hxR, hx1⟩ := mem_sdiff.1 hx
+      obtain ⟨x', hx'⟩ := h1 x
+      have key : ∀ {T}, IsTreeOn T α → (x' ∈ proj (H.chkEmb T) (H.chkEmb α) ↔ x ∈ proj (G.chkEmb T) (G.chkEmb α)) := fun hT => by
+        rw [← E.mem_proj_iff (H.chkEmb.isTreeOn hT), ← e.mem_proj_iff (G.chkEmb.isTreeOn hT), hE, hE, hx']
+      rw [← key h.tree₀, h.generic H, mem_sdiff, key h.tree₁, mem_Rl]
+      exact ⟨E.isReal_iff.1 (by rw [hx']; exact e.isReal_iff.2 (mem_Rl.1 hxR)), hx1⟩
+
 theorem exists_failBP [Countable V] (hW : ManyWoodin V) {B : V} (hB : B ⊆ Rl V) (h : ¬ IsUB B) : ∃ κ τ : V, FailBP κ τ B := by
   by_contra hcon
   refine h (isUB_of_isCompl hB fun ℙ => ?_)
@@ -263,5 +273,7 @@ theorem IsSupercompact.exists_failBP [Countable V] {δ B : V} (hδ : IsSupercomp
   · change WitBP _ _ _ (e B) S N at h8
     rw [← r.ι.map_colP, ← r.ι.map_colR, ← hBr] at h8
     exact r.ι_full.witBP h8
+
+end ZFC
 
 end SetModel

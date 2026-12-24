@@ -18,7 +18,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 theorem app_cmp_of_isFunc {i j A M x : V} (hj : IsFunc j A M) (hx : x ∈ A) : app (cmp i j) x = app i (app j x) := by
   rw [cmp, hj.dom_eq, app_lam hx]

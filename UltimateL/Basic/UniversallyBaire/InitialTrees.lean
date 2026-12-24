@@ -18,7 +18,11 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- The pairs `(s, t)` of finite sequences whose initial segments satisfy `C`. -/
 noncomputable def iniTree (Y : V) (C : V → V → V → Prop) : V :=
@@ -74,7 +78,7 @@ theorem exists_of_mem_proj_iniTree (hC : DP fun c : Fin 3 → V => C (c 0) (c 1)
   rwa [rst_rst (Subset.refl _), rst_rst (Subset.refl _)] at h3
 
 /-- A sequence in an outer model whose initial segments satisfy the condition is a branch. -/
-theorem EndEmb.mem_proj_iniTree {U : Type v} [L.Structure U] [IsZFC U] (e : EndEmb V U) (hC : DP fun c : Fin 3 → V => C (c 0) (c 1) (c 2)) {x y : U}
+theorem EndEmb.mem_proj_iniTree {U : Type v} [L.Structure U] [IsZF U] (e : EndEmb V U) (hC : DP fun c : Fin 3 → V => C (c 0) (c 1) (c 2)) {x y : U}
     (hx : IsFunc x omega omega) (hy : IsFunc y omega (e Y))
     (h : ∀ k s t, k ∈ (omega : V) → IsFunc s (succ k) omega → IsFunc t (succ k) Y → e s = rst x (e (succ k)) → e t = rst y (e (succ k)) → C k s t) :
     x ∈ proj (e (iniTree Y C)) (e Y) := by
@@ -88,6 +92,16 @@ theorem EndEmb.mem_proj_iniTree {U : Type v} [L.Structure U] [IsZFC U] (e : EndE
   have hk1 := succ_subset_of_mem hn' hk
   exact h k _ _ (mem_omega_subset hn' k hk) (hs.rst hk1) (ht.rst hk1) (by rw [e.map_rst, ← hs', rst_rst (e.subset_iff.2 hk1)])
     (by rw [e.map_rst, ← ht', rst_rst (e.subset_iff.2 hk1)])
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+variable {Y : V} {C : V → V → V → Prop}
 
 /-- Two trees that decide the membership in `A` and whose projections cover the reals of the `ℙ`-generic extensions are complementing trees. -/
 theorem IsCompl.of_forall [Countable V] {ℙ : ForcingNotion V} {A T₀ T₁ α : V} (hA : A ⊆ Rl V) (hα : IsOrd α) (hT₀ : IsTreeOn T₀ α) (hT₁ : IsTreeOn T₁ α)
@@ -107,5 +121,9 @@ theorem IsCompl.of_forall [Countable V] {ℙ : ForcingNotion V} {A T₀ T₁ α 
   · exact h4 ((G.chkEmb.disjoint_proj hT₀ hT₁).1 ⟨x, hx, h⟩)
   · obtain ⟨hx, hxA⟩ := mem_sdiff.1 hx
     exact (h G x (mem_Rl.1 hx)).resolve_right hxA
+
+end
+
+end ZFC
 
 end SetModel

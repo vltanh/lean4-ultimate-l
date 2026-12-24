@@ -23,7 +23,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- A condition forces a formula if and only if the formula is true in all extensions by generic filters that contain the
 condition. -/

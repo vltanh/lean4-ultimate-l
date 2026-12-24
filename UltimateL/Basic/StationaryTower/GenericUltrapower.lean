@@ -26,7 +26,7 @@ universe u
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- `f` is a function of `V` with domain in the family `J`. -/
 def IsFnOn (J : Set V) (f : V) : Prop := ∃ a, a ∈ J ∧ IsFn f a
@@ -34,7 +34,7 @@ def IsFnOn (J : Set V) (f : V) : Prop := ∃ a, a ∈ J ∧ IsFn f a
 /-- `π` is the Mostowski collapse of the ultrapower of `V` by the generic filter `J` of a stationary tower, onto a transitive class of `V[J] = W`, as a
 function of the representatives: `π f = [f]`. The functions `f` and `g` are compared at the elements of a common refinement `c ∈ J` of their domains. The last
 clause says that the restriction of `π` to any set of `V` belongs to `W`. -/
-structure IsUltMap {W : Type u} [L.Structure W] [IsZFC W] (J : Set V) (i : V → W) (π : V → W) : Prop where
+structure IsUltMap {W : Type u} [L.Structure W] [IsZF W] (J : Set V) (i : V → W) (π : V → W) : Prop where
   mem_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f ∈ π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
     ∀ x, x ∈ c → app f (x ∩ sUnion (dom f)) ∈ app g (x ∩ sUnion (dom g)))
   eq_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f = π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
@@ -50,7 +50,11 @@ def IsJ {W : Type u} (J : Set V) (π : V → W) (x : V) (y : W) : Prop := ∃ a,
 
 end Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V} {ℙ : ForcingNotion V} {J : Generic ℙ} {hℙ : IsTower δ ℙ}
+variable {V : Type u} [L.Structure V]
+
+section ZFC
+
+variable [IsZFC V] {δ : V} {ℙ : ForcingNotion V} {J : Generic ℙ} {hℙ : IsTower δ ℙ}
   {W : Type u} [L.Structure W] [IsZFC W] {i : V → W}
 
 /-- The class of a function in the constructed ultrapower. -/
@@ -126,5 +130,7 @@ theorem IsUltMap.exists_isCollapse {π : V → W} (h : IsUltMap J.carrier i π) 
     have h2 := hg f.1 f.2 hfS (e y)
     rw [h1, hρ f.1 f.2, e.injective.eq_iff] at h2
     exact h2
+
+end ZFC
 
 end SetModel

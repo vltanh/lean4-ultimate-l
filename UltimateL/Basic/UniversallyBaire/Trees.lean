@@ -7,11 +7,11 @@ public import UltimateL.Basic.SetTheory.Mostowski
 /-!
 # Trees of finite sequences and their projections
 
-`Rl` is the set of the reals of a model of ZFC: the functions from `ω` to `ω`. A tree on `ω × Y` is a set of pairs of finite
+`Rl` is the set of the reals of a model of set theory: the functions from `ω` to `ω`. A tree on `ω × Y` is a set of pairs of finite
 sequences of the same length, closed under restriction (`IsTreeOn`), and `proj T Y` is the set of the reals `x` such that for
 some `y : ω → Y` all pairs `(x ↾ n, y ↾ n)` belong to `T`.
 
-An end embedding between models of ZFC preserves and reflects the existence of infinite branches (`EndEmb.desc_iff`), hence
+An end embedding of a model of ZFC in a model of ZF preserves and reflects the existence of infinite branches (`EndEmb.desc_iff`), hence
 membership in a projection (`EndEmb.mem_proj_iff`) and the disjointness of two projections (`EndEmb.disjoint_proj`).
 -/
 
@@ -21,7 +21,11 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Restrictions and sets of functions -/
 
@@ -89,33 +93,21 @@ theorem sUnion_succ {n : V} (hn : IsTrans n) : sUnion (succ n) = n := ext fun z 
     · exact hz
   · exact fun hz => ⟨n, by simp, hz⟩
 
-open Classical in
-/-- **Dependent choice**, for a relation that depends on the stage. -/
-theorem exists_dc {S s₀ : V} {R : V → V → V → Prop} (hR : DP fun c : Fin 3 → V => R (c 0) (c 1) (c 2)) (h0 : s₀ ∈ S)
-    (h : ∀ n, n ∈ (omega : V) → ∀ x, x ∈ S → ∃ y, y ∈ S ∧ R n x y) :
-    ∃ f, IsFunc f omega S ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → R n (app f n) (app f (succ n)) := by
-  have hR' : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => R (f c) (g c) (h c) :=
-    fun hf hg hh => (hR.subst (t := ![_, _, _]) fun i => by fin_cases i <;> assumption)
-  obtain ⟨C, hC, hC'⟩ := exists_fn (R := fun z y => y ∈ S ∧ R (pfst z) (psnd z) y) (prod omega S) fun z hz => by
-    obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
-    simpa using h a ha b hb
-  let s : V → V := recV fun n g => if n = ∅ then s₀ else app C (opair (sUnion n) (app g (sUnion n)))
+/-- Recursion along `ω`, for a definable operation that depends on the stage. -/
+theorem exists_rec_omega (s₀ : V) {T : V → V → V} (hT : DT fun c : Fin 2 → V => T (c 0) (c 1)) :
+    ∃ f, IsFn f omega ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → app f (succ n) = T n (app f n) := by
+  classical
+  have hT' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun c => T (f c) (g c) :=
+    fun hf hg => hT.subst (t := ![_, _]) fun i => by fin_cases i <;> assumption
+  let s : V → V := recV fun n g => if n = ∅ then s₀ else T (sUnion n) (app g (sUnion n))
   have hs : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => s (f c) := fun hf => by prove_def
-  have hs0 : s ∅ = s₀ := by
+  refine ⟨lam omega s, isFn_lam _, ?_, fun n hn => ?_⟩
+  · rw [app_lam empty_mem_omega]
     change recV _ _ = _
     rw [recV_eq, ite_eq_left rfl]
-  have hs1 : ∀ n, n ∈ (omega : V) → s (succ n) = app C (opair n (s n)) := fun n hn => by
+  · rw [app_lam hn, app_lam (succ_mem_omega hn)]
     change recV _ _ = _
     rw [recV_eq, ite_eq_right (succ_ne_empty n), sUnion_succ (isOrd_of_mem_omega hn).1, app_lam (by simp)]
-  have hS : ∀ n, n ∈ (omega : V) → s n ∈ S := fun n hn => by
-    refine omega_induction (P := fun n => s n ∈ S) (by prove_def) (hs0 ▸ h0) (fun n hn ih => ?_) hn
-    rw [hs1 n hn]
-    exact (hC' _ (opair_mem_prod.2 ⟨hn, ih⟩)).1
-  refine ⟨lam omega s, (isFn_lam _).isFunc fun n hn => ?_, ?_, fun n hn => ?_⟩
-  · rw [app_lam hn]; exact hS n hn
-  · rw [app_lam empty_mem_omega, hs0]
-  · rw [app_lam hn, app_lam (succ_mem_omega hn), hs1 n hn]
-    simpa using (hC' _ (opair_mem_prod.2 ⟨hn, hS n hn⟩)).2
 
 /-! ### Infinite descending sequences -/
 
@@ -125,18 +117,6 @@ def Desc (r : V) : Prop := ∃ f, IsFn f omega ∧ ∀ n, n ∈ (omega : V) → 
 @[defn] protected theorem DP.desc {f : (Fin n → V) → V} (hf : DT f) : DP fun c => Desc (f c) := by
   unfold SetModel.Desc; prove_def
 
-/-- A relation without infinite descending sequences has a collapsing function. -/
-theorem exists_collapse_of_not_desc {r : V} (h : ¬ Desc r) :
-    ∃ c : V, ∀ x y, opair y x ∈ r → app c y ∈ app c x := by
-  let S := sUnion (sUnion r)
-  obtain ⟨c, hc⟩ := exists_collapse (S := S) (R := fun y x => opair y x ∈ r) (by prove_def) fun B hB ⟨x₀, hx₀⟩ => by
-    by_contra hcon
-    push Not at hcon
-    obtain ⟨f, hf, -, h1⟩ := exists_dc (S := B) (R := fun _ x y => opair y x ∈ r) (by prove_def) hx₀
-      fun _ _ x hx => hcon x hx
-    exact h ⟨f, hf.isFn, h1⟩
-  exact ⟨c, fun x y hyx => (hc x (mem_sUnion_sUnion_right hyx) _).2 ⟨y, mem_sUnion_sUnion_left hyx, hyx, rfl⟩⟩
-
 /-- No function descends in the membership relation. -/
 theorem not_descending {c f : V} (h : ∀ n, n ∈ (omega : V) → app c (app f (succ n)) ∈ app c (app f n)) : False := by
   let B := repl omega fun n => app c (app f n)
@@ -144,24 +124,6 @@ theorem not_descending {c f : V} (h : ∀ n, n ∈ (omega : V) → app c (app f 
   obtain ⟨y, hy, h1⟩ := exists_disjoint (x := B) (nonempty_iff.2 ⟨_, (hB _).2 ⟨∅, empty_mem_omega, rfl⟩⟩)
   obtain ⟨n, hn, rfl⟩ := (hB y).1 hy
   exact h1 _ (h n hn) ((hB _).2 ⟨_, succ_mem_omega hn, rfl⟩)
-
-/-- The existence of an infinite descending sequence is absolute for end embeddings. -/
-theorem EndEmb.desc_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
-    {r : W} : Desc (e r) ↔ Desc r := by
-  constructor
-  · rintro ⟨f, hf, h⟩
-    by_contra hcon
-    obtain ⟨c, hc⟩ := exists_collapse_of_not_desc hcon
-    refine not_descending (c := e c) (f := f) fun n hn => ?_
-    obtain ⟨y, x, hyx, h1, h2⟩ := e.opair_mem.1 (h n hn)
-    rw [h1, h2, ← e.map_app, ← e.map_app, e.mem_iff]
-    exact hc x y hyx
-  · rintro ⟨f, hf, h⟩
-    refine ⟨e f, by rw [← e.map_omega, e.isFn_iff]; exact hf, fun n hn => ?_⟩
-    rw [← e.map_omega] at hn
-    obtain ⟨n, hn, rfl⟩ := e.mem_map.1 hn
-    rw [← e.map_succ, ← e.map_app, ← e.map_app, ← e.map_opair, e.mem_iff]
-    exact h n (e.mem_iff.1 hn)
 
 /-! ### Trees -/
 
@@ -349,5 +311,64 @@ theorem exists_mem_proj_iff_desc {S T Y Z : V} (hS : IsTreeOn S Y) (hT : IsTreeO
       rwa [x1 n hn, y1 n hn, rst_rst (x2 n hn), rst_rst (y2 n hn)] at h3
     · have h3 := hT.2 _ _ n (key n hn).2.2.2.2.2.2 hn
       rwa [x1 n hn, z1 n hn, rst_rst (x2 n hn), rst_rst (z2 n hn)] at h3
+
+end ZF
+
+/-! ### Dependent choice and descending sequences in models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+open Classical in
+/-- **Dependent choice**, for a relation that depends on the stage. -/
+theorem exists_dc {S s₀ : V} {R : V → V → V → Prop} (hR : DP fun c : Fin 3 → V => R (c 0) (c 1) (c 2)) (h0 : s₀ ∈ S)
+    (h : ∀ n, n ∈ (omega : V) → ∀ x, x ∈ S → ∃ y, y ∈ S ∧ R n x y) :
+    ∃ f, IsFunc f omega S ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → R n (app f n) (app f (succ n)) := by
+  have hR' : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => R (f c) (g c) (h c) :=
+    fun hf hg hh => (hR.subst (t := ![_, _, _]) fun i => by fin_cases i <;> assumption)
+  obtain ⟨C, hC, hC'⟩ := exists_fn (R := fun z y => y ∈ S ∧ R (pfst z) (psnd z) y) (prod omega S) fun z hz => by
+    obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
+    simpa using h a ha b hb
+  obtain ⟨f, hf, h1, h2⟩ := exists_rec_omega s₀ (T := fun n x => app C (opair n x)) (by prove_def)
+  have hS : ∀ n, n ∈ (omega : V) → app f n ∈ S := fun n hn => by
+    refine omega_induction (P := fun n => app f n ∈ S) (by prove_def) (h1 ▸ h0) (fun n hn ih => ?_) hn
+    rw [h2 n hn]
+    exact (hC' _ (opair_mem_prod.2 ⟨hn, ih⟩)).1
+  refine ⟨f, hf.isFunc hS, h1, fun n hn => ?_⟩
+  rw [h2 n hn]
+  simpa using (hC' _ (opair_mem_prod.2 ⟨hn, hS n hn⟩)).2
+
+/-- A relation without infinite descending sequences has a collapsing function. -/
+theorem exists_collapse_of_not_desc {r : V} (h : ¬ Desc r) :
+    ∃ c : V, ∀ x y, opair y x ∈ r → app c y ∈ app c x := by
+  let S := sUnion (sUnion r)
+  obtain ⟨c, hc⟩ := exists_collapse (S := S) (R := fun y x => opair y x ∈ r) (by prove_def) fun B hB ⟨x₀, hx₀⟩ => by
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨f, hf, -, h1⟩ := exists_dc (S := B) (R := fun _ x y => opair y x ∈ r) (by prove_def) hx₀
+      fun _ _ x hx => hcon x hx
+    exact h ⟨f, hf.isFn, h1⟩
+  exact ⟨c, fun x y hyx => (hc x (mem_sUnion_sUnion_right hyx) _).2 ⟨y, mem_sUnion_sUnion_left hyx, hyx, rfl⟩⟩
+
+/-- The existence of an infinite descending sequence is absolute for end embeddings. -/
+theorem EndEmb.desc_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZF U] (e : EndEmb W U)
+    {r : W} : Desc (e r) ↔ Desc r := by
+  constructor
+  · rintro ⟨f, hf, h⟩
+    by_contra hcon
+    obtain ⟨c, hc⟩ := exists_collapse_of_not_desc hcon
+    refine not_descending (c := e c) (f := f) fun n hn => ?_
+    obtain ⟨y, x, hyx, h1, h2⟩ := e.opair_mem.1 (h n hn)
+    rw [h1, h2, ← e.map_app, ← e.map_app, e.mem_iff]
+    exact hc x y hyx
+  · rintro ⟨f, hf, h⟩
+    refine ⟨e f, by rw [← e.map_omega, e.isFn_iff]; exact hf, fun n hn => ?_⟩
+    rw [← e.map_omega] at hn
+    obtain ⟨n, hn, rfl⟩ := e.mem_map.1 hn
+    rw [← e.map_succ, ← e.map_app, ← e.map_app, ← e.map_opair, e.mem_iff]
+    exact h n (e.mem_iff.1 hn)
+
+end ZFC
 
 end SetModel

@@ -17,7 +17,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- A finite set does not contain a copy of `ω`. -/
 theorem not_omega_leC_of_mem_fins {X s : V} (hs : s ∈ fins X) : ¬ omega ≼ᶜ s := by
@@ -84,7 +88,6 @@ theorem square_leC_ord {α : V} (hα : IsOrd α) (hω : omega ⊆ α) : prod α 
   · rw [hκω]; exact omega_prod_leC
   have hωκ : (omega : V) ∈ κ := ((isOrd_omega.subset_iff hκ).1 hω).resolve_right fun h => hκω h.symm
   -- the list of the pairs
-  obtain ⟨g, hg⟩ := exists_choice (prod κ κ)
   let mx : V → V := fun p => pfst p ∪ psnd p
   let sl : V → V := fun S => sep S fun p => ∀ q, q ∈ S → mx p ⊆ mx q
   have hsl : ∀ S p, p ∈ sl S ↔ p ∈ S ∧ ∀ q, q ∈ S → mx p ⊆ mx q := fun S p => mem_sep
@@ -95,13 +98,21 @@ theorem square_leC_ord {α : V} (hα : IsOrd α) (hω : omega ⊆ α) : prod α 
     rw [h1]
     exact ⟨hκ.union_mem hξ hη, opair_mem_prod.2 ⟨((hκ.mem hξ).mem_succ_iff h2).2 fun z hz => mem_union.2 (.inl hz),
       ((hκ.mem hη).mem_succ_iff h2).2 fun z hz => mem_union.2 (.inr hz)⟩⟩
-  have hne : ∀ S, S ⊆ prod κ κ → S ≠ ∅ → app g (sl S) ∈ sl S := fun S hS hS0 => by
+  -- the lexicographically first element of a set of pairs
+  let g₁ : V → V := fun S => lst fun ξ => ∃ η, opair ξ η ∈ S
+  let g : V → V := fun S => opair (g₁ S) (lst fun η => opair (g₁ S) η ∈ S)
+  have hg : ∀ S, S ⊆ prod κ κ → S ≠ ∅ → g S ∈ S := fun S hS hS0 => by
+    obtain ⟨p, hp⟩ := nonempty_iff.1 hS0
+    obtain ⟨ξ, η, hξ, -, rfl⟩ := mem_prod.1 (hS p hp)
+    obtain ⟨-, ⟨η', hη'⟩, -⟩ := lst_spec (P := fun ξ => ∃ η, opair ξ η ∈ S) (hκ.mem hξ) ⟨η, hp⟩
+    exact (lst_spec (P := fun η => opair (g₁ S) η ∈ S) (hκ.mem (opair_mem_prod.1 (hS _ hη')).2) hη').2.1
+  have hne : ∀ S, S ⊆ prod κ κ → S ≠ ∅ → g (sl S) ∈ sl S := fun S hS hS0 => by
     obtain ⟨p, hp⟩ := nonempty_iff.1 hS0
     obtain ⟨μ, -, ⟨q, hq, rfl⟩, hmin⟩ := (hκ.mem (hmx (hS p hp)).1).exists_least (P := fun μ => ∃ q, q ∈ S ∧ mx q = μ) ⟨p, hp, rfl⟩
     have h1 : q ∈ sl S := (hsl S q).2 ⟨hq, fun r hr => ((hκ.mem (hmx (hS r hr)).1).not_mem_iff
       (hκ.mem (hmx (hS q hq)).1)).1 fun h => hmin _ h ⟨r, hr, rfl⟩⟩
     exact hg (sl S) (fun z hz => hS z ((hsl S z).1 hz).1) (nonempty_iff.2 ⟨q, h1⟩)
-  obtain ⟨α', f, hα', hf, hran, hinj, hpick⟩ := exists_enum_of_pick (prod κ κ) (G := fun S => app g (sl S))
+  obtain ⟨α', f, hα', hf, hran, hinj, hpick⟩ := exists_enum_of_pick (prod κ κ) (G := fun S => g (sl S))
     fun S hS hS0 => ((hsl S _).1 (hne S hS hS0)).1
   have hfm : ∀ ξ, ξ ∈ α' → app f ξ ∈ prod κ κ := fun ξ hξ => hran ▸ mem_ran.2 ⟨ξ, hf.opair_app_mem hξ⟩
   -- the list is not longer than `κ`
@@ -138,13 +149,21 @@ theorem square_leC_ord {α : V} (hα : IsOrd α) (hω : omega ⊆ α) : prod α 
       (succ_leC_square (h4 _ empty_mem_omega) (h4 _ (succ_mem_omega empty_mem_omega))).trans h5
     have h8 := (leC_of_subset h6).trans h7
     exact hc _ h3 (h2.trans ((prod_leC h8 h8).trans h5))
-  obtain ⟨h, hh, h1⟩ := exists_fn (R := fun p ξ => ξ ∈ α' ∧ app f ξ = p) (prod κ κ) fun p hp => by
+  obtain ⟨h, hh, h1⟩ := exists_fn_of_unique (R := fun p ξ => ξ ∈ α' ∧ app f ξ = p) (prod κ κ) (fun p hp => by
     rw [← hran] at hp
     obtain ⟨ξ, hξ⟩ := mem_ran.1 hp
     have h2 := (opair_mem_prod.1 (hf.1 _ hξ)).1
-    exact ⟨ξ, h2, ((hf.opair_mem_iff h2).1 hξ).symm⟩
+    exact ⟨ξ, h2, ((hf.opair_mem_iff h2).1 hξ).symm⟩) fun p _ ξ η h2 h3 => hinj ξ η h2.1 h3.1 (h2.2.trans h3.2.symm)
   exact leC_of (F := app h) (fun p hp => hle _ (h1 p hp).1) fun p q hp hq h2 => by
     rw [← (h1 p hp).2, h2, (h1 q hq).2]
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **Hessenberg's theorem.** -/
 theorem square_leC {A : V} (h : omega ≼ᶜ A) : prod A A ≼ᶜ A := by
@@ -156,5 +175,7 @@ theorem square_leC {A : V} (h : omega ≼ᶜ A) : prod A A ≼ᶜ A := by
 theorem exists_succCard {A : V} (h : omega ≼ᶜ A) : ∃ μ : V, SmallCard μ ∧ ∀ α, α ∈ μ ↔ IsOrd α ∧ α ≼ᶜ A := by
   obtain ⟨μ, hμ, h1⟩ := exists_hartogs A
   exact ⟨μ, smallCard_hartogs h (square_leC h) hμ.1 h1, h1⟩
+
+end ZFC
 
 end SetModel

@@ -25,7 +25,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- The set `x` captures all the predense sets of `Q` that it contains. -/
 def CapturesAll (Q x : V) : Prop := ∀ D, D ∈ x → Predense Q D → ∃ b, b ∈ D ∧ b ∈ x ∧ x ∩ sUnion b ∈ b
@@ -38,6 +42,12 @@ def CapAll (Z Q p F X : V) : Prop := X ⊆ Z ∧ X ≼ᶜ omega ∧ ClosedUnder 
 
 theorem UP.exists_capAll : UP.{u} fun _ (c : Fin 4 → _) => ∃ X, CapAll (c 0) (c 1) (c 2) (c 3) X := by
   unfold CapAll CapturesAll Predense Pr ClosedUnder; prove_up
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 namespace Generic
 
@@ -134,6 +144,8 @@ theorem exists_closed_ext (hη : HasStrongEmb η) (J : Generic (towerQ η hl)) {
     exact ⟨b, hb, hbJ, mem_inter.2 ⟨hbY, i.mem_iff.2 (hZ _ (hJV hbJ))⟩, hU (hJV hbJ) hbY⟩
 
 end Generic
+
+section
 
 variable {η δ : V}
 
@@ -236,6 +248,12 @@ theorem HasStrongEmb.exists_capturesAll [Countable V] (hη : HasStrongEmb η) (h
   · exact isTrans_mem_Vs hl (fun x hx => mem_power.2 ((hm x).1 hx).1) (power_mem_Vs hl (Vs_mem_Vs hl (hl.2.2 _ hηδ)))
   · rw [hU]
     exact fun z hz => hZ z (isTrans_Vs hηO _ (sUnion_mem_Vs hη.1.1.1 (mem_condQ.1 hp).1) z hz)
+
+end
+
+section
+
+variable {η δ : V}
 
 namespace Generic
 
@@ -397,5 +415,9 @@ theorem exists_mem_restrict [Countable V] (hδ : HasStrongEmb δ) (hsup : ∀ ρ
     rw [evEmb_chk, h1, i.map_opair]
 
 end Generic
+
+end
+
+end ZFC
 
 end SetModel

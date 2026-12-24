@@ -25,13 +25,53 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The ordinal `l` is a fixed point of the beth function: a limit ordinal above `ω` that does not inject into any element of `V_l`. -/
 def IsBeth (l : V) : Prop := IsLim l ∧ omega ∈ l ∧ ∀ a, a ∈ Vs l → ¬ l ≼ᶜ a
 
 @[defn] protected theorem DP.isBeth {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsBeth (f c) := by
   unfold IsBeth; prove_def
+
+/-- The rank-initial segment `V_l`, as a structure. -/
+def seg (l : V) : L.Substructure V := classSub fun x => x ∈ Vs l
+
+@[simp] theorem mem_seg {l x : V} : x ∈ seg l ↔ x ∈ Vs l := Iff.rfl
+
+/-- The inclusion of `V_l` in the universe. -/
+def segEmb {l : V} (hl : IsOrd l) : EndEmb (seg l) V := classEmb fun x y hx hy => isTrans_Vs hl x hx y hy
+
+/-- There are arbitrarily large beth fixed points that are closed under a given definable function on the ordinals. -/
+theorem exists_isBeth {α₀ : V} (hα₀ : IsOrd α₀) {G : V → V} (hG : DT fun c : Fin 1 → V => G (c 0))
+    (hGo : ∀ α, IsOrd α → IsOrd (G α)) : ∃ l : V, IsBeth l ∧ α₀ ∈ l ∧ ∀ α, α ∈ l → G α ∈ l := by
+  have hG' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf => hG.subst (t := fun _ => _) fun _ => hf
+  let H : V → V := fun a => lst fun κ : V => ¬ κ ≼ᶜ Vs a
+  have hH : ∀ a, IsOrd (H a) ∧ ¬ H a ≼ᶜ Vs a := fun a => by
+    obtain ⟨κ, hκ, h⟩ := exists_hartogs (Vs a)
+    exact ⟨isOrd_lst _, (lst_spec (V := V) hκ.1 (P := fun κ => ¬ κ ≼ᶜ Vs a) (fun h1 => mem_irrefl κ ((h κ).2 ⟨hκ.1, h1⟩))
+      (by prove_def)).2.1⟩
+  obtain ⟨l, hl, h1, h2, -⟩ := exists_closed_stage isReg_omega (hα₀.union isOrd_omega) (G := fun a => G a ∪ H a)
+    (by prove_def) fun α hα => (hGo α hα).union (hH α).1
+  have hsub : ∀ {a b : V}, IsOrd a → a ∪ b ∈ l → a ∈ l := fun {a b} ha h =>
+    ha.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inl hz)) h
+  have hsub' : ∀ {a b : V}, IsOrd b → a ∪ b ∈ l → b ∈ l := fun {a b} ha h =>
+    ha.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inr hz)) h
+  refine ⟨l, ⟨hl, hsub' isOrd_omega h1, fun a ha h => ?_⟩, hsub hα₀ h1, fun α hα => hsub (hGo α (hl.1.mem hα)) (h2 α hα)⟩
+  obtain ⟨β, hβ, haβ⟩ := mem_Vs'.1 ha
+  have h3 := hsub' (hH β).1 (h2 β hβ)
+  exact (hH β).2 ((leC_of_subset (hl.1.1 _ h3)).trans (h.trans (leC_of_subset haβ)))
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
 
 namespace IsBeth
 
@@ -166,14 +206,6 @@ theorem exists_mem_Vs_of_sigma1 [Countable V] {κ t : V} (hκ : SmallCard κ) (h
         funext i; refine Fin.lastCases (by simp) (fun i => by simp) i] at this)
   simpa using h2
 
-/-- The rank-initial segment `V_l`, as a structure. -/
-def seg (l : V) : L.Substructure V := classSub fun x => x ∈ Vs l
-
-@[simp] theorem mem_seg {l x : V} : x ∈ seg l ↔ x ∈ Vs l := Iff.rfl
-
-/-- The inclusion of `V_l` in the universe. -/
-def segEmb {l : V} (hl : IsOrd l) : EndEmb (seg l) V := classEmb fun x y hx hy => isTrans_Vs hl x hx y hy
-
 namespace IsBeth
 
 variable {l : V}
@@ -204,27 +236,6 @@ theorem realize_of_pi2 [Countable V] (hl : IsBeth l) {φ : L.BoundedFormula Empt
 
 end IsBeth
 
-/-- There are arbitrarily large beth fixed points that are closed under a given definable function on the ordinals. -/
-theorem exists_isBeth {α₀ : V} (hα₀ : IsOrd α₀) {G : V → V} (hG : DT fun c : Fin 1 → V => G (c 0))
-    (hGo : ∀ α, IsOrd α → IsOrd (G α)) : ∃ l : V, IsBeth l ∧ α₀ ∈ l ∧ ∀ α, α ∈ l → G α ∈ l := by
-  have hG' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf => hG.subst (t := fun _ => _) fun _ => hf
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  let H : V → V := fun a => lst fun κ : V => ¬ κ ≼ᶜ Vs a
-  have hH : ∀ a, IsOrd (H a) ∧ ¬ H a ≼ᶜ Vs a := fun a => by
-    obtain ⟨κ, hκ, h⟩ := exists_hartogs (Vs a)
-    exact ⟨isOrd_lst _, (lst_spec (V := V) hκ.1 (P := fun κ => ¬ κ ≼ᶜ Vs a) (fun h1 => mem_irrefl κ ((h κ).2 ⟨hκ.1, h1⟩))
-      (by prove_def)).2.1⟩
-  obtain ⟨l, hl, h1, h2, -⟩ := exists_closed_stage hω₁.smallCard.1 (hα₀.union isOrd_omega) (G := fun a => G a ∪ H a)
-    (by prove_def) fun α hα => (hGo α hα).union (hH α).1
-  have hsub : ∀ {a b : V}, IsOrd a → a ∪ b ∈ l → a ∈ l := fun {a b} ha h =>
-    ha.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inl hz)) h
-  have hsub' : ∀ {a b : V}, IsOrd b → a ∪ b ∈ l → b ∈ l := fun {a b} ha h =>
-    ha.mem_of_subset_of_mem hl.1 (fun z hz => mem_union.2 (.inr hz)) h
-  refine ⟨l, ⟨hl, hsub' isOrd_omega h1, fun a ha h => ?_⟩, hsub hα₀ h1, fun α hα => hsub (hGo α (hl.1.mem hα)) (h2 α hα)⟩
-  obtain ⟨β, hβ, haβ⟩ := mem_Vs'.1 ha
-  have h3 := hsub' (hH β).1 (h2 β hβ)
-  exact (hH β).2 ((leC_of_subset (hl.1.1 _ h3)).trans (h.trans (leC_of_subset haβ)))
-
 /-- There are arbitrarily large uncountable regular cardinals. -/
 theorem exists_smallCard_mem {α : V} (hα : IsOrd α) : ∃ κ : V, SmallCard κ ∧ α ∈ κ := by
   obtain ⟨k, hk, hαk, -⟩ := exists_add_omega (hα.union isOrd_omega)
@@ -234,5 +245,7 @@ theorem exists_smallCard_mem {α : V} (hα : IsOrd α) : ∃ κ : V, SmallCard �
   exact ⟨κ, smallCard_hartogs (leC_of_subset h1) (leC_of_subset fun p hp => by
     obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hp
     exact opair_mem_Vs hk ha hb) hκ.1 h, (h _).2 ⟨hα, leC_of_subset h2⟩⟩
+
+end ZFC
 
 end SetModel

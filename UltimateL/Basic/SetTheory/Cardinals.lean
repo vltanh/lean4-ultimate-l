@@ -3,14 +3,18 @@ module
 public import UltimateL.Basic.SetTheory.Choice
 
 /-!
-# Cardinality inside a model of ZFC
+# Cardinality inside a model of set theory
 
 * `x ≼ᶜ y`: there is an injection from `x` to `y`;
 * `SizeLt x κ`: `x` injects into an element of the ordinal `κ`, which for a cardinal `κ` says that
   `x` has size less than `κ`;
 * `IsCard`, `IsReg`, `IsStrongLimit`, `IsInacc`: cardinals, infinite regular cardinals, strong limits
   and inaccessible cardinals;
-* `IsOmega1 κ`: `κ` is the first uncountable ordinal.
+* `IsOmega1 κ`: `κ` is the first uncountable ordinal;
+* `exists_hartogs`: in a model of ZF, for every set there is a cardinal that does not inject into it.
+
+In a model of ZFC every set has a cardinal (`exists_card`) and an image of a set is no larger than the set (`repl_leC`). In a model of ZF this holds
+for ordinals (`IsOrd.exists_card`, `repl_leC_of_leC_ord`).
 -/
 
 @[expose] public section
@@ -77,7 +81,9 @@ def IsOmega1 (κ : V) : Prop := IsOrd κ ∧ ∀ α, α ∈ κ ↔ IsOrd α ∧ 
 
 end Z
 
-variable [IsZFC V]
+section ZF
+
+variable [IsZF V]
 
 /-! ### Injections -/
 
@@ -99,27 +105,39 @@ theorem LeC.trans {x y z : V} (h : x ≼ᶜ y) (h' : y ≼ᶜ z) : x ≼ᶜ z :=
   exact leC_of (F := fun a => app g (app f a)) (fun a ha => hg.app_mem (hf.app_mem ha))
     fun a b ha hb h => hf' a b ha hb (hg' _ _ (hf.app_mem ha) (hf.app_mem hb) h)
 
-/-- The image of a set under a definable operation is no larger than the set. -/
-theorem repl_leC (x : V) {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) :
+/-- The image of a set of ordinals, or of a set that injects into an ordinal, under a definable operation is no larger than the set. -/
+theorem repl_leC_of_leC_ord {x α : V} (hα : IsOrd α) (hx : x ≼ᶜ α) {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) :
     repl x F ≼ᶜ x := by
   have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
     hF.subst (t := fun _ => _) fun _ => hf
-  obtain ⟨g, hg⟩ := exists_choice x
-  have hmem : ∀ z a, a ∈ sep x (fun a => F a = z) ↔ a ∈ x ∧ F a = z := fun z a => mem_sep
-  have key : ∀ z, z ∈ repl x F → app g (sep x fun a => F a = z) ∈ sep x fun a => F a = z :=
-    fun z hz => by
-      obtain ⟨a, ha, rfl⟩ := (mem_repl hF).1 hz
-      exact hg _ (fun w hw => ((hmem _ w).1 hw).1) (nonempty_iff.2 ⟨a, (hmem _ a).2 ⟨ha, rfl⟩⟩)
-  refine leC_of (F := fun z => app g (sep x fun a => F a = z)) (fun z hz => ((hmem _ _).1 (key z hz)).1)
-    fun z w hz hw h => ?_
-  rw [← ((hmem _ _).1 (key z hz)).2, ← ((hmem _ _).1 (key w hw)).2]
-  exact congrArg F h
+  obtain ⟨i, hi, hinj⟩ := hx
+  obtain ⟨g, -, hg⟩ := exists_fn_ord (R := fun z ξ => ∃ a, a ∈ x ∧ app i a = ξ ∧ F a = z) (repl x F) fun z hz => by
+    obtain ⟨a, ha, rfl⟩ := (mem_repl hF).1 hz
+    exact ⟨app i a, hα.mem (hi.app_mem ha), a, ha, rfl, rfl⟩
+  obtain ⟨h, -, hh⟩ := exists_fn_of_unique (R := fun z a => a ∈ x ∧ app i a = app g z) (repl x F) (fun z hz => by
+    obtain ⟨-, ⟨a, ha, h1, -⟩, -⟩ := hg z hz
+    exact ⟨a, ha, h1⟩) fun z _ a b h1 h2 => hinj a b h1.1 h2.1 (h1.2.trans h2.2.symm)
+  have key : ∀ z, z ∈ repl x F → F (app h z) = z := fun z hz => by
+    obtain ⟨-, ⟨a, ha, h1, h2⟩, -⟩ := hg z hz
+    obtain ⟨h3, h4⟩ := hh z hz
+    rwa [hinj _ _ h3 ha (h4.trans h1.symm)]
+  exact leC_of (F := app h) (fun z hz => (hh z hz).1) fun z w hz hw h1 => by rw [← key z hz, h1, key w hw]
 
-/-- A set is no larger than any set that some function maps onto it. -/
-theorem leC_of_surj {x y : V} {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ x ∧ F a = b)
-    (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) : y ≼ᶜ x :=
+/-- A set that some function maps an ordinal onto is no larger than the ordinal. -/
+theorem leC_of_surj_ord {α y : V} (hα : IsOrd α) {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ α ∧ F a = b)
+    (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) : y ≼ᶜ α :=
   (leC_of_subset fun b hb => by
-    obtain ⟨a, ha, rfl⟩ := h b hb; exact mem_repl_of_mem ha hF).trans (repl_leC x hF)
+    obtain ⟨a, ha, rfl⟩ := h b hb; exact mem_repl_of_mem ha hF).trans (repl_leC_of_leC_ord hα (.refl α) hF)
+
+/-- A set that a definable injective operation on `x` maps onto is no larger than `x`. -/
+theorem leC_of_bij {x y : V} {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ x ∧ F a = b)
+    (hinj : ∀ a b, a ∈ x → b ∈ x → F a = F b → a = b)
+    (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) : y ≼ᶜ x := by
+  have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
+    hF.subst (t := fun _ => _) fun _ => hf
+  obtain ⟨g, -, hg⟩ := exists_fn_of_unique (R := fun b a => a ∈ x ∧ F a = b) y h fun b _ a a' h1 h2 =>
+    hinj a a' h1.1 h2.1 (h1.2.trans h2.2.symm)
+  exact leC_of (F := app g) (fun b hb => (hg b hb).1) fun b b' hb hb' h1 => by rw [← (hg b hb).2, h1, (hg b' hb').2]
 
 theorem prod_leC {x x' y y' : V} (h : x ≼ᶜ x') (h' : y ≼ᶜ y') : prod x y ≼ᶜ prod x' y' := by
   obtain ⟨f, hf, hfi⟩ := h
@@ -157,61 +175,58 @@ theorem prod_leC {x x' y y' : V} (h : x ≼ᶜ x') (h' : y ≼ᶜ y') : prod x y
 theorem SizeLt.mono {x y κ : V} (h : x ≼ᶜ y) (hy : SizeLt y κ) : SizeLt x κ :=
   let ⟨α, hα, h'⟩ := hy; ⟨α, hα, h.trans h'⟩
 
-/-- Every set has a cardinal: a least ordinal into which it injects. -/
-theorem exists_card (x : V) : ∃ κ, IsCard κ ∧ x ≼ᶜ κ ∧ κ ≼ᶜ x := by
-  obtain ⟨α, f, hα, hf, hfx, hinj⟩ := exists_ordinal_enum x
-  have h1 : x ≼ᶜ α := leC_of_surj (F := fun a => app f a) fun b hb => by
-    rw [← hfx, mem_ran] at hb
-    obtain ⟨a, ha⟩ := hb
-    have haα := (opair_mem_prod.1 (hf.1 _ ha)).1
-    exact ⟨a, haα, ((hf.opair_mem_iff haα).1 ha).symm⟩
-  have h2 : α ≼ᶜ x := ⟨f, hfx ▸ hf, hinj⟩
-  obtain ⟨κ, hκ, hxκ, hmin⟩ := hα.exists_least (P := fun κ => x ≼ᶜ κ) h1
-  have h3 : κ ⊆ α := (hα.not_mem_iff hκ).1 fun h => hmin α h h1
-  exact ⟨κ, ⟨hκ, fun β hβ h => hmin β hβ (hxκ.trans h)⟩, hxκ, (leC_of_subset h3).trans h2⟩
+/-- An ordinal has a cardinal: the least ordinal into which it injects. -/
+theorem IsOrd.exists_card {α : V} (hα : IsOrd α) : ∃ κ, IsCard κ ∧ κ ⊆ α ∧ α ≼ᶜ κ := by
+  obtain ⟨κ, hκ, h1, hmin⟩ := hα.exists_least (P := fun κ => α ≼ᶜ κ) (.refl α)
+  exact ⟨κ, ⟨hκ, fun β hβ h => hmin β hβ (h1.trans h)⟩, (hα.not_mem_iff hκ).1 fun h => hmin α h (.refl α), h1⟩
 
-/-- Two sets are comparable in size. -/
-theorem leC_total (x y : V) : x ≼ᶜ y ∨ y ≼ᶜ x := by
-  obtain ⟨κ, hκ, h1, h2⟩ := exists_card x
-  obtain ⟨μ, hμ, h3, h4⟩ := exists_card y
-  rcases hκ.1.mem_or_subset hμ.1 with h | h
-  · exact .inl ((h1.trans (leC_of_subset (hμ.1.1 κ h))).trans h4)
-  · exact .inr ((h3.trans (leC_of_subset h)).trans h2)
+/-- An ordinal that injects into `x` is determined by the images of its elements under the injection. -/
+private theorem subset_of_images {x α β f g : V} (hα : IsOrd α) (hβ : IsOrd β) (hf : IsInj f α x) (hg : IsInj g β x)
+    (h : repl α (fun ξ => repl ξ (app f)) = repl β fun ξ => repl ξ (app g)) : α ⊆ β := by
+  have him : ∀ {γ i : V}, IsOrd γ → IsInj i γ x → ∀ ξ η, ξ ∈ γ → η ∈ γ → repl ξ (app i) ⊆ repl η (app i) → ξ ⊆ η :=
+    fun hγ hi ξ η hξ hη h1 z hz => by
+      obtain ⟨w, hw, h2⟩ := (mem_repl).1 (h1 _ (mem_repl_of_mem hz))
+      rwa [hi.2 z w (hγ.trans hz hξ) (hγ.trans hw hη) h2]
+  have hmono : ∀ {i ξ η : V}, ξ ⊆ η → repl ξ (app i) ⊆ repl η (app i) := fun h1 z hz => by
+    obtain ⟨w, hw, rfl⟩ := (mem_repl).1 hz
+    exact mem_repl_of_mem (h1 w hw)
+  have key : ∀ ξ, ξ ∈ α → ξ ∈ β ∧ repl ξ (app f) = repl ξ (app g) := by
+    intro ξ hξ
+    refine mem_induction (P := fun ξ => ξ ∈ α → ξ ∈ β ∧ repl ξ (app f) = repl ξ (app g)) (by prove_def) (fun ξ ih hξ => ?_) ξ hξ
+    have hξo := hα.mem hξ
+    obtain ⟨ζ, hζ, h1⟩ := (mem_repl).1 (h ▸ mem_repl_of_mem (F := fun ξ => repl ξ (app f)) hξ)
+    have hζo := hβ.mem hζ
+    rcases hξo.trichotomy hζo with h2 | rfl | h2
+    · have hξβ := hβ.trans h2 hζ
+      obtain ⟨η, hη, h3⟩ := (mem_repl).1 (h.symm ▸ mem_repl_of_mem (F := fun ξ => repl ξ (app g)) hξβ)
+      have h4 : η ⊆ ξ := him hα hf η ξ hη hξ (h3 ▸ h1 ▸ hmono (hζo.1 ξ h2))
+      rcases ((hα.mem hη).subset_iff hξo).1 h4 with h5 | rfl
+      · have h6 := (ih η h5 hη).2
+        exact (mem_irrefl η (him hβ hg ξ η hξβ (ih η h5 hη).1 (by rw [h3, h6]; exact Subset.refl _) η h5)).elim
+      · exact ⟨hξβ, h3.symm⟩
+    · exact ⟨hζ, h1⟩
+    · have h3 := (ih ζ h2 (hα.trans h2 hξ)).2
+      exact (mem_irrefl ζ (him hα hf ξ ζ hξ (hα.trans h2 hξ) (by rw [h1, h3]; exact Subset.refl _) ζ h2)).elim
+  exact fun ξ hξ => (key ξ hξ).1
 
-theorem IsCard.sizeLt_iff {κ x : V} (hκ : IsCard κ) : SizeLt x κ ↔ ¬ κ ≼ᶜ x := by
-  constructor
-  · rintro ⟨α, hα, h⟩ h'; exact hκ.2 α hα (h'.trans h)
-  · intro h
-    obtain ⟨μ, hμ, h1, h2⟩ := exists_card x
-    rcases hμ.1.mem_or_subset hκ.1 with h3 | h3
-    · exact ⟨μ, h3, h1⟩
-    · exact (h ((leC_of_subset h3).trans h2)).elim
-
-/-- **Hartogs.** For every set there is a cardinal that does not inject into it. -/
+/-- **Hartogs.** For every set there is a cardinal that does not inject into it. An ordinal `α` with an injection `f` into `x` is determined by the
+set of the `f[ξ]` for `ξ ∈ α`, so that the ordinals that inject into `x` form a set. -/
 theorem exists_hartogs (x : V) : ∃ κ : V, IsCard κ ∧ ∀ α, α ∈ κ ↔ IsOrd α ∧ α ≼ᶜ x := by
-  -- ordinals that inject into `x` are ranks of transports of well-orders on subsets of `x`; it is
-  -- enough to bound them by the cardinal of the power set
-  obtain ⟨μ, hμ, h1, -⟩ := exists_card (power x)
-  have hbound : ∀ α, IsOrd α → α ≼ᶜ x → α ∈ μ := by
-    intro α hα hαx
-    by_contra hcon
-    have h2 : power x ≼ᶜ x :=
-      (h1.trans (leC_of_subset ((hα.not_mem_iff hμ.1).1 hcon))).trans hαx
-    -- Cantor's theorem
-    obtain ⟨f, hf, hfi⟩ := h2
-    have hmem : ∀ z, z ∈ sep x (fun z => ∀ y, y ∈ power x → app f y = z → z ∉ y) ↔
-        z ∈ x ∧ ∀ y, y ∈ power x → app f y = z → z ∉ y := fun z => mem_sep
-    have hD : sep x (fun z => ∀ y, y ∈ power x → app f y = z → z ∉ y) ∈ power x :=
-      mem_power.2 fun z hz => ((hmem z).1 hz).1
-    by_cases h : app f (sep x fun z => ∀ y, y ∈ power x → app f y = z → z ∉ y) ∈
-        sep x fun z => ∀ y, y ∈ power x → app f y = z → z ∉ y
-    · exact ((hmem _).1 h).2 _ hD rfl h
-    · refine h ((hmem _).2 ⟨hf.app_mem hD, fun y hy hyz hz => ?_⟩)
-      rw [hfi _ _ hy hD hyz] at hz
-      exact h hz
-  have hmem : ∀ α, α ∈ sep μ (fun α => IsOrd α ∧ α ≼ᶜ x) ↔ IsOrd α ∧ α ≼ᶜ x := fun α => by
-    rw [mem_sep, and_iff_right_iff_imp]; exact fun h => hbound α h.1 h.2
-  have hord : IsOrd (sep μ fun α => IsOrd α ∧ α ≼ᶜ x) := by
+  obtain ⟨μ, hμ⟩ := IsZF.replacement (fun S α => IsOrd α ∧ ∃ f, IsInj f α x ∧ S = repl α fun ξ => repl ξ (app f)) (by prove_def)
+    (power (power x)) (by
+      rintro S - α β ⟨h1, f, h2, rfl⟩ ⟨h3, g, h4, h5⟩
+      exact Subset.antisymm (subset_of_images h1 h3 h2 h4 h5) (subset_of_images h3 h1 h4 h2 h5.symm))
+  have hmem : ∀ α, α ∈ μ ↔ IsOrd α ∧ α ≼ᶜ x := fun α => by
+    rw [hμ]
+    constructor
+    · rintro ⟨S, -, h1, f, h2, -⟩; exact ⟨h1, f, h2⟩
+    · rintro ⟨h1, f, h2⟩
+      refine ⟨_, mem_power.2 fun s hs => ?_, h1, f, h2, rfl⟩
+      obtain ⟨ξ, hξ, rfl⟩ := (mem_repl).1 hs
+      refine mem_power.2 fun z hz => ?_
+      obtain ⟨η, hη, rfl⟩ := (mem_repl).1 hz
+      exact h2.1.app_mem (h1.trans hη hξ)
+  have hord : IsOrd μ := by
     refine ⟨fun α hα β hβ => ?_, fun α hα => ((hmem α).1 hα).1.1⟩
     obtain ⟨h2, h3⟩ := (hmem α).1 hα
     exact (hmem β).2 ⟨h2.mem hβ, (leC_of_subset (h2.1 β hβ)).trans h3⟩
@@ -255,5 +270,85 @@ theorem IsReg.isCard {κ : V} (h : IsReg κ) : IsCard κ := by
   have h2 := hb _ (hf.app_mem h1)
   rw [app_lam (hf.app_mem h1), hF _ h1, ite_eq_left h1] at h2
   exact mem_asymm h2 (mem_succ.2 (.inr rfl))
+
+/-- `ω` is regular: a function from a natural number to `ω` is bounded. -/
+theorem isReg_omega : IsReg (omega : V) := by
+  refine ⟨isLim_omega, fun k hk f hf => ?_⟩
+  refine omega_induction (P := fun n => n ⊆ k → ∃ β, β ∈ (omega : V) ∧ ∀ ξ, ξ ∈ n → app f ξ ∈ β) (by prove_def)
+    (fun _ => ⟨∅, empty_mem_omega, fun ξ hξ => (notMem_empty ξ hξ).elim⟩) (fun n _ ih hn => ?_) hk (Subset.refl k)
+  obtain ⟨β, hβ, h⟩ := ih fun ξ hξ => hn ξ (mem_succ.2 (.inl hξ))
+  have h1 := hf.app_mem (hn n (mem_succ.2 (.inr rfl)))
+  have hO := isOrd_omega.mem hβ
+  rcases (isOrd_omega.mem (succ_mem_omega h1)).mem_or_subset hO with h2 | h2
+  · refine ⟨β, hβ, fun ξ hξ => ?_⟩
+    rcases mem_succ.1 hξ with hξ | rfl
+    · exact h ξ hξ
+    · exact hO.trans (mem_succ.2 (.inr rfl)) h2
+  · refine ⟨_, succ_mem_omega h1, fun ξ hξ => ?_⟩
+    rcases mem_succ.1 hξ with hξ | rfl
+    · exact h2 _ (h ξ hξ)
+    · exact mem_succ.2 (.inr rfl)
+
+end ZF
+
+/-! ### Cardinals in models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
+
+/-- The image of a set under a definable operation is no larger than the set. -/
+theorem repl_leC (x : V) {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) :
+    repl x F ≼ᶜ x := by
+  have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
+    hF.subst (t := fun _ => _) fun _ => hf
+  obtain ⟨g, hg⟩ := exists_choice x
+  have hmem : ∀ z a, a ∈ sep x (fun a => F a = z) ↔ a ∈ x ∧ F a = z := fun z a => mem_sep
+  have key : ∀ z, z ∈ repl x F → app g (sep x fun a => F a = z) ∈ sep x fun a => F a = z :=
+    fun z hz => by
+      obtain ⟨a, ha, rfl⟩ := (mem_repl hF).1 hz
+      exact hg _ (fun w hw => ((hmem _ w).1 hw).1) (nonempty_iff.2 ⟨a, (hmem _ a).2 ⟨ha, rfl⟩⟩)
+  refine leC_of (F := fun z => app g (sep x fun a => F a = z)) (fun z hz => ((hmem _ _).1 (key z hz)).1)
+    fun z w hz hw h => ?_
+  rw [← ((hmem _ _).1 (key z hz)).2, ← ((hmem _ _).1 (key w hw)).2]
+  exact congrArg F h
+
+/-- A set is no larger than any set that some function maps onto it. -/
+theorem leC_of_surj {x y : V} {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ x ∧ F a = b)
+    (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) : y ≼ᶜ x :=
+  (leC_of_subset fun b hb => by
+    obtain ⟨a, ha, rfl⟩ := h b hb; exact mem_repl_of_mem ha hF).trans (repl_leC x hF)
+
+/-- Every set has a cardinal: a least ordinal into which it injects. -/
+theorem exists_card (x : V) : ∃ κ, IsCard κ ∧ x ≼ᶜ κ ∧ κ ≼ᶜ x := by
+  obtain ⟨α, f, hα, hf, hfx, hinj⟩ := exists_ordinal_enum x
+  have h1 : x ≼ᶜ α := leC_of_surj (F := fun a => app f a) fun b hb => by
+    rw [← hfx, mem_ran] at hb
+    obtain ⟨a, ha⟩ := hb
+    have haα := (opair_mem_prod.1 (hf.1 _ ha)).1
+    exact ⟨a, haα, ((hf.opair_mem_iff haα).1 ha).symm⟩
+  have h2 : α ≼ᶜ x := ⟨f, hfx ▸ hf, hinj⟩
+  obtain ⟨κ, hκ, hxκ, hmin⟩ := hα.exists_least (P := fun κ => x ≼ᶜ κ) h1
+  have h3 : κ ⊆ α := (hα.not_mem_iff hκ).1 fun h => hmin α h h1
+  exact ⟨κ, ⟨hκ, fun β hβ h => hmin β hβ (hxκ.trans h)⟩, hxκ, (leC_of_subset h3).trans h2⟩
+
+/-- Two sets are comparable in size. -/
+theorem leC_total (x y : V) : x ≼ᶜ y ∨ y ≼ᶜ x := by
+  obtain ⟨κ, hκ, h1, h2⟩ := exists_card x
+  obtain ⟨μ, hμ, h3, h4⟩ := exists_card y
+  rcases hκ.1.mem_or_subset hμ.1 with h | h
+  · exact .inl ((h1.trans (leC_of_subset (hμ.1.1 κ h))).trans h4)
+  · exact .inr ((h3.trans (leC_of_subset h)).trans h2)
+
+theorem IsCard.sizeLt_iff {κ x : V} (hκ : IsCard κ) : SizeLt x κ ↔ ¬ κ ≼ᶜ x := by
+  constructor
+  · rintro ⟨α, hα, h⟩ h'; exact hκ.2 α hα (h'.trans h)
+  · intro h
+    obtain ⟨μ, hμ, h1, h2⟩ := exists_card x
+    rcases hμ.1.mem_or_subset hκ.1 with h3 | h3
+    · exact ⟨μ, h3, h1⟩
+    · exact (h ((leC_of_subset h3).trans h2)).elim
+
+end ZFC
 
 end SetModel

@@ -27,7 +27,11 @@ universe u
 
 open NameSpace Descent
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The filter `g` on `P` meets, in an element of `c`, each predense set of `c`. -/
 def CGen (P R c g : V) : Prop := ∀ D, D ∈ c → D ⊆ P → (∀ q, q ∈ P → ∃ d, d ∈ D ∧ ∃ r, Le P R r q ∧ Le P R r d) → ∃ d, d ∈ D ∧ d ∈ c ∧ d ∈ g
@@ -42,38 +46,9 @@ noncomputable def genSet (κ T : V) : V := sep (power (Vs κ)) fun c => c ≼ᶜ
 
 theorem mem_genSet {κ T c : V} : c ∈ genSet κ T ↔ c ⊆ Vs κ ∧ c ≼ᶜ omega ∧ ∃ g, g ∈ T ∧ CGen (colP κ) (colR κ) c g := by rw [genSet, mem_sep, mem_power]
 
-theorem fins_omega_leC : fins (omega : V) ≼ᶜ omega := by
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  exact hω₁.sizeLt_iff.1 (fins_sizeLt hω₁.smallCard (hω₁.sizeLt_iff.2 (.refl _)))
-
 theorem fins_subset_Vs {κ : V} (hκ : IsLim κ) : fins (Vs κ) ⊆ Vs κ := fun s hs =>
   fins_induction (P := fun s => s ∈ Vs κ) (isTrans_mem_Vs hκ (fun z hz => (notMem_empty z hz).elim) (ord_mem_Vs hκ (empty_mem_lim hκ)))
     (fun _ _ _ hx ih => union_mem_Vs hκ ih (upair_mem_Vs hκ hx hx)) hs (by prove_def)
-
-/-- Below an inaccessible cardinal `κ` there is `β` such that `V_β` is closed under a given function on the finite subsets of `V_κ`. -/
-theorem IsInacc.exists_closed_Vs {κ F : V} (hκ : IsInacc κ) (hF : IsFunc F (fins (Vs κ)) (fins (Vs κ))) : ∃ β, β ∈ κ ∧ ∅ ∈ β ∧ ClosedUnder F (Vs β) := by
-  have hl : IsLim κ := hκ.1.1
-  have hs := hκ.smallCard
-  obtain ⟨θ, -, hθ⟩ := exists_fn (R := fun x y => y ∈ κ ∧ ∀ s, s ∈ fins (Vs x) → app F s ⊆ Vs y) κ (fun x hx => by
-    have hxκ : Vs x ⊆ Vs κ := Vs_mono (hl.1.mem hx) hl.1 (hl.1.1 x hx)
-    have hsz : SizeLt (fins (Vs x)) κ := SmallCard.subset (fun s hs => mem_power.2 (fins_subset hs)) (hκ.power (hκ.sizeLt_of_mem (Vs_mem_Vs hl hx)))
-    obtain ⟨β, hβ, h1⟩ := hs.bounded hsz (F := fun s => rk (app F s)) (by prove_def) fun s hs =>
-      (mem_Vs hl.1).1 (fins_subset_Vs hl _ (hF.app_mem (fins_mono hxκ _ hs)))
-    have hβO := hl.1.mem hβ
-    exact ⟨β, hβ, fun s hs => isTrans_Vs hβO _ ((mem_Vs hβO).2 (h1 s hs))⟩) (by prove_def)
-  obtain ⟨C, hC, hCl, hCθ⟩ := hκ.exists_closed_lim (θ := app θ) (by prove_def) fun x hx => (hθ x hx).1
-  refine ⟨C, hC, empty_mem_lim hCl, fun s hs => ?_⟩
-  obtain ⟨α, hα, h1⟩ : ∃ α, α ∈ C ∧ s ⊆ Vs α := by
-    refine fins_induction (P := fun s => ∃ α, α ∈ C ∧ s ⊆ Vs α) ⟨∅, empty_mem_lim hCl, fun z hz => (notMem_empty z hz).elim⟩ (fun s x _ hx ⟨α, hα, ih⟩ => ?_) hs (by prove_def)
-    have h2 := hCl.2.2 _ ((mem_Vs hCl.1).1 hx)
-    have h3 := hCl.1.union_mem hα h2
-    refine ⟨_, h3, fun z hz => ?_⟩
-    rcases mem_union.1 hz with hz | hz
-    · exact Vs_mono (hCl.1.mem hα) (hCl.1.mem h3) (fun w hw => mem_union.2 (.inl hw)) _ (ih z hz)
-    · obtain rfl := (mem_upair.1 hz).elim id id
-      exact Vs_mono (hCl.1.mem h2) (hCl.1.mem h3) (fun w hw => mem_union.2 (.inr hw)) _ (mem_Vs_succ_rk z)
-  have hακ := hl.1.trans hα hC
-  exact fun z hz => Vs_mono (hCl.1.mem (hCθ α hα)) hCl.1 (hCl.1.1 _ (hCθ α hα)) _ ((hθ α hακ).2 s (mem_fins_of_subset hs h1) z hz)
 
 namespace GenericPoints
 
@@ -149,6 +124,43 @@ theorem exists_new_fins {X : V} (hκ : IsOrd κ) (hγ : γ ∈ κ) (he : ∀ y, 
   · obtain rfl := (mem_upair.1 hz).elim id id; exact ⟨n, hn, h2⟩
 
 end GenericPoints
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem fins_omega_leC : fins (omega : V) ≼ᶜ omega := by
+  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
+  exact hω₁.sizeLt_iff.1 (fins_sizeLt hω₁.smallCard (hω₁.sizeLt_iff.2 (.refl _)))
+
+/-- Below an inaccessible cardinal `κ` there is `β` such that `V_β` is closed under a given function on the finite subsets of `V_κ`. -/
+theorem IsInacc.exists_closed_Vs {κ F : V} (hκ : IsInacc κ) (hF : IsFunc F (fins (Vs κ)) (fins (Vs κ))) : ∃ β, β ∈ κ ∧ ∅ ∈ β ∧ ClosedUnder F (Vs β) := by
+  have hl : IsLim κ := hκ.1.1
+  have hs := hκ.smallCard
+  obtain ⟨θ, -, hθ⟩ := exists_fn (R := fun x y => y ∈ κ ∧ ∀ s, s ∈ fins (Vs x) → app F s ⊆ Vs y) κ (fun x hx => by
+    have hxκ : Vs x ⊆ Vs κ := Vs_mono (hl.1.mem hx) hl.1 (hl.1.1 x hx)
+    have hsz : SizeLt (fins (Vs x)) κ := SmallCard.subset (fun s hs => mem_power.2 (fins_subset hs)) (hκ.power (hκ.sizeLt_of_mem (Vs_mem_Vs hl hx)))
+    obtain ⟨β, hβ, h1⟩ := hs.bounded hsz (F := fun s => rk (app F s)) (by prove_def) fun s hs =>
+      (mem_Vs hl.1).1 (fins_subset_Vs hl _ (hF.app_mem (fins_mono hxκ _ hs)))
+    have hβO := hl.1.mem hβ
+    exact ⟨β, hβ, fun s hs => isTrans_Vs hβO _ ((mem_Vs hβO).2 (h1 s hs))⟩) (by prove_def)
+  obtain ⟨C, hC, hCl, hCθ⟩ := hκ.exists_closed_lim (θ := app θ) (by prove_def) fun x hx => (hθ x hx).1
+  refine ⟨C, hC, empty_mem_lim hCl, fun s hs => ?_⟩
+  obtain ⟨α, hα, h1⟩ : ∃ α, α ∈ C ∧ s ⊆ Vs α := by
+    refine fins_induction (P := fun s => ∃ α, α ∈ C ∧ s ⊆ Vs α) ⟨∅, empty_mem_lim hCl, fun z hz => (notMem_empty z hz).elim⟩ (fun s x _ hx ⟨α, hα, ih⟩ => ?_) hs (by prove_def)
+    have h2 := hCl.2.2 _ ((mem_Vs hCl.1).1 hx)
+    have h3 := hCl.1.union_mem hα h2
+    refine ⟨_, h3, fun z hz => ?_⟩
+    rcases mem_union.1 hz with hz | hz
+    · exact Vs_mono (hCl.1.mem hα) (hCl.1.mem h3) (fun w hw => mem_union.2 (.inl hw)) _ (ih z hz)
+    · obtain rfl := (mem_upair.1 hz).elim id id
+      exact Vs_mono (hCl.1.mem h2) (hCl.1.mem h3) (fun w hw => mem_union.2 (.inr hw)) _ (mem_Vs_succ_rk z)
+  have hακ := hl.1.trans hα hC
+  exact fun z hz => Vs_mono (hCl.1.mem (hCθ α hα)) hCl.1 (hCl.1.1 _ (hCθ α hα)) _ ((hθ α hακ).2 s (mem_fins_of_subset hs h1) z hz)
+
+section
 
 open GenericPoints
 
@@ -278,5 +290,9 @@ theorem isStat_genSet {κ τ T : V} (hκ : IsInacc κ) (hT : T ⊆ spc (colP κ)
     have h2 := h1 ∅ (empty_mem_fins _)
     rw [app_lam (empty_mem_fins _)] at h2
     exact mem_sUnion.2 ⟨c, hc, h2 x (by simp)⟩
+
+end
+
+end ZFC
 
 end SetModel

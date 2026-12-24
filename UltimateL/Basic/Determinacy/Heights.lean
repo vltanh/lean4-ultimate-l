@@ -47,7 +47,7 @@ macro "dl_step" : tactic => `(tactic| first
 /-- Proves goals `D0 P` for predicates that are written with bounded quantifiers and the bounded formulas about levels and types. -/
 macro "prove_dl" : tactic => `(tactic| repeat' dl_step)
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-! ### Tuples -/
 

@@ -26,10 +26,14 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
 
 /-- The value of a record at the number `i`. -/
 local notation:max st "⟪" i "⟫" => app st (num i)
+
+section ZF
+
+variable [IsZF V]
 
 /-- Two models with the same subsets of `G` have the same subsets of the elements `K` of `G`. -/
 theorem pow_inter_mem {O M D₁ G K : V} (hM : IsTrans M) (hD : IsLvl M D₁) (hG : IsLvl O G) (hag : AgP O M G) (hGD : G ∈ D₁) (hK : K ∈ G) : power K ∩ D₁ ∈ G := by
@@ -39,6 +43,14 @@ theorem pow_inter_mem {O M D₁ G K : V} (hM : IsTrans M) (hD : IsLvl M D₁) (h
     refine and_congr_right fun hy => ⟨fun h1 => ?_, fun h1 => hD.trans _ hGD _ h1⟩
     have hy := mem_power.1 hy
     exact hG.full _ hK _ ((hag.2.2 y fun z hz => hG.trans _ hK _ (hy z hz)).2 (hM _ hD.mem _ h1)) hy
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
 
 variable {A B D Γ Z R c c' S ν l Y I q r x : V}
 
@@ -247,5 +259,9 @@ theorem false_of_descending (hr : Nodes A B D Γ Z c S Y ν l r) (h : MSys A B D
   exact hill.false
 
 end Nodes
+
+end
+
+end ZFC
 
 end SetModel

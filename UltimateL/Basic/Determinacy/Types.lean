@@ -31,7 +31,7 @@ universe u
 
 section Tup
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The elements `c 0, …, c (k - 1)`, coded as nested pairs. -/
 noncomputable def nst : ∀ {k : ℕ}, (Fin k → V) → V
@@ -77,7 +77,7 @@ theorem D0.unpack : ∀ {k n N : ℕ} {P : ∀ A : ZModel.{u}, (Fin N → A) →
 
 end Tup
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-! ### Types -/
 

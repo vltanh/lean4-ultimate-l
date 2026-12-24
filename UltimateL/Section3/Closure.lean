@@ -60,10 +60,10 @@ open SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
-
 /-- The set `x` is a subset of the value at `b` of the collapse `c` of the functions in `S`, but not a value of `c`. -/
-def Missed (g S c x b : V) : Prop := IsColl g S c ∧ x ⊆ app c b ∧ ∀ f, f ∈ S → dom f ∈ g → app c f ≠ x
+def Missed {V : Type u} [L.Structure V] [IsZF V] (g S c x b : V) : Prop := IsColl g S c ∧ x ⊆ app c b ∧ ∀ f, f ∈ S → dom f ∈ g → app c f ≠ x
+
+variable {V : Type u} [L.Structure V] [IsZFC V]
 
 namespace Frame
 

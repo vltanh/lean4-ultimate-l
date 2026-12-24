@@ -15,7 +15,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- **Mostowski's collapsing theorem**, for a relation on a set. -/
 theorem exists_collapse {S : V} {R : V → V → Prop} (hR : DP fun c : Fin 2 → V => R (c 0) (c 1))
@@ -39,7 +39,7 @@ theorem exists_collapse {S : V} {R : V → V → Prop} (hR : DP fun c : Fin 2 �
     obtain ⟨x, hx, hmin⟩ := hwf (sep S fun x => ∀ α, IsOrd α → x ∉ W α) (fun x hx => ((mem_sep).1 hx).1)
       ⟨x₀, (mem_sep).2 ⟨hx₀, h0⟩⟩
     obtain ⟨hxS, hx⟩ := (mem_sep).1 hx
-    obtain ⟨a, ha, ha'⟩ := exists_fn (R := fun y α => IsOrd α ∧ y ∈ W α) (sep S fun y => R y x) fun y hy => by
+    obtain ⟨a, ha, ha'⟩ := exists_fn_ord (R := fun y α => y ∈ W α) (sep S fun y => R y x) fun y hy => by
       obtain ⟨hyS, hyx⟩ := (mem_sep).1 hy
       by_contra h
       push Not at h
@@ -50,12 +50,9 @@ theorem exists_collapse {S : V} {R : V → V → Prop} (hR : DP fun c : Fin 2 �
       obtain ⟨y, hy, rfl⟩ := (mem_repl).1 hw
       exact (ha' y hy).1.succ
     · have hy' := (mem_sep (P := fun y => R y x)).2 ⟨hy, hyx⟩
-      exact ⟨app a y, (mem_bigU).2 ⟨y, hy', by simp⟩, (ha' y hy').2⟩
+      exact ⟨app a y, (mem_bigU).2 ⟨y, hy', by simp⟩, (ha' y hy').2.1⟩
   -- a rank function
-  obtain ⟨w, hw, hw'⟩ := exists_fn (R := fun x α => IsOrd α ∧ x ∈ W α ∧ ∀ β, β ∈ α → x ∉ W β) S fun x hx => by
-    obtain ⟨α, hα, h⟩ := hall x hx
-    obtain ⟨β, hβ, h1, h2⟩ := hα.exists_least (P := fun α => x ∈ W α) h
-    exact ⟨β, hβ, h1, h2⟩
+  obtain ⟨w, hw, hw'⟩ := exists_fn_ord (R := fun x α => x ∈ W α) S hall
   have hrk : ∀ x y, x ∈ S → y ∈ S → R y x → app w y ∈ app w x := fun x y hx hy hyx => by
     obtain ⟨h1, h2, -⟩ := hw' x hx
     obtain ⟨h3, -, h4⟩ := hw' y hy

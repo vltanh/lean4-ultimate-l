@@ -17,11 +17,21 @@ namespace SetModel
 
 universe u v
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 /-- The reals of `V[G]` are in `V`. -/
 def Generic.NoNewReals {ℚ : ForcingNotion V} (G : Generic ℚ) : Prop :=
   ∀ x : G.Ext, IsFunc x omega omega → ∃ x₀, x = G.chkEmb x₀
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- Without new reals, the projection of a tree of `V` does not change. This is the first claim in the proof of Lemma 3.3. -/
 theorem Generic.NoNewReals.map_proj {ℚ : ForcingNotion V} {G : Generic ℚ} (hG : G.NoNewReals) {T Y : V} (hT : IsTreeOn T Y) :
@@ -76,5 +86,7 @@ theorem IsUB.chkEmb [Countable V] {A : V} (hA : IsUB A) {ℚ : ForcingNotion V} 
     refine (E.mem_proj_iff (H.chkEmb.isTreeOn ht₀)).1 ?_
     rw [h2]
     exact mem_sdiff.2 ⟨mem_Rl.2 hx', fun h => hxT ((E.mem_proj_iff (H.chkEmb.isTreeOn ht₁)).1 h)⟩
+
+end ZFC
 
 end SetModel

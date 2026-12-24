@@ -27,7 +27,7 @@ universe u v
 
 section Ranks
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- One step down in the tree of the pairs `(s, u)` with `u ∈ B(s)`, for the sequences `s` that `E` and `x` admit. -/
 def StepR (E x B y z : V) : Prop := ∃ n, n ∈ (omega : V) ∧ IsFunc (pfst z) (succ n) omega ∧ IsFunc (pfst y) (succ (succ n)) omega ∧ pfst z = rst (pfst y) (succ n) ∧
@@ -36,6 +36,12 @@ def StepR (E x B y z : V) : Prop := ∃ n, n ∈ (omega : V) ∧ IsFunc (pfst z)
 
 @[defn] protected theorem DP.stepR {n : ℕ} {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
     DP fun c => StepR (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold StepR; prove_def
+
+end Ranks
+
+section ZFC
+
+variable {V : Type u} [L.Structure V] [IsZFC V]
 
 /-- The tree of the pairs `(s, u)` is well founded if no admitted sequence `e` gives a thread. -/
 theorem exists_ranks_stepR {E x B Y : V} (hY : IsTrans Y)
@@ -87,7 +93,7 @@ theorem exists_ranks_stepR {E x B Y : V} (hY : IsTrans Y)
     rw [he1 k hk, ht1 k hk, (h2 k hk).2.1.dom_eq, hkn] at h3
     rw [app_lam hn]; exact h3
 
-end Ranks
+end ZFC
 
 namespace Generic
 

@@ -69,23 +69,17 @@ theorem D0.values : ∀ {m n : ℕ} {P : ∀ A : ZModel.{u}, (Fin n → A) → (
     · rintro ⟨y, hy, hy', w, h3, h4⟩
       exact ⟨Fin.cons y w, Fin.cases ⟨hy, hy'⟩ h3, h4⟩
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 namespace UltCtx
 
 variable {M W E P B C N v : V} (h : UltCtx M W E P B C)
 
 include h
-
-/-- A property of the pairs `(u, u)` holds for almost all pairs of the ultrafilter of `(e, e)`. -/
-theorem al_diag {e : V} (he : e ∈ C) {q : V → V → Prop} : Al E P (tw e e) (fun u => q (app u ∅) (app u (succ ∅))) ↔ Al E P e fun u => q u u := by
-  have h1 := h.twC he he
-  have h2 := h.al_app h1 empty_mem_omega (p := fun u => q u u)
-  rw [app_tw_zero] at h2
-  rw [h2]
-  have h3 : app (tw e e) (succ ∅) = app (tw e e) ∅ := by rw [app_tw_zero, app_tw_one]
-  exact ⟨h.al_pair h1 h1 empty_mem_omega one_mem_omega empty_mem_omega empty_mem_omega rfl h3 (q := q),
-    h.al_pair h1 h1 empty_mem_omega empty_mem_omega empty_mem_omega one_mem_omega rfl h3.symm (q := q)⟩
 
 /-- A function that is defined by a bounded formula belongs to the model. -/
 theorem lam_mem {k : ℕ} {R : ∀ A : ZModel.{u}, (Fin (k + 2) → A) → Prop} (hR : D0 R) {c : Fin k → V} (hc : ∀ i, c i ∈ M) {b : V} (hb : b ∈ M)
@@ -124,6 +118,38 @@ theorem cmpA_mem {f i : V} (hf : f ∈ Fun M B) (hi : i ∈ (omega : V)) : cmpA 
     (forall_vecCons h.B_mem (forall_vecCons (mem_Fun.1 hf).1 (forall_vecCons (h.nat_mem hi) forall_vecEmpty))) hQ.mem (by prove_def)
     (fun u hu => hv 0 _ (h.appB u hu i)) fun u hu y _ => ?_
   exact ⟨fun ⟨w, _, h1, h2⟩ => h1 ▸ h2, fun h1 => ⟨_, h.appB u hu i, rfl, h1⟩⟩
+
+end UltCtx
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace UltCtx
+
+variable {M W E P B C N v : V} (h : UltCtx M W E P B C)
+
+include h
+
+/-- A property of the pairs `(u, u)` holds for almost all pairs of the ultrafilter of `(e, e)`. -/
+theorem al_diag {e : V} (he : e ∈ C) {q : V → V → Prop} : Al E P (tw e e) (fun u => q (app u ∅) (app u (succ ∅))) ↔ Al E P e fun u => q u u := by
+  have h1 := h.twC he he
+  have h2 := h.al_app h1 empty_mem_omega (p := fun u => q u u)
+  rw [app_tw_zero] at h2
+  rw [h2]
+  have h3 : app (tw e e) (succ ∅) = app (tw e e) ∅ := by rw [app_tw_zero, app_tw_one]
+  exact ⟨h.al_pair h1 h1 empty_mem_omega one_mem_omega empty_mem_omega empty_mem_omega rfl h3 (q := q),
+    h.al_pair h1 h1 empty_mem_omega empty_mem_omega empty_mem_omega one_mem_omega rfl h3.symm (q := q)⟩
+
+end UltCtx
+
+namespace UltCtx
+
+variable {M W E P B C N v : V} (h : UltCtx M W E P B C)
+
+include h
 
 section
 
@@ -285,5 +311,7 @@ theorem exists_common {k : ℕ} {x : Fin k → V} (hx : ∀ i, x i ∈ N) :
 end
 
 end UltCtx
+
+end ZFC
 
 end SetModel

@@ -24,7 +24,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ} {Γ Z l x ρ : V}
+variable {V : Type u} [L.Structure V] {n : ℕ} {Γ Z l x ρ : V}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The functions `ρ_k` on `Z` have ordinal values and decrease along `Γ` for the restrictions of `x`. -/
 def RkO (Γ Z l x ρ : V) : Prop := (∀ k, k ∈ (omega : V) → ∀ f, f ∈ Z → IsOrd (app (app ρ k) f)) ∧
@@ -80,6 +84,12 @@ theorem FinSeq_mem_Vs {θ S : V} (hθ : IsLim θ) (hω : omega ∈ θ) (hS : S �
 
 theorem subset_Vs_rk (x : V) : x ⊆ Vs (rk x) := fun _ hz => (SetModel.mem_Vs (isOrd_rk x)).2 (rk_mem hz)
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- **The theorem of Martin and Steel**, for systems of measures that are connected by projections. -/
 theorem exists_homSys {δ κ S Γ Z ν l : V} (hδ : HasStrongEmb δ) (hκ : IsOrd κ) (hω : omega ∈ κ) (hκδ : κ ∈ δ) (hS : S ∈ Vs δ)
     (hl : ∀ s, s ∈ FinSeq S → dom s ≠ ∅ → app l s ∈ dom s)
@@ -125,5 +135,7 @@ theorem exists_homSys {δ κ S Γ Z ν l : V} (hδ : HasStrongEmb δ) (hκ : IsO
     (Vs_mono hκ hβO hκβ) (lad_Vs hδ.1 isOrd_empty htO.succ.1 hθl h10 h4) (mem_succ.2 (.inr rfl)) htop hYt hYc
     fun x hx ⟨y, hy, h11⟩ => (hσ' x hx (hrk x hx y (succ c) (hy.isFn.isFunc fun i hi => mem_funcs.2 ((hY _).1 (hy.app_mem hi))) h11)).imp fun ρ h => h.mono hσt
   exact ⟨Y, T, μ, h11, fun x => (h12 x).trans (and_congr_right fun hx => ⟨fun ⟨ρ, h⟩ => ⟨ρ, h.rkO htO⟩, fun h => (hσ' x hx h).imp fun ρ h => h.mono hσt⟩)⟩
+
+end ZFC
 
 end SetModel

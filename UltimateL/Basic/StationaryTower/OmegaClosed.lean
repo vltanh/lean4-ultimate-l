@@ -20,7 +20,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {δ : V}
+variable {V : Type u} [L.Structure V] {δ : V}
+
+section ZF
+
+variable [IsZF V]
 
 namespace Generic
 
@@ -40,6 +44,16 @@ theorem exists_decides {ℙ : ForcingNotion V} (G : Generic ℙ) (F : G.Ext) : �
     rw [show (fun j => G.val ((![Fn, chk n, chk f] : Fin 3 → V) j)) = ![G.val Fn, G.chkEmb n, G.chkEmb f] from by
       funext j; fin_cases j <;> rfl] at h1
     exact h1.symm.trans (hχ ⟨G.Ext⟩ ![G.val Fn, G.chkEmb n, G.chkEmb f]).symm
+
+end Generic
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace Generic
 
 /-- A sequence of `V[J]` whose values are functions of `V` with domains in `J` is captured by a condition `q ∈ J`: a function `B ∈ V` gives for `x ∈ q` and `n` a condition,
 which is constant on some `r ∈ J`, belongs to `J`, and decides the `n`-th value to be `E(n, b)`. -/
@@ -179,5 +193,7 @@ theorem IsCollapse.exists_eq_of_isFn (hl : IsLim δ) (hδ : HasStrongEmb δ) {J 
   rw [hφ f rfl, h9, hkey]
 
 end Generic
+
+end ZFC
 
 end SetModel

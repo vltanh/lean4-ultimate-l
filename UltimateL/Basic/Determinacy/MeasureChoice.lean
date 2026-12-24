@@ -18,7 +18,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {κ Y U : V}
+variable {V : Type u} [L.Structure V] {κ Y U : V}
+
+section ZF
+
+variable [IsZF V]
 
 theorem isCM_pr {a : V} (ha : a ∈ Y) : IsCM κ Y (sep (power Y) fun X => a ∈ X) where
   sub Z hZ := mem_power.1 ((mem_sep).1 hZ).1
@@ -68,34 +72,6 @@ theorem IsCM.compl_mem (hU : IsCM κ Y U) (hκ : IsLim κ) (hω : omega ∈ κ) 
     rw [h3 y hyY] at e
     exact mem_sdiff.2 ⟨hyY, fun hyZ => hd0 (by rw [e, ite_eq_left hyZ])⟩
 
-/-- **From some point on, the ultrafilters of a countably complete sequence project to each other.** -/
-theorem CC.exists_projects {h : V} (hcc : CC h) (hκ : IsLim κ) (hω : omega ∈ κ) (hcm : ∀ n, n ∈ (omega : V) → IsCM κ Y (app h n)) :
-    ∃ N, N ∈ (omega : V) ∧ ∀ n, n ∈ (omega : V) → N ⊆ n → ∀ X, X ∈ app h n → sep Y (fun t => rst t n ∈ X) ∈ app h (succ n) := by
-  by_contra hcon
-  push Not at hcon
-  have h0 : (∅ : V) ∈ Vs κ := ord_mem_Vs hκ (hκ.1.trans empty_mem_omega hω)
-  obtain ⟨S, -, hS⟩ := exists_fn (R := fun n X => X ∈ app h n ∧ ((∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)) →
-    sep Y (fun t => rst t n ∈ X) ∉ app h (succ n))) (omega : V) fun n hn => by
-      by_cases h1 : ∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)
-      · exact h1.imp fun X hX => ⟨hX.1, fun _ => hX.2⟩
-      · exact ⟨Y, (hcm n hn).self_mem h0, fun h2 => (h1 h2).elim⟩
-  obtain ⟨B, -, hB⟩ := exists_fn (R := fun m B => B ∈ app h m ∧ B ⊆ app S m ∧ ∀ n, n ∈ (omega : V) → m = succ n →
-    (∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)) → ∀ t, t ∈ B → rst t n ∉ app S n) (omega : V) fun m hm => by
-      by_cases h1 : ∃ n, n ∈ (omega : V) ∧ m = succ n ∧ ∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)
-      · obtain ⟨n, hn, rfl, h1⟩ := h1
-        refine ⟨app S (succ n) ∩ (Y \ sep Y fun t => rst t n ∈ app S n), (hcm _ hm).inter_mem hκ hω (hS _ hm).1 ((hcm _ hm).compl_mem hκ hω (fun z hz => ((mem_sep).1 hz).1) ((hS n hn).2 h1)),
-          fun t ht => (mem_inter.1 ht).1, fun n' hn' e _ t ht h2 => ?_⟩
-        obtain rfl := succ_inj e
-        obtain ⟨h3, h4⟩ := mem_sdiff.1 (mem_inter.1 ht).2
-        exact h4 ((mem_sep).2 ⟨h3, h2⟩)
-      · exact ⟨app S m, (hS m hm).1, Subset.refl _, fun n hn e h2 => (h1 ⟨n, hn, e, h2⟩).elim⟩
-  obtain ⟨t, -, m, hm, h1⟩ := hcc B fun n hn => (hB n hn).1
-  obtain ⟨n, hn, hmn, X, hX, hX'⟩ := hcon m hm
-  have h2 := h1 _ (succ_mem_omega hn) fun z hz => mem_succ.2 (.inl (hmn z hz))
-  have h3 := (hB _ (succ_mem_omega hn)).2.2 n hn rfl ⟨X, hX, hX'⟩ _ h2
-  rw [rst_rst fun z hz => mem_succ.2 (.inl hz)] at h3
-  exact h3 ((hB n hn).2.1 _ (h1 n hn hmn))
-
 /-- A countable set has an enumeration that takes each value arbitrarily late. -/
 theorem exists_enum_inf {W : V} (hW : W ≼ᶜ omega) : ∃ D, IsFn D omega ∧ ∀ v, v ∈ W → ∀ N, N ∈ (omega : V) → ∃ k, k ∈ (omega : V) ∧ N ⊆ k ∧ app D k = v := by
   obtain ⟨q, -, -, hq⟩ := exists_enum_omega ∅ ((prod_leC hW (.refl omega)).trans omega_prod_leC)
@@ -138,5 +114,41 @@ theorem mem_proj_of_thr {T δ x B : V} (hT : IsTreeOn T δ) (hx : IsFunc x omega
   · obtain ⟨p, hp, hmp, hnp⟩ := hb n hn
     have h3 := hT.2 _ _ n (h2 p hp hmp) hn
     rwa [rst_rst hnp, rst_rst hnp] at h3
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+/-- **From some point on, the ultrafilters of a countably complete sequence project to each other.** -/
+theorem CC.exists_projects {h : V} (hcc : CC h) (hκ : IsLim κ) (hω : omega ∈ κ) (hcm : ∀ n, n ∈ (omega : V) → IsCM κ Y (app h n)) :
+    ∃ N, N ∈ (omega : V) ∧ ∀ n, n ∈ (omega : V) → N ⊆ n → ∀ X, X ∈ app h n → sep Y (fun t => rst t n ∈ X) ∈ app h (succ n) := by
+  by_contra hcon
+  push Not at hcon
+  have h0 : (∅ : V) ∈ Vs κ := ord_mem_Vs hκ (hκ.1.trans empty_mem_omega hω)
+  obtain ⟨S, -, hS⟩ := exists_fn (R := fun n X => X ∈ app h n ∧ ((∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)) →
+    sep Y (fun t => rst t n ∈ X) ∉ app h (succ n))) (omega : V) fun n hn => by
+      by_cases h1 : ∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)
+      · exact h1.imp fun X hX => ⟨hX.1, fun _ => hX.2⟩
+      · exact ⟨Y, (hcm n hn).self_mem h0, fun h2 => (h1 h2).elim⟩
+  obtain ⟨B, -, hB⟩ := exists_fn (R := fun m B => B ∈ app h m ∧ B ⊆ app S m ∧ ∀ n, n ∈ (omega : V) → m = succ n →
+    (∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)) → ∀ t, t ∈ B → rst t n ∉ app S n) (omega : V) fun m hm => by
+      by_cases h1 : ∃ n, n ∈ (omega : V) ∧ m = succ n ∧ ∃ X', X' ∈ app h n ∧ sep Y (fun t => rst t n ∈ X') ∉ app h (succ n)
+      · obtain ⟨n, hn, rfl, h1⟩ := h1
+        refine ⟨app S (succ n) ∩ (Y \ sep Y fun t => rst t n ∈ app S n), (hcm _ hm).inter_mem hκ hω (hS _ hm).1 ((hcm _ hm).compl_mem hκ hω (fun z hz => ((mem_sep).1 hz).1) ((hS n hn).2 h1)),
+          fun t ht => (mem_inter.1 ht).1, fun n' hn' e _ t ht h2 => ?_⟩
+        obtain rfl := succ_inj e
+        obtain ⟨h3, h4⟩ := mem_sdiff.1 (mem_inter.1 ht).2
+        exact h4 ((mem_sep).2 ⟨h3, h2⟩)
+      · exact ⟨app S m, (hS m hm).1, Subset.refl _, fun n hn e h2 => (h1 ⟨n, hn, e, h2⟩).elim⟩
+  obtain ⟨t, -, m, hm, h1⟩ := hcc B fun n hn => (hB n hn).1
+  obtain ⟨n, hn, hmn, X, hX, hX'⟩ := hcon m hm
+  have h2 := h1 _ (succ_mem_omega hn) fun z hz => mem_succ.2 (.inl (hmn z hz))
+  have h3 := (hB _ (succ_mem_omega hn)).2.2 n hn rfl ⟨X, hX, hX'⟩ _ h2
+  rw [rst_rst fun z hz => mem_succ.2 (.inl hz)] at h3
+  exact h3 ((hB n hn).2.1 _ (h1 n hn hmn))
+
+end ZFC
 
 end SetModel

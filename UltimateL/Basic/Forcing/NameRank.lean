@@ -17,7 +17,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- Names for the sets of rank less than `α`: the names whose possible elements are in `nmL P β` for some `β < α`. -/
 noncomputable def nmL (P α : V) : V := recV (fun α g => repl (power (prod (bigU α (app g)) P)) nm) α

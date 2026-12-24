@@ -119,13 +119,13 @@ theorem realize_rel' {n l : ℕ} (r : Rel l) (ts : Fin l → L.Term (Empty ⊕ F
 
 section Z
 
-variable [IsZFC V]
+variable [IsZF V]
 
 /-- The formula `φ` has the same truth value in `V_Θ` as in `V`, at all elements of `V_Θ`. -/
 def Reflects {n : ℕ} (φ : L.BoundedFormula Empty n) (Θ : V) : Prop :=
   ∀ c : Fin n → V, (∀ i, c i ∈ Vs Θ) → (RIn (Vs Θ) φ c ↔ φ.Realize Empty.elim c)
 
-theorem DP2.reflects [IsZFC W] {n : ℕ} (φ : L.BoundedFormula Empty n) :
+theorem DP2.reflects [IsZF W] {n : ℕ} (φ : L.BoundedFormula Empty n) :
     DP2 (fun c : Fin 1 → V => Reflects φ (c 0)) fun c : Fin 1 → W => Reflects φ (c 0) := by
   have hall : ∀ k : ℕ, k ≤ n → DP2 (fun c : Fin (1 + n) → V => ∀ i : Fin n, i.1 < k →
       c (Fin.natAdd 1 i) ∈ Vs (c (Fin.castAdd n 0)))
@@ -188,7 +188,7 @@ theorem lst_eq_iff {P : V → Prop} {x : V} : x = lst P ↔
   have hP' := @DP.closed₁ _ _ _ P hP
   exact DT.of_graph (DP.congr (by prove_def) fun c => lst_eq_iff)
 
-@[defn2] protected theorem DT2.lst [IsZFC W] {m : ℕ} {P : (Fin m → V) → V → Prop}
+@[defn2] protected theorem DT2.lst [IsZF W] {m : ℕ} {P : (Fin m → V) → V → Prop}
     {P' : (Fin m → W) → W → Prop}
     (hP : DP2 (fun c : Fin (m + 1) → V => P (Fin.init c) (c (Fin.last m)))
       fun c : Fin (m + 1) → W => P' (Fin.init c) (c (Fin.last m))) :

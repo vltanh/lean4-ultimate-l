@@ -107,7 +107,7 @@ theorem IsZT.of_emb {V : Type u} {W : Type v} [L.Structure V] [L.Structure W] [I
 
 section Embeddings
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- `j` is an elementary embedding of `(M, ∈)` in `(N, ∈)`, for the formulas of the language. -/
 structure SetEmb (j M N : V) : Prop where

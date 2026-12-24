@@ -86,7 +86,7 @@ end EndEmb
 
 namespace Generic
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {ℙ : ForcingNotion V} (G : Generic ℙ) {M : V} (hM : IsTrans M) [IsZT (setSub M)]
+variable {V : Type u} [L.Structure V] [IsZF V] {ℙ : ForcingNotion V} (G : Generic ℙ) {M : V} (hM : IsTrans M) [IsZT (setSub M)]
   (hP : ℙ.P ∈ M) (hR : ℙ.R ∈ M)
 
 /-- The forcing notion `ℙ` in the structure `M`. -/
@@ -143,7 +143,7 @@ end Generic
 
 section Lift
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {ℙ : ForcingNotion V} (G : Generic ℙ) {j M N : V} (h : SetEmb j M N)
+variable {V : Type u} [L.Structure V] [IsZF V] {ℙ : ForcingNotion V} (G : Generic ℙ) {j M N : V} (h : SetEmb j M N)
   (hM : IsTrans M) (hN : IsTrans N) [IsZT (setSub M)] [IsZT (setSub N)] (hP : ℙ.P ∈ M) (hR : ℙ.R ∈ M)
   (hjP : app j ℙ.P = ℙ.P) (hjR : app j ℙ.R = ℙ.R) (hid : ∀ p, p ∈ ℙ.P → app j p = p)
 

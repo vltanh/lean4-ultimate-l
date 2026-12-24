@@ -22,7 +22,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The conditions of the full stationary tower. -/
 noncomputable def condP (δ : V) : V := sep (Vs δ) IsStat
@@ -154,6 +158,12 @@ theorem IsTower.isStat {δ : V} {ℙ : ForcingNotion V} (h : IsTower δ ℙ) {a 
   | full hδ => exact (mem_condP.1 ha).2
   | countable hδ => exact (mem_condQ.1 ha).2.1
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 namespace Generic
 
 variable {δ : V} {ℙ : ForcingNotion V}
@@ -185,5 +195,7 @@ structure IsCollapse (J : Generic ℙ) (h : IsTower δ ℙ) (π : (J.uf h).Ult �
     ∀ y, opair (J.val (chk f.1)) y ∈ g ↔ y = π ((J.uf h).cls f)
 
 end Generic
+
+end ZFC
 
 end SetModel

@@ -21,7 +21,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The supremum of the ordinals of `X` below `δ`. -/
 noncomputable def dl (δ X : V) : V := sUnion (X ∩ δ)
@@ -114,14 +118,6 @@ theorem isPoset_xR (hδ : IsOrd δ) {P : V} (h : ∃ p, p ∈ P) : IsPoset P (xR
     obtain ⟨-, h5, h6⟩ := le_xR.1 h2
     exact le_xR.2 ⟨h3, h5, h4.trans hδ h6⟩⟩
 
-theorem exists_mem_xP (hκ : SmallCard κ) (hB : IsAlg B g c) : ∃ p, p ∈ xP κ B g c :=
-  ⟨Hull B g c (upair c c), mem_xP.2 ⟨isElem_Hull hB (fun z hz => by
-    rw [mem_upair, or_self] at hz; exact hz ▸ hB.const_mem) ⟨c, by simp⟩, sizeLt_Hull hκ (hκ.singleton c)⟩⟩
-
-/-- The poset `𝕏(𝒜)`. -/
-noncomputable def xF (hδ : IsOrd δ) (hκ : SmallCard κ) (hB : IsAlg B g c) : ForcingNotion V :=
-  ⟨xP κ B g c, xR δ (xP κ B g c), isPoset_xR hδ (exists_mem_xP hκ hB)⟩
-
 /-- The union of a directed set of elementary submodels is an elementary submodel. -/
 theorem isElem_sUnion {D : V} (h0 : ∃ X, X ∈ D) (h : ∀ X, X ∈ D → IsElem B g c X)
     (hd : ∀ X Y, X ∈ D → Y ∈ D → ∃ Z, Z ∈ D ∧ X ⊆ Z ∧ Y ⊆ Z) : IsElem B g c (sUnion D) := by
@@ -137,6 +133,24 @@ theorem isElem_sUnion {D : V} (h0 : ∃ X, X ∈ D) (h : ∀ X, X ∈ D → IsEl
   · obtain ⟨X, hX, hx⟩ := mem_sUnion.1 hx
     exact mem_sUnion.2 ⟨X, hX, (h X hX).2.2.2 f hf x hx⟩
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+section
+
+variable {δ κ B g c X Y : V}
+
+theorem exists_mem_xP (hκ : SmallCard κ) (hB : IsAlg B g c) : ∃ p, p ∈ xP κ B g c :=
+  ⟨Hull B g c (upair c c), mem_xP.2 ⟨isElem_Hull hB (fun z hz => by
+    rw [mem_upair, or_self] at hz; exact hz ▸ hB.const_mem) ⟨c, by simp⟩, sizeLt_Hull hκ (hκ.singleton c)⟩⟩
+
+/-- The poset `𝕏(𝒜)`. -/
+noncomputable def xF (hδ : IsOrd δ) (hκ : SmallCard κ) (hB : IsAlg B g c) : ForcingNotion V :=
+  ⟨xP κ B g c, xR δ (xP κ B g c), isPoset_xR hδ (exists_mem_xP hκ hB)⟩
+
 /-- The poset `𝕏(𝒜)` is `κ`-directed-closed: the union of a directed set of fewer than
 `κ` conditions is a lower bound. -/
 theorem dirClosed_xR (hκ : SmallCard κ) : DirClosed κ (xP κ B g c) (xR δ (xP κ B g c)) := by
@@ -149,5 +163,9 @@ theorem dirClosed_xR (hκ : SmallCard κ) : DirClosed κ (xP κ B g c) (xR δ (x
   obtain ⟨Z, hZ, hx⟩ := mem_sUnion.1 hx
   obtain ⟨W, -, h1, h2⟩ := hd X Z hX hZ
   exact ((le_xR.1 h1).2.2.mem_iff hxV).2 ((le_xR.1 h2).2.2.1 x hx)
+
+end
+
+end ZFC
 
 end SetModel

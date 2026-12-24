@@ -26,17 +26,13 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-! ### Countable closed sets -/
-
-theorem Vs_omega_leC : Vs omega ≼ᶜ (omega : V) := by
-  obtain ⟨κ, hκ⟩ := exists_omega1 (V := V)
-  have h1 : Vs (omega : V) = bigU omega Vs := SetModel.ext fun x => by
-    rw [mem_bigU]
-    exact ⟨fun hx => ⟨_, succ_mem_omega ((SetModel.mem_Vs isOrd_omega).1 hx), mem_Vs_succ_rk x⟩, fun ⟨k, hk, hx⟩ => Vs_mono (isOrd_omega.mem hk) isOrd_omega (isOrd_omega.1 k hk) x hx⟩
-  rw [← hκ.sizeLt_iff, h1]
-  exact hκ.smallCard.bigU hκ.smallCard.omega_lt (by prove_def) fun k hk => hκ.sizeLt_iff.2 (fins_leC_omega (Vs_mem_fins hk))
 
 /-- The operations of `IsCl` and the formation of pairs. -/
 noncomputable def cloF (x y : V) : V :=
@@ -44,37 +40,6 @@ noncomputable def cloF (x y : V) : V :=
     upair (sepS (pfst x) (psnd x) y) (lam x fun u => u))) ∪ upair (cst x y) (cst x y)
 
 @[defn] protected theorem DT.cloF {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => cloF (f c) (g c) := by unfold SetModel.cloF; prove_def
-
-theorem exists_isCl {A : V} (hA : A ≼ᶜ omega) : ∃ X, A ⊆ X ∧ X ≼ᶜ omega ∧ IsCl X ∧ ∀ x, x ∈ X → ∀ y, y ∈ X → opair x y ∈ X := by
-  obtain ⟨κ, hκ⟩ := exists_omega1 (V := V)
-  have hs := hκ.smallCard
-  have hd : DT fun c : Fin 2 → V => cloF (c 0) (c 1) := by prove_def
-  have h2 : ∀ x y : V, SizeLt (upair x y) κ := fun x y => by
-    rw [show upair x y = upair x x ∪ upair y y from SetModel.ext fun z => by simp]
-    exact hs.union (hs.singleton x) (hs.singleton y)
-  let A' : V := (A ∪ Vs omega) ∪ upair omega (Vs omega)
-  have hA' : SizeLt A' κ := hs.union (hs.union (hκ.sizeLt_iff.2 hA) (hκ.sizeLt_iff.2 Vs_omega_leC)) (h2 _ _)
-  have hsub : A' ⊆ clo cloF A' := subset_clo hd
-  have hcl : ∀ {x y}, x ∈ clo cloF A' → y ∈ clo cloF A' → ∀ z, z ∈ cloF x y → z ∈ clo cloF A' := fun hx hy z hz => clo_closed hd hx hy z hz
-  have hW : Vs omega ⊆ clo cloF A' := fun x hx => hsub _ (mem_union.2 (.inl (mem_union.2 (.inr hx))))
-  have h0 : ∅ ∈ clo cloF A' := hW _ (omega_subset_Vs empty_mem_omega)
-  have hp : ∀ x, x ∈ clo cloF A' → ∀ y, y ∈ clo cloF A' → opair x y ∈ clo cloF A' := fun x hx y hy => hcl hx hy _ (by simp [cloF])
-  refine ⟨clo cloF A', fun x hx => hsub _ (mem_union.2 (.inl (mem_union.2 (.inl hx)))), hκ.sizeLt_iff.1 (sizeLt_clo hd hs hA' fun x y _ _ =>
-    hs.union (hs.union (hs.union (h2 _ _) (h2 _ _)) (hs.union (h2 _ _) (h2 _ _))) (h2 _ _)), ⟨hW, hsub _ (mem_union.2 (.inr (by simp))), hsub _ (mem_union.2 (.inr (by simp))),
-      fun s hs => ?_, fun x hx y hy => hcl hx hy _ (by simp [cloF]), fun Q hQ => hcl hQ h0 _ (by simp [cloF]), fun s hs => hcl hs h0 _ (by simp [cloF]),
-      fun B hB f hf i hi => ?_, fun B hB s hs Y hY => ?_, fun B hB => hcl hB h0 _ (by simp [cloF]), fun B hB x hx => hcl hB hx _ (by simp [cloF])⟩, hp⟩
-  · obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
-    refine omega_induction (P := fun k => ∀ s, IsFunc s k (clo cloF A') → s ∈ clo cloF A') (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
-    · rwa [show s = ∅ from eq_empty_iff.2 fun p hp => by obtain ⟨a, _, ha, -, -⟩ := mem_prod.1 (hs.1 p hp); exact notMem_empty a ha]
-    · have h3 := hs.rst fun i hi => mem_succ.2 (.inl hi)
-      have h4 := hs.app_mem (mem_succ.2 (.inr rfl))
-      rw [show s = snoc (rst s k) (app s k) from hs.isFn.ext (isFunc_snoc h3 h4).isFn fun i hi => ?_]
-      · exact hcl (ih _ h3) h4 _ (by simp [cloF])
-      · rcases mem_succ.1 hi with hi | rfl
-        · rw [app_snoc_of_mem h3 h4 hi, hs.app_rst (fun i hi => mem_succ.2 (.inl hi)) hi]
-        · rw [app_snoc_last h3 h4]
-  · exact hcl (hp _ hB _ hf) hi _ (by simp [cloF])
-  · exact hcl (hp _ hB _ hs) hY _ (by simp [cloF])
 
 /-! ### The sequences of ultrapowers -/
 
@@ -128,6 +93,66 @@ theorem k_omega {m : V} (hm : m ∈ (omega : V)) : app k m ∈ (omega : V) := by
   · exact isOrd_omega.1 m hm _ h1
   · rwa [h1]
 
+variable {X : V} (hX : CopSet Q k W E P B C D N v L X)
+
+include hX
+
+theorem isDom_Q {m : V} (hm : m ∈ (omega : V)) : IsDom (X ∩ app Q m) (app Q m) :=
+  hX.cl.isDom (h.1 m hm) ⟨_, (h.2 m hm).mem.1⟩ (hX.lvlQ m hm)
+
+end CtsIll
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+theorem Vs_omega_leC : Vs omega ≼ᶜ (omega : V) := by
+  obtain ⟨κ, hκ⟩ := exists_omega1 (V := V)
+  have h1 : Vs (omega : V) = bigU omega Vs := SetModel.ext fun x => by
+    rw [mem_bigU]
+    exact ⟨fun hx => ⟨_, succ_mem_omega ((SetModel.mem_Vs isOrd_omega).1 hx), mem_Vs_succ_rk x⟩, fun ⟨k, hk, hx⟩ => Vs_mono (isOrd_omega.mem hk) isOrd_omega (isOrd_omega.1 k hk) x hx⟩
+  rw [← hκ.sizeLt_iff, h1]
+  exact hκ.smallCard.bigU hκ.smallCard.omega_lt (by prove_def) fun k hk => hκ.sizeLt_iff.2 (fins_leC_omega (Vs_mem_fins hk))
+
+theorem exists_isCl {A : V} (hA : A ≼ᶜ omega) : ∃ X, A ⊆ X ∧ X ≼ᶜ omega ∧ IsCl X ∧ ∀ x, x ∈ X → ∀ y, y ∈ X → opair x y ∈ X := by
+  obtain ⟨κ, hκ⟩ := exists_omega1 (V := V)
+  have hs := hκ.smallCard
+  have hd : DT fun c : Fin 2 → V => cloF (c 0) (c 1) := by prove_def
+  have h2 : ∀ x y : V, SizeLt (upair x y) κ := fun x y => by
+    rw [show upair x y = upair x x ∪ upair y y from SetModel.ext fun z => by simp]
+    exact hs.union (hs.singleton x) (hs.singleton y)
+  let A' : V := (A ∪ Vs omega) ∪ upair omega (Vs omega)
+  have hA' : SizeLt A' κ := hs.union (hs.union (hκ.sizeLt_iff.2 hA) (hκ.sizeLt_iff.2 Vs_omega_leC)) (h2 _ _)
+  have hsub : A' ⊆ clo cloF A' := subset_clo hd
+  have hcl : ∀ {x y}, x ∈ clo cloF A' → y ∈ clo cloF A' → ∀ z, z ∈ cloF x y → z ∈ clo cloF A' := fun hx hy z hz => clo_closed hd hx hy z hz
+  have hW : Vs omega ⊆ clo cloF A' := fun x hx => hsub _ (mem_union.2 (.inl (mem_union.2 (.inr hx))))
+  have h0 : ∅ ∈ clo cloF A' := hW _ (omega_subset_Vs empty_mem_omega)
+  have hp : ∀ x, x ∈ clo cloF A' → ∀ y, y ∈ clo cloF A' → opair x y ∈ clo cloF A' := fun x hx y hy => hcl hx hy _ (by simp [cloF])
+  refine ⟨clo cloF A', fun x hx => hsub _ (mem_union.2 (.inl (mem_union.2 (.inl hx)))), hκ.sizeLt_iff.1 (sizeLt_clo hd hs hA' fun x y _ _ =>
+    hs.union (hs.union (hs.union (h2 _ _) (h2 _ _)) (hs.union (h2 _ _) (h2 _ _))) (h2 _ _)), ⟨hW, hsub _ (mem_union.2 (.inr (by simp))), hsub _ (mem_union.2 (.inr (by simp))),
+      fun s hs => ?_, fun x hx y hy => hcl hx hy _ (by simp [cloF]), fun Q hQ => hcl hQ h0 _ (by simp [cloF]), fun s hs => hcl hs h0 _ (by simp [cloF]),
+      fun B hB f hf i hi => ?_, fun B hB s hs Y hY => ?_, fun B hB => hcl hB h0 _ (by simp [cloF]), fun B hB x hx => hcl hB hx _ (by simp [cloF])⟩, hp⟩
+  · obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
+    refine omega_induction (P := fun k => ∀ s, IsFunc s k (clo cloF A') → s ∈ clo cloF A') (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
+    · rwa [show s = ∅ from eq_empty_iff.2 fun p hp => by obtain ⟨a, _, ha, -, -⟩ := mem_prod.1 (hs.1 p hp); exact notMem_empty a ha]
+    · have h3 := hs.rst fun i hi => mem_succ.2 (.inl hi)
+      have h4 := hs.app_mem (mem_succ.2 (.inr rfl))
+      rw [show s = snoc (rst s k) (app s k) from hs.isFn.ext (isFunc_snoc h3 h4).isFn fun i hi => ?_]
+      · exact hcl (ih _ h3) h4 _ (by simp [cloF])
+      · rcases mem_succ.1 hi with hi | rfl
+        · rw [app_snoc_of_mem h3 h4 hi, hs.app_rst (fun i hi => mem_succ.2 (.inl hi)) hi]
+        · rw [app_snoc_last h3 h4]
+  · exact hcl (hp _ hB _ hf) hi _ (by simp [cloF])
+  · exact hcl (hp _ hB _ hs) hY _ (by simp [cloF])
+
+namespace CtsIll
+
+variable {Q k W E P B C D N v L : V} (h : CtsIll Q k W E P B C D N v L)
+
+include h
+
 theorem exists_copSet : ∃ X, CopSet Q k W E P B C D N v L X := by
   let Z : V := bigU omega (app Q) ∪ bigU omega (app N)
   have hZQ : ∀ {m x}, m ∈ (omega : V) → x ∈ app Q m → opair m x ∈ prod omega Z := fun hm hx => opair_mem_prod.2 ⟨hm, mem_union.2 (.inl ((mem_bigU).2 ⟨_, hm, hx⟩))⟩
@@ -179,12 +204,17 @@ theorem exists_copSet : ∃ X, CopSet Q k W E P B C D N v L X := by
     rw [h5 _ hz, h8, psnd_opair] at h11
     exact ⟨f, h10, hf, a, h11, ha, h7⟩
 
+end CtsIll
+
+namespace CtsIll
+
+variable {Q k W E P B C D N v L : V} (h : CtsIll Q k W E P B C D N v L)
+
+include h
+
 variable {X : V} (hX : CopSet Q k W E P B C D N v L X)
 
 include hX
-
-theorem isDom_Q {m : V} (hm : m ∈ (omega : V)) : IsDom (X ∩ app Q m) (app Q m) :=
-  hX.cl.isDom (h.1 m hm) ⟨_, (h.2 m hm).mem.1⟩ (hX.lvlQ m hm)
 
 /-- **The copying argument, one step.** -/
 theorem exists_next {s m : V} (hm : m ∈ (omega : V)) (hs : CopInv Q D X s m) : ∃ t, CopInv Q D X t (succ m) ∧ ∀ i, i ∈ succ m → app t i = app s i := by
@@ -302,5 +332,7 @@ theorem false : False := by
   rwa [(hF1 m hm (hI m hm)).2 m (mem_succ.2 (.inr rfl))] at h1
 
 end CtsIll
+
+end ZFC
 
 end SetModel

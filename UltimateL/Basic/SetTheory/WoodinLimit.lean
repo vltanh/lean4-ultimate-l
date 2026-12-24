@@ -19,7 +19,7 @@ universe u v
 
 section
 
-variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
 
 theorem EndEmb.map_cmp (j s : W) : e (cmp j s) = cmp (e j) (e s) := by
   unfold cmp
@@ -56,7 +56,11 @@ theorem EndEmb.Full.isWoodin (he : e.Full) {η : W} (hη : IsWoodin η) : IsWood
 
 end
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **A supercompact cardinal is a limit of Woodin cardinals.** -/
 theorem IsSupercompact.exists_isWoodin [Countable V] {δ ρ : V} (hδ : IsSupercompact δ) (hρ : ρ ∈ δ) : ∃ η, η ∈ δ ∧ ρ ∈ η ∧ IsWoodin η := by
@@ -72,5 +76,7 @@ theorem IsSupercompact.exists_isWoodin [Countable V] {δ ρ : V} (hδ : IsSuperc
   have h1 : IsWoodin (⟨e δ, r.δ_mem⟩ : r.M) := (UP.isWoodin.map_iff (Sub.inc r.M) ![⟨e δ, r.δ_mem⟩]).1 hw
   have h2 : r.ι ⟨e δ, r.δ_mem⟩ = r.m ∩ e δ := r.col_δ hδO
   exact ⟨r.m ∩ e δ, r.inter_mem, mem_inter.2 ⟨(r.mem_m _).2 hr', hρ'⟩, h2 ▸ r.ι_full.isWoodin h1⟩
+
+end ZFC
 
 end SetModel

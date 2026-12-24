@@ -18,7 +18,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The double of a number. -/
 noncomputable def dbl (k : V) : V := natRec ∅ (fun _ r => succ (succ r)) k
@@ -77,6 +81,12 @@ theorem odi_empty : odi (∅ : V) = ∅ := natRec_empty (by prove_def)
 
 theorem odi_succ {k : V} (hk : k ∈ (omega : V)) : odi (succ k) = succ (dbl k) := natRec_succ (H := fun m _ => succ (dbl m)) (by prove_def) hk
 
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- Two definable sequences are interleaved in one sequence. -/
 theorem exists_interleave (F G : V → V) (hF : DT fun c : Fin 1 → V => F (c 0)) (hG : DT fun c : Fin 1 → V => G (c 0)) :
     ∃ q : V, ∀ k, k ∈ (omega : V) → app q (dbl k) = F k ∧ app q (succ (dbl k)) = G k := by
@@ -87,5 +97,7 @@ theorem exists_interleave (F G : V → V) (hF : DT fun c : Fin 1 → V => F (c 0
     · exact ⟨F k, fun k' hk' => ⟨fun h => by rw [dbl_inj hk hk' h], fun h => (dbl_ne hk hk' h).elim⟩⟩
     · exact ⟨G k, fun k' hk' => ⟨fun h => (dbl_ne hk' hk h.symm).elim, fun h => by rw [dbl_inj hk hk' (succ_inj h)]⟩⟩) (by prove_def)
   exact ⟨q, fun k hk => ⟨(hq _ (dbl_mem hk) k hk).1 rfl, (hq _ (succ_mem_omega (dbl_mem hk)) k hk).2 rfl⟩⟩
+
+end ZFC
 
 end SetModel

@@ -24,7 +24,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- Every subset of `v ∩ x`, for `v ∈ x`, is the trace of an element of `x`. -/
 def Guesses (x : V) : Prop :=
@@ -32,6 +36,60 @@ def Guesses (x : V) : Prop :=
 
 @[defn] protected theorem DP.guesses {f : (Fin n → V) → V} (hf : DT f) : DP fun c => Guesses (f c) := by
   unfold Guesses; prove_def
+
+/-- An elementary submodel of the universe whose collapse is full, has values in `V_δ`, and is the
+identity on `V_{δ'}` for `δ' = m ∩ δ ∈ δ`; here `m` is the set of the elements of the submodel. -/
+structure Reflection (δ : V) where
+  /-- The submodel. -/
+  M : L.ElementarySubstructure V
+  /-- The set of its elements. -/
+  m : V
+  mem_m : ∀ x, x ∈ m ↔ x ∈ M
+  sizeLt : SizeLt m δ
+  δ_mem : δ ∈ M
+  inter_mem : m ∩ δ ∈ δ
+  full : (Sub.colEmb m mem_m).Full
+  mem_Vs : ∀ x : M, col m x ∈ Vs δ
+  Vs_subset : Vs (m ∩ δ) ⊆ m
+
+namespace Reflection
+
+variable {δ : V} (r : Reflection δ)
+
+/-- The collapse, as an end embedding. -/
+noncomputable def ι : EndEmb r.M V := Sub.colEmb r.m r.mem_m
+
+theorem ι_apply (x : r.M) : r.ι x = col r.m x := rfl
+
+theorem ι_full : r.ι.Full := r.full
+
+theorem col_self {y : V} (h : y ⊆ Vs (r.m ∩ δ)) (hδ : IsOrd δ) : col r.m y = y :=
+  col_eq_self (isTrans_Vs (hδ.mem r.inter_mem)) r.Vs_subset h
+
+theorem col_δ (hδ : IsOrd δ) : col r.m δ = r.m ∩ δ := ext fun z => by
+  have h1 : ∀ y, y ∈ δ → y ∈ r.m → col r.m y = y := fun y hy hym => r.col_self (fun w hw => by
+    rw [SetModel.mem_Vs (hδ.mem r.inter_mem), rk_ord ((hδ.mem hy).mem hw)]
+    exact (hδ.mem r.inter_mem).trans hw (mem_inter.2 ⟨hym, hy⟩)) hδ
+  rw [mem_col, mem_inter]
+  constructor
+  · rintro ⟨y, hy, hym, rfl⟩; rw [h1 y hy hym]; exact ⟨hym, hy⟩
+  · rintro ⟨hzm, hz⟩; exact ⟨z, hz, hzm, (h1 z hz hzm).symm⟩
+
+end Reflection
+
+/-- `μ` is inaccessible and carries a normal measure. -/
+def IsMeas (μ : V) : Prop := IsInacc μ ∧ ∃ N, IsNormalMeasure N μ μ
+
+@[defn] protected theorem DP.isMeas {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsMeas (f c) := by
+  unfold IsMeas; prove_def
+
+end ZF
+
+/-! ### Models of ZFC -/
+
+section ZFC
+
+variable [IsZFC V]
 
 theorem IsNormalMeasure.ae_guesses {U δ B : V} (hU : IsNormalMeasure U δ B) (hω : omega ∈ δ)
     (hB : ∀ x y, x ⊆ y → y ∈ B → x ∈ B) : AEs U δ B Guesses := by
@@ -79,46 +137,6 @@ theorem IsNormalMeasure.ae_isElem {U δ B g c : V} (hU : IsNormalMeasure U δ B)
   exact hU.ae_mono (by prove_def) (by prove_def) (hU.ae_and hω (by prove_def) (by prove_def)
     (hU.ae_and hω (by prove_def) (by prove_def) h1 h2) (hU.ae_fine hB.empty_mem)) fun s hs h =>
       ⟨(mem_Pk.1 hs).1, ⟨_, h.2⟩, fun x y hx hy => h.1.1 x hx y hy, h.1.2⟩
-
-/-- An elementary submodel of the universe whose collapse is full, has values in `V_δ`, and is the
-identity on `V_{δ'}` for `δ' = m ∩ δ ∈ δ`; here `m` is the set of the elements of the submodel. -/
-structure Reflection (δ : V) where
-  /-- The submodel. -/
-  M : L.ElementarySubstructure V
-  /-- The set of its elements. -/
-  m : V
-  mem_m : ∀ x, x ∈ m ↔ x ∈ M
-  sizeLt : SizeLt m δ
-  δ_mem : δ ∈ M
-  inter_mem : m ∩ δ ∈ δ
-  full : (Sub.colEmb m mem_m).Full
-  mem_Vs : ∀ x : M, col m x ∈ Vs δ
-  Vs_subset : Vs (m ∩ δ) ⊆ m
-
-namespace Reflection
-
-variable {δ : V} (r : Reflection δ)
-
-/-- The collapse, as an end embedding. -/
-noncomputable def ι : EndEmb r.M V := Sub.colEmb r.m r.mem_m
-
-theorem ι_apply (x : r.M) : r.ι x = col r.m x := rfl
-
-theorem ι_full : r.ι.Full := r.full
-
-theorem col_self {y : V} (h : y ⊆ Vs (r.m ∩ δ)) (hδ : IsOrd δ) : col r.m y = y :=
-  col_eq_self (isTrans_Vs (hδ.mem r.inter_mem)) r.Vs_subset h
-
-theorem col_δ (hδ : IsOrd δ) : col r.m δ = r.m ∩ δ := ext fun z => by
-  have h1 : ∀ y, y ∈ δ → y ∈ r.m → col r.m y = y := fun y hy hym => r.col_self (fun w hw => by
-    rw [SetModel.mem_Vs (hδ.mem r.inter_mem), rk_ord ((hδ.mem hy).mem hw)]
-    exact (hδ.mem r.inter_mem).trans hw (mem_inter.2 ⟨hym, hy⟩)) hδ
-  rw [mem_col, mem_inter]
-  constructor
-  · rintro ⟨y, hy, hym, rfl⟩; rw [h1 y hy hym]; exact ⟨hym, hy⟩
-  · rintro ⟨hzm, hz⟩; exact ⟨z, hz, hzm, (h1 z hz hzm).symm⟩
-
-end Reflection
 
 /-- **Magidor's reflection.** -/
 theorem IsSupercompact.exists_reflection {δ : V} (hδ : IsSupercompact δ) {B g c Θ : V} (hB : IsAlg B g c)
@@ -187,12 +205,6 @@ theorem IsSupercompact.exists_reflection {δ : V} (hδ : IsSupercompact δ) {B g
     exact (hM y).2 (Sub.subset_of_sizeLt hδM hord (Sub.Vs_mem (Sub.succ_mem hξM)) (hδ.isInacc.sizeLt_Vs hsδ) y
       (by rw [Vs_succ (hδO.mem hξδ)]; exact mem_power.2 hy))
 
-/-- `μ` is inaccessible and carries a normal measure. -/
-def IsMeas (μ : V) : Prop := IsInacc μ ∧ ∃ N, IsNormalMeasure N μ μ
-
-@[defn] protected theorem DP.isMeas {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsMeas (f c) := by
-  unfold IsMeas; prove_def
-
 theorem IsSupercompact.isMeas {δ : V} (hδ : IsSupercompact δ) : IsMeas δ :=
   ⟨hδ.isInacc, hδ.exists_measure fun ⟨α, hα, h⟩ => hδ.isCard.2 α hα h⟩
 
@@ -206,5 +218,7 @@ theorem Reflection.isMeas {δ : V} (hδ : IsSupercompact δ) (r : Reflection δ)
   have h4 : r.ι ⟨δ, r.δ_mem⟩ = r.m ∩ δ := r.col_δ hδ.1
   rw [← h4]
   exact ⟨r.ι_full.isInacc_iff.2 h2, _, r.ι_full.isNormalMeasure_iff.2 h3⟩
+
+end ZFC
 
 end SetModel

@@ -25,7 +25,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The constant function. -/
 noncomputable def cst (B x : V) : V := lam B fun _ => x
@@ -89,6 +93,32 @@ theorem v_cst {x a : V} (hx : x ∈ M) (ha : a ∈ C) : app v (opair (cst B x) a
   rw [iu, hU.eq_iff _ (h.cst_mem hx) a ha _ (h.cst_mem hx) _ h.empty_memC]
   exact (h.al_mem (h.twC ha h.empty_memC)).mono fun u hu => by rw [app_cst (h.appB u hu _), app_cst (h.appB u hu _)]
 
+/-! ### Seeds -/
+
+/-! ### Levels -/
+
+end
+
+end UltCtx
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace UltCtx
+
+variable {M W E P B C N v : V} (h : UltCtx M W E P B C)
+
+include h
+
+section
+
+variable (hU : IsUlt E P B C M N v)
+
+include hU
+
 /-- The embedding preserves bounded formulas. -/
 theorem iu_d0 {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hp : D0 p) (c : Fin k → V) (hc : ∀ i, c i ∈ M) :
     p ⟨V⟩ (fun i => iu B v (c i)) ↔ p ⟨V⟩ c := by
@@ -116,8 +146,6 @@ theorem exists_lvl_iu {x y : V} (hx : x ∈ N) (hy : y ∈ M) : ∃ Q, IsLvl M Q
   obtain ⟨f, hf, a, ha, rfl⟩ := hU.surj x hx
   obtain ⟨Q, hQ, h1, h2⟩ := h.mdl.exists_lvl ![f, B] (forall_vecCons (mem_Fun.1 hf).1 (forall_vecCons h.B_mem forall_vecEmpty)) y hy
   exact ⟨Q, hQ, h1, (h.mem_iu hU hf ha hQ.mem).2 ((h.al_mem ha).mono fun u hu => hQ.app_mem (h2 0) (hQ.trans _ (h2 1) u hu))⟩
-
-/-! ### Seeds -/
 
 theorem seed_mem_iff {a b : V} (ha : a ∈ C) (hb : b ∈ C) :
     app v (opair (lam B fun u => u) a) ∈ app v (opair (lam B fun u => u) b) ↔ a ∈ b := by
@@ -240,8 +268,6 @@ theorem iu_eq {b : V} (hb : b ∈ B) : iu B v b = b := by
 
 theorem C_sub_iu : C ⊆ iu B v B := fun a ha => (h.mem_iu_iff hU ha h.B_mem_P).2 (h.ext.2.2.1 a ha)
 
-/-! ### Levels -/
-
 theorem iu_omega : iu B v omega = omega :=
   (h.iu_d0 hU (p := fun _ c => c 0 = omega) (by prove_d0) ![omega] (forall_vecCons h.omega_mem forall_vecEmpty)).2 rfl
 
@@ -341,5 +367,7 @@ theorem pEmb : PEmb (ultEmb M B v) M M N := by
 end
 
 end UltCtx
+
+end ZFC
 
 end SetModel

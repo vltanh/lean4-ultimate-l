@@ -32,22 +32,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
 
-/-- A countable model is a generic extension of itself. -/
-theorem exists_trivial_ext [Countable V] : ∃ (ℙ : ForcingNotion V) (G : Generic ℙ) (e : G.Ext ≃[L] V), ∀ x, e (G.chkEmb x) = x := by
-  let ℙ : ForcingNotion V := ⟨upair ∅ ∅, prod (upair ∅ ∅) (upair ∅ ∅), ⟨⟨∅, by simp⟩, fun p hp => ⟨hp, hp, opair_mem_prod.2 ⟨hp, hp⟩⟩,
-    fun p q r h1 h2 => ⟨h1.1, h2.2.1, opair_mem_prod.2 ⟨h1.1, h2.2.1⟩⟩⟩⟩
-  have h0 : (∅ : V) ∈ ℙ.P := show (∅ : V) ∈ upair (∅ : V) ∅ by simp
-  obtain ⟨G, hG⟩ := exists_generic ℙ h0
-  obtain ⟨e, he⟩ := IsGenExt.exists_equiv (G := G) (W := V) (i := id) ⟨fun _ _ => Iff.rfl, fun _ w _ => ⟨w, rfl⟩, upair ∅ ∅, fun w => by
-    constructor
-    · intro hw
-      rw [mem_upair, or_self] at hw
-      exact ⟨∅, hG, hw⟩
-    · rintro ⟨p, hp, rfl⟩
-      exact G.mem_P hp, fun N _ hN _ _ w => hN w⟩
-  exact ⟨ℙ, G, e, he⟩
+section ZF
+
+variable [IsZF V]
 
 /-! ### Countable systems of measures for sets of `V` -/
 
@@ -59,24 +48,6 @@ def SysP (A c : V) : Prop := ∃ σ E : V, IsFunc σ omega c ∧ E ⊆ prod omeg
 theorem UP.sysP : UP.{u} fun _ (c : Fin 2 → _) => SysP (c 0) (c 1) := by unfold SysP CC Thr; prove_up
 
 theorem UP.isUB₁ : UP.{u} fun _ (c : Fin 1 → _) => IsUB (c 0) := by unfold IsUB HasBP IsNwd IsContR IsOpenR IsTop SetModel.pre; prove_up
-
-/-- **Countable systems of measures define universally Baire sets** (Martin and Solovay), for sets of `V`. -/
-theorem isUB_of_systems [Countable V] {A : V} (hA : A ⊆ Rl V) (h : ∀ a : V, ∃ κ, IsLim κ ∧ omega ∈ κ ∧ a ∈ Vs κ ∧ SysP A (cms κ (Vs κ))) : IsUB A := by
-  obtain ⟨ℙ, G, e, he⟩ := exists_trivial_ext (V := V)
-  let e' : G.Ext ↪ₑ[L] V := e.toElementaryEmbedding
-  have hs : e' (e.symm A) = A := e.apply_symm_apply A
-  have h1 : IsUB (e.symm A) := by
-    refine G.isUB_of_measures ?_ fun a => ?_
-    · have h2 := (UP.map_iff (P := fun _ (c : Fin 1 → _) => c 0 ⊆ Rl _) (by prove_up) e' ![e.symm A]).1 (by
-        change e' (e.symm A) ⊆ Rl V; rw [hs]; exact hA)
-      exact h2
-    · obtain ⟨κ, h1, h2, h3, h4⟩ := h a
-      refine ⟨κ, h1, h2, h3, ?_⟩
-      exact (UP.sysP.map_iff e' ![e.symm A, G.chkEmb (cms κ (Vs κ))]).1 (by
-        change SysP (e' (e.symm A)) (e' (G.chkEmb (cms κ (Vs κ)))); rw [hs]; exact (he (cms κ (Vs κ))).symm ▸ h4)
-  have h2 := (UP.isUB₁.map_iff e' ![e.symm A]).2 h1
-  change IsUB (e' (e.symm A)) at h2
-  rwa [hs] at h2
 
 /-! ### Images of measures -/
 
@@ -126,6 +97,70 @@ theorem isCM_pshM {κ u U : V} (hκ : IsLim κ) (hu : u ∈ Vs κ) (hU : IsCM κ
     rw [app_lam hi] at h1
     exact ⟨i, hi, mem_pshM.2 ⟨hF i hi, h1⟩⟩
 
+/-! ### Projections -/
+
+theorem zp_rst {z g n : V} (hz : IsFunc z omega omega) (hn : n ∈ (omega : V)) :
+    zp (rst z n) (rst g n) = rst (lam omega fun k => opair (app z k) (app (rst g n) k)) n := by
+  have hd : dom (rst z n) = n := (hz.rst (mem_omega_subset hn)).dom_eq
+  rw [rst_lam (by prove_def) (mem_omega_subset hn), zp, hd]
+  exact (isFn_lam _).ext (isFn_lam _) fun k hk => by rw [app_lam hk, app_lam hk, hz.app_rst (mem_omega_subset hn) hk]
+
+/-! ### Pairs of reals and quantifiers over the reals -/
+
+/-- The even part of a real: `k ↦ w(2k)`. -/
+noncomputable def evn (w : V) : V := lam omega fun k => app w (dbl k)
+
+/-- The odd part of a real: `k ↦ w(2k + 1)`. -/
+noncomputable def odd (w : V) : V := lam omega fun k => app w (succ (dbl k))
+
+@[defn] protected theorem DT.evn {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => evn (f c) := by unfold SetModel.evn; prove_def
+@[defn] protected theorem DT.odd {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => odd (f c) := by unfold SetModel.odd; prove_def
+
+theorem isFunc_evn {w M : V} (hw : IsFunc w omega M) : IsFunc (evn w) omega M := (isFn_lam _).isFunc fun k hk => by
+  rw [app_lam hk]; exact hw.app_mem (dbl_mem hk)
+
+theorem isFunc_odd {w M : V} (hw : IsFunc w omega M) : IsFunc (odd w) omega M := (isFn_lam _).isFunc fun k hk => by
+  rw [app_lam hk]; exact hw.app_mem (succ_mem_omega (dbl_mem hk))
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+/-- A countable model is a generic extension of itself. -/
+theorem exists_trivial_ext [Countable V] : ∃ (ℙ : ForcingNotion V) (G : Generic ℙ) (e : G.Ext ≃[L] V), ∀ x, e (G.chkEmb x) = x := by
+  let ℙ : ForcingNotion V := ⟨upair ∅ ∅, prod (upair ∅ ∅) (upair ∅ ∅), ⟨⟨∅, by simp⟩, fun p hp => ⟨hp, hp, opair_mem_prod.2 ⟨hp, hp⟩⟩,
+    fun p q r h1 h2 => ⟨h1.1, h2.2.1, opair_mem_prod.2 ⟨h1.1, h2.2.1⟩⟩⟩⟩
+  have h0 : (∅ : V) ∈ ℙ.P := show (∅ : V) ∈ upair (∅ : V) ∅ by simp
+  obtain ⟨G, hG⟩ := exists_generic ℙ h0
+  obtain ⟨e, he⟩ := IsGenExt.exists_equiv (G := G) (W := V) (i := id) ⟨fun _ _ => Iff.rfl, fun _ w _ => ⟨w, rfl⟩, upair ∅ ∅, fun w => by
+    constructor
+    · intro hw
+      rw [mem_upair, or_self] at hw
+      exact ⟨∅, hG, hw⟩
+    · rintro ⟨p, hp, rfl⟩
+      exact G.mem_P hp, fun N _ hN _ _ w => hN w⟩
+  exact ⟨ℙ, G, e, he⟩
+
+/-- **Countable systems of measures define universally Baire sets** (Martin and Solovay), for sets of `V`. -/
+theorem isUB_of_systems [Countable V] {A : V} (hA : A ⊆ Rl V) (h : ∀ a : V, ∃ κ, IsLim κ ∧ omega ∈ κ ∧ a ∈ Vs κ ∧ SysP A (cms κ (Vs κ))) : IsUB A := by
+  obtain ⟨ℙ, G, e, he⟩ := exists_trivial_ext (V := V)
+  let e' : G.Ext ↪ₑ[L] V := e.toElementaryEmbedding
+  have hs : e' (e.symm A) = A := e.apply_symm_apply A
+  have h1 : IsUB (e.symm A) := by
+    refine G.isUB_of_measures ?_ fun a => ?_
+    · have h2 := (UP.map_iff (P := fun _ (c : Fin 1 → _) => c 0 ⊆ Rl _) (by prove_up) e' ![e.symm A]).1 (by
+        change e' (e.symm A) ⊆ Rl V; rw [hs]; exact hA)
+      exact h2
+    · obtain ⟨κ, h1, h2, h3, h4⟩ := h a
+      refine ⟨κ, h1, h2, h3, ?_⟩
+      exact (UP.sysP.map_iff e' ![e.symm A, G.chkEmb (cms κ (Vs κ))]).1 (by
+        change SysP (e' (e.symm A)) (e' (G.chkEmb (cms κ (Vs κ)))); rw [hs]; exact (he (cms κ (Vs κ))).symm ▸ h4)
+  have h2 := (UP.isUB₁.map_iff e' ![e.symm A]).2 h1
+  change IsUB (e' (e.symm A)) at h2
+  rwa [hs] at h2
+
 theorem FinSeq_omega_leC : FinSeq (omega : V) ≼ᶜ omega := by
   obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
   have hs := hω₁.smallCard
@@ -135,14 +170,6 @@ theorem FinSeq_omega_leC : FinSeq (omega : V) ≼ᶜ omega := by
   refine fins_mono (fun z hz => ?_) _ (h1.mem_fins hk)
   obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
   exact opair_mem_prod.2 ⟨mem_omega_subset hk _ ha, hb⟩
-
-/-! ### Projections -/
-
-theorem zp_rst {z g n : V} (hz : IsFunc z omega omega) (hn : n ∈ (omega : V)) :
-    zp (rst z n) (rst g n) = rst (lam omega fun k => opair (app z k) (app (rst g n) k)) n := by
-  have hd : dom (rst z n) = n := (hz.rst (mem_omega_subset hn)).dom_eq
-  rw [rst_lam (by prove_def) (mem_omega_subset hn), zp, hd]
-  exact (isFn_lam _).ext (isFn_lam _) fun k hk => by rw [app_lam hk, app_lam hk, hz.app_rst (mem_omega_subset hn) hk]
 
 /-- **Projections of universally Baire sets.** Suppose that there are arbitrarily large Woodin cardinals, `B` is universally Baire, and `R` is a set of pairs of finite
 sequences. The set of the reals `x` such that some `z ∈ B` has `(x ↾ n, z ↾ n) ∈ R` for all `n` is universally Baire. -/
@@ -260,23 +287,6 @@ theorem IsUB.exists_closed [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB 
       exact ⟨hT.2 _ _ n htT hn, h8 n (mem_succ.2 (.inl hnN))⟩
     exact ⟨_, hTB _ (mem_proj.2 ⟨hz, _, hg, fun n hn => (h6 n hn).1⟩), fun n hn => (h6 n hn).2⟩
 
-/-! ### Pairs of reals and quantifiers over the reals -/
-
-/-- The even part of a real: `k ↦ w(2k)`. -/
-noncomputable def evn (w : V) : V := lam omega fun k => app w (dbl k)
-
-/-- The odd part of a real: `k ↦ w(2k + 1)`. -/
-noncomputable def odd (w : V) : V := lam omega fun k => app w (succ (dbl k))
-
-@[defn] protected theorem DT.evn {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => evn (f c) := by unfold SetModel.evn; prove_def
-@[defn] protected theorem DT.odd {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => odd (f c) := by unfold SetModel.odd; prove_def
-
-theorem isFunc_evn {w M : V} (hw : IsFunc w omega M) : IsFunc (evn w) omega M := (isFn_lam _).isFunc fun k hk => by
-  rw [app_lam hk]; exact hw.app_mem (dbl_mem hk)
-
-theorem isFunc_odd {w M : V} (hw : IsFunc w omega M) : IsFunc (odd w) omega M := (isFn_lam _).isFunc fun k hk => by
-  rw [app_lam hk]; exact hw.app_mem (succ_mem_omega (dbl_mem hk))
-
 /-- A pair of reals is given by one real. -/
 theorem exists_pairR {x z : V} (hx : IsFunc x omega omega) (hz : IsFunc z omega omega) : ∃ w, IsFunc w omega (omega : V) ∧ evn w = x ∧ odd w = z := by
   obtain ⟨q, hq⟩ := exists_interleave (fun k => app x k) (fun k => app z k) (by prove_def) (by prove_def)
@@ -330,5 +340,7 @@ theorem IsUB.forall_real [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB B)
         exact h1 ⟨hx, w, mem_sdiff.2 ⟨mem_Rl.2 hw, h2⟩, he⟩
       · rintro h1 ⟨-, w, hw, he⟩
         exact (mem_sdiff.1 hw).2 (h1 w (mem_Rl.1 (mem_sdiff.1 hw).1) he)] at h
+
+end ZFC
 
 end SetModel

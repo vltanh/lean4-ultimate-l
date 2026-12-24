@@ -44,17 +44,21 @@ theorem IsZFC.of_equiv [IsZFC W] (e : W ≃[L] U) : IsZFC U := by
   have : U ⊨ ZFC := (e.toElementaryEmbedding.theory_model_iff ZFC).1 models_ZFC
   infer_instance
 
-theorem equiv_opair [IsZFC W] [IsZFC U] (e : W ≃[L] U) (x y : W) : e (opair x y) = opair (e x) (e y) :=
+theorem IsZF.of_equiv [IsZF W] (e : W ≃[L] U) : IsZF U := by
+  have : U ⊨ ZF := (e.toElementaryEmbedding.theory_model_iff ZF).1 models_ZF
+  infer_instance
+
+theorem equiv_opair [IsZF W] [IsZF U] (e : W ≃[L] U) (x y : W) : e (opair x y) = opair (e x) (e y) :=
   (EndEmb.mk e (fun _ _ => mem_equiv e) e.injective fun _ u _ => ⟨e.symm u, (e.apply_symm_apply u).symm⟩).map_opair x y
 
 end Equiv
 
 section Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
 
 /-- `G` is a `V`-generic filter on the set `P` of conditions with the order `R`. -/
-structure IsGen (P R : V) (G : Set V) : Prop where
+structure IsGen [IsZF V] (P R : V) (G : Set V) : Prop where
   subset : ∀ p, p ∈ G → p ∈ P
   up : ∀ p q, p ∈ G → Le P R p q → q ∈ G
   dir : ∀ p q, p ∈ G → q ∈ G → ∃ r, r ∈ G ∧ Le P R r p ∧ Le P R r q
@@ -62,7 +66,7 @@ structure IsGen (P R : V) (G : Set V) : Prop where
 
 /-- The model `W`, with the embedding `i` of `V`, is the generic extension `V[G]`: `V` is a transitive class of `W`, the image of `G` is a set
 `g` of `W`, and `W` is the only transitive class of `W` that contains `V` and `g` and satisfies ZFC. -/
-structure IsGenExt (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop where
+structure IsGenExt [IsZFC V] (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop where
   mem_iff : ∀ x y, i x ∈ i y ↔ x ∈ y
   trans : ∀ x w, w ∈ i x → ∃ y, w = i y
   minimal : ∃ g : W, (∀ w, w ∈ g ↔ ∃ p, p ∈ G ∧ w = i p) ∧
@@ -70,7 +74,11 @@ structure IsGenExt (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop
 
 end Defs
 
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V]
 
 theorem Generic.isGen {ℙ : ForcingNotion V} (G : Generic ℙ) : IsGen ℙ.P ℙ.R G.carrier :=
   ⟨fun _ => G.mem_P, fun _ _ => G.up, fun _ _ => G.dir, G.meets⟩
@@ -110,22 +118,31 @@ theorem Generic.ev_gen {ℙ : ForcingNotion V} (G : Generic ℙ) (a : V) : ev G.
     · rintro ⟨c, s, hc, hs, rfl⟩; exact ⟨c, s, hc, hs, (h1 c s hc hs).symm⟩
   exact key _ _ (G.chkEmb.mem_iff.2 ha) ((hF a _ ha).2 rfl)
 
+/-- A transitive class of the model of names that contains the ground model and the generic filter and satisfies ZF is the whole model: the
+values of names can be computed in the class. -/
+theorem Generic.mem_of_isZF {ℙ : ForcingNotion V} (G : Generic ℙ) {N : G.Ext → Prop} (hN : ∀ x y, N x → y ∈ x → N y)
+    (hV : ∀ x, N (G.chkEmb x)) (hg : N G.gen) [IsZF (classSub N)] (w : G.Ext) : N w := by
+  let e' : EndEmb V (classSub N) := ⟨fun x => ⟨G.chkEmb x, hV x⟩, fun x y => by
+      rw [← SetModel.coe_mem_coe]; exact G.chkEmb.mem_iff,
+    fun x y h => G.chkEmb.inj (congrArg Subtype.val h), fun x u hu => by
+      obtain ⟨y, -, h⟩ := G.chkEmb.mem_map.1 (SetModel.coe_mem_coe.2 hu)
+      exact ⟨y, Subtype.ext h⟩⟩
+  obtain ⟨a, rfl⟩ := G.val_surjective w
+  have h1 : classEmb hN (ev ⟨G.gen, hg⟩ (e' a)) = G.val a := by
+    rw [EndEmb.map_ev]; exact G.ev_gen a
+  rw [← h1]; exact (ev ⟨G.gen, hg⟩ (e' a) : classSub N).2
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 /-- The model of names is the generic extension. -/
 theorem Generic.isGenExt {ℙ : ForcingNotion V} (G : Generic ℙ) : IsGenExt G.carrier G.Ext G.chkEmb := by
-  refine ⟨fun x y => G.chkEmb.mem_iff, fun x w hw => ?_, G.gen, fun w => ?_, fun N hN hV hg hZ w => ?_⟩
-  · obtain ⟨y, -, rfl⟩ := G.chkEmb.mem_map.1 hw
-    exact ⟨y, rfl⟩
-  · exact G.mem_gen
-  · -- the values of names can be computed in the class
-    let e' : EndEmb V (classSub N) := ⟨fun x => ⟨G.chkEmb x, hV x⟩, fun x y => by
-        rw [← SetModel.coe_mem_coe]; exact G.chkEmb.mem_iff,
-      fun x y h => G.chkEmb.inj (congrArg Subtype.val h), fun x u hu => by
-        obtain ⟨y, -, h⟩ := G.chkEmb.mem_map.1 (SetModel.coe_mem_coe.2 hu)
-        exact ⟨y, Subtype.ext h⟩⟩
-    obtain ⟨a, rfl⟩ := G.val_surjective w
-    have h1 : classEmb hN (ev ⟨G.gen, hg⟩ (e' a)) = G.val a := by
-      rw [EndEmb.map_ev]; exact G.ev_gen a
-    rw [← h1]; exact (ev ⟨G.gen, hg⟩ (e' a) : classSub N).2
+  refine ⟨fun x y => G.chkEmb.mem_iff, fun x w hw => ?_, G.gen, fun w => G.mem_gen, fun N hN hV hg hZ w => G.mem_of_isZF hN hV hg w⟩
+  obtain ⟨y, -, rfl⟩ := G.chkEmb.mem_map.1 hw
+  exact ⟨y, rfl⟩
 
 namespace IsGenExt
 
@@ -196,5 +213,7 @@ theorem IsGenExt.exists_equiv_of {P R : V} {G : Set V} (hP : IsPoset P R) (hG : 
   obtain ⟨e, he⟩ := exists_equiv (G := hG'.generic) hi
   obtain ⟨f, hf⟩ := exists_equiv (G := hG'.generic) hk
   exact ⟨f.comp e.symm, fun x => by rw [← he, ← hf]; exact congrArg f (e.symm_apply_apply _)⟩
+
+end ZFC
 
 end SetModel

@@ -50,7 +50,11 @@ theorem EndEmb.goodW_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure 
 
 end Good
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- If the countable subsets of `T` with the property `P` do not form a stationary set with union `T`, a function on the finite subsets of `T` has no closure point
 among them. -/
@@ -71,6 +75,71 @@ theorem exists_avoid_countable {T : V} (P : V → Prop) (hP : DP fun c : Fin 1 �
   obtain ⟨E, hE, h2⟩ := exists_avoid (a := a) hP (by rwa [h1, hU])
   rw [hU] at hE
   exact ⟨E, hE, fun x hx hxω => h2 x ((ha x).2 ⟨hx, hxω⟩)⟩
+
+/-! ### Capturing countably many predense sets -/
+
+/-- `X` captures an element of the `n`-th set coded by `D`. -/
+def CapturesD (D n X : V) : Prop := ∃ b, b ∈ X ∧ opair n b ∈ D ∧ X ∩ sUnion b ∈ b
+
+@[defn] protected theorem DP.capturesD {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
+    DP fun c => CapturesD (f c) (g c) (h c) := by unfold CapturesD; prove_def
+
+section Step
+
+variable {κ D Λ g c X ω₁ σ u t : V}
+
+/-- The parameters that an elementary submodel must contain: `σ` is the successor of the rank on `V_κ`, `u` adds a point to a finite
+subset of `V_{κ+1}`, and `t` is the successor on `ω`. -/
+structure Tools (κ X σ u t : V) : Prop where
+  empty : ∅ ∈ X
+  Vs_mem : Vs κ ∈ X
+  σ_mem : σ ∈ X
+  σ_app : ∀ z, z ∈ Vs κ → app σ z = succ (rk z)
+  u_mem : u ∈ X
+  u_app : ∀ s x, s ∈ fins (Vs (succ κ)) → x ∈ Vs (succ κ) → app u (opair s x) = s ∪ upair x x
+  t_mem : t ∈ X
+  t_app : ∀ k, k ∈ (omega : V) → app t k = succ k
+
+namespace Tools
+
+variable (h : Tools κ X σ u t) (hΛ : IsLim Λ) (hB : IsAlg (Vs Λ) g c) (hX : IsElem (Vs Λ) g c X)
+include h hΛ hB hX
+
+theorem omega_sub : omega ⊆ X := fun k hk =>
+  omega_induction (P := fun k => k ∈ X) (by prove_def) h.empty (fun k hk ih => by
+    rw [← h.t_app k hk]; exact (isElem_iff.1 hX).app_mem hΛ hB h.t_mem ih) hk
+
+theorem fins_mem {Y s : V} (hY : Y ⊆ X) (hYT : Y ⊆ Vs (succ κ)) (hs : s ∈ fins Y) : s ∈ X :=
+  fins_induction (P := fun s => s ∈ X) h.empty (fun s x hs hx ih => by
+    rw [← h.u_app s x (fins_mono hYT s hs) (hYT x hx)]
+    exact (isElem_iff.1 hX).app_mem hΛ hB h.u_mem (hX.2.2.1 _ _ ih (hY x hx))) hs
+
+theorem mem_Vs_dl (hκ : IsLim κ) {b : V} (hb : b ∈ X) (hbκ : b ∈ Vs κ) : b ∈ Vs (dl κ X) := by
+  have h1 : succ (rk b) ∈ X := by rw [← h.σ_app b hbκ]; exact (isElem_iff.1 hX).app_mem hΛ hB h.σ_mem hb
+  exact (mem_Vs (isOrd_dl hκ.1 X)).2 (mem_sUnion.2 ⟨succ (rk b), mem_inter.2 ⟨h1, hκ.2.2 _ ((mem_Vs hκ.1).1 hbκ)⟩, by simp⟩)
+
+/-- An end-extension captures what the submodel captures. -/
+theorem capturesD_mono (hκ : IsLim κ) {Y n : V} (hY : EndExt κ Y X) (hn : CapturesD (D ∩ Vs κ) n X) : CapturesD (D ∩ Vs κ) n Y := by
+  obtain ⟨b, hb, hbD, hbX⟩ := hn
+  have hbκ := ((isTrans_Vs hκ.1).of_opair_mem (mem_inter.1 hbD).2).2
+  exact ⟨b, hY.1 b hb, hbD, by rwa [hY.inter_sUnion hκ.1 (h.mem_Vs_dl hΛ hB hX hκ hb hbκ)]⟩
+
+end Tools
+
+end Step
+
+/-- The set of the countable `x ⊆ V_κ` with `x ∩ ⋃ p ∈ p` that capture an element of every set coded by `D`. -/
+noncomputable def capQ (κ D p : V) : V := sep (power (Vs κ)) fun x => x ≼ᶜ omega ∧ x ∩ sUnion p ∈ p ∧
+  ∀ n, n ∈ (omega : V) → CapturesD D n x
+
+theorem mem_capQ {κ D p x : V} : x ∈ capQ κ D p ↔ x ⊆ Vs κ ∧ x ≼ᶜ omega ∧ x ∩ sUnion p ∈ p ∧ ∀ n, n ∈ (omega : V) → CapturesD D n x := by
+  rw [capQ, mem_sep, mem_power]
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- The closure points of a function are good, if `κ` is strong for the code `D` below the inaccessible cardinal `δ`. -/
 theorem exists_good {δ κ D A n : V} (hδ : IsInacc δ) (hκδ : κ ∈ δ) (hκ : ∀ l, l ∈ δ → ∃ μ N j, StrongEmb D κ l μ N j)
@@ -223,14 +292,6 @@ theorem exists_good {δ κ D A n : V} (hδ : IsInacc δ) (hκδ : κ ∈ δ) (h�
   rw [(setEmb hM).map_omega] at h3
   exact hbad ⟨s', h3, (setEmb hM).goodW_iff.2 h2⟩
 
-/-! ### Capturing countably many predense sets -/
-
-/-- `X` captures an element of the `n`-th set coded by `D`. -/
-def CapturesD (D n X : V) : Prop := ∃ b, b ∈ X ∧ opair n b ∈ D ∧ X ∩ sUnion b ∈ b
-
-@[defn] protected theorem DP.capturesD {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) :
-    DP fun c => CapturesD (f c) (g c) (h c) := by unfold CapturesD; prove_def
-
 /-- A function on finite sets, given by enumerations of its values. -/
 theorem exists_fins_enum {T F : V} (hF : IsFunc F (fins T) (fins T)) : ∃ h, ∀ s, s ∈ fins T →
     (∀ k, k ∈ (omega : V) → app (app h s) k ∈ app F s ∨ app (app h s) k = ∅) ∧ ∀ y, y ∈ app F s → ∃ k, k ∈ (omega : V) ∧ app (app h s) k = y := by
@@ -243,41 +304,10 @@ section Step
 
 variable {κ D Λ g c X ω₁ σ u t : V}
 
-/-- The parameters that an elementary submodel must contain: `σ` is the successor of the rank on `V_κ`, `u` adds a point to a finite
-subset of `V_{κ+1}`, and `t` is the successor on `ω`. -/
-structure Tools (κ X σ u t : V) : Prop where
-  empty : ∅ ∈ X
-  Vs_mem : Vs κ ∈ X
-  σ_mem : σ ∈ X
-  σ_app : ∀ z, z ∈ Vs κ → app σ z = succ (rk z)
-  u_mem : u ∈ X
-  u_app : ∀ s x, s ∈ fins (Vs (succ κ)) → x ∈ Vs (succ κ) → app u (opair s x) = s ∪ upair x x
-  t_mem : t ∈ X
-  t_app : ∀ k, k ∈ (omega : V) → app t k = succ k
-
 namespace Tools
 
 variable (h : Tools κ X σ u t) (hΛ : IsLim Λ) (hB : IsAlg (Vs Λ) g c) (hX : IsElem (Vs Λ) g c X)
 include h hΛ hB hX
-
-theorem omega_sub : omega ⊆ X := fun k hk =>
-  omega_induction (P := fun k => k ∈ X) (by prove_def) h.empty (fun k hk ih => by
-    rw [← h.t_app k hk]; exact (isElem_iff.1 hX).app_mem hΛ hB h.t_mem ih) hk
-
-theorem fins_mem {Y s : V} (hY : Y ⊆ X) (hYT : Y ⊆ Vs (succ κ)) (hs : s ∈ fins Y) : s ∈ X :=
-  fins_induction (P := fun s => s ∈ X) h.empty (fun s x hs hx ih => by
-    rw [← h.u_app s x (fins_mono hYT s hs) (hYT x hx)]
-    exact (isElem_iff.1 hX).app_mem hΛ hB h.u_mem (hX.2.2.1 _ _ ih (hY x hx))) hs
-
-theorem mem_Vs_dl (hκ : IsLim κ) {b : V} (hb : b ∈ X) (hbκ : b ∈ Vs κ) : b ∈ Vs (dl κ X) := by
-  have h1 : succ (rk b) ∈ X := by rw [← h.σ_app b hbκ]; exact (isElem_iff.1 hX).app_mem hΛ hB h.σ_mem hb
-  exact (mem_Vs (isOrd_dl hκ.1 X)).2 (mem_sUnion.2 ⟨succ (rk b), mem_inter.2 ⟨h1, hκ.2.2 _ ((mem_Vs hκ.1).1 hbκ)⟩, by simp⟩)
-
-/-- An end-extension captures what the submodel captures. -/
-theorem capturesD_mono (hκ : IsLim κ) {Y n : V} (hY : EndExt κ Y X) (hn : CapturesD (D ∩ Vs κ) n X) : CapturesD (D ∩ Vs κ) n Y := by
-  obtain ⟨b, hb, hbD, hbX⟩ := hn
-  have hbκ := ((isTrans_Vs hκ.1).of_opair_mem (mem_inter.1 hbD).2).2
-  exact ⟨b, hY.1 b hb, hbD, by rwa [hY.inter_sUnion hκ.1 (h.mem_Vs_dl hΛ hB hX hκ hb hbκ)]⟩
 
 /-- If the trace of `X` is good, then `X` has a countable end-extension that captures an element of the predense set. -/
 theorem exists_capture (hκ : IsLim κ) (hκΛ : κ ∈ Λ) (hω₁ : IsOmega1 ω₁) (hXω : SizeLt X ω₁) {n : V}
@@ -332,13 +362,6 @@ theorem exists_capture (hκ : IsLim κ) (hκΛ : κ ∈ Λ) (hω₁ : IsOmega1 �
 end Tools
 
 end Step
-
-/-- The set of the countable `x ⊆ V_κ` with `x ∩ ⋃ p ∈ p` that capture an element of every set coded by `D`. -/
-noncomputable def capQ (κ D p : V) : V := sep (power (Vs κ)) fun x => x ≼ᶜ omega ∧ x ∩ sUnion p ∈ p ∧
-  ∀ n, n ∈ (omega : V) → CapturesD D n x
-
-theorem mem_capQ {κ D p x : V} : x ∈ capQ κ D p ↔ x ⊆ Vs κ ∧ x ≼ᶜ omega ∧ x ∩ sUnion p ∈ p ∧ ∀ n, n ∈ (omega : V) → CapturesD D n x := by
-  rw [capQ, mem_sep, mem_power]
 
 /-- For a strong `κ` with `p ∈ V_κ` the set `capQ` contains a closure point of every function, and the point can contain a given element of `V_κ`. -/
 theorem exists_mem_capQ {δ κ D p : V} (hδ : IsInacc δ) (hκδ : κ ∈ δ) (hκ : ∀ l, l ∈ δ → ∃ μ N j, StrongEmb D κ l μ N j)
@@ -473,5 +496,7 @@ theorem HasStrongEmb.exists_capturing {δ A p : V} (hδ : HasStrongEmb δ) (hA :
     exact isTrans_Vs hκO y (isTrans_Vs hκO p ((mem_Vs hκO).2 hpκ) y hy) z hz
   · obtain ⟨b, hb, hbD, hbx⟩ := (mem_capQ.1 hx).2.2.2 n hn
     exact ⟨b, ((hD n b).1 (mem_inter.1 hbD).1).2, hb, hbx⟩
+
+end ZFC
 
 end SetModel

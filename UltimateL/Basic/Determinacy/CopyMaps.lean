@@ -28,7 +28,11 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+
+section ZF
+
+variable [IsZF V]
 
 /-- The elements `u` of `B` such that the values of the functions `s(0), …, s(k - 1)` at `u` form a sequence in `Y`. -/
 noncomputable def sepS (B s Y : V) : V := sep B fun u => lam (dom s) (fun i => app (app s i) u) ∈ Y
@@ -176,75 +180,6 @@ theorem map_fun {f : V} (hf : f ∈ X) (hf' : f ∈ Fun M B) : app σ f ∈ Fun 
   refine mem_Fun.2 ⟨h.emb.func.app_mem h1, ?_⟩
   rw [← h.map_B]; exact (h.emb.isFn_map h1 h.B_dom).2 (mem_Fun.1 hf').2
 
-/-- The copied map preserves bounded formulas. -/
-theorem d0 {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hp : D0 p) {f : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B) {a : V}
-    (ha : a ∈ X) (ha' : a ∈ C) :
-    p ⟨V⟩ (fun i => app v' (opair (app σ (f i)) (app τ a))) ↔ p ⟨V⟩ fun i => app v (opair (f i) a) := by
-  have hfM : ∀ i, f i ∈ X ∩ M := fun i => mem_dom (hf i) (mem_Fun.1 (hf' i)).1
-  obtain ⟨Q, hQ, hQM, h1⟩ := h.emb.exists_lvl (c := Matrix.vecCons B f) (forall_vecCons h.B_dom hfM)
-  have hBQ : B ∈ Q := h1 0
-  have hfQ : ∀ i, f i ∈ Q := fun i => h1 i.succ
-  have hv : ∀ i u, u ∈ B → app (f i) u ∈ Q := fun i u hu => hQM.app_mem (hfQ i) (hQM.trans _ hBQ _ hu)
-  have hp' := hp
-  obtain ⟨φ, hφ, h2⟩ := hp'
-  -- the set of the points where the values have the property
-  let Y : V := sepS B (sq f) (app (SatF Q) (code φ))
-  have hY : ∀ u, u ∈ B → (u ∈ Y ↔ p ⟨V⟩ fun i => app (f i) u) := fun u hu => by
-    have h3 := (setEmb hQM.trans).realize_delta0 hφ fun i => ⟨app (f i) u, hv i u hu⟩
-    rw [h2]
-    refine ((mem_sepS_sq φ hv).trans (and_iff_right hu)).trans (Iff.trans ?_ h3.symm)
-    exact rIn_iff φ fun i => ⟨app (f i) u, hv i u hu⟩
-  have hYB : Y ⊆ B := fun u hu => ((mem_sepS_sq φ hv).1 hu).1
-  have hYX : Y ∈ X := h.cl.sepS B h.B_mem _ (h.cl.sq_mem hf) _ (h.cl.app_mem _ (h.cl.satF Q (mem_inter.1 hQ).1) _ (h.cl.fin _ (code_mem_Vs φ)))
-  -- its graph, as a bounded formula
-  let g : Fin k → ∀ A : ZModel.{u}, (Fin (k + 1 + 1 + 1 + 1) → A) → A := fun i A c => c i.castSucc.castSucc.castSucc.castSucc
-  have hval : ∀ {q : ∀ A : ZModel.{u}, (Fin k → A) → Prop}, D0 q → D0 fun A (c : Fin (k + 1 + 1 + 1 + 1) → A) => ∃ w : Fin k → A,
-      (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc.castSucc) (c (Fin.last _))) ∧ q A w := fun {q} hq =>
-    D0.values (P := fun A _ w => q A w) (f := g) (Q := fun A c => c (Fin.last k).castSucc.castSucc.castSucc) (x := fun A c => c (Fin.last _))
-      (hq.subst fun i => ⟨_, fun _ _ => rfl⟩) (fun i => ⟨_, fun _ _ => rfl⟩) ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩
-  have hYP : Y ∈ P := by
-    refine (h.ult.mem_P Y).2 ⟨?_, hYB⟩
-    have h3 := h.ult.mdl.sep_mem (hval hp) (c := Fin.snoc (Fin.snoc (Fin.snoc f Q : Fin (k + 1) → V) B : Fin (k + 1 + 1) → V) B)
-      (Fin.lastCases (by simpa using h.ult.B_mem) (Fin.lastCases (by simpa using h.ult.B_mem) (Fin.lastCases (by simpa using hQM.mem) fun i => by
-        simpa using (mem_Fun.1 (hf' i)).1))) h.ult.B_mem
-    convert h3 using 1
-    refine SetModel.ext fun u => ?_
-    rw [mem_sep ((hval hp).dp_snoc _)]
-    refine ⟨fun hu => ⟨hYB u hu, fun i => app (f i) u, fun i => ⟨by simpa using hv i u (hYB u hu), by simp⟩, (hY u (hYB u hu)).1 hu⟩, fun ⟨hu, w, hw, hpw⟩ => (hY u hu).2 ?_⟩
-    rwa [show w = fun i => app (f i) u from funext fun i => by simpa using (hw i).2] at hpw
-  have hYM := mem_dom hYX ((h.ult.mem_P Y).1 hYP).1
-  -- the image of the set
-  have hY' : ∀ u, u ∈ B' → (u ∈ app σ Y ↔ p ⟨V⟩ fun i => app (app σ (f i)) u) := by
-    have h3 := (h.emb.d0 (p := fun A (c : Fin (k + 1 + 1 + 1) → A) => ∀ u, u ∈ c (Fin.last (k + 1)).castSucc → (∃ w : Fin k → A,
-          (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc) u) ∧ True) ∧
-        (u ∈ c (Fin.last _) ↔ ∃ w : Fin k → A, (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc) u) ∧ p A w))
-      (.ball ⟨_, fun _ _ => rfl⟩ (.and (hval (q := fun _ _ => True) (D0.imp ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩ ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩ |>.congr fun _ _ => by simp))
-        (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (hval hp))))
-      (c := Fin.snoc (Fin.snoc (Fin.snoc f Q : Fin (k + 1) → V) B : Fin (k + 1 + 1) → V) Y)
-      (Fin.lastCases (by simpa using hYM) (Fin.lastCases (by simpa using h.B_dom) (Fin.lastCases (by simpa using hQ) fun i => by simpa using hfM i)))).2 (by
-        simp only [Fin.snoc_castSucc, Fin.snoc_last]
-        intro u hu
-        refine ⟨⟨fun i => app (f i) u, fun i => ⟨hv i u hu, rfl⟩, trivial⟩, (hY u hu).trans ⟨fun h4 => ⟨_, fun i => ⟨hv i u hu, rfl⟩, h4⟩, fun ⟨w, hw, hpw⟩ => ?_⟩⟩
-        rwa [show w = fun i => app (f i) u from funext fun i => (hw i).2] at hpw)
-    simp only [Fin.snoc_castSucc, Fin.snoc_last, h.map_B] at h3
-    intro u hu
-    obtain ⟨⟨w, hw, -⟩, h4⟩ := h3 u hu
-    obtain rfl : w = fun i => app (app σ (f i)) u := funext fun i => (hw i).2
-    refine h4.trans ⟨fun ⟨w', hw', hpw⟩ => ?_, fun h5 => ⟨_, hw, h5⟩⟩
-    rwa [show w' = fun i => app (app σ (f i)) u from funext fun i => (hw' i).2] at hpw
-  have hta := h.tau_mem a ha ha'
-  rw [h.ult.los h.isUlt hp hf' ha', h.ult'.los h.isUlt' hp (fun i => h.map_fun (hf i) (hf' i)) hta]
-  have h4 : Al E P a (fun u => p ⟨V⟩ fun i => app (f i) u) ↔ a ∈ app E Y := by
-    rw [← h.ult.al_iff ha' hYP]
-    exact ⟨fun h5 => (h.ult.al_and ha' (h.ult.al_mem ha') h5).mono fun u ⟨hu, h6⟩ => (hY u hu).2 h6, fun h5 => h5.mono fun u hu => (hY u (hYB u hu)).1 hu⟩
-  have h5 : Al E' P' (app τ a) (fun u => p ⟨V⟩ fun i => app (app σ (f i)) u) ↔ app τ a ∈ app E' (app σ Y) := by
-    have hYP' := h.map_P Y hYX hYP
-    rw [← h.ult'.al_iff hta hYP']
-    exact ⟨fun h5 => (h.ult'.al_and hta (h.ult'.al_mem hta) h5).mono fun u ⟨hu, h6⟩ => (hY' u hu).2 h6,
-      fun h5 => h5.mono fun u hu => (hY' u (((h.ult'.mem_P _).1 hYP').2 u hu)).1 hu⟩
-  rw [h4, h5]
-  exact h.tau_ext Y hYX hYP a ha ha'
-
 theorem map_cmpA {f i : V} (hf : f ∈ X) (hf' : f ∈ Fun M B) (hi : i ∈ (omega : V)) : app σ (cmpA B f i) = cmpA B' (app σ f) i := by
   have h1 := h.ult.cmpA_mem hf' hi
   have h2 := h.cl.cmpA B h.B_mem f hf i (h.cl.nat_mem hi)
@@ -280,92 +215,6 @@ theorem map_cst {x : V} (hx : x ∈ X ∩ M) : app σ (cst B x) = cst B' (app σ
   change ∀ u, u ∈ app σ B → app σ x = app (app σ (cst B x)) u at h4
   rw [h.map_B] at h4
   exact (mem_Fun.1 (h.map_fun h2 h1)).2.ext (isFn_lam _) fun u hu => by rw [app_cst hu, ← h4 u hu]
-
-/-- Finitely many represented elements have representations with a common element of the support, also after the maps are applied. -/
-theorem exists_common {k : ℕ} {f a : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B) (ha : ∀ i, a i ∈ X) (ha' : ∀ i, a i ∈ C) :
-    ∃ e, e ∈ X ∧ e ∈ C ∧ ∃ g : Fin k → V, (∀ i, g i ∈ X) ∧ (∀ i, g i ∈ Fun M B) ∧ (∀ i, app v (opair (g i) e) = app v (opair (f i) (a i))) ∧
-      ∀ i, app v' (opair (app σ (g i)) (app τ e)) = app v' (opair (app σ (f i)) (app τ (a i))) := by
-  have he := h.cl.vc_mem ha
-  have he' := h.ult.vcC ha'
-  refine ⟨vc a, he, he', fun i => cmpA B (f i) (num i), fun i => h.cl.cmpA B h.B_mem _ (hf i) _ (h.cl.num_mem i),
-    fun i => h.ult.cmpA_mem (hf' i) (num_mem_omega _), fun i => ?_, fun i => ?_⟩
-  · rw [h.ult.app_cmpA h.isUlt (hf' i) he' (num_mem_omega _), app_vc]
-  · rw [h.map_cmpA (hf i) (hf' i) (num_mem_omega _), h.ult'.app_cmpA h.isUlt' (h.map_fun (hf i) (hf' i)) (h.tau_mem _ he he') (num_mem_omega _),
-      ← h.tau_app _ he he' _ (num_mem_omega _), app_vc]
-
-theorem d0' {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hp : D0 p) {f a : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B)
-    (ha : ∀ i, a i ∈ X) (ha' : ∀ i, a i ∈ C) :
-    p ⟨V⟩ (fun i => app v' (opair (app σ (f i)) (app τ (a i)))) ↔ p ⟨V⟩ fun i => app v (opair (f i) (a i)) := by
-  obtain ⟨e, he, he', g, hg, hg', h1, h2⟩ := h.exists_common hf hf' ha ha'
-  simpa only [h1, h2] using h.d0 hp hg hg' he he'
-
-/-- **The copied map** from the ultrapower to the ultrapower of the target. -/
-theorem exists_copy (hN : IsDom (X ∩ N) N) : ∃ ρ, PEmb ρ (X ∩ N) N N' ∧
-    ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) = app v' (opair (app σ f) (app τ a)) := by
-  obtain ⟨ρ, hρ, h1⟩ := exists_fn (R := fun x y => ∃ f, f ∈ X ∧ f ∈ Fun M B ∧ ∃ a, a ∈ X ∧ a ∈ C ∧ x = app v (opair f a) ∧
-    y = app v' (opair (app σ f) (app τ a))) (X ∩ N) fun x hx => by
-      obtain ⟨f, hf, hf', a, ha, ha', e⟩ := h.rep x (mem_inter.1 hx).1 (mem_inter.1 hx).2
-      exact ⟨_, f, hf, hf', a, ha, ha', e, rfl⟩
-  have h2 : ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) = app v' (opair (app σ f) (app τ a)) := by
-    intro f hf hf' a ha ha' hx
-    obtain ⟨g, hg, hg', b, hb, hb', h3, h4⟩ := h1 _ (mem_inter.2 ⟨hx, UltCtx.v_mem h.isUlt hf' ha'⟩)
-    rw [h4]
-    exact ((h.d0' (p := fun _ c => c 0 = c 1) (by prove_d0) (f := ![f, g]) (a := ![a, b]) (forall_vecCons hf (forall_vecCons hg forall_vecEmpty))
-      (forall_vecCons hf' (forall_vecCons hg' forall_vecEmpty)) (forall_vecCons ha (forall_vecCons hb forall_vecEmpty))
-      (forall_vecCons ha' (forall_vecCons hb' forall_vecEmpty))).2 h3).symm
-  have hsd : ∀ {a}, a ∈ X → a ∈ C → app ρ a = app τ a := fun {a} ha ha' => by
-    have h3 := h.ult.seed h.isUlt ha'
-    have h4 := h2 _ (h.cl.idB B h.B_mem) h.ult.id_mem a ha ha' (h3.symm ▸ ha)
-    rw [h3] at h4
-    rw [h4, h.map_id, h.ult'.seed h.isUlt' (h.tau_mem a ha ha')]
-  have hωB : (omega : V) ∈ B := h.ult.fullB _ h.ult.codes _ h.ult.omega_mem fun i hi => (SetModel.mem_Vs isOrd_omega).2 (by rwa [rk_ord (isOrd_omega.mem hi)])
-  have hfn : IsFunc ρ (X ∩ N) N' := hρ.isFunc fun x hx => by
-    obtain ⟨f, hf, hf', a, ha, ha', -, e⟩ := h1 x hx
-    rw [e]; exact UltCtx.v_mem h.isUlt' (h.map_fun hf hf') (h.tau_mem a ha ha')
-  refine ⟨ρ, .of_d0 hN h.isUlt.trans hfn (fun c hc => ?_) ?_ ?_ (fun Q hQ hQN => ?_) fun {k p} hp c hc => ?_, h2⟩
-  · rw [hsd (h.cl.fin c hc) (h.ult.sub _ (h.ult.transB _ h.ult.codes _ hc)), h.tau_fix c hc]
-  · rw [hsd h.cl.nat (h.ult.sub _ hωB), h.tau_omega]
-  · rw [hsd h.cl.codes (h.ult.sub _ h.ult.codes), h.tau_codes]
-  · obtain ⟨f, hf, hf', a, ha, ha', h3, h4⟩ := h1 Q hQ
-    have hfM := mem_dom hf (mem_Fun.1 hf').1
-    obtain ⟨L, hL, hLM, h5⟩ := h.emb.exists_lvl (c := ![B, f]) (forall_vecCons h.B_dom (forall_vecCons hfM forall_vecEmpty))
-    have hLX := (mem_inter.1 hL).1
-    have h6 : Q ∈ iu B v L := h3 ▸ (h.ult.mem_iu h.isUlt hf' ha' hLM.mem).2 ((h.ult.al_mem ha').mono fun u hu => hLM.app_mem (h5 1) (hLM.trans _ (h5 0) u hu))
-    have h7 := (IsLvl.iff_of_mem h.isUlt.trans (h.ult.isLvl_iu h.isUlt hLM) h6).1 hQN
-    have h8 := h.ult'.isLvl_iu h.isUlt' (h.emb.lvl L hL hLM)
-    have h0 := h.ult.empty_memC
-    have h0' := h.cl.nat_mem empty_mem_omega
-    have hc := fun {x} (hx : x ∈ X ∩ M) => h.cl.cst B h.B_mem x (mem_inter.1 hx).1
-    have hc' := fun {x} (hx : x ∈ X ∩ M) => h.ult.cst_mem (mem_inter.1 hx).2
-    have hωM := mem_dom h.cl.nat h.ult.omega_mem
-    have hWM := mem_dom h.cl.codes (h.ult.mem_M h.ult.codes)
-    have h9 := (h.d0' (p := fun _ c => c 3 ∈ c 2 ∧ LvD (c 0) (c 1) (c 2) (c 3)) (.and (by prove_d0) (.lvD ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩
-      ⟨_, fun _ _ => rfl⟩)) (f := ![cst B omega, cst B (Vs omega), cst B L, f]) (a := ![∅, ∅, ∅, a])
-      (forall_vecCons (hc hωM) (forall_vecCons (hc hWM) (forall_vecCons (hc hL) (forall_vecCons hf forall_vecEmpty))))
-      (forall_vecCons (hc' hωM) (forall_vecCons (hc' hWM) (forall_vecCons (hc' hL) (forall_vecCons hf' forall_vecEmpty))))
-      (forall_vecCons h0' (forall_vecCons h0' (forall_vecCons h0' (forall_vecCons ha forall_vecEmpty))))
-      (forall_vecCons h0 (forall_vecCons h0 (forall_vecCons h0 (forall_vecCons ha' forall_vecEmpty))))).2 (by
-        change app v (opair f a) ∈ iu B v L ∧ LvD (iu B v omega) (iu B v (Vs omega)) (iu B v L) (app v (opair f a))
-        rw [h.ult.iu_omega h.isUlt, h.ult.iu_codes h.isUlt, ← h3]; exact ⟨h6, h7⟩)
-    change app v' (opair (app σ f) (app τ a)) ∈ app v' (opair (app σ (cst B L)) (app τ ∅)) ∧ LvD (app v' (opair (app σ (cst B omega)) (app τ ∅)))
-      (app v' (opair (app σ (cst B (Vs omega))) (app τ ∅))) (app v' (opair (app σ (cst B L)) (app τ ∅))) (app v' (opair (app σ f) (app τ a))) at h9
-    rw [h.map_cst hωM, h.map_cst hWM, h.map_cst hL, h.emb.nat, h.emb.codes, h.tau_fix ∅ ((SetModel.mem_Vs isOrd_omega).2 (by
-      rw [rk_ord (isOrd_omega.mem empty_mem_omega)]; exact empty_mem_omega)), ← h4] at h9
-    change app ρ Q ∈ iu B' v' (app σ L) ∧ LvD (iu B' v' omega) (iu B' v' (Vs omega)) (iu B' v' (app σ L)) (app ρ Q) at h9
-    rw [h.ult'.iu_omega h.isUlt', h.ult'.iu_codes h.isUlt'] at h9
-    exact (IsLvl.iff_of_mem h.isUlt'.trans h8 h9.1).2 h9.2
-  · choose f hf hf' a ha ha' h3 h4 using fun i => h1 _ (hc i)
-    have h5 := h.d0' hp hf hf' ha ha'
-    simp only [← h3, ← h4] at h5
-    exact h5
-
-/-- The copied map agrees with `τ` on the support. -/
-theorem copy_seed {ρ : V} (hρ : ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) =
-    app v' (opair (app σ f) (app τ a))) {a : V} (ha : a ∈ X) (ha' : a ∈ C) : app ρ a = app τ a := by
-  have h3 := h.ult.seed h.isUlt ha'
-  have h4 := hρ _ (h.cl.idB B h.B_mem) h.ult.id_mem a ha ha' (h3.symm ▸ ha)
-  rw [h3] at h4
-  rw [h4, h.map_id, h.ult'.seed h.isUlt' (h.tau_mem a ha ha')]
 
 end CopyCtx
 
@@ -466,5 +315,176 @@ theorem UltCtx.map {X M M' R R' σ τ W E P B C : V} (h : UltCtx M W E P B C) (h
     obtain ⟨x, y, hx, hy, rfl⟩ := mem_prod.1 (hfB.1 p hp)
     obtain ⟨p, hp, rfl⟩ := h4.2 x hx y hy
     exact hp
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
+namespace CopyCtx
+
+variable {X M W E P B C N v σ R W' E' P' B' C' N' v' τ : V} (h : CopyCtx X M W E P B C N v σ R W' E' P' B' C' N' v' τ)
+
+include h
+
+/-- The copied map preserves bounded formulas. -/
+theorem d0 {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hp : D0 p) {f : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B) {a : V}
+    (ha : a ∈ X) (ha' : a ∈ C) :
+    p ⟨V⟩ (fun i => app v' (opair (app σ (f i)) (app τ a))) ↔ p ⟨V⟩ fun i => app v (opair (f i) a) := by
+  have hfM : ∀ i, f i ∈ X ∩ M := fun i => mem_dom (hf i) (mem_Fun.1 (hf' i)).1
+  obtain ⟨Q, hQ, hQM, h1⟩ := h.emb.exists_lvl (c := Matrix.vecCons B f) (forall_vecCons h.B_dom hfM)
+  have hBQ : B ∈ Q := h1 0
+  have hfQ : ∀ i, f i ∈ Q := fun i => h1 i.succ
+  have hv : ∀ i u, u ∈ B → app (f i) u ∈ Q := fun i u hu => hQM.app_mem (hfQ i) (hQM.trans _ hBQ _ hu)
+  have hp' := hp
+  obtain ⟨φ, hφ, h2⟩ := hp'
+  -- the set of the points where the values have the property
+  let Y : V := sepS B (sq f) (app (SatF Q) (code φ))
+  have hY : ∀ u, u ∈ B → (u ∈ Y ↔ p ⟨V⟩ fun i => app (f i) u) := fun u hu => by
+    have h3 := (setEmb hQM.trans).realize_delta0 hφ fun i => ⟨app (f i) u, hv i u hu⟩
+    rw [h2]
+    refine ((mem_sepS_sq φ hv).trans (and_iff_right hu)).trans (Iff.trans ?_ h3.symm)
+    exact rIn_iff φ fun i => ⟨app (f i) u, hv i u hu⟩
+  have hYB : Y ⊆ B := fun u hu => ((mem_sepS_sq φ hv).1 hu).1
+  have hYX : Y ∈ X := h.cl.sepS B h.B_mem _ (h.cl.sq_mem hf) _ (h.cl.app_mem _ (h.cl.satF Q (mem_inter.1 hQ).1) _ (h.cl.fin _ (code_mem_Vs φ)))
+  -- its graph, as a bounded formula
+  let g : Fin k → ∀ A : ZModel.{u}, (Fin (k + 1 + 1 + 1 + 1) → A) → A := fun i A c => c i.castSucc.castSucc.castSucc.castSucc
+  have hval : ∀ {q : ∀ A : ZModel.{u}, (Fin k → A) → Prop}, D0 q → D0 fun A (c : Fin (k + 1 + 1 + 1 + 1) → A) => ∃ w : Fin k → A,
+      (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc.castSucc) (c (Fin.last _))) ∧ q A w := fun {q} hq =>
+    D0.values (P := fun A _ w => q A w) (f := g) (Q := fun A c => c (Fin.last k).castSucc.castSucc.castSucc) (x := fun A c => c (Fin.last _))
+      (hq.subst fun i => ⟨_, fun _ _ => rfl⟩) (fun i => ⟨_, fun _ _ => rfl⟩) ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩
+  have hYP : Y ∈ P := by
+    refine (h.ult.mem_P Y).2 ⟨?_, hYB⟩
+    have h3 := h.ult.mdl.sep_mem (hval hp) (c := Fin.snoc (Fin.snoc (Fin.snoc f Q : Fin (k + 1) → V) B : Fin (k + 1 + 1) → V) B)
+      (Fin.lastCases (by simpa using h.ult.B_mem) (Fin.lastCases (by simpa using h.ult.B_mem) (Fin.lastCases (by simpa using hQM.mem) fun i => by
+        simpa using (mem_Fun.1 (hf' i)).1))) h.ult.B_mem
+    convert h3 using 1
+    refine SetModel.ext fun u => ?_
+    rw [mem_sep ((hval hp).dp_snoc _)]
+    refine ⟨fun hu => ⟨hYB u hu, fun i => app (f i) u, fun i => ⟨by simpa using hv i u (hYB u hu), by simp⟩, (hY u (hYB u hu)).1 hu⟩, fun ⟨hu, w, hw, hpw⟩ => (hY u hu).2 ?_⟩
+    rwa [show w = fun i => app (f i) u from funext fun i => by simpa using (hw i).2] at hpw
+  have hYM := mem_dom hYX ((h.ult.mem_P Y).1 hYP).1
+  -- the image of the set
+  have hY' : ∀ u, u ∈ B' → (u ∈ app σ Y ↔ p ⟨V⟩ fun i => app (app σ (f i)) u) := by
+    have h3 := (h.emb.d0 (p := fun A (c : Fin (k + 1 + 1 + 1) → A) => ∀ u, u ∈ c (Fin.last (k + 1)).castSucc → (∃ w : Fin k → A,
+          (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc) u) ∧ True) ∧
+        (u ∈ c (Fin.last _) ↔ ∃ w : Fin k → A, (∀ i, w i ∈ c (Fin.last k).castSucc.castSucc ∧ w i = app (c i.castSucc.castSucc.castSucc) u) ∧ p A w))
+      (.ball ⟨_, fun _ _ => rfl⟩ (.and (hval (q := fun _ _ => True) (D0.imp ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩ ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩ |>.congr fun _ _ => by simp))
+        (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (hval hp))))
+      (c := Fin.snoc (Fin.snoc (Fin.snoc f Q : Fin (k + 1) → V) B : Fin (k + 1 + 1) → V) Y)
+      (Fin.lastCases (by simpa using hYM) (Fin.lastCases (by simpa using h.B_dom) (Fin.lastCases (by simpa using hQ) fun i => by simpa using hfM i)))).2 (by
+        simp only [Fin.snoc_castSucc, Fin.snoc_last]
+        intro u hu
+        refine ⟨⟨fun i => app (f i) u, fun i => ⟨hv i u hu, rfl⟩, trivial⟩, (hY u hu).trans ⟨fun h4 => ⟨_, fun i => ⟨hv i u hu, rfl⟩, h4⟩, fun ⟨w, hw, hpw⟩ => ?_⟩⟩
+        rwa [show w = fun i => app (f i) u from funext fun i => (hw i).2] at hpw)
+    simp only [Fin.snoc_castSucc, Fin.snoc_last, h.map_B] at h3
+    intro u hu
+    obtain ⟨⟨w, hw, -⟩, h4⟩ := h3 u hu
+    obtain rfl : w = fun i => app (app σ (f i)) u := funext fun i => (hw i).2
+    refine h4.trans ⟨fun ⟨w', hw', hpw⟩ => ?_, fun h5 => ⟨_, hw, h5⟩⟩
+    rwa [show w' = fun i => app (app σ (f i)) u from funext fun i => (hw' i).2] at hpw
+  have hta := h.tau_mem a ha ha'
+  rw [h.ult.los h.isUlt hp hf' ha', h.ult'.los h.isUlt' hp (fun i => h.map_fun (hf i) (hf' i)) hta]
+  have h4 : Al E P a (fun u => p ⟨V⟩ fun i => app (f i) u) ↔ a ∈ app E Y := by
+    rw [← h.ult.al_iff ha' hYP]
+    exact ⟨fun h5 => (h.ult.al_and ha' (h.ult.al_mem ha') h5).mono fun u ⟨hu, h6⟩ => (hY u hu).2 h6, fun h5 => h5.mono fun u hu => (hY u (hYB u hu)).1 hu⟩
+  have h5 : Al E' P' (app τ a) (fun u => p ⟨V⟩ fun i => app (app σ (f i)) u) ↔ app τ a ∈ app E' (app σ Y) := by
+    have hYP' := h.map_P Y hYX hYP
+    rw [← h.ult'.al_iff hta hYP']
+    exact ⟨fun h5 => (h.ult'.al_and hta (h.ult'.al_mem hta) h5).mono fun u ⟨hu, h6⟩ => (hY' u hu).2 h6,
+      fun h5 => h5.mono fun u hu => (hY' u (((h.ult'.mem_P _).1 hYP').2 u hu)).1 hu⟩
+  rw [h4, h5]
+  exact h.tau_ext Y hYX hYP a ha ha'
+
+/-- Finitely many represented elements have representations with a common element of the support, also after the maps are applied. -/
+theorem exists_common {k : ℕ} {f a : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B) (ha : ∀ i, a i ∈ X) (ha' : ∀ i, a i ∈ C) :
+    ∃ e, e ∈ X ∧ e ∈ C ∧ ∃ g : Fin k → V, (∀ i, g i ∈ X) ∧ (∀ i, g i ∈ Fun M B) ∧ (∀ i, app v (opair (g i) e) = app v (opair (f i) (a i))) ∧
+      ∀ i, app v' (opair (app σ (g i)) (app τ e)) = app v' (opair (app σ (f i)) (app τ (a i))) := by
+  have he := h.cl.vc_mem ha
+  have he' := h.ult.vcC ha'
+  refine ⟨vc a, he, he', fun i => cmpA B (f i) (num i), fun i => h.cl.cmpA B h.B_mem _ (hf i) _ (h.cl.num_mem i),
+    fun i => h.ult.cmpA_mem (hf' i) (num_mem_omega _), fun i => ?_, fun i => ?_⟩
+  · rw [h.ult.app_cmpA h.isUlt (hf' i) he' (num_mem_omega _), app_vc]
+  · rw [h.map_cmpA (hf i) (hf' i) (num_mem_omega _), h.ult'.app_cmpA h.isUlt' (h.map_fun (hf i) (hf' i)) (h.tau_mem _ he he') (num_mem_omega _),
+      ← h.tau_app _ he he' _ (num_mem_omega _), app_vc]
+
+theorem d0' {k : ℕ} {p : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hp : D0 p) {f a : Fin k → V} (hf : ∀ i, f i ∈ X) (hf' : ∀ i, f i ∈ Fun M B)
+    (ha : ∀ i, a i ∈ X) (ha' : ∀ i, a i ∈ C) :
+    p ⟨V⟩ (fun i => app v' (opair (app σ (f i)) (app τ (a i)))) ↔ p ⟨V⟩ fun i => app v (opair (f i) (a i)) := by
+  obtain ⟨e, he, he', g, hg, hg', h1, h2⟩ := h.exists_common hf hf' ha ha'
+  simpa only [h1, h2] using h.d0 hp hg hg' he he'
+
+/-- **The copied map** from the ultrapower to the ultrapower of the target. -/
+theorem exists_copy (hN : IsDom (X ∩ N) N) : ∃ ρ, PEmb ρ (X ∩ N) N N' ∧
+    ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) = app v' (opair (app σ f) (app τ a)) := by
+  obtain ⟨ρ, hρ, h1⟩ := exists_fn (R := fun x y => ∃ f, f ∈ X ∧ f ∈ Fun M B ∧ ∃ a, a ∈ X ∧ a ∈ C ∧ x = app v (opair f a) ∧
+    y = app v' (opair (app σ f) (app τ a))) (X ∩ N) fun x hx => by
+      obtain ⟨f, hf, hf', a, ha, ha', e⟩ := h.rep x (mem_inter.1 hx).1 (mem_inter.1 hx).2
+      exact ⟨_, f, hf, hf', a, ha, ha', e, rfl⟩
+  have h2 : ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) = app v' (opair (app σ f) (app τ a)) := by
+    intro f hf hf' a ha ha' hx
+    obtain ⟨g, hg, hg', b, hb, hb', h3, h4⟩ := h1 _ (mem_inter.2 ⟨hx, UltCtx.v_mem h.isUlt hf' ha'⟩)
+    rw [h4]
+    exact ((h.d0' (p := fun _ c => c 0 = c 1) (by prove_d0) (f := ![f, g]) (a := ![a, b]) (forall_vecCons hf (forall_vecCons hg forall_vecEmpty))
+      (forall_vecCons hf' (forall_vecCons hg' forall_vecEmpty)) (forall_vecCons ha (forall_vecCons hb forall_vecEmpty))
+      (forall_vecCons ha' (forall_vecCons hb' forall_vecEmpty))).2 h3).symm
+  have hsd : ∀ {a}, a ∈ X → a ∈ C → app ρ a = app τ a := fun {a} ha ha' => by
+    have h3 := h.ult.seed h.isUlt ha'
+    have h4 := h2 _ (h.cl.idB B h.B_mem) h.ult.id_mem a ha ha' (h3.symm ▸ ha)
+    rw [h3] at h4
+    rw [h4, h.map_id, h.ult'.seed h.isUlt' (h.tau_mem a ha ha')]
+  have hωB : (omega : V) ∈ B := h.ult.fullB _ h.ult.codes _ h.ult.omega_mem fun i hi => (SetModel.mem_Vs isOrd_omega).2 (by rwa [rk_ord (isOrd_omega.mem hi)])
+  have hfn : IsFunc ρ (X ∩ N) N' := hρ.isFunc fun x hx => by
+    obtain ⟨f, hf, hf', a, ha, ha', -, e⟩ := h1 x hx
+    rw [e]; exact UltCtx.v_mem h.isUlt' (h.map_fun hf hf') (h.tau_mem a ha ha')
+  refine ⟨ρ, .of_d0 hN h.isUlt.trans hfn (fun c hc => ?_) ?_ ?_ (fun Q hQ hQN => ?_) fun {k p} hp c hc => ?_, h2⟩
+  · rw [hsd (h.cl.fin c hc) (h.ult.sub _ (h.ult.transB _ h.ult.codes _ hc)), h.tau_fix c hc]
+  · rw [hsd h.cl.nat (h.ult.sub _ hωB), h.tau_omega]
+  · rw [hsd h.cl.codes (h.ult.sub _ h.ult.codes), h.tau_codes]
+  · obtain ⟨f, hf, hf', a, ha, ha', h3, h4⟩ := h1 Q hQ
+    have hfM := mem_dom hf (mem_Fun.1 hf').1
+    obtain ⟨L, hL, hLM, h5⟩ := h.emb.exists_lvl (c := ![B, f]) (forall_vecCons h.B_dom (forall_vecCons hfM forall_vecEmpty))
+    have hLX := (mem_inter.1 hL).1
+    have h6 : Q ∈ iu B v L := h3 ▸ (h.ult.mem_iu h.isUlt hf' ha' hLM.mem).2 ((h.ult.al_mem ha').mono fun u hu => hLM.app_mem (h5 1) (hLM.trans _ (h5 0) u hu))
+    have h7 := (IsLvl.iff_of_mem h.isUlt.trans (h.ult.isLvl_iu h.isUlt hLM) h6).1 hQN
+    have h8 := h.ult'.isLvl_iu h.isUlt' (h.emb.lvl L hL hLM)
+    have h0 := h.ult.empty_memC
+    have h0' := h.cl.nat_mem empty_mem_omega
+    have hc := fun {x} (hx : x ∈ X ∩ M) => h.cl.cst B h.B_mem x (mem_inter.1 hx).1
+    have hc' := fun {x} (hx : x ∈ X ∩ M) => h.ult.cst_mem (mem_inter.1 hx).2
+    have hωM := mem_dom h.cl.nat h.ult.omega_mem
+    have hWM := mem_dom h.cl.codes (h.ult.mem_M h.ult.codes)
+    have h9 := (h.d0' (p := fun _ c => c 3 ∈ c 2 ∧ LvD (c 0) (c 1) (c 2) (c 3)) (.and (by prove_d0) (.lvD ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩
+      ⟨_, fun _ _ => rfl⟩)) (f := ![cst B omega, cst B (Vs omega), cst B L, f]) (a := ![∅, ∅, ∅, a])
+      (forall_vecCons (hc hωM) (forall_vecCons (hc hWM) (forall_vecCons (hc hL) (forall_vecCons hf forall_vecEmpty))))
+      (forall_vecCons (hc' hωM) (forall_vecCons (hc' hWM) (forall_vecCons (hc' hL) (forall_vecCons hf' forall_vecEmpty))))
+      (forall_vecCons h0' (forall_vecCons h0' (forall_vecCons h0' (forall_vecCons ha forall_vecEmpty))))
+      (forall_vecCons h0 (forall_vecCons h0 (forall_vecCons h0 (forall_vecCons ha' forall_vecEmpty))))).2 (by
+        change app v (opair f a) ∈ iu B v L ∧ LvD (iu B v omega) (iu B v (Vs omega)) (iu B v L) (app v (opair f a))
+        rw [h.ult.iu_omega h.isUlt, h.ult.iu_codes h.isUlt, ← h3]; exact ⟨h6, h7⟩)
+    change app v' (opair (app σ f) (app τ a)) ∈ app v' (opair (app σ (cst B L)) (app τ ∅)) ∧ LvD (app v' (opair (app σ (cst B omega)) (app τ ∅)))
+      (app v' (opair (app σ (cst B (Vs omega))) (app τ ∅))) (app v' (opair (app σ (cst B L)) (app τ ∅))) (app v' (opair (app σ f) (app τ a))) at h9
+    rw [h.map_cst hωM, h.map_cst hWM, h.map_cst hL, h.emb.nat, h.emb.codes, h.tau_fix ∅ ((SetModel.mem_Vs isOrd_omega).2 (by
+      rw [rk_ord (isOrd_omega.mem empty_mem_omega)]; exact empty_mem_omega)), ← h4] at h9
+    change app ρ Q ∈ iu B' v' (app σ L) ∧ LvD (iu B' v' omega) (iu B' v' (Vs omega)) (iu B' v' (app σ L)) (app ρ Q) at h9
+    rw [h.ult'.iu_omega h.isUlt', h.ult'.iu_codes h.isUlt'] at h9
+    exact (IsLvl.iff_of_mem h.isUlt'.trans h8 h9.1).2 h9.2
+  · choose f hf hf' a ha ha' h3 h4 using fun i => h1 _ (hc i)
+    have h5 := h.d0' hp hf hf' ha ha'
+    simp only [← h3, ← h4] at h5
+    exact h5
+
+/-- The copied map agrees with `τ` on the support. -/
+theorem copy_seed {ρ : V} (hρ : ∀ f, f ∈ X → f ∈ Fun M B → ∀ a, a ∈ X → a ∈ C → app v (opair f a) ∈ X → app ρ (app v (opair f a)) =
+    app v' (opair (app σ f) (app τ a))) {a : V} (ha : a ∈ X) (ha' : a ∈ C) : app ρ a = app τ a := by
+  have h3 := h.ult.seed h.isUlt ha'
+  have h4 := hρ _ (h.cl.idB B h.B_mem) h.ult.id_mem a ha ha' (h3.symm ▸ ha)
+  rw [h3] at h4
+  rw [h4, h.map_id, h.ult'.seed h.isUlt' (h.tau_mem a ha ha')]
+
+end CopyCtx
+
+end ZFC
 
 end SetModel
