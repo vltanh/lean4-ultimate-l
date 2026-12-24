@@ -53,6 +53,31 @@ theorem IsInacc.sizeLt_colP (hδ : IsInacc δ) (hα : α ∈ δ) : SizeLt (colP 
   have h2 := hδ.smallCard
   exact SmallCard.subset (fun p hp => mem_power.2 fun x hx => colP_subset hp hx) (hδ.power (SmallCard.prod h2 (SmallCard.prod h2 h1 (SmallCard.of_countable h2 (.refl _))) h1))
 
+/-- Below an inaccessible cardinal there is a limit ordinal closed under a given operation. -/
+theorem IsInacc.exists_closed_lim (hδ : IsInacc δ) {θ : V → V} (hθd : DT fun c : Fin 1 → V => θ (c 0)) (hθ : ∀ x, x ∈ δ → θ x ∈ δ) :
+    ∃ C, C ∈ δ ∧ IsLim C ∧ ∀ x, x ∈ C → θ x ∈ C := by
+  have hs := hδ.smallCard
+  have hlim : IsLim δ := hδ.1.1
+  have hθd' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => θ (f c) := fun hf => hθd.subst (t := fun _ => _) fun _ => hf
+  let F : V → V → V := fun x _ => succ (succ x ∪ θ x)
+  have hF : DT fun c : Fin 2 → V => F (c 0) (c 1) := by prove_def
+  have hFδ : ∀ x, x ∈ δ → succ x ∪ θ x ∈ δ := fun x hx => hlim.1.union_mem (hlim.2.2 _ hx) (hθ x hx)
+  let C := clo F (succ ∅)
+  have h0 : ∅ ∈ C := subset_clo hF _ (mem_succ.2 (.inr rfl))
+  have hCδ : C ⊆ δ := clo_subset hF (fun z hz => by
+    obtain rfl := (mem_succ.1 hz).resolve_left (notMem_empty z)
+    exact empty_mem_lim hlim) fun x y hx _ z hz => hlim.1.trans hz (hlim.2.2 _ (hFδ x hx))
+  have hCm : ∀ x y, x ∈ C → IsOrd y → y ⊆ succ x ∪ θ x → y ∈ C := fun x y hx hy h => clo_closed hF hx h0 _
+    ((hy.mem_succ_iff (hlim.1.mem (hFδ x (hCδ x hx)))).2 h)
+  have hCs : ∀ x, x ∈ C → succ x ∈ C := fun x hx => hCm x _ hx (hlim.1.mem (hCδ x hx)).succ fun z hz => mem_union.2 (.inl hz)
+  have hCo : IsOrd C := ⟨fun x hx z hz => clo_closed hF hx h0 z (mem_succ.2 (.inl (mem_union.2 (.inl (mem_succ.2 (.inl hz)))))), fun x hx => (hlim.1.mem (hCδ x hx)).1⟩
+  have hCsz : SizeLt C δ := sizeLt_clo hF hs (SmallCard.of_countable hs (succ_leC_omega (leC_of_subset fun z hz => (notMem_empty z hz).elim))) fun x y hx _ =>
+    ⟨_, hlim.2.2 _ (hFδ x (hCδ x hx)), .refl _⟩
+  refine ⟨C, hCo.mem_of_subset hlim.1 hCδ fun h => ?_, ⟨hCo, ⟨∅, h0⟩, hCs⟩, fun x hx => hCm x _ hx (hlim.1.mem (hθ x (hCδ x hx))) fun z hz => mem_union.2 (.inr hz)⟩
+  obtain ⟨β, hβ, h1⟩ := hCsz
+  rw [h] at h1
+  exact hδ.1.isCard.2 β hβ h1
+
 /-- **Closure points.** For a definable relation `Q` there is `γ < δ` such that every condition of `Col(ω, <γ)` that has an extension `q` with `Q q n` has one in `Col(ω, <γ)`, for each `n ∈ ω`. -/
 theorem IsInacc.exists_closure_point (hδ : IsInacc δ) {Q : V → V → Prop} (hQ : DP fun c : Fin 2 → V => Q (c 0) (c 1)) :
     ∃ γ, γ ∈ δ ∧ ∀ p, p ∈ colP γ → ∀ n, n ∈ (omega : V) → (∃ q, q ∈ colP δ ∧ p ⊆ q ∧ Q q n) → ∃ q, q ∈ colP γ ∧ p ⊆ q ∧ Q q n := by
@@ -74,26 +99,12 @@ theorem IsInacc.exists_closure_point (hδ : IsInacc δ) {Q : V → V → Prop} (
       obtain ⟨q, h2, h3⟩ := (hg _ hz).2 (by simpa using h)
       simp only [pfst_opair, psnd_opair] at h3
       exact ⟨q, colP_mono (fun w hw => mem_union.2 (.inr ((hlim.1.mem hβ).trans hw (h1 _ hz)))) _ h2, h3⟩) (by prove_def)
-  let F : V → V → V := fun x _ => succ (app θ x)
-  have hF : DT fun c : Fin 2 → V => F (c 0) (c 1) := by prove_def
-  let C := clo F (succ ∅)
-  have h0 : ∅ ∈ C := subset_clo hF _ (mem_succ.2 (.inr rfl))
-  have hCδ : C ⊆ δ := clo_subset hF (fun z hz => by
-    obtain rfl := (mem_succ.1 hz).resolve_left (notMem_empty z)
-    obtain ⟨α, hα⟩ := hlim.2.1
-    exact (isOrd_empty.mem_or_subset hlim.1).resolve_right fun h => notMem_empty α (h α hα)) fun x y hx _ z hz => hlim.1.trans hz (hlim.2.2 _ (hθ x hx).1)
-  have hCs : ∀ x, x ∈ C → succ x ∈ C := fun x hx => clo_closed hF hx h0 _ ((hlim.1.mem (hCδ x hx)).succ.mem_succ_iff (hlim.1.mem (hθ x (hCδ x hx)).1) |>.2 (hθ x (hCδ x hx)).2.1)
-  have hCθ : ∀ x, x ∈ C → app θ x ∈ C := fun x hx => clo_closed hF hx h0 _ (mem_succ.2 (.inr rfl))
-  have hCo : IsOrd C := ⟨fun x hx z hz => clo_closed hF hx h0 z (mem_succ.2 (.inl ((hθ x (hCδ x hx)).2.1 z (mem_succ.2 (.inl hz))))), fun x hx => (hlim.1.mem (hCδ x hx)).1⟩
-  have hCsz : SizeLt C δ := sizeLt_clo hF hs (SmallCard.of_countable hs (succ_leC_omega (leC_of_subset fun z hz => (notMem_empty z hz).elim))) fun x y hx _ => ⟨_, hlim.2.2 _ (hθ x (hCδ x hx)).1, .refl _⟩
-  have hCm : C ∈ δ := hCo.mem_of_subset hlim.1 hCδ fun h => by
-    obtain ⟨β, hβ, h1⟩ := hCsz
-    rw [h] at h1
-    exact hδ.1.isCard.2 β hβ h1
+  obtain ⟨C, hCm, hCl, hCθ⟩ := hδ.exists_closed_lim (θ := app θ) (by prove_def) fun x hx => (hθ x hx).1
+  have hCδ := hlim.1.1 C hCm
   refine ⟨C, hCm, fun p hp n hn h => ?_⟩
-  obtain ⟨x, hx, hpx⟩ := exists_mem_colP ⟨hCo, ⟨∅, h0⟩, hCs⟩ hp
+  obtain ⟨x, hx, hpx⟩ := exists_mem_colP hCl hp
   obtain ⟨q, hq, h1⟩ := (hθ x (hCδ x hx)).2.2 p hpx n hn h
-  exact ⟨q, colP_mono (hCo.1 _ (hCθ x hx)) _ hq, h1⟩
+  exact ⟨q, colP_mono (hCl.1.1 _ (hCθ x hx)) _ hq, h1⟩
 
 end Conditions
 
