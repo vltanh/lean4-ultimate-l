@@ -63,6 +63,13 @@ noncomputable def psnd (x : V) : V := sUnion (sep (sUnion x) fun b => ∃ a, x =
 @[defn] protected theorem DT.psnd {f : (Fin n → V) → V} (hf : DT f) : DT fun c => psnd (f c) := by
   unfold SetModel.psnd; prove_def
 
+theorem pfst_of_ne {x : V} (h : ¬ ∃ a b, x = opair a b) : pfst x = ∅ := by
+  refine eq_empty_iff.2 fun z hz => ?_
+  rw [pfst, mem_sUnion] at hz
+  obtain ⟨y, hy, -⟩ := hz
+  obtain ⟨-, a, ha⟩ := (mem_sep).1 hy
+  exact h ⟨y, a, ha⟩
+
 theorem psnd_of_ne {x : V} (h : ¬ ∃ a b, x = opair a b) : psnd x = ∅ := by
   refine eq_empty_iff.2 fun z hz => ?_
   rw [psnd, mem_sUnion] at hz

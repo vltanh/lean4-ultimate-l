@@ -32,18 +32,6 @@ section Basic
 
 variable {V : Type u} [L.Structure V] [IsZFC V] {U : Type v} [L.Structure U] [IsZFC U]
 
-theorem pfst_of_ne {x : V} (h : ¬ ∃ a b, x = opair a b) : pfst x = ∅ := by
-  refine eq_empty_iff.2 fun z hz => ?_
-  rw [pfst, mem_sUnion] at hz
-  obtain ⟨y, hy, -⟩ := hz
-  obtain ⟨-, a, ha⟩ := (mem_sep).1 hy
-  exact h ⟨y, a, ha⟩
-
-@[simp] theorem EndEmb.map_pfst (e : EndEmb V U) (x : V) : e (pfst x) = pfst (e x) := by
-  by_cases h : ∃ a b, x = opair a b
-  · obtain ⟨a, b, rfl⟩ := h; simp
-  · rw [pfst_of_ne h, pfst_of_ne fun ⟨a, b, h'⟩ => let ⟨y, z, h2, _⟩ := e.opair_eq h'; h ⟨y, z, h2⟩, e.map_empty]
-
 theorem rst_lam {a b : V} {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : b ⊆ a) : rst (lam a F) b = lam b F :=
   ((isFn_lam a hF).rst h).ext (isFn_lam b hF) fun u hu => by rw [(isFn_lam a hF).app_rst h hu, app_lam (h u hu) hF, app_lam hu hF]
 

@@ -122,6 +122,11 @@ end Z
 
 variable [IsZFC W] [IsZFC U]
 
+@[simp] theorem map_pfst (x : W) : e (pfst x) = pfst (e x) := by
+  by_cases h : ∃ a b, x = opair a b
+  · obtain ⟨a, b, rfl⟩ := h; simp
+  · rw [pfst_of_ne h, pfst_of_ne fun ⟨a, b, h'⟩ => let ⟨y, z, h2, _⟩ := e.opair_eq h'; h ⟨y, z, h2⟩, e.map_empty]
+
 @[simp] theorem map_psnd (x : W) : e (psnd x) = psnd (e x) := by
   by_cases h : ∃ a b, x = opair a b
   · obtain ⟨a, b, rfl⟩ := h; simp
