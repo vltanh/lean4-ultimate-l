@@ -7,7 +7,8 @@ public import UltimateL.Basic.SetTheory.Lift
 /-!
 # Closure properties of the universally Baire sets
 
-* `HasBP.sdiff`, `HasBP.bigU`: the sets with the property of Baire in a topological space are closed under complements and countable unions.
+* `HasBP.sdiff`, `HasBP.union`, `HasBP.bigU`: the sets with the property of Baire in a topological space are closed under complements, unions of two sets and,
+  in a model of ZFC, countable unions.
 * `IsUB.compl`, `IsUB.bigU`, `IsUB.union`, `IsUB.inter`: so are the universally Baire sets of reals.
 * `IsUB.pre`: the preimage of a universally Baire set under a continuous function from the reals to the reals is universally Baire.
 
@@ -36,42 +37,18 @@ theorem IsTop.empty_mem (hX : IsTop X τ) : (∅ : V) ∈ τ := by
 theorem IsTop.sUnion_sep (hX : IsTop X τ) (P : V → Prop) (hP : DP fun c : Fin 1 → V => P (c 0)) : sUnion (sep τ P) ∈ τ :=
   hX.2.2.2 _ fun _ hU => ((mem_sep hP).1 hU).1
 
-theorem sdiff_sdiff_Rl {A : V} (hA : A ⊆ Rl V) : Rl V \ (Rl V \ A) = A := SetModel.ext fun x => by
-  rw [mem_sdiff, mem_sdiff]
-  exact ⟨fun ⟨h1, h2⟩ => by_contra fun h3 => h2 ⟨h1, h3⟩, fun h => ⟨hA x h, fun h2 => h2.2 h⟩⟩
-
-/-- The continuous functions from the reals to the reals. -/
-def IsCts (F : V) : Prop := IsFunc F (Rl V) (Rl V) ∧ ∀ O, IsOpenR O → IsOpenR (pre (Rl V) F O)
-
-@[defn] protected theorem DP.isCts {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsCts (f c) := by unfold SetModel.IsCts; prove_def
-
-/-- The preimage of a universally Baire set under a continuous function is universally Baire. -/
-theorem IsUB.pre {A F : V} (hA : IsUB A) (hF : IsCts F) : IsUB (pre (Rl V) F A) := by
-  refine ⟨fun x hx => (mem_pre.1 hx).1, fun X τ f hX hf => ?_⟩
-  have h1 : ∀ x, x ∈ X → app (lam X fun x => app F (app f x)) x = app F (app f x) := fun x hx => app_lam hx
-  have h2 : ∀ B, SetModel.pre X (lam X fun x => app F (app f x)) B = SetModel.pre X f (SetModel.pre (Rl V) F B) := fun B => SetModel.ext fun x => by
-    rw [mem_pre, mem_pre, mem_pre]
-    exact ⟨fun ⟨h3, h4⟩ => ⟨h3, hf.1.app_mem h3, h1 x h3 ▸ h4⟩, fun ⟨h3, _, h4⟩ => ⟨h3, (h1 x h3).symm ▸ h4⟩⟩
-  rw [← h2]
-  exact hA.2 X τ _ hX ⟨(isFn_lam X).isFunc fun x hx => by rw [h1 x hx]; exact hF.1.app_mem (hf.1.app_mem hx), fun O hO => by
-    rw [h2]; exact hf.2 _ (hF.2 O hO)⟩
-
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 /-- The property of Baire from a cover by countably many nowhere dense sets that are indexed by an arbitrary countable set. -/
 theorem HasBP.of_cover {I B U : V} {N : V → V} (hN : DT fun c : Fin 1 → V => N (c 0)) (hI : I ≼ᶜ omega) (hU : U ∈ τ) (h1 : ∀ i, i ∈ I → IsNwd τ (N i))
     (h2 : ∀ x, x ∈ X → (∀ i, i ∈ I → x ∉ N i) → (x ∈ B ↔ x ∈ U)) : HasBP X τ B := by
   have hN' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => N (f c) := fun hf => hN.subst (t := fun _ => _) fun _ => hf
   have he : IsNwd τ (∅ : V) := fun W hW hx => ⟨W, hW, hx, Subset.refl _, fun x _ => notMem_empty x⟩
   obtain ⟨f, -, hf, hf'⟩ := exists_enum_omega ∅ hI
-  obtain ⟨M, hM, hM'⟩ := exists_fn (R := fun k Y => (app f k ∈ I ∧ Y = N (app f k)) ∨ (app f k ∉ I ∧ Y = ∅)) (omega : V) (fun k _ => by
+  obtain ⟨M, hM, hM'⟩ := exists_fn_of_unique (R := fun k Y => (app f k ∈ I ∧ Y = N (app f k)) ∨ (app f k ∉ I ∧ Y = ∅)) (omega : V) (fun k _ => by
     by_cases h : app f k ∈ I
     · exact ⟨_, .inl ⟨h, rfl⟩⟩
-    · exact ⟨_, .inr ⟨h, rfl⟩⟩) (by prove_def)
+    · exact ⟨_, .inr ⟨h, rfl⟩⟩) (fun k _ y z hy hz => by
+    rcases hy with ⟨h, rfl⟩ | ⟨h, rfl⟩ <;> rcases hz with ⟨h', rfl⟩ | ⟨h', rfl⟩
+    exacts [rfl, (h' h).elim, (h h').elim, rfl]) (by prove_def)
   refine ⟨U, hU, M, hM, fun k hk => ?_, fun x hx h3 => h2 x hx fun i hi hxi => ?_⟩
   · rcases hM' k hk with ⟨h, e⟩ | ⟨-, e⟩
     · rw [e]; exact h1 _ h
@@ -110,6 +87,75 @@ theorem HasBP.sdiff {B : V} (hX : IsTop X τ) (h : HasBP X τ B) : HasBP X τ (X
     obtain ⟨O, -, h8, hxO⟩ := (hW' x).1 h7
     exact h8 x hxO
 
+theorem HasBP.union {A B : V} (hX : IsTop X τ) (hA : HasBP X τ A) (hB : HasBP X τ B) : HasBP X τ (A ∪ B) := by
+  obtain ⟨U, hU, M, -, h1, h2⟩ := hA
+  obtain ⟨W, hW, N, -, h3, h4⟩ := hB
+  have hUW : U ∪ W ∈ τ := by
+    rw [show U ∪ W = sUnion (upair U W) from SetModel.ext fun x => by simp [mem_sUnion]]
+    exact hX.2.2.2 _ fun O hO => (mem_upair.1 hO).elim (· ▸ hU) (· ▸ hW)
+  classical
+  refine HasBP.of_cover (I := prod omega omega) (N := fun p => if pfst p = ∅ then app M (psnd p) else app N (psnd p))
+    (DT.ite (by prove_def) (by prove_def) (by prove_def)) omega_prod_leC hUW (fun p hp => ?_) fun x hx h5 => ?_
+  · obtain ⟨n, k, -, hk, rfl⟩ := mem_prod.1 hp
+    rw [pfst_opair, psnd_opair]
+    split
+    · exact h1 k hk
+    · exact h3 k hk
+  · have h6 := h2 x hx fun k hk hxk => h5 (opair ∅ k) (opair_mem_prod.2 ⟨empty_mem_omega, hk⟩) (by rwa [pfst_opair, psnd_opair, ite_eq_left rfl])
+    have h7 := h4 x hx fun k hk hxk => h5 (opair (succ ∅) k) (opair_mem_prod.2 ⟨succ_mem_omega empty_mem_omega, hk⟩) (by
+      rwa [pfst_opair, psnd_opair, ite_eq_right (succ_ne_empty _)])
+    rw [mem_union, mem_union, h6, h7]
+
+/-- The complement of a universally Baire set is universally Baire. -/
+theorem IsUB.compl {A : V} (hA : IsUB A) : IsUB (Rl V \ A) := by
+  refine ⟨fun x hx => (mem_sdiff.1 hx).1, fun X τ f hX hf => ?_⟩
+  rw [show SetModel.pre X f (Rl V \ A) = X \ SetModel.pre X f A from SetModel.ext fun x => ?_]
+  · exact (hA.2 X τ f hX hf).sdiff hX
+  · rw [mem_pre, mem_sdiff, mem_sdiff, mem_pre]
+    exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, fun h3 => h2 h3.2⟩, fun ⟨h1, h2⟩ => ⟨h1, hf.1.app_mem h1, fun h3 => h2 ⟨h1, h3⟩⟩⟩
+
+theorem IsUB.union {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∪ B) := by
+  refine ⟨fun x hx => (mem_union.1 hx).elim (hA.1 x) (hB.1 x), fun X τ f hX hf => ?_⟩
+  rw [show SetModel.pre X f (A ∪ B) = SetModel.pre X f A ∪ SetModel.pre X f B from SetModel.ext fun x => by
+    rw [mem_pre, mem_union, mem_union, mem_pre, mem_pre, and_or_left]]
+  exact (hA.2 X τ f hX hf).union hX (hB.2 X τ f hX hf)
+
+theorem IsUB.inter {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∩ B) := by
+  have h := (hA.compl.union hB.compl).compl
+  rwa [show Rl V \ ((Rl V \ A) ∪ (Rl V \ B)) = A ∩ B from SetModel.ext fun x => ?_] at h
+  rw [mem_sdiff, mem_union, mem_sdiff, mem_sdiff, mem_inter]
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨by_contra fun h3 => h2 (.inl ⟨h1, h3⟩), by_contra fun h3 => h2 (.inr ⟨h1, h3⟩)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨hA.1 x h1, fun h3 => h3.elim (fun h => h.2 h1) fun h => h.2 h2⟩
+
+theorem sdiff_sdiff_Rl {A : V} (hA : A ⊆ Rl V) : Rl V \ (Rl V \ A) = A := SetModel.ext fun x => by
+  rw [mem_sdiff, mem_sdiff]
+  exact ⟨fun ⟨h1, h2⟩ => by_contra fun h3 => h2 ⟨h1, h3⟩, fun h => ⟨hA x h, fun h2 => h2.2 h⟩⟩
+
+/-- The continuous functions from the reals to the reals. -/
+def IsCts (F : V) : Prop := IsFunc F (Rl V) (Rl V) ∧ ∀ O, IsOpenR O → IsOpenR (pre (Rl V) F O)
+
+@[defn] protected theorem DP.isCts {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsCts (f c) := by unfold SetModel.IsCts; prove_def
+
+/-- The preimage of a universally Baire set under a continuous function is universally Baire. -/
+theorem IsUB.pre {A F : V} (hA : IsUB A) (hF : IsCts F) : IsUB (pre (Rl V) F A) := by
+  refine ⟨fun x hx => (mem_pre.1 hx).1, fun X τ f hX hf => ?_⟩
+  have h1 : ∀ x, x ∈ X → app (lam X fun x => app F (app f x)) x = app F (app f x) := fun x hx => app_lam hx
+  have h2 : ∀ B, SetModel.pre X (lam X fun x => app F (app f x)) B = SetModel.pre X f (SetModel.pre (Rl V) F B) := fun B => SetModel.ext fun x => by
+    rw [mem_pre, mem_pre, mem_pre]
+    exact ⟨fun ⟨h3, h4⟩ => ⟨h3, hf.1.app_mem h3, h1 x h3 ▸ h4⟩, fun ⟨h3, _, h4⟩ => ⟨h3, (h1 x h3).symm ▸ h4⟩⟩
+  rw [← h2]
+  exact hA.2 X τ _ hX ⟨(isFn_lam X).isFunc fun x hx => by rw [h1 x hx]; exact hF.1.app_mem (hf.1.app_mem hx), fun O hO => by
+    rw [h2]; exact hf.2 _ (hF.2 O hO)⟩
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
+
 theorem HasBP.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (hX : IsTop X τ) (h : ∀ n, n ∈ (omega : V) → HasBP X τ (F n)) :
     HasBP X τ (bigU omega F) := by
   have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf => hF.subst (t := fun _ => _) fun _ => hf
@@ -130,14 +176,6 @@ theorem HasBP.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (hX : 
     exact ⟨fun ⟨n, hn, h5⟩ => ⟨_, mem_repl_of_mem hn, (h4 n hn).1 h5⟩, fun ⟨U, hU, h5⟩ => by
       obtain ⟨n, hn, rfl⟩ := (mem_repl).1 hU; exact ⟨n, hn, (h4 n hn).2 h5⟩⟩
 
-/-- The complement of a universally Baire set is universally Baire. -/
-theorem IsUB.compl {A : V} (hA : IsUB A) : IsUB (Rl V \ A) := by
-  refine ⟨fun x hx => (mem_sdiff.1 hx).1, fun X τ f hX hf => ?_⟩
-  rw [show SetModel.pre X f (Rl V \ A) = X \ SetModel.pre X f A from SetModel.ext fun x => ?_]
-  · exact (hA.2 X τ f hX hf).sdiff hX
-  · rw [mem_pre, mem_sdiff, mem_sdiff, mem_pre]
-    exact ⟨fun ⟨h1, _, h2⟩ => ⟨h1, fun h3 => h2 h3.2⟩, fun ⟨h1, h2⟩ => ⟨h1, hf.1.app_mem h1, fun h3 => h2 ⟨h1, h3⟩⟩⟩
-
 /-- A countable union of universally Baire sets is universally Baire. -/
 theorem IsUB.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : ∀ n, n ∈ (omega : V) → IsUB (F n)) : IsUB (bigU omega F) := by
   have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf => hF.subst (t := fun _ => _) fun _ => hf
@@ -148,34 +186,6 @@ theorem IsUB.bigU {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (h : �
     · exact HasBP.bigU (by prove_def) hX fun n hn => (h n hn).2 X τ f hX hf
     · rw [mem_pre, mem_bigU hF, mem_bigU (by prove_def)]
       exact ⟨fun ⟨h1, n, hn, h2⟩ => ⟨n, hn, mem_pre.2 ⟨h1, h2⟩⟩, fun ⟨n, hn, h2⟩ => ⟨(mem_pre.1 h2).1, n, hn, (mem_pre.1 h2).2⟩⟩
-
-theorem IsUB.union {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∪ B) := by
-  classical
-  have h1 : DT fun c : Fin 1 → V => if c 0 = ∅ then A else B := DT.ite (by prove_def) (by prove_def) (by prove_def)
-  rw [show A ∪ B = SetModel.bigU omega fun n => if n = ∅ then A else B from SetModel.ext fun x => ?_]
-  · refine IsUB.bigU h1 fun n _ => ?_
-    by_cases h : n = ∅
-    · rw [ite_eq_left h]; exact hA
-    · rw [ite_eq_right h]; exact hB
-  · rw [mem_union, mem_bigU h1]
-    constructor
-    · rintro (h | h)
-      · exact ⟨∅, empty_mem_omega, by rwa [ite_eq_left rfl]⟩
-      · exact ⟨succ ∅, succ_mem_omega empty_mem_omega, by rwa [ite_eq_right (succ_ne_empty _)]⟩
-    · rintro ⟨n, -, h⟩
-      by_cases h0 : n = ∅
-      · rw [ite_eq_left h0] at h; exact .inl h
-      · rw [ite_eq_right h0] at h; exact .inr h
-
-theorem IsUB.inter {A B : V} (hA : IsUB A) (hB : IsUB B) : IsUB (A ∩ B) := by
-  have h := (hA.compl.union hB.compl).compl
-  rwa [show Rl V \ ((Rl V \ A) ∪ (Rl V \ B)) = A ∩ B from SetModel.ext fun x => ?_] at h
-  rw [mem_sdiff, mem_union, mem_sdiff, mem_sdiff, mem_inter]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨by_contra fun h3 => h2 (.inl ⟨h1, h3⟩), by_contra fun h3 => h2 (.inr ⟨h1, h3⟩)⟩
-  · rintro ⟨h1, h2⟩
-    exact ⟨hA.1 x h1, fun h3 => h3.elim (fun h => h.2 h1) fun h => h.2 h2⟩
 
 end ZFC
 

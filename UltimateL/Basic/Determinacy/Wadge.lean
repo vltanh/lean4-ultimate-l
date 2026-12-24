@@ -143,12 +143,6 @@ theorem IsContr.isCts {f : V} (hf : IsContr f) : IsCts f := by
 
 /-! ### The Wadge game -/
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 theorem isHalf_dbl : IsHalf (dbl : V → V) where
   dt := by prove_def
   mem _ hk := dbl_mem hk
@@ -171,10 +165,14 @@ theorem exists_isCts_of_strategy {a b : V → V} (ha : IsHalf a) (hb : IsHalf b)
     ∃ f, IsCts f ∧ ∀ x, x ∈ Rl V → ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = app f x := by
   have ha' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf a (f c) := ha.dt_hlf
   have hb' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf b (f c) := hb.dt_hlf
-  obtain ⟨f, hf, h1⟩ := exists_fn (R := fun x y => ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = y) (Rl V) (fun x hx => by
+  obtain ⟨f, hf, h1⟩ := exists_fn_of_unique (R := fun x y => ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf a w = x ∧ hlf b w = y) (Rl V) (fun x hx => by
     obtain ⟨x', hx', h2⟩ := ha.extend x (mem_Rl.1 hx)
     obtain ⟨w, hw, h3, h4⟩ := exists_against (E := E) hσ hx'
-    exact ⟨_, w, hw, h3, (ha.isFunc hw).isFn.ext (mem_Rl.1 hx).isFn fun k hk => by rw [ha.app_hlf hk, h4 _ (ha.mem k hk) (haE k hk), h2 k hk], rfl⟩) (by prove_def)
+    exact ⟨_, w, hw, h3, (ha.isFunc hw).isFn.ext (mem_Rl.1 hx).isFn fun k hk => by rw [ha.app_hlf hk, h4 _ (ha.mem k hk) (haE k hk), h2 k hk], rfl⟩) (fun x hx y y' => by
+      rintro ⟨w, hw, h1, h2, rfl⟩ ⟨w', hw', h1', h2', rfl⟩
+      rw [hw.eq_of_rst hw' fun N hN => h1.rst_eq h1' hw hw' hN fun m hm hmE => by
+        obtain ⟨k, hk, rfl⟩ := hE m (mem_omega_subset hN _ hm) hmE
+        rw [← ha.app_hlf hk, ← ha.app_hlf hk, h2, h2']]) (by prove_def)
   have hfR : IsFunc f (Rl V) (Rl V) := hf.isFunc fun x hx => by
     obtain ⟨w, hw, -, -, h2⟩ := h1 x hx
     rw [← h2]; exact mem_Rl.2 (hb.isFunc hw)
@@ -228,6 +226,12 @@ theorem exists_isContr_of_strategy {σ E : V} (hσ : IsFunc σ (FinSeq omega) om
     · exact mem_succ.2 (.inr rfl)
   rw [(mem_Rl.1 (hf.1.app_mem hx)).app_rst hkω' hj, (mem_Rl.1 (hf.1.app_mem hy)).app_rst hkω' hj, ← h5, ← h5', h0.app_hlf hjω, h0.app_hlf hjω,
     ← hw.app_rst (mem_omega_subset hN) hdj, h6, hw'.app_rst (mem_omega_subset hN) hdj]
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- The Wadge game for two universally Baire sets is determined, if there are arbitrarily large Woodin cardinals: the second player has a continuous function, or the first player a
 contraction. -/

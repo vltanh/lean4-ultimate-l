@@ -18,11 +18,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V] {n : ℕ}
-
-section ZF
-
-variable [IsZF V]
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The double of a number. -/
 noncomputable def dbl (k : V) : V := natRec ∅ (fun _ r => succ (succ r)) k
@@ -81,23 +77,18 @@ theorem odi_empty : odi (∅ : V) = ∅ := natRec_empty (by prove_def)
 
 theorem odi_succ {k : V} (hk : k ∈ (omega : V)) : odi (succ k) = succ (dbl k) := natRec_succ (H := fun m _ => succ (dbl m)) (by prove_def) hk
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 /-- Two definable sequences are interleaved in one sequence. -/
 theorem exists_interleave (F G : V → V) (hF : DT fun c : Fin 1 → V => F (c 0)) (hG : DT fun c : Fin 1 → V => G (c 0)) :
     ∃ q : V, ∀ k, k ∈ (omega : V) → app q (dbl k) = F k ∧ app q (succ (dbl k)) = G k := by
   have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf => hF.subst (t := fun _ => _) fun _ => hf
   have hG' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf => hG.subst (t := fun _ => _) fun _ => hf
-  obtain ⟨q, -, hq⟩ := exists_fn (R := fun m y => ∀ k, k ∈ (omega : V) → (m = dbl k → y = F k) ∧ (m = succ (dbl k) → y = G k)) (omega : V) (fun m hm => by
+  obtain ⟨q, -, hq⟩ := exists_fn_of_unique (R := fun m y => ∀ k, k ∈ (omega : V) → (m = dbl k → y = F k) ∧ (m = succ (dbl k) → y = G k)) (omega : V) (fun m hm => by
     obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hm
     · exact ⟨F k, fun k' hk' => ⟨fun h => by rw [dbl_inj hk hk' h], fun h => (dbl_ne hk hk' h).elim⟩⟩
-    · exact ⟨G k, fun k' hk' => ⟨fun h => (dbl_ne hk' hk h.symm).elim, fun h => by rw [dbl_inj hk hk' (succ_inj h)]⟩⟩) (by prove_def)
+    · exact ⟨G k, fun k' hk' => ⟨fun h => (dbl_ne hk' hk h.symm).elim, fun h => by rw [dbl_inj hk hk' (succ_inj h)]⟩⟩) (fun m hm y z hy hz => by
+    obtain ⟨k, hk, h | h⟩ := dbl_cases hm
+    · rw [(hy k hk).1 h, (hz k hk).1 h]
+    · rw [(hy k hk).2 h, (hz k hk).2 h]) (by prove_def)
   exact ⟨q, fun k hk => ⟨(hq _ (dbl_mem hk) k hk).1 rfl, (hq _ (succ_mem_omega (dbl_mem hk)) k hk).2 rfl⟩⟩
-
-end ZFC
 
 end SetModel

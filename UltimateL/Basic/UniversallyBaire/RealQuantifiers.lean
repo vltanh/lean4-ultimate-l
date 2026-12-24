@@ -122,6 +122,20 @@ theorem isFunc_evn {w M : V} (hw : IsFunc w omega M) : IsFunc (evn w) omega M :=
 theorem isFunc_odd {w M : V} (hw : IsFunc w omega M) : IsFunc (odd w) omega M := (isFn_lam _).isFunc fun k hk => by
   rw [app_lam hk]; exact hw.app_mem (succ_mem_omega (dbl_mem hk))
 
+/-- A pair of reals is given by one real. -/
+theorem exists_pairR {x z : V} (hx : IsFunc x omega omega) (hz : IsFunc z omega omega) : ∃ w, IsFunc w omega (omega : V) ∧ evn w = x ∧ odd w = z := by
+  obtain ⟨q, hq⟩ := exists_interleave (fun k => app x k) (fun k => app z k) (by prove_def) (by prove_def)
+  have h1 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (dbl k) = app x k := fun k hk => by rw [app_lam (dbl_mem hk), (hq k hk).1]
+  have h2 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (succ (dbl k)) = app z k := fun k hk => by
+    rw [app_lam (succ_mem_omega (dbl_mem hk)), (hq k hk).2]
+  refine ⟨lam omega fun m => app q m, (isFn_lam _).isFunc fun m hm => ?_, (isFn_lam _).ext hx.isFn fun k hk => by rw [app_lam hk, h1 k hk],
+    (isFn_lam _).ext hz.isFn fun k hk => by rw [app_lam hk, h2 k hk]⟩
+  obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hm
+  · rw [h1 k hk]; exact hx.app_mem hk
+  · rw [h2 k hk]; exact hz.app_mem hk
+
+theorem FinSeq_omega_leC : FinSeq (omega : V) ≼ᶜ omega := FinSeq_leC (.refl _)
+
 end ZF
 
 section ZFC
@@ -160,16 +174,6 @@ theorem isUB_of_systems [Countable V] {A : V} (hA : A ⊆ Rl V) (h : ∀ a : V, 
   have h2 := (UP.isUB₁.map_iff e' ![e.symm A]).2 h1
   change IsUB (e' (e.symm A)) at h2
   rwa [hs] at h2
-
-theorem FinSeq_omega_leC : FinSeq (omega : V) ≼ᶜ omega := by
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  have hs := hω₁.smallCard
-  have hω : SizeLt (omega : V) ω₁ := SmallCard.of_countable hs (.refl _)
-  refine (leC_of_subset fun s hs => ?_).trans (hω₁.sizeLt_iff.1 (fins_sizeLt hs (SmallCard.prod hs hω hω)))
-  obtain ⟨k, hk, h1⟩ := mem_FinSeq.1 hs
-  refine fins_mono (fun z hz => ?_) _ (h1.mem_fins hk)
-  obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
-  exact opair_mem_prod.2 ⟨mem_omega_subset hk _ ha, hb⟩
 
 /-- **Projections of universally Baire sets.** Suppose that there are arbitrarily large Woodin cardinals, `B` is universally Baire, and `R` is a set of pairs of finite
 sequences. The set of the reals `x` such that some `z ∈ B` has `(x ↾ n, z ↾ n) ∈ R` for all `n` is universally Baire. -/
@@ -286,18 +290,6 @@ theorem IsUB.exists_closed [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB 
       rw [← rst_rst (f := lam omega fun k => pfst (app y k)) hnN', ← rst_rst (f := lam omega fun k => psnd (app y k)) hnN', hs', ht']
       exact ⟨hT.2 _ _ n htT hn, h8 n (mem_succ.2 (.inl hnN))⟩
     exact ⟨_, hTB _ (mem_proj.2 ⟨hz, _, hg, fun n hn => (h6 n hn).1⟩), fun n hn => (h6 n hn).2⟩
-
-/-- A pair of reals is given by one real. -/
-theorem exists_pairR {x z : V} (hx : IsFunc x omega omega) (hz : IsFunc z omega omega) : ∃ w, IsFunc w omega (omega : V) ∧ evn w = x ∧ odd w = z := by
-  obtain ⟨q, hq⟩ := exists_interleave (fun k => app x k) (fun k => app z k) (by prove_def) (by prove_def)
-  have h1 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (dbl k) = app x k := fun k hk => by rw [app_lam (dbl_mem hk), (hq k hk).1]
-  have h2 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (succ (dbl k)) = app z k := fun k hk => by
-    rw [app_lam (succ_mem_omega (dbl_mem hk)), (hq k hk).2]
-  refine ⟨lam omega fun m => app q m, (isFn_lam _).isFunc fun m hm => ?_, (isFn_lam _).ext hx.isFn fun k hk => by rw [app_lam hk, h1 k hk],
-    (isFn_lam _).ext hz.isFn fun k hk => by rw [app_lam hk, h2 k hk]⟩
-  obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hm
-  · rw [h1 k hk]; exact hx.app_mem hk
-  · rw [h2 k hk]; exact hz.app_mem hk
 
 /-- **The projection of a universally Baire set along a real coordinate is universally Baire**, if there are arbitrarily large Woodin cardinals. -/
 theorem IsUB.exists_real [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB B) : IsUB (sep (Rl V) fun x => ∃ w, w ∈ B ∧ evn w = x) := by

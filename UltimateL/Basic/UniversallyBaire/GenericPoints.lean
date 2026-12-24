@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Determinacy.SequenceRecursion
 public import UltimateL.Basic.Forcing.Descent
 public import UltimateL.Basic.Forcing.SmallExtensions
 public import UltimateL.Basic.SetTheory.Lift
@@ -125,15 +126,13 @@ theorem exists_new_fins {X : V} (hκ : IsOrd κ) (hγ : γ ∈ κ) (he : ∀ y, 
 
 end GenericPoints
 
+theorem fins_omega_leC : fins (omega : V) ≼ᶜ omega := fins_leC (.refl _)
+
 end ZF
 
 section ZFC
 
 variable [IsZFC V]
-
-theorem fins_omega_leC : fins (omega : V) ≼ᶜ omega := by
-  obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  exact hω₁.sizeLt_iff.1 (fins_sizeLt hω₁.smallCard (hω₁.sizeLt_iff.2 (.refl _)))
 
 /-- Below an inaccessible cardinal `κ` there is `β` such that `V_β` is closed under a given function on the finite subsets of `V_κ`. -/
 theorem IsInacc.exists_closed_Vs {κ F : V} (hκ : IsInacc κ) (hF : IsFunc F (fins (Vs κ)) (fins (Vs κ))) : ∃ β, β ∈ κ ∧ ∅ ∈ β ∧ ClosedUnder F (Vs β) := by

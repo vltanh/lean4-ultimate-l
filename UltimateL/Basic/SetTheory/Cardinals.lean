@@ -129,6 +129,22 @@ theorem leC_of_surj_ord {α y : V} (hα : IsOrd α) {F : V → V} (h : ∀ b, b 
   (leC_of_subset fun b hb => by
     obtain ⟨a, ha, rfl⟩ := h b hb; exact mem_repl_of_mem ha hF).trans (repl_leC_of_leC_ord hα (.refl α) hF)
 
+/-- A function that chooses, for every element of `a`, a related element of a set that injects into an ordinal. -/
+theorem exists_fn_of_leC_ord {S α : V} (hα : IsOrd α) (hS : S ≼ᶜ α) {R : V → V → Prop} (a : V) (h : ∀ x, x ∈ a → ∃ y, y ∈ S ∧ R x y)
+    (hR : DP fun c : Fin 2 → V => R (c 0) (c 1) := by prove_def) :
+    ∃ g : V, IsFn g a ∧ ∀ x, x ∈ a → app g x ∈ S ∧ R x (app g x) := by
+  have hR' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) := fun hf hg => DP.comp₂ hR hf hg
+  obtain ⟨i, hi, hinj⟩ := hS
+  obtain ⟨g, -, hg⟩ := exists_fn_ord (R := fun x ξ => ∃ y, y ∈ S ∧ app i y = ξ ∧ R x y) a fun x hx => by
+    obtain ⟨y, hy, h1⟩ := h x hx
+    exact ⟨app i y, hα.mem (hi.app_mem hy), y, hy, rfl, h1⟩
+  obtain ⟨f, hf, h1⟩ := exists_fn_of_unique (R := fun x y => y ∈ S ∧ app i y = app g x) a (fun x hx => by
+    obtain ⟨-, ⟨y, hy, h1, -⟩, -⟩ := hg x hx
+    exact ⟨y, hy, h1⟩) fun x _ y z h1 h2 => hinj y z h1.1 h2.1 (h1.2.trans h2.2.symm)
+  refine ⟨f, hf, fun x hx => ⟨(h1 x hx).1, ?_⟩⟩
+  obtain ⟨-, ⟨y, hy, h2, h3⟩, -⟩ := hg x hx
+  rwa [hinj _ _ (h1 x hx).1 hy ((h1 x hx).2.trans h2.symm)]
+
 /-- A set that a definable injective operation on `x` maps onto is no larger than `x`. -/
 theorem leC_of_bij {x y : V} {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ x ∧ F a = b)
     (hinj : ∀ a b, a ∈ x → b ∈ x → F a = F b → a = b)

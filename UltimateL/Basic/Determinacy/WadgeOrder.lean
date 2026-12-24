@@ -81,14 +81,9 @@ theorem swp_empty_ne : swp (∅ : V) ≠ ∅ := by
   rw [ite_eq_left rfl]
   exact succ_ne_empty _
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n)) : ∃ X, IsFix F X := by
-  obtain ⟨e, he, h0⟩ := exists_fn (R := fun t x => x ∈ nb t) (FinSeq (omega : V)) (fun t ht => exists_mem_nb ht) (by prove_def)
+  obtain ⟨e, h0⟩ : ∃ e : V, ∀ t, t ∈ FinSeq (omega : V) → app e t ∈ nb t :=
+    ⟨lam (FinSeq omega) fun t => pad t, fun t ht => by rw [app_lam ht]; exact pad_mem_nb ht⟩
   obtain ⟨P, hP0, hPs⟩ : ∃ P : V, (∀ n, n ∈ (omega : V) → app (app P ∅) n = ∅) ∧ ∀ k, k ∈ (omega : V) → ∀ n, n ∈ (omega : V) →
       app (app P (succ k)) n = rst (app (app F n) (app e (app (app P k) (succ n)))) (succ k) := by
     refine ⟨lam omega fun k => natRec (lam omega fun _ => ∅) (fun k p => lam omega fun n => rst (app (app F n) (app e (app p (succ n)))) (succ k)) k, fun n hn => ?_, fun k hk n hn => ?_⟩
@@ -115,13 +110,14 @@ theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n
       have h6 : rst (rst (app e (app (app P (succ k)) (succ n))) (succ k)) k = rst (app (app P (succ k)) (succ n)) k := congrArg (fun t => rst t k) (hq _ _ hs hn').2
       rw [rst_rst fun z hz => mem_succ.2 (.inl hz), ih _ hn'] at h6
       rw [h6, (hq _ _ hk hn').2]
-  obtain ⟨X, hX, h3⟩ := exists_fn (R := fun n z => IsFunc z omega omega ∧ ∀ k, k ∈ (omega : V) → rst z k = app (app P k) n) omega (fun n hn => by
+  obtain ⟨X, hX, h3⟩ := exists_fn_of_unique (R := fun n z => IsFunc z omega omega ∧ ∀ k, k ∈ (omega : V) → rst z k = app (app P k) n) omega (fun n hn => by
     have h4 : ∀ k, k ∈ (omega : V) → app (lam omega fun k => app (app P k) n) k = app (app P k) n := fun k hk => app_lam hk
     obtain ⟨z, hz, h5⟩ := exists_union (f := lam omega fun k => app (app P k) n) (M := omega) ((isFn_lam _).isFunc fun k hk => by
       rw [h4 k hk]; exact mem_FinSeq.2 ⟨k, hk, h1 k hk n hn⟩) fun k hk => by
         rw [h4 k hk, h4 _ (succ_mem_omega hk), (h1 k hk n hn).dom_eq, (h1 _ (succ_mem_omega hk) n hn).dom_eq]
         exact ⟨by simp, h2 k hk n hn⟩
-    exact ⟨z, hz, fun k hk => by have := h5 k hk; rwa [h4 k hk, (h1 k hk n hn).dom_eq] at this⟩) (by prove_def)
+    exact ⟨z, hz, fun k hk => by have := h5 k hk; rwa [h4 k hk, (h1 k hk n hn).dom_eq] at this⟩)
+    (fun n _ y z hy hz => hy.1.eq_of_rst hz.1 fun k hk => (hy.2 k hk).trans (hz.2 k hk).symm) (by prove_def)
   have hXR : IsFunc X omega (Rl V) := hX.isFunc fun n hn => mem_Rl.2 (h3 n hn).1
   refine ⟨X, hXR, fun n hn => ?_⟩
   have hn' := succ_mem_omega hn
@@ -131,6 +127,12 @@ theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n
   rw [← rst_rst hsub, (h3 n hn).2 _ (succ_mem_omega hk), hPs k hk n hn, ← rst_rst (f := app (app F n) (app X (succ n))) hsub]
   congr 1
   exact (hF n hn).2 _ _ k (hq _ _ hk hn').1 hR hk (by rw [(hq _ _ hk hn').2, (h3 _ hn').2 k hk])
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 /-- **The theorem of Martin and Monk.** There is no sequence of universally Baire sets each of which is neither a continuous preimage of the next one nor of its complement. -/
 theorem IsUB.not_descending [Countable V] (hW : ManyWoodin V) {A : V} (hA : ∀ n, n ∈ (omega : V) → IsUB (app A n))

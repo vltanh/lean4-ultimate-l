@@ -20,11 +20,7 @@ namespace SetModel
 
 universe u
 
-variable {V : Type u} [L.Structure V]
-
-section ZF
-
-variable [IsZF V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The even numbers. -/
 noncomputable def evs : V := sep omega fun n => ∃ k, k ∈ (omega : V) ∧ n = dbl k
@@ -47,6 +43,11 @@ theorem app_evn {w k : V} (hk : k ∈ (omega : V)) : app (evn w) k = app w (dbl 
 
 theorem app_odd {w k : V} (hk : k ∈ (omega : V)) : app (odd w) k = app w (succ (dbl k)) := app_lam (F := fun k => app w (succ (dbl k))) hk
 
+/-- The real with the given halves. -/
+theorem exists_join {x y : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) : ∃ w, w ∈ Rl V ∧ evn w = x ∧ odd w = y := by
+  obtain ⟨w, hw, h⟩ := exists_pairR (mem_Rl.1 hx) (mem_Rl.1 hy)
+  exact ⟨w, mem_Rl.2 hw, h⟩
+
 /-- A notion of degree on the reals: `D x y` says that `x` is computed from `y`. -/
 structure IsDegree (D : V → V → Prop) : Prop where
   trans : ∀ x y z, D x y → D y z → D x z
@@ -54,19 +55,6 @@ structure IsDegree (D : V → V → Prop) : Prop where
   odd' : ∀ w, w ∈ Rl V → D (odd w) w
   first : ∀ σ, IsFunc σ (FinSeq omega) omega → ∃ r, r ∈ Rl V ∧ ∀ w, w ∈ Rl V → Follows σ evs w → D r (odd w) → D w (odd w)
   second : ∀ σ, IsFunc σ (FinSeq omega) omega → ∃ r, r ∈ Rl V ∧ ∀ w, w ∈ Rl V → Follows σ (omega \ evs) w → D r (evn w) → D w (evn w)
-
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
-/-- The real with the given halves. -/
-theorem exists_join {x y : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) : ∃ w, w ∈ Rl V ∧ evn w = x ∧ odd w = y := by
-  obtain ⟨w, hw, h⟩ := exists_pairR (mem_Rl.1 hx) (mem_Rl.1 hy)
-  exact ⟨w, mem_Rl.2 hw, h⟩
-
-section
 
 variable {D : V → V → Prop}
 
@@ -92,9 +80,5 @@ theorem IsDegree.cone (hD : IsDegree D) {A : V} (hdet : IsDet omega evs A) (hinv
       rw [← hxz]
       exact (mem_Rl.1 (evn_mem hw')).ext (mem_Rl.1 (evn_mem hx)) fun k hk => by rw [app_evn hk, app_evn hk, h3 _ (dbl_mem hk) fun h => (mem_sdiff.1 h).2 (dbl_mem_evs hk)]
     exact (mem_sdiff.1 (h w hw h2)).2 (hinv z w hzA hw' (h4 ▸ hD.even w hw') (by have := h1 w hw' h2; rw [h4] at this; exact this hrz))
-
-end
-
-end ZFC
 
 end SetModel

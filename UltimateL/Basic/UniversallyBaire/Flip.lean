@@ -57,20 +57,30 @@ theorem mem_nb {s x : V} : x ∈ nb s ↔ IsFunc x omega omega ∧ rst x (dom s)
 theorem nb_mem_opR {s : V} (hs : s ∈ FinSeq (omega : V)) : nb s ∈ opR V :=
   mem_opR.2 ⟨fun _ hx => mem_Rl.2 (mem_nb.1 hx).1, fun _ hx => ⟨dom s, (mem_FinSeq_dom hs).1, fun _ hy h => mem_nb.2 ⟨mem_Rl.1 hy, h.trans (mem_nb.1 hx).2⟩⟩⟩
 
-/-- Every finite sequence is extended by a real. -/
-theorem exists_mem_nb {s : V} (hs : s ∈ FinSeq (omega : V)) : ∃ x, x ∈ nb s := by
+open Classical in
+/-- The extension of a finite sequence of natural numbers by zeros. -/
+noncomputable def pad (s : V) : V := lam omega fun k => if k ∈ dom s then app s k else ∅
+
+open Classical in
+@[defn] protected theorem DT.pad {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => pad (f c) := by
+  unfold SetModel.pad
+  exact .lam (by prove_def) (.ite (by prove_def) (by prove_def) (by prove_def))
+
+theorem pad_mem_nb {s : V} (hs : s ∈ FinSeq (omega : V)) : pad s ∈ nb s := by
   classical
   obtain ⟨hn, hsf⟩ := mem_FinSeq_dom hs
-  have hf : IsFunc (lam omega fun k => if k ∈ dom s then app s k else ∅) omega (omega : V) := by
-    have hd : DT fun c : Fin 1 → V => if c 0 ∈ dom s then app s (c 0) else ∅ := .ite (by prove_def) (by prove_def) (by prove_def)
-    refine (isFn_lam _).isFunc fun k hk => ?_
-    rw [app_lam hk]
+  have hd : ∀ k, k ∈ (omega : V) → app (pad s) k = if k ∈ dom s then app s k else ∅ := fun k hk => app_lam hk
+  have hf : IsFunc (pad s) omega (omega : V) := IsFn.isFunc (isFn_lam _) fun k hk => by
+    change app (pad s) k ∈ omega
+    rw [hd k hk]
     split
     · exact hsf.app_mem ‹_›
     · exact empty_mem_omega
-  refine ⟨_, mem_nb.2 ⟨hf, (hf.rst (mem_omega_subset hn)).ext hsf fun k hk => ?_⟩⟩
-  have hd : DT fun c : Fin 1 → V => if c 0 ∈ dom s then app s (c 0) else ∅ := .ite (by prove_def) (by prove_def) (by prove_def)
-  rw [hf.app_rst (mem_omega_subset hn) hk, app_lam (mem_omega_subset hn k hk), ite_eq_left hk]
+  refine mem_nb.2 ⟨hf, (hf.rst (mem_omega_subset hn)).ext hsf fun k hk => ?_⟩
+  rw [hf.app_rst (mem_omega_subset hn) hk, hd k (mem_omega_subset hn k hk), ite_eq_left hk]
+
+/-- Every finite sequence is extended by a real. -/
+theorem exists_mem_nb {s : V} (hs : s ∈ FinSeq (omega : V)) : ∃ x, x ∈ nb s := ⟨_, pad_mem_nb hs⟩
 
 /-- A nowhere dense set of reals is avoided by all reals that extend a suitable longer sequence. -/
 theorem exists_avoid_nb {N t : V} (hN : IsNwd (opR V) N) (ht : t ∈ FinSeq (omega : V)) :
@@ -218,16 +228,10 @@ theorem flp_mem_nb {n s z : V} (hs : s ∈ FinSeq (omega : V)) (hz : z ∈ nb s)
   refine mem_nb.2 ⟨isFunc_flp h1, ?_⟩
   rw [(flp_mem_FinSeq hs).2, rst_flp h1 (mem_omega_subset (mem_FinSeq_dom hs).1), h2]
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 /-- Countably many nowhere dense sets are avoided by a real together with its change at the digit `n`. -/
 theorem exists_avoid_flp {N n t : V} (hN : ∀ k, k ∈ (omega : V) → IsNwd (opR V) (app N k)) (ht : t ∈ FinSeq (omega : V)) :
     ∃ z, z ∈ nb t ∧ ∀ k, k ∈ (omega : V) → z ∉ app N k ∧ flp n z ∉ app N k := by
-  obtain ⟨f, hf, hf0, h⟩ := exists_dc (S := FinSeq (omega : V)) (R := fun k t t' => dom t ∈ dom t' ∧ rst t' (dom t) = t ∧ ∀ z, z ∈ nb t' → z ∉ app N k ∧ flp n z ∉ app N k)
+  obtain ⟨f, hf, hf0, h⟩ := exists_dc_of_leC_ord isOrd_omega (FinSeq_leC (.refl _)) (S := FinSeq (omega : V)) (R := fun k t t' => dom t ∈ dom t' ∧ rst t' (dom t) = t ∧ ∀ z, z ∈ nb t' → z ∉ app N k ∧ flp n z ∉ app N k)
     (by prove_def) ht fun k hk t ht => by
       obtain ⟨t₁, h1, h2, h3, h4⟩ := exists_avoid_nb (hN k hk) ht
       obtain ⟨h1', hd1⟩ := flp_mem_FinSeq (n := n) h1
@@ -292,6 +296,6 @@ theorem IsUB.false_of_flip {S : V} (hS : IsUB S)
   rw [hb _ hz1] at h4
   tauto
 
-end ZFC
+end ZF
 
 end SetModel

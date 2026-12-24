@@ -4,9 +4,10 @@ public import UltimateL.Basic.Determinacy.Games
 public import UltimateL.Basic.SetTheory.Reflection
 
 /-!
-# Dependent choices along the finite sequences
+# Finite sequences: countability, and dependent choices along them
 
-* `exists_seq_rec`: if every `h` with `P s h` can be extended, for every `a ∈ S`, by a value `x` with `P (s ⌢ a) (h ⌢ x)`, then the extensions can be chosen at the same time
+* `FinSeq_leC`, `fins_leC`: a countable set has countably many finite sequences and finite subsets.
+* `exists_seq_rec`: in a model of ZFC, if every `h` with `P s h` can be extended, for every `a ∈ S`, by a value `x` with `P (s ⌢ a) (h ⌢ x)`, then the extensions can be chosen at the same time
   for all finite sequences `s` of elements of `S`.
 -/
 
@@ -38,6 +39,46 @@ theorem rst_snoc_of_subset {S s a k : V} (hs : s ∈ FinSeq S) (ha : a ∈ S) (h
   have h2 := isFunc_snoc h1 ha
   have h3 : k ⊆ succ (dom s) := fun z hz => mem_succ.2 (.inl (hk z hz))
   exact (h2.rst h3).ext (h1.rst hk) fun i hi => by rw [h2.app_rst h3 hi, h1.app_rst hk hi, app_snoc_of_mem h1 ha (hk i hi)]
+
+/-- A countable set has countably many finite sequences. -/
+theorem FinSeq_leC {S : V} (hS : S ≼ᶜ omega) : FinSeq S ≼ᶜ omega := by
+  obtain ⟨p, hp, hinj⟩ := (prod_leC (.refl (omega : V)) hS).trans omega_prod_leC
+  -- the code of the first `k` elements of `s`
+  let E : V → V → V := fun s k => natRec ∅ (fun i r => succ (app p (opair r (app s i)))) k
+  have hE : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun c => E (f c) (g c) := fun hf hg => by prove_def
+  have hE0 : ∀ s, E s ∅ = ∅ := fun s => natRec_empty (by prove_def)
+  have hEs : ∀ s {k}, k ∈ (omega : V) → E s (succ k) = succ (app p (opair (E s k) (app s k))) := fun s k hk => natRec_succ (by prove_def) hk
+  have hsub : ∀ {k d : V}, succ k ⊆ d → k ⊆ d ∧ k ∈ d := fun h => ⟨fun z hz => h z (mem_succ.2 (.inl hz)), h _ (by simp)⟩
+  have hm : ∀ s, s ∈ FinSeq S → ∀ k, k ∈ (omega : V) → k ⊆ dom s → E s k ∈ (omega : V) := fun s hs k hk => by
+    refine omega_induction (P := fun k => k ⊆ dom s → E s k ∈ (omega : V)) (by prove_def) (fun _ => by rw [hE0]; exact empty_mem_omega) (fun k hk ih h => ?_) hk
+    rw [hEs s hk]
+    exact succ_mem_omega (hp.app_mem (opair_mem_prod.2 ⟨ih (hsub h).1, (mem_FinSeq_dom hs).2.app_mem (hsub h).2⟩))
+  have key : ∀ s, s ∈ FinSeq S → ∀ t, t ∈ FinSeq S → ∀ k, k ∈ (omega : V) → ∀ m, m ∈ (omega : V) → k ⊆ dom s → m ⊆ dom t → E s k = E t m →
+      k = m ∧ ∀ i, i ∈ k → app s i = app t i := fun s hs t ht k hk => by
+    refine omega_induction (P := fun k => ∀ m, m ∈ (omega : V) → k ⊆ dom s → m ⊆ dom t → E s k = E t m → k = m ∧ ∀ i, i ∈ k → app s i = app t i) (by prove_def)
+      (fun m hm' _ _ h => ?_) (fun k hk ih m hm' hks hmt h => ?_) hk
+    · rcases omega_cases hm' with rfl | ⟨m, hmω, rfl⟩
+      · exact ⟨rfl, fun i hi => (notMem_empty i hi).elim⟩
+      · rw [hE0, hEs t hmω] at h; exact (succ_ne_empty _ h.symm).elim
+    · rcases omega_cases hm' with rfl | ⟨m, hmω, rfl⟩
+      · rw [hE0, hEs s hk] at h; exact (succ_ne_empty _ h).elim
+      · obtain ⟨hks, hks'⟩ := hsub hks
+        obtain ⟨hmt, hmt'⟩ := hsub hmt
+        rw [hEs s hk, hEs t hmω] at h
+        obtain ⟨h1, h2⟩ := opair_inj.1 (hinj _ _ (opair_mem_prod.2 ⟨hm s hs k hk hks, (mem_FinSeq_dom hs).2.app_mem hks'⟩)
+          (opair_mem_prod.2 ⟨hm t ht m hmω hmt, (mem_FinSeq_dom ht).2.app_mem hmt'⟩) (succ_inj h))
+        obtain ⟨rfl, h3⟩ := ih m hmω hks hmt h1
+        exact ⟨rfl, fun i hi => (mem_succ.1 hi).elim (h3 i) (· ▸ h2)⟩
+  refine leC_of (F := fun s => E s (dom s)) (fun s hs => hm s hs _ (mem_FinSeq_dom hs).1 (Subset.refl _)) (fun s t hs ht h => ?_)
+  obtain ⟨h1, h2⟩ := key s hs t ht _ (mem_FinSeq_dom hs).1 _ (mem_FinSeq_dom ht).1 (Subset.refl _) (Subset.refl _) h
+  exact (mem_FinSeq_dom hs).2.ext (h1 ▸ (mem_FinSeq_dom ht).2) h2
+
+/-- A countable set has countably many finite subsets. -/
+theorem fins_leC {S : V} (hS : S ≼ᶜ omega) : fins S ≼ᶜ omega := by
+  have h := FinSeq_leC hS
+  refine LeC.trans (leC_of_subset (y := repl (FinSeq S) ran) fun s hs => ?_) ((repl_leC_of_leC_ord isOrd_omega h).trans h)
+  obtain ⟨k, hk, f, hf, rfl⟩ := exists_fin_enum hs
+  exact mem_repl_of_mem (mem_FinSeq.2 ⟨k, hk, hf⟩)
 
 end ZF
 

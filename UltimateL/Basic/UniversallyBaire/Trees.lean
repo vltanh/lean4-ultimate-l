@@ -312,6 +312,32 @@ theorem exists_mem_proj_iff_desc {S T Y Z : V} (hS : IsTreeOn S Y) (hT : IsTreeO
     · have h3 := hT.2 _ _ n (key n hn).2.2.2.2.2.2 hn
       rwa [x1 n hn, z1 n hn, rst_rst (x2 n hn), rst_rst (z2 n hn)] at h3
 
+/-! ### Dependent choice -/
+
+/-- A sequence of dependent choices, from a function that makes the choices. -/
+theorem exists_dc_of_fn {S s₀ C : V} {R : V → V → V → Prop} (hR : DP fun c : Fin 3 → V => R (c 0) (c 1) (c 2)) (h0 : s₀ ∈ S)
+    (hC : ∀ n, n ∈ (omega : V) → ∀ x, x ∈ S → app C (opair n x) ∈ S ∧ R n x (app C (opair n x))) :
+    ∃ f, IsFunc f omega S ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → R n (app f n) (app f (succ n)) := by
+  have hR' : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => R (f c) (g c) (h c) :=
+    fun hf hg hh => (hR.subst (t := ![_, _, _]) fun i => by fin_cases i <;> assumption)
+  obtain ⟨f, hf, h1, h2⟩ := exists_rec_omega s₀ (T := fun n x => app C (opair n x)) (by prove_def)
+  have hS : ∀ n, n ∈ (omega : V) → app f n ∈ S := fun n hn => by
+    refine omega_induction (P := fun n => app f n ∈ S) (by prove_def) (h1 ▸ h0) (fun n hn ih => ?_) hn
+    rw [h2 n hn]
+    exact (hC n hn _ ih).1
+  exact ⟨f, hf.isFunc hS, h1, fun n hn => by rw [h2 n hn]; exact (hC n hn _ (hS n hn)).2⟩
+
+/-- **Dependent choice** in a set that injects into an ordinal, for a relation that depends on the stage. -/
+theorem exists_dc_of_leC_ord {S α s₀ : V} (hα : IsOrd α) (hSα : S ≼ᶜ α) {R : V → V → V → Prop} (hR : DP fun c : Fin 3 → V => R (c 0) (c 1) (c 2))
+    (h0 : s₀ ∈ S) (h : ∀ n, n ∈ (omega : V) → ∀ x, x ∈ S → ∃ y, y ∈ S ∧ R n x y) :
+    ∃ f, IsFunc f omega S ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → R n (app f n) (app f (succ n)) := by
+  have hR' : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => R (f c) (g c) (h c) :=
+    fun hf hg hh => (hR.subst (t := ![_, _, _]) fun i => by fin_cases i <;> assumption)
+  obtain ⟨C, -, hC⟩ := exists_fn_of_leC_ord hα hSα (R := fun z y => R (pfst z) (psnd z) y) (prod omega S) fun z hz => by
+    obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
+    simpa using h a ha b hb
+  exact exists_dc_of_fn hR h0 fun n hn x hx => by simpa using hC _ (opair_mem_prod.2 ⟨hn, hx⟩)
+
 end ZF
 
 /-! ### Dependent choice and descending sequences in models of ZFC -/
@@ -320,24 +346,16 @@ section ZFC
 
 variable [IsZFC V]
 
-open Classical in
 /-- **Dependent choice**, for a relation that depends on the stage. -/
 theorem exists_dc {S s₀ : V} {R : V → V → V → Prop} (hR : DP fun c : Fin 3 → V => R (c 0) (c 1) (c 2)) (h0 : s₀ ∈ S)
     (h : ∀ n, n ∈ (omega : V) → ∀ x, x ∈ S → ∃ y, y ∈ S ∧ R n x y) :
     ∃ f, IsFunc f omega S ∧ app f ∅ = s₀ ∧ ∀ n, n ∈ (omega : V) → R n (app f n) (app f (succ n)) := by
   have hR' : ∀ {n : ℕ} {f g h : (Fin n → V) → V}, DT f → DT g → DT h → DP fun c => R (f c) (g c) (h c) :=
     fun hf hg hh => (hR.subst (t := ![_, _, _]) fun i => by fin_cases i <;> assumption)
-  obtain ⟨C, hC, hC'⟩ := exists_fn (R := fun z y => y ∈ S ∧ R (pfst z) (psnd z) y) (prod omega S) fun z hz => by
+  obtain ⟨C, -, hC⟩ := exists_fn (R := fun z y => y ∈ S ∧ R (pfst z) (psnd z) y) (prod omega S) fun z hz => by
     obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
     simpa using h a ha b hb
-  obtain ⟨f, hf, h1, h2⟩ := exists_rec_omega s₀ (T := fun n x => app C (opair n x)) (by prove_def)
-  have hS : ∀ n, n ∈ (omega : V) → app f n ∈ S := fun n hn => by
-    refine omega_induction (P := fun n => app f n ∈ S) (by prove_def) (h1 ▸ h0) (fun n hn ih => ?_) hn
-    rw [h2 n hn]
-    exact (hC' _ (opair_mem_prod.2 ⟨hn, ih⟩)).1
-  refine ⟨f, hf.isFunc hS, h1, fun n hn => ?_⟩
-  rw [h2 n hn]
-  simpa using (hC' _ (opair_mem_prod.2 ⟨hn, hS n hn⟩)).2
+  exact exists_dc_of_fn hR h0 fun n hn x hx => by simpa using hC _ (opair_mem_prod.2 ⟨hn, hx⟩)
 
 /-- A relation without infinite descending sequences has a collapsing function. -/
 theorem exists_collapse_of_not_desc {r : V} (h : ¬ Desc r) :
