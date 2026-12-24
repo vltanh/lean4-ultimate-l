@@ -1,9 +1,11 @@
 module
 
 public import UltimateL.Basic.Determinacy.Games
+public import UltimateL.Basic.Determinacy.Interleaving
 public import UltimateL.Basic.UniversallyBaire.MartinSolovay
 public import UltimateL.Basic.UniversallyBaire.BranchMeasures
 public import UltimateL.Basic.UniversallyBaire.Agreement
+public import UltimateL.Basic.UniversallyBaire.Closure
 public import UltimateL.Basic.UniversallyBaire.GenericPoints
 public import UltimateL.Basic.Forcing.GenericExtension
 
@@ -257,5 +259,76 @@ theorem IsUB.exists_closed [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB 
       rw [← rst_rst (f := lam omega fun k => pfst (app y k)) hnN', ← rst_rst (f := lam omega fun k => psnd (app y k)) hnN', hs', ht']
       exact ⟨hT.2 _ _ n htT hn, h8 n (mem_succ.2 (.inl hnN))⟩
     exact ⟨_, hTB _ (mem_proj.2 ⟨hz, _, hg, fun n hn => (h6 n hn).1⟩), fun n hn => (h6 n hn).2⟩
+
+/-! ### Pairs of reals and quantifiers over the reals -/
+
+/-- The even part of a real: `k ↦ w(2k)`. -/
+noncomputable def evn (w : V) : V := lam omega fun k => app w (dbl k)
+
+/-- The odd part of a real: `k ↦ w(2k + 1)`. -/
+noncomputable def odd (w : V) : V := lam omega fun k => app w (succ (dbl k))
+
+@[defn] protected theorem DT.evn {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => evn (f c) := by unfold SetModel.evn; prove_def
+@[defn] protected theorem DT.odd {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DT fun c => odd (f c) := by unfold SetModel.odd; prove_def
+
+theorem isFunc_evn {w M : V} (hw : IsFunc w omega M) : IsFunc (evn w) omega M := (isFn_lam _).isFunc fun k hk => by
+  rw [app_lam hk]; exact hw.app_mem (dbl_mem hk)
+
+theorem isFunc_odd {w M : V} (hw : IsFunc w omega M) : IsFunc (odd w) omega M := (isFn_lam _).isFunc fun k hk => by
+  rw [app_lam hk]; exact hw.app_mem (succ_mem_omega (dbl_mem hk))
+
+/-- A pair of reals is given by one real. -/
+theorem exists_pairR {x z : V} (hx : IsFunc x omega omega) (hz : IsFunc z omega omega) : ∃ w, IsFunc w omega (omega : V) ∧ evn w = x ∧ odd w = z := by
+  obtain ⟨q, hq⟩ := exists_interleave (fun k => app x k) (fun k => app z k) (by prove_def) (by prove_def)
+  have h1 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (dbl k) = app x k := fun k hk => by rw [app_lam (dbl_mem hk), (hq k hk).1]
+  have h2 : ∀ k, k ∈ (omega : V) → app (lam omega fun m => app q m) (succ (dbl k)) = app z k := fun k hk => by
+    rw [app_lam (succ_mem_omega (dbl_mem hk)), (hq k hk).2]
+  refine ⟨lam omega fun m => app q m, (isFn_lam _).isFunc fun m hm => ?_, (isFn_lam _).ext hx.isFn fun k hk => by rw [app_lam hk, h1 k hk],
+    (isFn_lam _).ext hz.isFn fun k hk => by rw [app_lam hk, h2 k hk]⟩
+  obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hm
+  · rw [h1 k hk]; exact hx.app_mem hk
+  · rw [h2 k hk]; exact hz.app_mem hk
+
+/-- **The projection of a universally Baire set along a real coordinate is universally Baire**, if there are arbitrarily large Woodin cardinals. -/
+theorem IsUB.exists_real [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB B) : IsUB (sep (Rl V) fun x => ∃ w, w ∈ B ∧ evn w = x) := by
+  obtain ⟨R, hR⟩ : ∃ R : V, ∀ s t, s ∈ FinSeq (omega : V) → t ∈ FinSeq (omega : V) → (opair s t ∈ R ↔ ∀ k, k ∈ dom s → dbl k ∈ dom t → app t (dbl k) = app s k) :=
+    ⟨sep (prod (FinSeq omega) (FinSeq omega)) fun p => ∀ k, k ∈ dom (pfst p) → dbl k ∈ dom (psnd p) → app (psnd p) (dbl k) = app (pfst p) k, fun s t hs ht => by
+      rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair, and_iff_right ⟨hs, ht⟩]⟩
+  have h := hB.exists_closed hW R
+  rwa [show (sep (Rl V) fun x => ∃ z, z ∈ B ∧ ∀ n, n ∈ (omega : V) → opair (rst x n) (rst z n) ∈ R) = sep (Rl V) fun x => ∃ w, w ∈ B ∧ evn w = x from
+    SetModel.ext fun x => by
+      rw [mem_sep, mem_sep]
+      refine and_congr_right fun hx => exists_congr fun w => and_congr_right fun hw => ?_
+      have hx := mem_Rl.1 hx
+      have hw := mem_Rl.1 (hB.1 w hw)
+      have hd : ∀ {y n : V}, IsFunc y omega omega → n ∈ (omega : V) → dom (rst y n) = n := fun hy hn => (hy.rst (mem_omega_subset hn)).dom_eq
+      constructor
+      · intro h1
+        refine (isFn_lam _).ext hx.isFn fun k hk => ?_
+        obtain ⟨n, hn, hkn, h2⟩ := exists_omega_max (succ_mem_omega hk) (dbl_mem hk)
+        have hk' : k ∈ n := hkn _ (mem_succ.2 (.inr rfl))
+        have h3 := (hR _ _ (hx.rst_mem_FinSeq hn) (hw.rst_mem_FinSeq hn)).1 (h1 n hn) k (by rwa [hd hx hn]) (by rwa [hd hw hn])
+        rw [hw.app_rst (mem_omega_subset hn) h2, hx.app_rst (mem_omega_subset hn) hk'] at h3
+        rw [app_lam hk, h3]
+      · rintro rfl n hn
+        refine (hR _ _ (hx.rst_mem_FinSeq hn) (hw.rst_mem_FinSeq hn)).2 fun k hk h2 => ?_
+        rw [hd hx hn] at hk
+        rw [hd hw hn] at h2
+        rw [hw.app_rst (mem_omega_subset hn) h2, hx.app_rst (mem_omega_subset hn) hk, evn, app_lam (mem_omega_subset hn _ hk)] ] at h
+
+/-- The dual of `IsUB.exists_real`: a universal quantifier over the reals. -/
+theorem IsUB.forall_real [Countable V] (hW : ManyWoodin V) {B : V} (hB : IsUB B) :
+    IsUB (sep (Rl V) fun x => ∀ w, IsFunc w omega omega → evn w = x → w ∈ B) := by
+  have h := (hB.compl.exists_real hW).compl
+  rwa [show Rl V \ (sep (Rl V) fun x => ∃ w, w ∈ Rl V \ B ∧ evn w = x) = sep (Rl V) fun x => ∀ w, IsFunc w omega omega → evn w = x → w ∈ B from
+    SetModel.ext fun x => by
+      rw [mem_sdiff, mem_sep, mem_sep]
+      refine and_congr_right fun hx => ?_
+      constructor
+      · intro h1 w hw he
+        by_contra h2
+        exact h1 ⟨hx, w, mem_sdiff.2 ⟨mem_Rl.2 hw, h2⟩, he⟩
+      · rintro h1 ⟨-, w, hw, he⟩
+        exact (mem_sdiff.1 hw).2 (h1 w (mem_Rl.1 (mem_sdiff.1 hw).1) he)] at h
 
 end SetModel
