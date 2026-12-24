@@ -22,12 +22,6 @@ universe u
 
 variable {V : Type u} [L.Structure V] [IsZFC V]
 
-theorem fins_sizeLt {κ X : V} (hκ : SmallCard κ) (hX : SizeLt X κ) : SizeLt (fins X) κ := by
-  have hF : DT fun c : Fin 2 → V => upair (c 0 ∪ upair (c 1) (c 1)) (c 0 ∪ upair (c 1) (c 1)) := by prove_def
-  refine SmallCard.subset (y := clo (fun x y => upair (x ∪ upair y y) (x ∪ upair y y)) (upair ∅ ∅ ∪ X)) (fun s hs => ?_)
-    (sizeLt_clo hF hκ (hκ.union (hκ.singleton _) hX) fun _ _ _ _ => hκ.singleton _)
-  exact (mem_fins.1 hs).2 _ (subset_clo hF _ (by simp)) fun t ht x hx => clo_closed hF ht (subset_clo hF x (mem_union.2 (.inr hx))) _ (by simp)
-
 namespace Generic
 
 variable {δ : V} {ℙ : ForcingNotion V} {hℙ : IsTower δ ℙ} {J : Generic ℙ} {π : (J.uf hℙ).Ult → J.Ext}

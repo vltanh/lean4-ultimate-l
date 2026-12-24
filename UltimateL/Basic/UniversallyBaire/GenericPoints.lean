@@ -43,13 +43,7 @@ theorem mem_genSet {κ T c : V} : c ∈ genSet κ T ↔ c ⊆ Vs κ ∧ c ≼ᶜ
 
 theorem fins_omega_leC : fins (omega : V) ≼ᶜ omega := by
   obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
-  let F : V → V → V := fun x y => upair (x ∪ upair y y) (x ∪ upair y y)
-  have hF : DT fun c : Fin 2 → V => F (c 0) (c 1) := by prove_def
-  let C := clo F (upair ∅ ∅ ∪ omega : V)
-  have h1 : SizeLt C ω₁ := sizeLt_clo hF hω₁.smallCard (hω₁.smallCard.union (hω₁.smallCard.singleton _) (hω₁.sizeLt_iff.2 (.refl _))) fun x y _ _ => hω₁.smallCard.singleton _
-  refine (leC_of_subset fun s hs => ?_).trans (hω₁.sizeLt_iff.1 h1)
-  refine fins_induction (P := fun s => s ∈ C) (subset_clo hF _ (by simp)) (fun s x _ hx ih => ?_) hs (by prove_def)
-  exact clo_closed hF ih (subset_clo hF _ (mem_union.2 (.inr hx))) _ (by simp [F])
+  exact hω₁.sizeLt_iff.1 (fins_sizeLt hω₁.smallCard (hω₁.sizeLt_iff.2 (.refl _)))
 
 theorem fins_subset_Vs {κ : V} (hκ : IsLim κ) : fins (Vs κ) ⊆ Vs κ := fun s hs =>
   fins_induction (P := fun s => s ∈ Vs κ) (isTrans_mem_Vs hκ (fun z hz => (notMem_empty z hz).elim) (ord_mem_Vs hκ (empty_mem_lim hκ)))
