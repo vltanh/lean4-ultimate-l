@@ -209,6 +209,102 @@ theorem valApp : D0 fun A c => ValApp (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c
 
 end D0
 
+namespace D0
+
+variable {n : ℕ}
+
+section Ext
+
+variable {W o z e E P B C : ∀ A : ZModel.{u}, (Fin n → A) → A} (hW : Vr W) (ho : Vr o) (hz : Vr z) (he : Vr e) (hE : Vr E) (hP : Vr P) (hB : Vr B) (hC : Vr C)
+
+include hE hP hC in
+theorem extFun (hW : Vr W) : D0 fun A c => ExtFun (W A c) (E A c) (P A c) (C A c) :=
+  .bex hW (.and (.isFunc hE.init hP.init ⟨_, fun _ _ => rfl⟩) (.ball ⟨_, fun _ _ => rfl⟩ (.ball ⟨_, fun _ _ => rfl⟩ (.mem ⟨_, fun _ _ => rfl⟩ hC.init.init.init))))
+
+include hE hP hB hC in
+theorem extCompl : D0 fun A c => ExtCompl (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtCompl
+  exact .ball hP (.ball hP.init (.imp (.ball hB.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.not (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))
+    (.ball hC.init.init (.iff (.memApp hE.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.not (.memApp hE.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))
+
+include hW ho hE hP hB hC in
+theorem extInter : D0 fun A c => ExtInter (W A c) (o A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtInter
+  exact .ball hW (.imp (.isFunc ⟨_, fun _ _ => rfl⟩ ho.init hP.init) (.ball hP.init (.imp (.ball hB.init.init (.imp (.ball ho.init.init.init
+    (.memApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init.init (.imp (.ball ho.init.init.init (.bex hP.init.init.init.init (.and (.eqApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+      (.memApp hE.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))) (.memApp hE.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))
+
+include ho hE hP hB hC in
+theorem extProj : D0 fun A c => ExtProj (o A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtProj
+  exact .ball ho (.ball hP.init (.ball hP.init.init (.imp (.ball hB.init.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (.bex ⟨_, fun _ _ => rfl⟩ (.eqApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))
+    (.ball hC.init.init.init (.iff (.memApp hE.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+      (.appMemApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ hE.init.init.init.init ⟨_, fun _ _ => rfl⟩))))))
+
+include ho hE hP hB hC in
+theorem extMem : D0 fun A c => ExtMem (o A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtMem
+  exact .ball ho (.ball ho.init (.ball hP.init.init (.imp (.ball hB.init.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (.appMemApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init.init.init (.iff (.memApp hE.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+      (.appMemApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))
+
+include ho hE hP hB hC in
+theorem extEq : D0 fun A c => ExtEq (o A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtEq
+  exact .ball ho (.ball ho.init (.ball hP.init.init (.imp (.ball hB.init.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (.valEq hB.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init.init.init (.iff (.memApp hE.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+      (.valEq hC.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))
+
+include ho hE hP hB hC in
+theorem extNest : D0 fun A c => ExtNest (o A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtNest
+  exact .ball ho (.ball ho.init (.ball ho.init.init (.ball hP.init.init.init (.imp (.ball hB.init.init.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (.valNest hB.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init.init.init.init (.iff (.memApp hE.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+      (.valNest hC.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))))))
+
+include hE hP hB hC in
+theorem extPt : D0 fun A c => ExtPt (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtPt
+  exact .ball hB (.ball hP.init (.imp (.ball hB.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init.init (.iff (.memApp hE.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))))
+
+include hW hz he hE hP hB hC in
+theorem extNorm : D0 fun A c => ExtNorm (W A c) (z A c) (e A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtNorm
+  exact .ball hW (.imp (.isFunc ⟨_, fun _ _ => rfl⟩ hB.init hB.init) (.ball hP.init (.imp (.ball hB.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (.valSub hB.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ hz.init.init.init he.init.init.init)))
+    (.ball hC.init.init (.imp (.memApp hE.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.bex hC.init.init.init (.and
+      (.bex hC.init.init.init.init (.and (.eqApp ⟨_, fun _ _ => rfl⟩ hz.init.init.init.init.init ⟨_, fun _ _ => rfl⟩) (.eqApp ⟨_, fun _ _ => rfl⟩ hz.init.init.init.init.init ⟨_, fun _ _ => rfl⟩)))
+      (.ball hP.init.init.init.init (.imp (.ball hB.init.init.init.init.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+        (.valApp hB.init.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ hz.init.init.init.init.init.init he.init.init.init.init.init.init)))
+        (.memApp hE.init.init.init.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))))))
+
+include hE hP hB hC in
+theorem extTr : D0 fun A c => ExtTr (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtTr
+  have h1 : ∀ {m : ℕ} {f : ∀ A : ZModel.{u}, (Fin m → A) → A}, Vr f → D0 fun A c => ∀ x, x ∈ f A c → ∀ y, y ∈ x → y ∈ f A c := fun hf =>
+    .ball hf (.ball ⟨_, fun _ _ => rfl⟩ (.mem ⟨_, fun _ _ => rfl⟩ hf.init.init))
+  exact .ball hP (.imp (.ball hB.init (.iff (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (h1 ⟨_, fun _ _ => rfl⟩)))
+    (.ball hC.init (.iff (.memApp hE.init.init ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (h1 ⟨_, fun _ _ => rfl⟩))))
+
+include hW ho hz he hE hP hB hC in
+/-- The axioms of extenders are bounded formulas. -/
+theorem extD : D0 fun A c => ExtD (W A c) (o A c) (z A c) (e A c) (E A c) (P A c) (B A c) (C A c) := by
+  unfold SetModel.ExtD
+  exact .and (.extFun hE hP hC hW) (.and (.ball hP (.ball ⟨_, fun _ _ => rfl⟩ (.mem ⟨_, fun _ _ => rfl⟩ hB.init.init))) (.and
+    (.ball hC (.memApp hE.init hB.init ⟨_, fun _ _ => rfl⟩)) (.and (.extCompl hE hP hB hC) (.and (.extInter hW ho hE hP hB hC) (.and (.extProj ho hE hP hB hC)
+      (.and (.extMem ho hE hP hB hC) (.and (.extEq ho hE hP hB hC) (.and (.extNest ho hE hP hB hC) (.and (.extPt hE hP hB hC) (.and (.extNorm hW hz he hE hP hB hC)
+        (.extTr hE hP hB hC)))))))))))
+
+end Ext
+
+end D0
+
 /-- Bounded formulas that define a set `Y = c 1` of elements of `B = c 0` by a predicate. -/
 theorem D0.defines {n : ℕ} {P : ∀ A : ZModel.{u}, (Fin (n + 2) → A) → A → Prop}
     (h : D0 fun A (c : Fin (n + 3) → A) => P A (Fin.init c) (c (Fin.last _))) : D0 fun A c => ∀ u, u ∈ c 0 → (u ∈ c 1 ↔ P A c u) :=
