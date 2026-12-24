@@ -61,7 +61,8 @@ set `A` that the axiom gives, it uses the following facts about `L(A, ℝ)`.
 - Determinacy, which follows from a proper class of Woodin cardinals by theorems of Martin, Steel and Woodin.
 - Homogeneous trees whose measures are ordinal definable. They come from the coding lemma and strong partition cardinals.
 - The `Σ²₁` basis theorem. Steel proves it for derived models ([*The derived model theorem*](https://math.berkeley.edu/~steel/papers/dm.pdf), Section 7), and nothing says that `L(A, ℝ)` is one. In general it follows from `Σ₁`-reflection to Suslin co-Suslin sets under AD⁺
-  ([Steel and Trang](https://math.berkeley.edu/~steel/papers/AD+reflection.pdf), Theorem 1). AD_ℝ fails in `L(A, ℝ)`, so there is a largest Suslin cardinal, and in this case the proof of Steel and Trang cites unpublished notes of Steel (*An optimal consistency strength lower bound for
-  AD_ℝ*, 2008) and of Zhu (*The Derived Model Theorem II*, 2010).
+  ([Steel and Trang](https://math.berkeley.edu/~steel/papers/AD+reflection.pdf), Theorem 1). AD_ℝ fails in `L(A, ℝ)`, so there is a largest Suslin cardinal. For
+  this case Steel and Trang cite notes of Steel (*An optimal consistency strength lower bound for AD_ℝ*, 2008) and of Zhu (*The Derived Model Theorem II*, 2010) that are not published. A proof is in
+  [M. Zeman's handwritten notes](https://web.archive.org/web/2015/http://wwwmath.uni-muenster.de/logik/Personen/rds/notes_by_zeman_1.pdf) of Steel's lectures in Münster in July 2010 (pages A6 to A8, A15 to A21 and A29 to A32), with several steps left as exercises.
 
 The rest is an argument with the property of Baire: no well-order of the reals is universally Baire.
