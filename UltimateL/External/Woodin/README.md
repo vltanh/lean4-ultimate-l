@@ -7,10 +7,10 @@
 
 | Result | Where | In Lean | Status |
 | --- | --- | --- | --- |
-| Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`UltimateL.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L740) | definition |
-| Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`UltimateL.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L792) | definition |
-| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](../../../palomar/UltimateL/Challenge.lean#L809) | assumed |
-| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](../../../palomar/UltimateL/Challenge.lean#L818) | assumed |
+| Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`UltimateL.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708) | definition |
+| Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`UltimateL.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L760) | definition |
+| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](../../../palomar/UltimateL/Challenge.lean#L777) | assumed |
+| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](../../../palomar/UltimateL/Challenge.lean#L786) | assumed |
 
 The notes state both results without proof. Each is a proposition and a hypothesis of every theorem that uses it.
 
@@ -20,9 +20,9 @@ The notes state both results without proof. Each is a proposition and a hypothes
   is a proper class of Woodin cardinals. Clauses (1) and (3) are not used.
 - **Remark 4.4.** The remark says that `V = Ultimate-L` implies that `L(Γ^∞, ℝ)` satisfies the axiom of choice, "and so" `P(ℝ) ∩ L(Γ^∞, ℝ) ≠ Γ^∞`. `NotSealed` is
   this second statement.
-- **The schema.** The second clause of `V = Ultimate-L` ranges over the `Σ₂` sentences. In [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L740) it ranges over the sentences of the
+- **The schema.** The second clause of `V = Ultimate-L` ranges over the `Σ₂` sentences. In [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708) it ranges over the sentences of the
   language. In a model with nonstandard natural numbers the formulation inside the theory also covers nonstandard sentences, so it implies the clause of
-  [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L740). Therefore `NotSealed` is at least as strong as the remark for that formulation. The proof of the remark applies the clause to one sentence.
+  [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708). Therefore `NotSealed` is at least as strong as the remark for that formulation. The proof of the remark applies the clause to one sentence.
 
 ## What a proof needs
 

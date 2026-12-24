@@ -6,13 +6,13 @@ public import UltimateL.Basic.UniversallyBaire.MeasureSystem
 /-!
 # Complete ultrafilters in small generic extensions
 
-Let `U` be a `κ`-complete ultrafilter of `V` on `V_κ`, let `ℙ ∈ V_κ`, and let `G` be `V`-generic for `ℙ`.
+Let `U` be an ultrafilter of `V` on `V_κ` that is closed under intersections of families that are indexed by elements of `V_κ` (`IsCM`), let `ℙ ∈ V_κ`, and let `G` be `V`-generic for `ℙ`.
 
 * `Generic.exists_mem_subset`: for each family of sets in `V[G]` that is indexed by the reals there is a set of `U` that is contained in all sets of the
   family that belong to `U`.
 * `Generic.exists_mem_agree`: a function of `V[G]` on `V_κ` with values in `V` agrees with a function of `V` on a set of `U`.
 * `Generic.exists_uniform`: for a sequence `σ ∈ V[G]` of such ultrafilters there are sets `B(s) ∈ σ(s(n))`, for the finite sequences `s` of length
-  `n + 1`, such that `⟨B(e ↾ (n + 1))⟩` has no thread unless `⟨σ(e(n))⟩` is countably complete.
+  `n + 1`, such that `⟨B(e ↾ (n + 1))⟩` has no thread unless `⟨σ(e(n))⟩` is countably complete (`CC`).
 -/
 
 @[expose] public section

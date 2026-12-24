@@ -12,9 +12,11 @@ Let `η` be a Woodin cardinal. A countable set `X` captures the predense set `A`
 * `HasStrongEmb.exists_capturesAll`: below every condition of `ℚ_{<η}`, stationarily many countable `X ⊆ V_{η+1}` capture all the predense sets that they contain. The proof
   applies the generic embedding `j : V → M ⊆ V[J]` of the tower `ℚ_{<η}` to a countable set `X ∈ V[J]` that contains an element of `D ∩ J` for every predense `D ∈ X`: the
   set `j''X` belongs to `M`, and it has the property for `j(η)`.
-* `Generic.exists_restrict`: if `δ` is a Woodin limit of Woodin cardinals and `J` is generic for `ℚ_{<δ}`, then `J ∩ V_η` is generic for `ℚ_{<η}` for unboundedly many Woodin
-  cardinals `η < δ`.
-* `Generic.exists_mem_restrict`: every countable sequence of elements of `V` in `V[J]` belongs to `V[J ∩ V_η]` for some such `η`.
+* `Generic.exists_restrict`: if `δ` is a limit of Woodin cardinals and `J` is generic for `ℚ_{<δ}`, then `J ∩ V_η` is generic for `ℚ_{<η}` for unboundedly many `η < δ`.
+* `Generic.exists_mem_restrict`: every countable sequence of elements of `V` in `V[J]` belongs to `V[J ∩ V_η]` for some such `η`, if `δ` is a Woodin limit of Woodin cardinals.
+
+The results are in Lemma 5.1 and the proof of Theorem 6.2 of P. B. Larson, *Six lectures on the stationary tower*. Larson proves the first one by building a chain of countable models, without the generic
+embedding.
 -/
 
 @[expose] public section

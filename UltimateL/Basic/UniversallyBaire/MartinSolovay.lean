@@ -8,12 +8,12 @@ public import UltimateL.Basic.StationaryTower.MeasureTransfer
 /-!
 # Countable systems of measures define universally Baire sets
 
-Let `G` be `V`-generic for `ℙ`. A set of reals `A` of `V[G]` is universally Baire if there are, for arbitrarily large `κ`, a sequence `σ` of `κ`-complete
-ultrafilters of `V` and a set `E` such that `x ∈ A` if and only if there is `e : ω → ω` with `(e(n), x ↾ n) ∈ E` for all `n` and `⟨σ(e(n))⟩`
-countably complete (`Generic.isUB_of_measures`).
+Let `G` be `V`-generic for `ℙ`. A set of reals `A` of `V[G]` is universally Baire if there are, for arbitrarily large `κ`, a sequence `σ` of
+ultrafilters of `V` on `V_κ` that are closed under intersections of families that are indexed by elements of `V_κ` (`IsCM`), and a set `E` such that `x ∈ A` if and only if there is `e : ω → ω` with `(e(n), x ↾ n) ∈ E` for all `n` and `⟨σ(e(n))⟩`
+countably complete, in the sense of `CC` (`Generic.isUB_of_measures`).
 
 For a forcing notion `ℚ` of `V[G]` take `κ` larger than the iteration of `ℙ` and `ℚ`. In a `ℚ`-generic extension, a real `x` for which no such `e` exists is in
-the projection of the Martin–Solovay tree (`Generic.mem_proj₂`): the sequences through the uniform sets of `Generic.exists_uniform` have ranks, and the rank functions
+the projection of the second tree of the system, a form of the Martin–Solovay tree (`Generic.mem_proj₂`): the sequences through the uniform sets of `Generic.exists_uniform` have ranks, and the rank functions
 agree with functions of `V` on large sets.
 -/
 
@@ -143,7 +143,7 @@ theorem exists_rank_functions (hκ : IsLim κ) (hω : omega ∈ κ) (hP : ℙ.P 
   · rw [h2 u hu']; exact mem_succ.2 (.inl (hf'μ u hu'))
   · rw [h3 u hu hu']; exact mem_succ.2 (.inr rfl)
 
-/-- **Completeness of the Martin–Solovay tree in small extensions.** -/
+/-- **The second tree in a small extension.** A real `x` for which no `e` admitted by `E` gives a countably complete sequence is in the projection of the second tree. -/
 theorem mem_proj₂ (hκ : IsLim κ) (hω : omega ∈ κ) (hP : ℙ.P ∈ Vs κ) (hμ : SmallCard μ) (hκμ : SizeLt (Vs κ) μ) (hPμ : SizeLt ℙ.P μ)
     {W : Type v} [L.Structure W] [IsZFC W] {i : EndEmb V W} (j : EndEmb W G.Ext) (hji : ∀ a, j (i a) = G.chkEmb a) {π ρ E ν σ S α : W}
     (hσ : IsFunc σ omega (i (cms κ (Vs κ)))) (hS : i (funcs (Vs κ) (succ μ)) ⊆ S) (hρ : ∀ z, z ∈ S → app ρ z ∈ α ∧ app π (app ρ z) = z)

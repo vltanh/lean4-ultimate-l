@@ -22,10 +22,10 @@ and `J` is a generic filter on the countable tower `ℚ_{<δ}`, then there is a 
 universally Baire sets. The filter `H` belongs to a generic extension `V[J][K]` of `V[J]`. The models are compared there: `K.chkEmb` is the inclusion of `V[J]` and
 `E` is the inclusion of `V[H]`.
 
-The paper asserts that `H` exists. The construction is that of Larson's proof of his Theorem 6.2: in `V[J]`, force with the generic filters on the collapses `Col(ω, <α)`, `α < δ`.
-Larson compares the countable sets of ordinals of the two models. The clause on the universally Baire sets is not in his notes. A universally Baire set of either model is given by
-countably many measures of `V` (`Generic.exists_measures`). They are in the other model too, and define a universally Baire set there by their Martin–Solovay trees
-(`Generic.isUB_of_measures`). -/
+The paper asserts that `H` exists. The filter is that of Larson's proof of his Theorem 6.2: in `V[J]`, force with the generic filters on the collapses `Col(ω, <α)`, `α < δ`. Two steps of his proof have
+other arguments here: that the filter `J` restricts to generic filters on smaller towers (`Generic.exists_restrict`), and that a larger collapse absorbs a small extension (`Generic.exists_absorb`).
+Larson compares the countable sets of ordinals of the two models. The clause on the universally Baire sets is not in his notes. A universally Baire set of either model is given by a sequence of measures of
+`V` (`Generic.exists_measures`). The sequence is in the other model too, and defines a universally Baire set there, by a form of the Martin–Solovay tree (`Generic.isUB_of_measures`). -/
 theorem agreement {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsWoodin δ) (hlim : ∀ ρ, ρ ∈ δ → ∃ η, η ∈ δ ∧ ρ ∈ η ∧ IsWoodin η)
     (hW : ManyWoodin V) (hl : IsLim δ) (J : Generic (towerQ δ hl)) :
     ∃ (H : Generic (levyCol δ)) (ℍ : ForcingNotion J.Ext) (K : Generic ℍ) (E : EndEmb H.Ext K.Ext), (∀ x, E (H.chkEmb x) = K.chkEmb (J.chkEmb x)) ∧

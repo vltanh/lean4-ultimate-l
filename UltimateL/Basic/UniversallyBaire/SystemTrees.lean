@@ -7,11 +7,12 @@ public import UltimateL.Basic.UniversallyBaire.SmallExtensionMeasures
 # The two trees of a countable system of measures
 
 Let `σ` be a sequence of ultrafilters and `E` a set of pairs of a natural number and a finite sequence of natural numbers. They define the set of
-the reals `x` for which there is `e : ω → ω` such that `(e(n), x ↾ n) ∈ E` for all `n` and `⟨σ(e(n))⟩` is countably complete.
+the reals `x` for which there is `e : ω → ω` such that `(e(n), x ↾ n) ∈ E` for all `n` and `⟨σ(e(n))⟩` is countably complete, that is, every sequence of sets
+of these ultrafilters has a thread (`CC`).
 
 * The tree with the condition `Cond₁` searches for `x`, `e` and an eventual thread `t` through uniform sets `B(e ↾ (n + 1))`. The real `x` is in the
   set (`exists_of_mem_proj₁`), and conversely a thread gives a branch, also in an outer model (`mem_proj₁`).
-* The tree with the condition `Cond₂` is the Martin–Solovay tree. It searches for `x` and functions `φ_s`, for the finite sequences `s`, that decrease
+* The tree with the condition `Cond₂` is a form of the Martin–Solovay tree, with functions of `V` in place of the ordinals that they represent in the ultrapowers. It searches for `x` and functions `φ_s`, for the finite sequences `s`, that decrease
   along the ultrafilters `σ(e(n))` for the sequences `e` admitted by `E` and `x`. No such `e` gives a countably complete sequence (`not_cc_of_mem_proj₂`).
 
 The trees are on an ordinal `α`, and `π` is a function on `α` that enumerates the values of the sequences.
@@ -63,7 +64,7 @@ def Cond₁ (π E B k s t : V) : Prop := pfst (pfst (app π (app t ∅))) ∈ (o
 @[defn] protected theorem DP.cond₁ {n : ℕ} {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
     DP fun c => Cond₁ (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold Cond₁; prove_def
 
-/-- The condition of the Martin–Solovay tree. The value `app π (t j)` is the function `φ_s` for `s = ν(j)`. -/
+/-- The condition of the second tree, a form of the Martin–Solovay tree. The value `app π (t j)` is the function `φ_s` for `s = ν(j)`. -/
 def Cond₂ (π E ν R σ k s t : V) : Prop := ∀ j j' n, j ∈ succ k → j' ∈ succ k → n ∈ k → IsFunc (app ν j') (succ (succ n)) omega →
   app ν j = rst (app ν j') (succ n) → (∀ l, l ∈ succ (succ n) → opair (app (app ν j') l) (rst s l) ∈ E) →
     opair (opair (app π (app t j)) (app π (app t j'))) (opair n (app σ (app (app ν j') (succ n)))) ∈ R
@@ -151,7 +152,7 @@ theorem EndEmb.mem_proj₁ {U : Type v} [L.Structure U] [IsZFC U] (j : EndEmb V 
     rwa [show lam (j k) (app t) = rst t (j k) from (isFn_lam _).ext (ht.rst (mem_omega_subset hk')) fun l hl => by rw [app_lam hl, ht.app_rst (mem_omega_subset hk') hl],
       show lam (succ (j k)) (app e) = rst e (succ (j k)) from (isFn_lam _).ext (he.isFn.rst hsk) fun l hl => by rw [app_lam hl, he.app_rst hsk hl]]
 
-/-- A real in the projection of the Martin–Solovay tree is not in the set given by the system. -/
+/-- A real in the projection of the second tree is not in the set given by the system. -/
 theorem EndEmb.not_cc_of_mem_proj₂ {W : Type u} [L.Structure W] [IsZFC W] (i : EndEmb V W) {κ F : V} {π E ν σ x α e : W}
     (hν : ∀ s, s ∈ fins (prod (omega : W) omega) → ∃ j, j ∈ (omega : W) ∧ app ν j = s) (hσ : ∀ a, a ∈ (omega : W) → ∃ Z, Z ∈ app σ a)
     (hx : x ∈ proj (iniTree α (Cond₂ π E ν (i (decR κ F)) σ)) α) (he : IsFunc e omega omega) (heE : ∀ n, n ∈ (omega : W) → opair (app e n) (rst x n) ∈ E) :

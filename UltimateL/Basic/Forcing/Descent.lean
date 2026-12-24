@@ -10,7 +10,7 @@ public import UltimateL.Basic.UniversallyBaire.Trees
 Let `f` enumerate the conditions of `𝕋` along the ordinal `γ`. A condition `p` of `Col(ω, <δ)`, with `γ < δ`, gives the sequence
 `f (p (γ, 0)), f (p (γ, 1)), …`, up to the first `n` for which `p (γ, n)` is undefined. The descent of `p` starts at a condition `r₀` and
 moves to each term of this sequence that is below the condition reached so far. The condition `D p` that it ends at decreases as `p`
-grows, and every condition below `D p` is reached by adding values to `p` (`exists_descent`).
+grows, and for every condition `s` below `D p` one can add values to `p` so that the descent ends below `s` (`exists_descent`).
 -/
 
 @[expose] public section

@@ -7,13 +7,13 @@ public import UltimateL.Basic.UniversallyBaire.MeasureSystem
 /-!
 # Matching a model with a Levy collapse
 
-Let `δ` be inaccessible in `V`, and let `U` be a model of ZFC that contains `V`, has the same ordinals, in which `δ` is `ω₁`, and in which every
+Let `δ` be inaccessible in `V`, and let `U` be a countable model of ZFC that contains `V`, has the same ordinals, in which `δ` is `ω₁`, and in which every
 `ω`-sequence of elements of `V` belongs to an extension of `V` by a forcing notion of `V_δ`. Then some generic extension `U[K]` contains
 an extension `V[H]` of `V`, with `H` generic for `Col(ω, <δ)`, such that `U` and `V[H]` have the same `ω`-sequences of elements of `V`
 (`EndEmb.Caught.exists_symmetric`). The filter `H` can be chosen to contain a given condition.
 
 The conditions of the forcing notion are the pairs `(α, h)` for which `h ∈ U` is `V`-generic for `Col(ω, <α)`, with `α < δ`, and `H` is the
-union of the filters `h` in `K`.
+union of the filters `h` in `K`. This is the construction in the proof of Theorem 6.2 of P. B. Larson, *Six lectures on the stationary tower*.
 -/
 
 @[expose] public section

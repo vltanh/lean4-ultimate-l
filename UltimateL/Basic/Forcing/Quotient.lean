@@ -10,7 +10,7 @@ public import UltimateL.Basic.Forcing.SetExtension
   `GenIn (e ℚ.P) (e ℚ.R) (e (power ℚ.P)) s` are the `V`-generic filters on `ℚ` that belong to `U` (`EndEmb.genIn_iff`).
 * `Generic.exists_quotient`: if `G` is a `V`-generic filter on `ℙ` and `h ∈ V[G]` is a `V`-generic filter on `ℚ`, then `G` is generic over `V[h]` for a forcing notion of
   `V[h]` that is a subset of `ℙ`. Its elements are the conditions `p` that have a reduction in `h`. A condition `q` of `ℚ` is a reduction of `p` when for every `q' ≤ q` some
-  condition below `p` forces `q'` to be in the filter.
+  condition below `p` forces `q'` to be in the filter. This is the condition of Remark 4.1 of P. B. Larson, *Six lectures on the stationary tower*, for partial orders.
 -/
 
 @[expose] public section
@@ -99,7 +99,7 @@ theorem dP_in : DP fun c : Fin 3 → V => In ℙ (c 2) (c 0) (c 1) := by
 @[defn] protected theorem DP.red {n : ℕ} {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => Red ℙ ℚ σ (f c) (g c) := by
   unfold Red; prove_def
 
-/-- A condition is in the filter if and only if some condition of `G` forces it. -/
+/-- If `q` is in the filter named by `σ`, some condition of `G` forces it. -/
 theorem exists_in (G : Generic ℙ) {q : V} (h : G.val (chk q) ∈ G.val σ) : ∃ p, p ∈ G ∧ In ℙ σ p q := by
   have hU : UP.{u} fun _ (c : Fin 2 → _) => c 0 ∈ c 1 := by prove_up
   obtain ⟨p, hp, h1⟩ := hU.exists_forced G ![chk q, σ] h

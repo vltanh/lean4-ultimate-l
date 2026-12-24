@@ -51,3 +51,18 @@ Figures, from the request (2026-12-23 13:37 PST) to the commit that proves Tower
 | Tool calls | 161 |
 | Tokens | 0.47M output, 1.47M input, 32M cache reads |
 | Model calls | Claude Opus 5.6: 129 |
+
+## The filter `H` of Theorem 3.7 (2026-12-23)
+
+The main session proved that the extension by the countable tower and some extension by the Levy collapse have the same reals and the same universally Baire sets. It wrote the well-foundedness of
+the ultrapower at a Woodin cardinal, the restriction of the tower to smaller towers, quotients of forcing notions, the absorption of small extensions by collapses, Larson's construction of `H`, and the
+Martin–Solovay trees of countable systems of measures. One sub-agent compared the statement and the proof with the texts of Larson and Steel.
+
+Figures, from the commit before the work (2026-12-23 15:21 PST) to the commit that removes the hypothesis from Theorem 3.7 (2026-12-23 16:04 PST), without the review:
+
+| | |
+| --- | --- |
+| Elapsed time | 0.7 h |
+| Tool calls | 100 |
+| Tokens | 0.30M output, 0.87M input, 19M cache reads |
+| Model calls | Claude Opus 5.6: 83 |

@@ -8,9 +8,9 @@ public import UltimateL.Basic.SetTheory.WoodinEmbeddings
 # Extensions with the same countable sequences of the ground model
 
 Let `X` and `Y` be transitive submodels of `U` that contain `V` and have the same `ω`-sequences of elements of `V`. Then `X` and `Y` have the same reals
-(`EndEmb.map_Rl_subset`), the same subsets of the countable sets of `V` (`EndEmb.exists_map_eq_of_subset`), and agree on which sequences of sets of `V` are
-countably complete (`EndEmb.cc_of_carries`). If `X` and `Y` are generic extensions of `V` and there is a proper class of Woodin cardinals in `V`, they have the same
-universally Baire sets (`EndEmb.map_uBs_subset`): such a set is given by countably many measures of `V` (`Generic.exists_measures`), and conversely
+(`EndEmb.map_Rl_subset`), the same subsets of the countable sets of `V` (`EndEmb.Carries.exists_subset`), and agree on which sequences of sets of `V` are
+countably complete in the sense of `CC` (`EndEmb.cc_of_carries`). If `X` and `Y` are generic extensions of `V` and there is a proper class of Woodin cardinals in `V`, they have the same
+universally Baire sets (`Generic.map_uBs_eq`): such a set is given by countably many measures of `V` (`Generic.exists_measures`), and conversely
 (`Generic.isUB_of_measures`).
 -/
 

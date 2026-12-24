@@ -8,8 +8,8 @@ public import UltimateL.Basic.SetTheory.InnerMeasures
 
 Let `G` be generic for a partial order of `V_δ`, where `δ` is a Woodin cardinal, and let `A` be a universally Baire set of `V[G]`.
 `Generic.exists_measures`: for every `α < δ` there is a limit ordinal `κ > α` such that `V_κ` contains the partial order and, if `A` is not empty,
-there are a sequence `σ ∈ V[G]` of `κ`-complete ultrafilters of `V` on `V_κ` and a relation `E` between natural numbers and finite sequences with the following
-property: a real `x` is in `A` if and only if for some `e : ω → ω` the sequence `σ ∘ e` is countably complete and `(e n, x ↾ n) ∈ E` for all `n`.
+there are a sequence `σ ∈ V[G]` of ultrafilters of `V` on `V_κ` that are closed under intersections of families that are indexed by elements of `V_κ` (`IsCM`), and a relation `E` between natural numbers and finite sequences with the following
+property: a real `x` is in `A` if and only if for some `e : ω → ω` the sequence `σ ∘ e` is countably complete (`CC`) and `(e n, x ↾ n) ∈ E` for all `n`.
 
 This is a form of the theorem of Woodin that universally Baire sets are weakly homogeneously Suslin, with the measures in the ground model.
 -/

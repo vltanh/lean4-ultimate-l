@@ -9,7 +9,7 @@ public import UltimateL.Basic.UniversallyBaire.OfTrees
 branches over a real `x` are the sequences `y` with `C k (x ↾ (k + 1)) (y ↾ (k + 1))` for all `k` (`exists_of_mem_proj_iniTree`), also in an
 outer model (`EndEmb.mem_proj_iniTree`).
 
-`IsCompl.of_forall` gives complementing trees from two trees that decide the membership in `A`, and whose projections cover the reals of every generic extension.
+`IsCompl.of_forall` gives complementing trees from two trees that decide the membership in `A`, and whose projections cover the reals of every `ℙ`-generic extension.
 -/
 
 @[expose] public section
