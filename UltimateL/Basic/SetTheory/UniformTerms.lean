@@ -20,6 +20,60 @@ namespace SetModel
 
 universe u
 
+/-! ### Substitution -/
+
+section Subst
+
+variable {n m k : ℕ}
+
+theorem UT.rename {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (r : Fin n → Fin m) : UT fun A (c : Fin m → A) => f A (c ∘ r) := by
+  refine (UP.rename hf (Fin.snoc (fun i => (r i).castSucc) (Fin.last m))).congr fun A c => ?_
+  rw [show Fin.init (c ∘ Fin.snoc (fun i => (r i).castSucc) (Fin.last m)) = Fin.init c ∘ r by ext i; simp [Fin.init] ]
+  simp
+
+private theorem UP.subst_append : ∀ {k : ℕ} {P : ∀ A : ZModel.{u}, (Fin (m + k) → A) → Prop} {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A},
+    UP P → (∀ i, UT (t i)) → UP fun A (c : Fin m → A) => P A (Fin.append c fun i => t i A c)
+  | 0, P, t, hP, _ => hP.congr fun A c => iff_of_eq (congrArg _ (funext fun i => by
+      refine Fin.addCases (fun i => ?_) (fun i => i.elim0) i
+      rw [Fin.append_left]; rfl))
+  | k + 1, P, t, hP, ht => by
+      have h1 : UP fun A (d : Fin (m + k) → A) => P A (Fin.snoc d (t (Fin.last k) A (d ∘ Fin.castAdd k))) :=
+        UP.inst (P := fun A d x => P A (Fin.snoc d x)) ((ht (Fin.last k)).rename (Fin.castAdd k)) (hP.congr fun A c => by rw [Fin.snoc_init_self])
+      refine (UP.subst_append h1 (t := fun i => t i.castSucc) fun i => ht _).congr fun A c => iff_of_eq (congrArg _ ?_)
+      have h2 : (Fin.append c fun i : Fin k => t i.castSucc A c) ∘ Fin.castAdd k = c := funext fun i => Fin.append_left _ _ i
+      rw [h2, ← Fin.append_snoc]
+      exact congrArg _ (funext fun i => by refine Fin.lastCases ?_ (fun i => ?_) i <;> simp)
+
+/-- Substitution of uniformly definable functions in a uniformly definable predicate. -/
+theorem UP.subst {P : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hP : UP P) {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A} (ht : ∀ i, UT (t i)) :
+    UP fun A c => P A fun i => t i A c :=
+  (UP.subst_append (hP.rename (Fin.natAdd m)) ht).congr fun A c => iff_of_eq (congrArg _ (funext fun i => (Fin.append_right c (fun i => t i A c) i).symm))
+
+/-- Substitution of uniformly definable functions in a uniformly definable function. -/
+theorem UT.subst {f : ∀ A : ZModel.{u}, (Fin k → A) → A} (hf : UT f) {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A} (ht : ∀ i, UT (t i)) :
+    UT fun A c => f A fun i => t i A c := by
+  refine (UP.subst hf (t := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A) (fun i A c => t i A (Fin.init c)) fun A c => c (Fin.last m))
+    (Fin.lastCases (by simpa using UT.var _) fun i => by simpa using (ht i).comp_init)).congr fun A c => ?_
+  simp [Fin.init_def]
+
+/-- A uniformly definable predicate of parameters and one more variable, after substitution. -/
+theorem UP.closed₁ {P : ∀ A : ZModel.{u}, (Fin k → A) → A → Prop} (hP : UP fun A (c : Fin (k + 1) → A) => P A (Fin.init c) (c (Fin.last k)))
+    {m : ℕ} {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A} {g : ∀ A : ZModel.{u}, (Fin m → A) → A} (ht : ∀ i, UT (t i)) (hg : UT g) :
+    UP fun A c => P A (fun i => t i A c) (g A c) := by
+  refine (hP.subst (t := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin m → A) → A) t g)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i)).congr fun A c => ?_
+  simp [Fin.init_def]
+
+/-- A uniformly definable function of parameters and one more variable, after substitution. -/
+theorem UT.closed₁' {F : ∀ A : ZModel.{u}, (Fin k → A) → A → A} (hF : UT fun A (c : Fin (k + 1) → A) => F A (Fin.init c) (c (Fin.last k)))
+    {m : ℕ} {t : Fin k → ∀ A : ZModel.{u}, (Fin m → A) → A} {g : ∀ A : ZModel.{u}, (Fin m → A) → A} (ht : ∀ i, UT (t i)) (hg : UT g) :
+    UT fun A c => F A (fun i => t i A c) (g A c) := by
+  have h := hF.subst (t := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin m → A) → A) t g)
+    (Fin.lastCases (by simpa using hg) fun i => by simpa using ht i)
+  simpa [Fin.init_def] using h
+
+end Subst
+
 /-! ### Rules of `prove_up` -/
 
 section Uniform
@@ -32,7 +86,6 @@ variable {n : ℕ} {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
     (hP.init.not.and (UP.eq (.var (Fin.last n)) hg.comp_init))).congr fun A c => ?_
   by_cases h : P A (Fin.init c) <;> simp [h]
 
-/-- Substitution for the last variable of a predicate, after two more variables. -/
 theorem UP.last₂ {P : ∀ A : ZModel.{u}, (Fin n → A) → A → Prop}
     (hP : UP fun A (c : Fin (n + 1) → A) => P A (Fin.init c) (c (Fin.last n))) :
     UP fun A (c : Fin (n + 2) → A) => P A (Fin.init (Fin.init c)) (c (Fin.last (n + 1))) := by
