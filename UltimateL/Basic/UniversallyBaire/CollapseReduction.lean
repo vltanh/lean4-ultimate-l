@@ -9,7 +9,8 @@ public import UltimateL.Basic.UniversallyBaire.OfTrees
 # Universally Baire sets and the Levy collapse
 
 A forcing notion `ℙ` with fewer than `κ` conditions is absorbed by `Col(ω, <κ)`: each generic extension by `ℙ` is contained in one by `Col(ω, <κ)`
-(`Generic.exists_absorbing`). So trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by `ℙ` (`IsCompl.of_levyCol`).
+(`Generic.exists_absorbing`). So trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by `ℙ` (`IsCompl.of_levyCol`). Both statements assume a proper class
+of Woodin cardinals, because the proof takes the larger extension from a stationary tower.
 
 Let `δ` be supercompact, and let there be a proper class of Woodin cardinals. If a set of reals is not universally Baire, then for some inaccessible `κ < δ` its preimage in one of the spaces
 of filters on `Col(ω, <κ)` does not have the property of Baire (`IsSupercompact.exists_failBP`).
@@ -27,7 +28,7 @@ open NameSpace
 
 variable {V : Type u} [L.Structure V] [IsZFC V] {ℙ : ForcingNotion V} {κ : V}
 
-/-- **Absorption.** An extension by a forcing notion with fewer than `κ` conditions is contained in an extension by `Col(ω, <κ)`. -/
+/-- **Absorption.** Let there be a proper class of Woodin cardinals. An extension by a forcing notion with fewer than `κ` conditions is contained in an extension by `Col(ω, <κ)`. -/
 theorem Generic.exists_absorbing [Countable V] (hW : ManyWoodin V) (G : Generic ℙ) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) :
     ∃ (U : Type u) (_ : L.Structure U) (_ : IsZFC U) (e : EndEmb G.Ext U) (H : Generic (levyCol κ)) (E : EndEmb H.Ext U),
       (∀ x, E (H.chkEmb x) = e (G.chkEmb x)) ∧ ∀ y, ∃ y', E y' = e y := by
@@ -84,7 +85,7 @@ theorem Generic.exists_absorbing [Countable V] (hW : ManyWoodin V) (G : Generic 
   refine ⟨H.val b, (Generic.evEmb_val e h4 b).trans (hb.symm.trans ?_)⟩
   rw [hE₀, show e a = J.chkEmb (G.chkEmb a) from rfl, ← J.chkEmb.map_ev, G.ev_gen]
 
-/-- Trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by smaller forcing notions. -/
+/-- Trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by smaller forcing notions, if there is a proper class of Woodin cardinals. -/
 theorem IsCompl.of_levyCol [Countable V] (hW : ManyWoodin V) (hκ : IsOrd κ) (hP : SizeLt ℙ.P κ) {A T₀ T₁ α : V} (h : IsCompl (levyCol κ) A T₀ T₁ α) :
     IsCompl ℙ A T₀ T₁ α where
   isOrd := h.isOrd
@@ -186,7 +187,7 @@ theorem EndEmb.Full.witBP (he : e.Full) {P R τ A : W} {S N : U} (h : WitBP (e P
 
 end Reflect
 
-/-- The name `τ` witnesses that the preimage of `B` in the filters on `Col(ω, <κ)` does not have the property of Baire. -/
+/-- The cardinal `κ` is inaccessible, and the name `τ` witnesses that the preimage of `B` in the filters on `Col(ω, <κ)` does not have the property of Baire. -/
 def FailBP (κ τ B : V) : Prop := IsInacc κ ∧ Coh (colP κ) (colR κ) τ ∧ ¬ ∃ S N, WitBP (colP κ) (colR κ) τ B S N
 
 section Uniform

@@ -21,14 +21,21 @@ in W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic*, Singap
 1. One such set `B₁` is defined from `ℝ`, `Γ^∞`, a finite sequence `A` of universally Baire sets and elements of `V_ω` (`exists_inBad`).
 2. By supercompactness there are an inaccessible `κ < δ` and a name `τ` of a real for `Col(ω, <κ)` such that the preimage of `B₁` in the space of filters does not have the property of Baire
    (`IsSupercompact.exists_failBP`).
-3. Choose trees with complementing projections for the sets of `A`. Let `Φ` be the statement, about an extension by `Col(ω, <δ)`, that the real of `τ` belongs to the set defined as in 1 from
-   the projections of these trees. The conditions of `Col(ω, <κ)` that force `Φ`, or that are the restriction of a condition that forces `¬Φ`, are dense (`hdense`). The first ones give an open set
-   `O` of filters.
+3. Choose trees for the sets of `A` whose projections complement each other in the extensions by `Col(ω, <δ)`. Let `Φ` be the statement, about an extension by `Col(ω, <δ)`, that the real of `τ` belongs to the set defined as in 1 from
+   the projections of these trees. The conditions of `Col(ω, <κ)` that force `Φ`, together with the restrictions `q ↾ κ` of the conditions `q` of `Col(ω, <δ)` that force `¬Φ`, are dense (`hdense`). A
+   condition `s` of the first kind is incompatible with a restriction `q ↾ κ` of the second kind: if `r` extended both, `r ∪ q` would force `Φ` and `¬Φ` (`hinc`). The conditions of the first kind
+   give an open set `O` of filters.
 4. Since `O` does not witness the property of Baire, the filters `g` for which `τ_g ∈ B₁` is not equivalent to `g ∈ O` are not covered by countably many nowhere dense sets. The countable subsets of `V_κ`
    over which such a filter is generic form a stationary set (`isStat_genSet`), which is a condition of the countable tower.
-5. Let `J` contain this condition. There is such a filter `g` for `j(B₁)` and `j(O)` for which `H₀ = {s : j(s) ∈ g}` is a generic filter on `Col(ω, <κ)` (`exists_filter`). By Tower Sealing,
-   `j(B₁)` is defined in `V[J]` as in 1 from the projections of the trees. Hence `τ_{H₀} ∈ j(B₁)` if and only if `Φ` holds in suitable extensions by `Col(ω, <δ)`, which have the reals and the
-   universally Baire sets of `V[J]` (`exists_levyCol_phi_iff`). A condition of `H₀` decides `Φ` as in 3, which contradicts the choice of `g`.
+5. Let `J` contain this condition. There is such a filter `g` for `j(B₁)` and `j(O)` for which `H₀ = {s : j(s) ∈ g}` is a generic filter on `Col(ω, <κ)`, and the real of `j(τ)` and `g` is `τ_{H₀}`
+   (`exists_filter`).
+6. For each condition `q` of `Col(ω, <δ)` with `q ↾ κ ∈ H₀` there is a generic filter `H ∋ q` that extends `H₀` such that `V[H]` has the reals and the universally Baire sets of `V[J]`
+   (`exists_levyCol_phi`). So the image under `j` of a set of `A` is the projection of its tree in `V[J]`. The ultrapower and `V[J]` have the same ordinals and the same reals, and by Tower Sealing
+   `j(Γ^∞)` is `Γ^∞` of `V[J]`. Hence `j(B₁)` is defined in `V[J]` as in 1 from these projections, and `τ_{H₀} ∈ j(B₁)` if and only if `Φ` holds in `V[H]` (`exists_levyCol_phi_iff`).
+7. A condition of `H₀` is of one of the two kinds of 3. If it forces `Φ`, then `τ_{H₀} ∈ j(B₁)` and `g ∈ j(O)`. If it is `q ↾ κ` for a `q` that forces `¬Φ`, then `τ_{H₀} ∉ j(B₁)`, and `g ∉ j(O)`, because
+   `j(q ↾ κ) ∈ g` is incompatible with the conditions that give `j(O)`. Both cases contradict the choice of `g`.
+
+Apart from Tower Sealing, the argument uses more than a Woodin limit of Woodin cardinals only in step 2. The proper class of Woodin cardinals is used in step 2 and for the universally Baire sets in step 6.
 
 **The argument in `V[H]`.** By elementarity and Tower Sealing the equality holds in `V[J]`, so it holds in the extensions of `V` by `Col(ω, <δ)` with the reals and the universally Baire sets of
 such a `V[J]`. Every condition belongs to a generic filter with this property, so no condition forces the negation.
@@ -159,7 +166,8 @@ end Compare
 variable {δ κ : V} {hl : IsLim δ}
 
 /-- **Comparison of `V[J]` with an extension by `Col(ω, <δ)`.** Let `H₀ ∈ V[J]` be generic for `Col(ω, <κ)`, and let `q ∈ Col(ω, <δ)` with `q ↾ κ ∈ H₀`. There is a generic filter `H ∋ q` on `Col(ω, <δ)`
-such that the real given by `H ↾ κ` belongs to the counterexample in `V[H]` if and only if the real given by `H₀` belongs to the counterexample in `V[J]`. -/
+such that the real given by `H ↾ κ` belongs to the counterexample in `V[H]` if and only if the real given by `H₀` belongs to the counterexample in `V[J]`. If two trees complement each other in the
+extensions by `Col(ω, <δ)`, every real of `V[J]` is in the projection of one of them. -/
 theorem exists_levyCol_phi [Countable V] (hδ : IsSupercompact δ) (hW : ManyWoodin V) (J : Generic (towerQ δ hl)) (hκ : κ ∈ δ) (H₀ : Generic (levyCol κ)) {s₀ : J.Ext}
     (hs₀ : ∀ x, x ∈ s₀ ↔ ∃ q, q ∈ H₀ ∧ x = J.chkEmb q) {Tr N c m τ q : V} (hm : m ∈ (omega : V))
     (hT : ∀ k, k ∈ N → IsTreeOn (pfst (pfst (app Tr k))) (psnd (pfst (app Tr k)))) (hq : q ∈ colP δ) (hqκ : q ∩ colS κ ∈ H₀) :
@@ -230,7 +238,7 @@ theorem colP_subset_Vs (h : IsInacc κ) : colP κ ⊆ Vs κ := fun p hp => by
   obtain ⟨α, k, hα, hk, rfl⟩ := mem_prod.1 hw
   exact opair_mem_Vs hκ (opair_mem_Vs hκ (ord_mem_Vs hκ hα) (ord_mem_Vs hκ (hκ.1.1 _ h.2.1 k hk))) (ord_mem_Vs hκ hβ)
 
-/-- Let `a` be the element of the ultrapower whose image is `j''V_κ`, and `g` a filter on `j(Col(ω, <κ))` that is generic over `a`. Then the conditions `s` with `j(s) ∈ g` form a generic
+/-- Let `κ` be inaccessible, let `a` be the element of the ultrapower whose image is `j''V_κ`, and `g` a filter on `j(Col(ω, <κ))` that is generic over `a`. Then the conditions `s` with `j(s) ∈ g` form a generic
 filter on `Col(ω, <κ)`. -/
 theorem exists_generic_of_cGen (hκ : IsInacc κ) (J : Generic (towerQ δ hl)) {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π) {a g : (J.uf (.countable hl)).Ult}
     (ha : ∀ z, z ∈ π a ↔ ∃ y, y ∈ Vs κ ∧ z = π ((J.uf (.countable hl)).j y)) (hg : IsFilt ((J.uf (.countable hl)).j (colP κ)) ((J.uf (.countable hl)).j (colR κ)) g)
@@ -350,7 +358,7 @@ theorem mem_j_iff_inBad (hS : HasStrongEmb δ) {J : Generic (towerQ δ hl)} {π 
   exact Iff.rfl
 
 /-- Let `B₁` be the counterexample with the parameters `A`, `c`, `m`, and `Tr` trees for `A`. The real of `j(τ)` and `g` belongs to `j(B₁)` if and only if the corresponding statement is true in
-an extension by a generic filter on `Col(ω, <δ)` that contains a given condition. -/
+an extension by a generic filter on `Col(ω, <δ)` that contains a given condition `q` with `q ↾ κ ∈ H₀`. -/
 theorem exists_levyCol_phi_iff [Countable V] (hδ : IsSupercompact δ) (hW : ManyWoodin V) {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π)
     (hTS : π ((J.uf (.countable hl)).j (uBs V)) = uBs J.Ext) (hκ : κ ∈ δ) {H₀ : Generic (levyCol κ)} {s₀ : J.Ext} (hs₀ : ∀ x, x ∈ s₀ ↔ ∃ q, q ∈ H₀ ∧ x = J.chkEmb q)
     {A N c m τ Tr B₁ : V} (hN : N ∈ (omega : V)) (hA : IsFunc A N (uBs V)) (hc : c ∈ Vs (omega : V)) (hm : m ∈ (omega : V)) (hB₁ : ∀ y, y ∈ B₁ ↔ InBad (Rl V) (uBs V) A c m y)

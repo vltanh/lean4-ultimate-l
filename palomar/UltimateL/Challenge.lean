@@ -43,8 +43,8 @@ natural numbers of `V`, not of Lean.
 * `corollary3_9`: the paper's Corollary 3.9. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. The paper omits the
   hypothesis of consistency, without which the conjecture is true for a trivial reason.
 
-**Assumed result.** `theorem2_1`, `towerSealing_full`, `theorem3_4` and `theorem3_7` assume nothing. The other theorems are conditional: a result of the literature that their
-proofs use, and that is not proved here, is a hypothesis.
+**Assumed result.** `corollary3_8`, `not_isUltimateL_of_weakExtender` and `corollary3_9` are conditional: a result of the literature that their proofs use, and that is not proved
+here, is a hypothesis. The other theorems have no such hypothesis.
 
 * `Woodin.NotSealed`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Remark 4.4, stated there without proof. Used from
   `corollary3_8` on.

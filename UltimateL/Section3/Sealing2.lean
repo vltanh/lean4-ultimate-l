@@ -58,7 +58,7 @@ theorem weakSealing : Woodin.WeakSealing.{u} := Woodin.weakSealing_of_towerSeali
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 
-The proof is that of the paper, from Woodin's Weak Sealing Theorem (`weakSealing`). The filter `H` of the proof, which the paper takes without an argument, is that of `Larson.agreement`.
+The proof is that of the paper, from Woodin's Weak Sealing Theorem (`weakSealing`). The equality in `V` is also `Woodin.sealed_of_towerSealing`, from which `weakSealing` is derived. The filter `H` of the proof, which the paper takes without an argument, is that of `Larson.agreement`.
 The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's
 proof. -/
 theorem theorem3_7 (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by

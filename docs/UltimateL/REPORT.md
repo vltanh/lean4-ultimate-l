@@ -43,7 +43,7 @@ None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or, granting
 | The closure points of size less than `κ` of some function are good models | Lemma 2.8 | Larson, *The stationary tower*, Theorem 2.5.17 | [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | Woodin's, as the paper gives it, with Magidor's reflection in place of the embedding of the universe (Section 7) |
 | Universally Baire sets of `V[J]` belong to `j(Γ^∞)`, for the countable tower | Theorem 3.4 | [Steel, Corollary 4.6](../../UltimateL/External/Steel/README.md) | [`UltimateL.Steel.corollary4_6`](../../UltimateL/External/Steel/GenericEmbedding.lean#L30) | Steel's comparison of measures of `V` with their images in `M`, with countable completeness of sequences of measures in place of homogeneity systems and their trees |
 | `V[J]` and `V[H]` have the same reals and universally Baire sets, for some `H` on `Col(ω, <δ)` | Theorem 3.7 | [Larson, Theorem 6.2](../../UltimateL/External/Larson/README.md), for the reals; none for the universally Baire sets | [`UltimateL.Larson.agreement`](../../UltimateL/External/Larson/Agreement.lean#L29) | For the reals, Larson's construction, with other arguments for the restriction of the tower and for the absorption of small extensions. For the universally Baire sets, the formalization's own, with countably many measures of `V` and a form of the Martin–Solovay tree |
-| The Weak Sealing Theorem | Theorem 3.7 | [Woodin, Theorem 4.9(2)](../../UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L56) | The formalization's own, from Theorem 3.4 for the countable tower: a least counterexample to the equality in `V`, the property of Baire in the spaces of filters on the collapses below `δ`, and a stationary set of countable sets over which a filter is generic. The equality passes from `V` to `V[J]` and `V[H]` by Tower Sealing |
+| The Weak Sealing Theorem | Theorem 3.7 | [Woodin, Theorem 4.9(2)](../../UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L56) | The formalization's own, from Theorem 3.4 for the countable tower: a least counterexample to the equality in `V`, the property of Baire in the spaces of filters on the collapses below `δ`, and a stationary set of countable sets over which a filter is generic. The equality passes from `V` to `V[J]` by elementarity and Tower Sealing, and to `V[H]` because the two extensions have the same reals and universally Baire sets |
 
 ### Assumed
 
@@ -167,8 +167,8 @@ proper class of Woodin cardinals and further theorems of Steel's paper. For the 
 
 - Woodin's Remark 4.4 asks whether the conclusion of the Sealing Theorem is provable, without passing to a generic extension, from some large cardinal hypothesis. The remark gives a proper class of Vopěnka cardinals and a
   proper class of cardinals with the axiom `I₀` as examples. The paper says that he asks this for a supercompact cardinal and a proper class of Woodin cardinals.
-- Sealing asks that `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in all generic extensions, with elementary embeddings between the models `L(ℝ, Γ^∞)`. Theorem 3.7 gives the equality in `V`. A generic extension that destroys the supercompact cardinal is
-  not covered, so "solving the primary question in the field" says more than the section proves. The corollaries are not affected.
+- Sealing asks that `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in all generic extensions, with elementary embeddings between the models `L(ℝ, Γ^∞)`. Theorem 3.7 gives the equality in `V`, and the Weak Sealing Theorem gives it in the extensions by `Col(ω, <δ)`.
+  Other generic extensions that destroy the supercompact cardinal are not covered, and neither are the embeddings between the models, so "solving the primary question in the field" says more than the section proves. The corollaries are not affected.
 - Line 989 announces that Tower Sealing is provable. The theorem that follows is its consequence `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`, which Woodin's notes state as Lemma 4.13.
 
 ### E16. Lines 991 and 994, Theorem 3.7
@@ -383,7 +383,7 @@ No formalization of the paper, of the stationary tower, or of universally Baire 
 
 ### Open directions
 
-- **Sealing in all generic extensions.** Theorem 3.7 gives `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V`, and the paper does not compare `L(ℝ, Γ^∞)` in two extensions. Sargsyan and Trang, *Partial Tower Sealing*, Theorem 1.6 and Remark 1.7, do: for a Woodin cardinal `δ` that is a
+- **Sealing in all generic extensions.** Theorem 3.7 gives `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V`, the Weak Sealing Theorem gives it in the extensions by `Col(ω, <δ)`, and the paper does not compare `L(ℝ, Γ^∞)` in two extensions. Sargsyan and Trang, *Partial Tower Sealing*, Theorem 1.6 and Remark 1.7, do: for a Woodin cardinal `δ` that is a
   limit of Woodin cardinals and of strong cardinals, Tower Sealing at `δ` in every extension by a poset smaller than `δ` implies Sealing for these posets. A supercompact cardinal is such a limit, and small forcing preserves it, so with Theorems 3.4 and 3.7 their result should
   give Sealing for posets smaller than a supercompact cardinal, and Sealing for all posets from a proper class of supercompact cardinals. Woodin observed, by *The exact consistency strength …*, Remark 1.8,
   that Tower Sealing implies Sealing under a proper class of Woodin limits of strong cardinals. To do: write out the deduction, formalize their theorem, and decide whether one supercompact cardinal is enough for all posets.
@@ -410,9 +410,9 @@ Found while reading and proving, and checked on paper only, except where a Lean 
      generated by measures of `V` (Steel, Proposition 4.4), so the two systems belong to `V[H ∩ Col(ω, <α)]` for some `α < δ`. Their Martin–Solovay trees there show that `B ∈ Hom*_H`.
   3. By the derived model theorem (Steel, Theorem 6.1), `L(ℝ*, Hom*_H)` satisfies AD. The set `j(Γ^∞)` is closed under continuous preimages by reals of `ℝ*`, so it is an initial segment of `Hom*_H` in the Wadge order, and it belongs to `L(ℝ*, Hom*_H)`.
   4. Under `V = Ultimate-L`, `L(ℝ, Γ^∞)` satisfies the axiom of choice (Woodin's notes, Remark 4.4, stated without proof). By elementarity `L(ℝ*, j(Γ^∞))` has a well-order of `ℝ*`. This contradicts AD in the larger model `L(ℝ*, Hom*_H)`.
-- **Theorem 3.7 without the Weak Sealing Theorem.** Tower Sealing for the countable tower gives the equality in `V` directly: [`UltimateL.Woodin.sealed_of_towerSealing`](../../UltimateL/External/Woodin/WeakSealing.lean#L372). The formalization derives the Weak Sealing Theorem from this, and Theorem 3.7 from the
+- **Theorem 3.7 without the Weak Sealing Theorem.** Tower Sealing for the countable tower gives the equality in `V` directly: [`UltimateL.Woodin.sealed_of_towerSealing`](../../UltimateL/External/Woodin/WeakSealing.lean#L380). The formalization derives the Weak Sealing Theorem from this, and Theorem 3.7 from the
   Weak Sealing Theorem as in the paper, so for Theorem 3.7 the passage through `V[H]` is a detour. The argument uses no derived models and no determinacy. It is a proof of Lemma 4.13 of Woodin's notes, which states the equality for a Woodin limit of Woodin cardinals `δ` with Tower Sealing at `δ`, for
-  the case that `δ` is supercompact. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) has the steps.
+  the case that `δ` is supercompact. Woodin's definition of Tower Sealing includes a proper class of Woodin cardinals and both towers; the proof uses the countable tower only. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) has the steps.
 
 ### The formalization
 

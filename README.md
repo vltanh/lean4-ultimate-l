@@ -8,7 +8,7 @@ Woodin's axiom `V = Ultimate-L` is a candidate for an axiom that settles the que
 close to it. The paper claims that the axiom is incompatible with a supercompact cardinal, and so that the conjecture fails. It deduces this from *Tower Sealing*: the elementary embedding given by a stationary tower at a supercompact
 cardinal `δ` sends the set `Γ^∞` of the universally Baire sets of reals to the set of the universally Baire sets of the generic extension.
 
-**What is proved, and what is conditional.** The new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1), is proved in Lean without assumptions. So are Tower Sealing (Theorem 3.4), for both stationary towers, and the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7), with Woodin's Weak Sealing Theorem, which the paper cites for it.
+**What is proved, and what is conditional.** The new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1), is proved in Lean, from the large cardinals that the paper assumes and with no unproved result of the literature as a hypothesis. In the same sense Tower Sealing (Theorem 3.4) is proved for both stationary towers, and the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7) from a supercompact cardinal and a proper class of Woodin cardinals, with Woodin's Weak Sealing Theorem, which the paper cites for it.
 **The failure of the conjecture is conditional** on one result of Woodin that his notes state without proof, and that is not proved here: the remark that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
 So the formalization does not establish that the conjecture fails. The last corollary also needs the consistency of ZFC with an extendible cardinal.
 
@@ -23,7 +23,7 @@ So the formalization does not establish that the conjecture fails. The last coro
 | Theorem 3.4, Tower Sealing, for the countable tower `ℚ_{<δ}` | proved, with a proper class of Woodin cardinals, as in the paper |
 | The filter `H` in the proof of Theorem 3.7, which the paper asserts | proved |
 | Woodin's Weak Sealing Theorem, which the paper cites | proved, by an argument of the formalization's own |
-| Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | proved |
+| Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | proved, from a supercompact cardinal and a proper class of Woodin cardinals, as in the paper |
 | Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | conditional on Woodin's Remark 4.4 |
 | Corollary 3.9, the Ultimate-L Conjecture fails | conditional on the same remark, with a consistency hypothesis that the paper omits |
 | Consequences for conjectures of Magidor and Moore (line 242) | not formalized: the paper gives no argument |
@@ -41,7 +41,7 @@ So the formalization does not establish that the conjecture fails. The last coro
 | Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L801) | Tower Sealing for both towers |
 | Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L809) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` |
 | The filter `H` | [`UltimateL.Larson.agreement`](UltimateL/External/Larson/Agreement.lean#L29) | If `δ` is a Woodin limit of Woodin cardinals and there is a proper class of Woodin cardinals, the extension by the countable tower at `δ` has the same reals and the same universally Baire sets as some extension by `Col(ω, <δ)` |
-| Weak Sealing | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L56) | The equality of Theorem 3.7 also holds in the extensions of `V` by `Col(ω, <δ)`, for a supercompact cardinal `δ` |
+| Weak Sealing | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L56) | The equality of Theorem 3.7 also holds in the extensions of `V` by `Col(ω, <δ)`, for a supercompact cardinal `δ` and a proper class of Woodin cardinals |
 | Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L813) | If `V = Ultimate-L`, there is no supercompact cardinal (conditional) |
 | Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L819) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` (conditional) |
 | Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L826) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails (conditional) |

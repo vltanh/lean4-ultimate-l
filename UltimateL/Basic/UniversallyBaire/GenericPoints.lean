@@ -9,7 +9,8 @@ public import UltimateL.Basic.UniversallyBaire.ExistsTrees
 /-!
 # Filters that are generic over countable sets
 
-Let `κ` be inaccessible, and let `T` be a set of filters on `Col(ω, <κ)` that is not covered by countably many nowhere dense sets. Then the countable sets `c ⊆ V_κ` over which some element of
+Let `κ` be inaccessible, let `τ` be a name of a real for `Col(ω, <κ)`, and let `T` be a subset of the space of the filters on `Col(ω, <κ)` that give a real of `τ`, not covered by countably many
+nowhere dense sets of this space. Then the countable sets `c ⊆ V_κ` over which some element of
 `T` is generic form a stationary set (`isStat_genSet`). A filter `g` is generic over `c` when it meets, in an element of `c`, each predense set of `c` (`CGen`).
 
 For a function `F` on the finite subsets of `V_κ`, take `β < κ` such that `V_β` is closed under `F`, and a map of an ordinal `γ < κ` onto `V_β`. The coordinate `γ` of a filter
@@ -151,7 +152,7 @@ end GenericPoints
 
 open GenericPoints
 
-/-- **Generic points in nonmeager sets.** Let `T` be a set of filters on `Col(ω, <κ)`, `κ` inaccessible, that is not covered by countably many nowhere dense sets. For each function on the finite
+/-- **Generic points in nonmeager sets.** Let `κ` be inaccessible, and let `T` be a subset of the space of the filters on `Col(ω, <κ)` that give a real of `τ`, not covered by countably many nowhere dense sets of this space. For each function on the finite
 subsets of `V_κ` there are a countable set closed under the function and an element of `T` that is generic over it. -/
 theorem exists_mem_genSet {κ τ T F : V} (hκ : IsInacc κ) (hT : T ⊆ spc (colP κ) (colR κ) τ)
     (hTm : ∀ N, (∀ k, k ∈ (omega : V) → ∀ q, q ∈ colP κ → ∃ r, Le (colP κ) (colR κ) r q ∧ Avoid (colP κ) (colR κ) τ (app N k) r) → ∃ g, g ∈ T ∧ ∀ k, k ∈ (omega : V) → g ∉ app N k)
@@ -265,7 +266,7 @@ theorem exists_mem_genSet {κ τ T F : V} (hκ : IsInacc κ) (hT : T ⊆ spc (co
       exact huniq hq' hq h6 h7 ▸ h7
     exact fun w hw => let ⟨n, _, h6⟩ := h5 w hw; hc' hq h6
 
-/-- The countable sets over which some element of `T` is generic form a stationary set of subsets of `V_κ`. -/
+/-- For `T` as in `exists_mem_genSet`, the countable sets over which some element of `T` is generic form a stationary set of subsets of `V_κ`. -/
 theorem isStat_genSet {κ τ T : V} (hκ : IsInacc κ) (hT : T ⊆ spc (colP κ) (colR κ) τ)
     (hTm : ∀ N, (∀ k, k ∈ (omega : V) → ∀ q, q ∈ colP κ → ∃ r, Le (colP κ) (colR κ) r q ∧ Avoid (colP κ) (colR κ) τ (app N k) r) → ∃ g, g ∈ T ∧ ∀ k, k ∈ (omega : V) → g ∉ app N k) :
     IsStat (genSet κ T) ∧ sUnion (genSet κ T) = Vs κ := by

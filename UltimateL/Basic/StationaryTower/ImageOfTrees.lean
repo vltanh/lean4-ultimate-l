@@ -10,7 +10,8 @@ public import UltimateL.Basic.UniversallyBaire.ExistsTrees
 
 Let `J` be generic for a stationary tower at `δ`, let `M` be the transitive collapse of the generic ultrapower, and let `j : V → M ⊆ V[J]` be the embedding.
 
-* `Generic.IsCollapse.j_Vs_omega`: `j` is the identity on `V_ω`.
+* `Generic.IsCollapse.j_Vs_omega`: for the countable tower, `j` is the identity on `V_ω`.
+* `Generic.IsCollapse.j_Rl`: for the countable tower at a `δ` with strong embeddings (`HasStrongEmb`), `j(ℝ)` is the set of the reals of `V[J]`.
 * `Generic.IsCollapse.proj_subset`: `p[T] ⊆ p[j(T)]` in `V[J]`, for a tree `T ∈ V`.
 * `Generic.IsCollapse.j_eq_proj`: if `A = p[T₀]` and `ℝ \ A = p[T₁]` in `V`, and the reals of `V[J]` belong to `M` and to `p[T₀] ∪ p[T₁]`, then `j(A) = p[T₀]` in `V[J]`.
 -/
@@ -98,7 +99,7 @@ theorem IsCollapse.j_eq_proj (hπ : J.IsCollapse hℙ π) (hR : π ((J.uf hℙ).
 
 variable {hl : IsLim δ}
 
-/-- The embedding is the identity on `V_ω`. -/
+/-- The embedding is the identity on `V_ω`, for the countable tower. -/
 theorem IsCollapse.j_Vs_omega {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π) {x : V} (hx : x ∈ Vs (omega : V)) :
     π ((J.uf (.countable hl)).j x) = J.chkEmb x := by
   obtain ⟨c, -, hc⟩ := hπ.exists_jmap (Vs omega)
@@ -112,7 +113,7 @@ theorem IsCollapse.j_Vs_omega {J : Generic (towerQ δ hl)} {π : (J.uf (.countab
     rw [← hc v (hwv v hv), ih _ (J.chkEmb.mem_iff.2 hv) (J.chkEmb.mem_iff.2 (hwv v hv))]
   rw [← hc x hx, key _ (J.chkEmb.mem_iff.2 hx)]
 
-/-- The reals of `V[J]` belong to the ultrapower, for the countable tower. -/
+/-- For the countable tower at a `δ` with strong embeddings, `j(ℝ)` is the set of the reals of `V[J]`. -/
 theorem IsCollapse.j_Rl (hδ : HasStrongEmb δ) {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π) :
     π ((J.uf (.countable hl)).j (Rl V)) = Rl J.Ext := by
   have h1 : (J.uf (.countable hl)).j (Rl V) = Rl _ := (up_j_iff (P := fun _ c => c 0 = Rl _) (by prove_up) (J.uf _) ![Rl V]).2 rfl
