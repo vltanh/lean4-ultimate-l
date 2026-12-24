@@ -315,7 +315,8 @@ theorem exists_restrict [Countable V] (hsup : ∀ ρ, ρ ∈ δ → ∃ η, η �
 /-- **Countable sequences come from small towers.** Every sequence `ω → V` in `V[J]` belongs to `V[J ∩ V_η]`, where `J ∩ V_η` is generic for `ℚ_{<η}`, for arbitrarily large `η < δ`. -/
 theorem exists_mem_restrict [Countable V] (hδ : HasStrongEmb δ) (hsup : ∀ ρ, ρ ∈ δ → ∃ η, η ∈ δ ∧ ρ ∈ η ∧ HasStrongEmb η) {F : J.Ext} (hF : IsFn F omega)
     (hFv : ∀ n, n ∈ (omega : J.Ext) → ∃ v, app F n = J.chkEmb v) {ρ : V} (hρ : ρ ∈ δ) :
-    ∃ η, ∃ hη : IsLim η, η ∈ δ ∧ ρ ∈ η ∧ ∃ (k : Generic (towerQ η hη)) (g : J.Ext) (hg : ∀ q, J.chkEmb q ∈ g ↔ q ∈ k) (y : k.Ext), evEmb J.chkEmb hg y = F := by
+    ∃ η, ∃ hη : IsLim η, η ∈ δ ∧ ρ ∈ η ∧ ∃ (k : Generic (towerQ η hη)) (g : J.Ext) (_ : ∀ x, x ∈ g → ∃ q, x = J.chkEmb q)
+      (hg : ∀ q, J.chkEmb q ∈ g ↔ q ∈ k) (y : k.Ext), evEmb J.chkEmb hg y = F := by
   let i := J.chkEmb
   -- a set of values
   obtain ⟨β, hβ⟩ := J.exists_eq_chk_of_isOrd (isOrd_rk (repl omega (app F)))
@@ -339,7 +340,8 @@ theorem exists_mem_restrict [Countable V] (hδ : HasStrongEmb δ) (hsup : ∀ ρ
   have hρ' : ρ ∈ η := (hl.1.mem hρ).mem_of_subset_of_mem hη.1 (fun z hz => mem_union.2 (.inl hz)) hρη
   have hqη : q ∈ Vs η := (mem_Vs hη.1).2 ((isOrd_rk q).mem_of_subset_of_mem hη.1 (fun z hz => mem_union.2 (.inr hz)) hρη)
   have hg : ∀ b, i b ∈ J.gen ∩ i (Vs η) ↔ b ∈ k := fun b => by rw [mem_inter, i.mem_iff, hk]; exact and_congr_left fun _ => J.chk_mem_gen
-  refine ⟨η, hη, hηδ, hρ', k, J.gen ∩ i (Vs η), hg, ?_⟩
+  refine ⟨η, hη, hηδ, hρ', k, J.gen ∩ i (Vs η), fun x hx => ?_, hg, ?_⟩
+  · obtain ⟨q, -, h⟩ := i.mem_map.1 (mem_inter.1 hx).2; exact ⟨q, h⟩
   -- the part of `q` that decides a value
   let c : V → V → V := fun n v => sep q fun x => app (app E (opair n (app B (opair n x)))) ∅ = v
   have hcm : ∀ n v x, x ∈ c n v ↔ x ∈ q ∧ app (app E (opair n (app B (opair n x)))) ∅ = v := fun n v x => mem_sep

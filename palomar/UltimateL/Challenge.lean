@@ -46,9 +46,6 @@ natural numbers of `V`, not of Lean.
 **Assumed results.** `theorem2_1`, `towerSealing_full` and `theorem3_4` assume nothing. The other theorems are conditional: each result of the literature that their proofs
 use, and that is not proved here, is a hypothesis.
 
-* `Larson.Agreement`: for a generic filter `J` on the countable tower there is a generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
-  same reals and the same universally Baire sets. The paper asserts this without an argument; the part on the reals is in P. B. Larson, *Six lectures on the
-  stationary tower*, Theorem 6.2 and its proof. Used from `theorem3_7` on.
 * `Woodin.WeakSealing`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Theorem 4.9(2), stated there without proof. Used from
   `theorem3_7` on.
 * `Woodin.NotSealed`: the same notes, Remark 4.4, stated there without proof. Used from `corollary3_8` on.
@@ -673,35 +670,6 @@ end
 
 end SetModel
 
-namespace UltimateL.Larson
-
-section
-
-open SetModel
-
-/-- **The filter `H`** (`agreement:H`) of the proof of Theorem 3.7: if `δ` is supercompact, there is a proper class of Woodin cardinals, and `J` is a
-generic filter on the countable tower `ℚ_{<δ}`, then there is a `V`-generic filter `H` on `Col(ω, <δ)` such that `V[J]` and `V[H]` have the
-same reals and the same universally Baire sets. The filter `H` belongs to a generic extension `V[J][K]` of `V[J]`. The models are compared
-there: `k` is the inclusion of `V[J]` and `E` is the inclusion of `V[H]`.
-
-The paper asserts that `H` exists. For the reals this is what the proof of Larson's Theorem 6.2 gives: the two models have the same countable
-sets of ordinals. The clause on the universally Baire sets is not in Larson's notes, and the paper gives no argument for it. It follows from the
-agreement of the reals, because the homogeneity measures of completeness above `δ` that witness it come from `V` (Steel, *The derived model
-theorem*, Proposition 4.4). This is a hypothesis of the theorems that use it. -/
-def Agreement : Prop :=
-  ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V), IsSupercompact δ → ManyWoodin V →
-    ∀ J : Set V, IsGen (condQ δ) (towerRel (condQ δ)) J →
-      ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt J W i →
-        ∃ (H : Set V) (W₁ : Type u) (_ : L.Structure W₁) (_ : IsZFC W₁) (i₁ : V → W₁)
-          (P R : W) (K : Set W) (W₂ : Type u) (_ : L.Structure W₂) (_ : IsZFC W₂) (k : W → W₂) (E : W₁ → W₂),
-          IsGen (colP δ) (colR δ) H ∧ IsGenExt H W₁ i₁ ∧ IsPoset P R ∧ IsGen P R K ∧ IsGenExt K W₂ k ∧
-            (∀ x y, E x ∈ E y ↔ x ∈ y) ∧ (∀ x w, w ∈ E x → ∃ y, w = E y) ∧ (∀ x, E (i₁ x) = k (i x)) ∧
-              E (Rl W₁) = k (Rl W) ∧ E (uBs W₁) = k (uBs W)
-
-end
-
-end UltimateL.Larson
-
 namespace UltimateL
 
 section
@@ -864,27 +832,27 @@ theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : 
     π (lam a fun _ => uBs V) = uBs W := by
   sorry
 
-/-- **Theorem 3.7**, conditional on two assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7**, conditional on Woodin's Weak Sealing Theorem. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
-theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem theorem3_7 (hWS : Woodin.WeakSealing.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   sorry
 
-/-- **Corollary 3.8**, conditional on three assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.8**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
   sorry
 
-/-- The main step of Corollary 3.9, conditional on three assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem not_isUltimateL_of_weakExtender (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) := by
   sorry
 
-/-- **Corollary 3.9**, conditional on three assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.9**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by
   sorry

@@ -3,13 +3,14 @@ module
 public import UltimateL.Section3.Sealing
 public import UltimateL.External.Steel.GenericEmbedding
 public import UltimateL.External.Larson.Agreement
+public import UltimateL.Basic.SetTheory.WoodinLimit
 public import UltimateL.External.Woodin.Sealing
 
 /-!
 # Sealing in the universe
 
 Section 3 of the paper. With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of
-reals of `L(ℝ, Γ^∞)` (`theorem3_7`). The theorem has two hypotheses: the filter `H` of the proof, and Woodin's Weak Sealing Theorem.
+reals of `L(ℝ, Γ^∞)` (`theorem3_7`). Woodin's Weak Sealing Theorem is a hypothesis of the theorem.
 -/
 
 @[expose] public section
@@ -81,26 +82,23 @@ theorem theorem3_4 (hδ : IsSupercompact δ) (hW : ManyWoodin V) {ℙ : ForcingN
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 
-Two results are hypotheses: the existence of the filter `H`, which the paper asserts without an argument, and Woodin's Weak Sealing Theorem, which it cites. The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say
-where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's proof. -/
-theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
-    (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
+Woodin's Weak Sealing Theorem, which the paper cites, is a hypothesis. The filter `H` of the proof, which the paper takes without an argument, is that of `Larson.agreement`.
+The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's
+proof. -/
+theorem theorem3_7 (hWS : Woodin.WeakSealing.{u}) (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   -- a generic filter on the countable tower, and its embedding
   have hl := hδ.isInacc.1.1
   obtain ⟨J, -⟩ := exists_generic (towerQ δ hl) (towerQ δ hl).isPoset.1.choose_spec
   obtain ⟨π, hπ, -⟩ := existsUnique_isCollapse hδ (.countable hl) J
-  obtain ⟨H, W₁, _, _, i₁, P, R, K, W₂, _, _, k, E, hHg, hW₁, hP, hK, hW₂, hE, hEt, hEk, hR, hΓ⟩ :=
-    hH V δ hδ hW J.carrier J.isGen J.Ext J.chkEmb J.isGenExt
-  let E' : EndEmb W₁ W₂ := ⟨E, hE, fun x y h => SetModel.ext fun z => by rw [← hE, ← hE z y, h], hEt⟩
-  have hkO : ∀ α : W₂, IsOrd α → ∃ β, hW₂.emb β = α := fun α hα => IsGenExt.exists_eq_of_isOrd hP hK hW₂ hα
-  have hEO : ∀ α : W₂, IsOrd α → ∃ β, E' β = α := fun α hα => by
-    obtain ⟨β, rfl⟩ := hkO α hα
-    obtain ⟨γ, rfl⟩ := J.exists_eq_chk_of_isOrd (hW₂.emb.isOrd_iff.1 hα)
-    exact ⟨_, hEk γ⟩
+  obtain ⟨H, ℍ, K, E, hE, hR, hΓ⟩ := Larson.agreement hδ.isWoodin (fun _ hρ => hδ.exists_isWoodin hρ) hW hl J
+  have hKO : ∀ α : K.Ext, IsOrd α → ∃ β, K.chkEmb β = α := fun α hα => K.exists_eq_chk_of_isOrd hα
+  have hEO : ∀ α : K.Ext, IsOrd α → ∃ β, E β = α := fun α hα => by
+    obtain ⟨β, rfl⟩ := hKO α hα
+    obtain ⟨γ, rfl⟩ := J.exists_eq_chk_of_isOrd (K.chkEmb.isOrd_iff.1 hα)
+    exact ⟨_, hE γ⟩
   -- Weak Sealing in `V[H]`, then in `V[J]`
-  have h1 := sealed_iff.1 (hWS V δ hδ hW H hHg W₁ i₁ hW₁)
-  rw [← sealedAt_iff E' hEO, show E' (Rl W₁) = hW₂.emb (Rl _) from hR, show E' (uBs W₁) = hW₂.emb (uBs _) from hΓ,
-    sealedAt_iff hW₂.emb hkO] at h1
+  have h1 := sealed_iff.1 (hWS V δ hδ hW H.carrier H.isGen H.Ext H.chkEmb H.isGenExt)
+  rw [← sealedAt_iff E hEO, hR, hΓ, sealedAt_iff K.chkEmb hKO] at h1
   -- Tower Sealing gives the equality in `M`
   rw [← theorem3_4 hδ hW (.countable hl) J hπ, ← image_Rl hδ (.countable hl) J hπ, ← hπ.emb_apply, ← hπ.emb_apply,
     sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd] at h1
@@ -114,8 +112,7 @@ theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
 
 /-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The hypotheses are those of
 Theorem 3.7 and Woodin's Remark 4.4. -/
-theorem corollary3_8 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
-    (hNS : Woodin.NotSealed.{u}) (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
-  hNS V hU (theorem3_7 hH hWS hδ hU.manyWoodin)
+theorem corollary3_8 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u}) (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
+  hNS V hU (theorem3_7 hWS hδ hU.manyWoodin)
 
 end UltimateL

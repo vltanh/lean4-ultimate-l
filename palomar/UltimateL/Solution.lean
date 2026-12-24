@@ -55,29 +55,29 @@ theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : 
     π (lam a fun _ => uBs V) = uBs W :=
   main_theorem3_4 hδ hC hP hJ hW hπ ha
 
-/-- **Theorem 3.7**, conditional on two assumed results. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7**, conditional on Woodin's Weak Sealing Theorem. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
-theorem theorem3_7 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem theorem3_7 (hWS : Woodin.WeakSealing.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V :=
-  UltimateL.theorem3_7 hH hWS hδ hW
+  UltimateL.theorem3_7 hWS hδ hW
 
-/-- **Corollary 3.8**, conditional on three assumed results. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.8**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ :=
-  UltimateL.corollary3_8 hH hWS hNS hU
+  UltimateL.corollary3_8 hWS hNS hU
 
-/-- The main step of Corollary 3.9, conditional on three assumed results. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u})
+theorem not_isUltimateL_of_weakExtender (hWS : Woodin.WeakSealing.{u})
     (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) :=
-  UltimateL.not_isUltimateL_of_weakExtender hH hWS hNS h
+  UltimateL.not_isUltimateL_of_weakExtender hWS hNS h
 
-/-- **Corollary 3.9**, conditional on three assumed results. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (hH : Larson.Agreement.{u}) (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.9**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} :=
-  UltimateL.corollary3_9 hH hWS hNS hcon
+  UltimateL.corollary3_9 hWS hNS hcon
 
 end UltimateLChallenge
