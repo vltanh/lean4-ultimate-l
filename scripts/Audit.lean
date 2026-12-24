@@ -36,6 +36,7 @@ import all UltimateL.Basic.Determinacy.TallLevels
 import all UltimateL.Basic.Determinacy.Types
 import all UltimateL.Basic.Determinacy.UltrapowerLos
 import all UltimateL.Basic.Determinacy.UltrapowerModel
+import all UltimateL.Basic.Determinacy.Wadge
 import all UltimateL.Basic.Forcing.Absorption
 import all UltimateL.Basic.Forcing.BethFixed
 import all UltimateL.Basic.Forcing.BoxExtension
