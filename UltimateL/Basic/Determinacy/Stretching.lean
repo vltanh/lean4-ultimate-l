@@ -80,10 +80,12 @@ structure StrCtx (O M D W E K C : V) : Prop where
   memW : C ∈ W
   ext : IsExtender W E (power K ∩ D) K C
   agree : AgP O M K
+  E_mem : E ∈ W
 
 theorem strCtx_iff {O M D W E K C : V} : StrCtx O M D W E K C ↔ IsMdl O ∧ IsMdl M ∧ GL M D ∧ GL D K ∧ GL D C ∧ K ∈ C ∧ IsLvl D W ∧ C ∈ W ∧
-    IsExtender W E (power K ∩ D) K C ∧ AgP O M K :=
-  ⟨fun h => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10⟩, fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩ => ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10⟩⟩
+    IsExtender W E (power K ∩ D) K C ∧ AgP O M K ∧ E ∈ W :=
+  ⟨fun h => ⟨h.1, h.2, h.3, h.4, h.5, h.6, h.7, h.8, h.9, h.10, h.11⟩, fun ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩ =>
+    ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11⟩⟩
 
 @[defn] protected theorem DP.strCtx {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅)
     (h₆ : DT f₆) (h₇ : DT f₇) : DP fun c => StrCtx (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) :=
@@ -178,7 +180,7 @@ end StrCtx
 /-- Elastic types give extenders. -/
 theorem Elastic.strCtx {O M D K Q a C W : V} (h : Elastic D K Q a) (hO : IsMdl O) (hM : IsMdl M) (hD : GL M D) (hC : GL D C) (hK : K ∈ C) (hW : IsLvl D W) (hCW : C ∈ W)
     (hag : AgP O M K) : ∃ E, StrCtx O M D W E K C ∧ app E (Tp K Q a) = Tp C Q a := by
-  obtain ⟨E, -, h1, h2⟩ := h.2.2 C hC.1.mem hC hK W hW.mem hW hCW
-  exact ⟨E, ⟨hO, hM, hD, h.2.1, hC, hK, hW, hCW, h1, hag⟩, h2⟩
+  obtain ⟨E, hE, h1, h2⟩ := h.2.2 C hC.1.mem hC hK W hW.mem hW hCW
+  exact ⟨E, ⟨hO, hM, hD, h.2.1, hC, hK, hW, hCW, h1, hag, hE⟩, h2⟩
 
 end SetModel
