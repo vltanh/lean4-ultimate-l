@@ -229,7 +229,7 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 **The setting.**
 
 - *Models.* Every theorem is about an arbitrary model `V` of first-order ZFC ([`SetModel.IsZFC`](../../palomar/UltimateL/Challenge.lean#L108)), well-founded or not. All notions of set theory are defined inside `V`. Theorems that mention generic filters take `V` countable, so that generic
-  filters exist. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A statement that is true in all countable models of ZFC is a theorem of ZFC, by the completeness theorem.
+  filters exist. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A sentence that is true in all countable models of ZFC is a consequence of the theory ([`SetModel.models_of_countable`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L108)), so it is a theorem of ZFC, by the completeness theorem.
 - *Generic extensions.* `V[J]` is any model `W` with an embedding of `V` that is the least transitive model of ZFC containing `V` and `J` ([`SetModel.IsGenExt`](../../palomar/UltimateL/Challenge.lean#L496)). [`SetModel.exists_isGenExt`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L185) and [`SetModel.IsGenExt.exists_equiv_of`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L192) give existence and
   uniqueness.
 - *The generic ultrapower.* `M` is the range of a map `π` that sends each function of `V` with domain in `J` to the point that represents it in `V[J]` ([`SetModel.IsUltMap`](../../palomar/UltimateL/Challenge.lean#L588)). Theorem 2.1 includes the existence and the uniqueness of `π`.
@@ -256,6 +256,8 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 - Theorem 3.4: `j(Γ^∞)` is the value of `π` at a constant function.
 - Theorem 3.7: `Γ^∞` is computed in `V`, and the filter `J` is not mentioned (E16).
 - Corollary 3.8 has Remark 4.4 as a hypothesis, and Corollary 3.9 also the consistency hypothesis (E17).
+
+**Models.** ZFC as defined here has a countable model ([`SetModel.exists_countable_isZFC`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L101)), obtained from Mathlib's type of sets.
 
 **Hypotheses without an instance.** The project does not contain a model of ZFC with a supercompact, extendible or Woodin cardinal. Lean's logic has the strength of ZFC with inaccessible cardinals, so it does not prove that there is such a model, unless it is inconsistent.
 The theorems about these cardinals therefore say something only if such models exist, as in the paper. In the same way, the conditional theorems say something only if the assumed result is true.
