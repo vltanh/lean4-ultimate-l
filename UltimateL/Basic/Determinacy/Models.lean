@@ -276,11 +276,12 @@ theorem eq_inter (hM : IsTrans M) : Q = Vs (rk Q) ∩ M := SetModel.ext fun y =>
   exact ⟨fun hy => ⟨SetModel.rk_mem hy, hM _ h.mem _ hy⟩, fun ⟨h1, h2⟩ => (h.mem_iff_rk hM h2).2 h1⟩
 
 omit h in
-/-- Being a level is a property that levels recognize. -/
-theorem iff_of_mem {L : V} (hM : IsTrans M) (hL : IsLvl M L) (hQ : Q ∈ L) : IsLvl M Q ↔ IsLvl L Q := by
+/-- Being a level is a property that a level `L` recognizes, also for another set `M` that has the same subsets of the elements of `L`. -/
+theorem iff_of_full {M' L : V} (hL : IsLvl M' L) (hM : IsTrans M) (hLM : L ⊆ M) (hfull : ∀ x, x ∈ L → ∀ y, y ∈ M → y ⊆ x → y ∈ L) (hQ : Q ∈ L) :
+    IsLvl M Q ↔ IsLvl L Q := by
   constructor
   · intro h
-    have hsub : ∀ {x y : V}, x ⊆ y → y ∈ L → x ∈ M → x ∈ L := fun h1 h2 h3 => hL.full _ h2 _ h3 h1
+    have hsub : ∀ {x y : V}, x ⊆ y → y ∈ L → x ∈ M → x ∈ L := fun h1 h2 h3 => hfull _ h2 _ h3 h1
     have hF1 : ∀ s, s ∈ FinSeq Q → s ∈ L := fun s hs => by
       obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
       exact hsub hs.1 (hL.prod_mem (hL.nat_mem hk) hQ) (hM _ h.finSeq _ (mem_FinSeq.2 ⟨k, hk, hs⟩))
@@ -294,16 +295,19 @@ theorem iff_of_mem {L : V} (hM : IsTrans M) (hL : IsLvl M L) (hQ : Q ∈ L) : Is
       exact hM _ (hM _ h6 (upair c (Sat Q c)) (by simp [opair])) _ (by simp)
     refine isLvl_iff.2 ⟨hQ, hFL, hsub (y := prod (Vs omega) (power (FinSeq Q) ∩ L)) (fun p hp => ?_) (hL.prod_mem hL.codes (hL.pow _ hFL)) hS,
       hsub (y := prod Q Q) (fun p hp => ?_) (hL.prod_mem hQ hQ) hr, h1, h2, h3, ⟨g, hsub h4.1.1 (hL.prod_mem hQ hQ) hg, h4⟩,
-      fun y hy => h5 y (hM _ hL.mem _ hy)⟩
+      fun y hy => h5 y (hLM _ hy)⟩
     · obtain ⟨c, hc, rfl⟩ := (mem_lam).1 hp
       exact opair_mem_prod.2 ⟨hc, mem_inter.2 ⟨mem_power.2 (Sat_subset _ _), hsub (Sat_subset _ _) hFL (hSM c hc)⟩⟩
     · obtain ⟨x, hx, rfl⟩ := (mem_lam).1 hp
       exact opair_mem_prod.2 ⟨hx, h1 x hx⟩
   · intro h
     obtain ⟨hQL, hF, hS, hr, h1, h2, h3, ⟨g, hg, h4⟩, h5⟩ := isLvl_iff.1 h
-    have hLM := hM _ hL.mem
     refine isLvl_iff.2 ⟨hLM _ hQL, hLM _ hF, hLM _ hS, hLM _ hr, h1, h2, h3, ⟨g, hLM _ hg, h4⟩, fun y hy hyQ h6 => h5 y ?_ hyQ h6⟩
-    exact hL.full _ hQL _ hy hyQ
+    exact hfull _ hQL _ hy hyQ
+
+omit h in
+/-- Being a level is a property that levels recognize. -/
+theorem iff_of_mem {L : V} (hM : IsTrans M) (hL : IsLvl M L) (hQ : Q ∈ L) : IsLvl M Q ↔ IsLvl L Q := iff_of_full hL hM (hM _ hL.mem) hL.full hQ
 
 end IsLvl
 
