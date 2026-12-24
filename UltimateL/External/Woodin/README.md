@@ -7,12 +7,12 @@
 
 | Result | Where | In Lean | Status |
 | --- | --- | --- | --- |
-| Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`UltimateL.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708) | definition |
-| Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`UltimateL.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L760) | definition |
-| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](../../../palomar/UltimateL/Challenge.lean#L777) | assumed |
-| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](../../../palomar/UltimateL/Challenge.lean#L786) | assumed |
+| Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`UltimateL.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L687) | definition |
+| Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`UltimateL.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L739) | definition |
+| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](Sealing.lean#L24), proved in [`UltimateL.weakSealing`](../../Section3/Sealing2.lean#L56) | proved |
+| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](../../../palomar/UltimateL/Challenge.lean#L758) | assumed |
 
-The notes state both results without proof. Each is a proposition and a hypothesis of every theorem that uses it.
+The notes state both results without proof. Remark 4.4 is a proposition and a hypothesis of every theorem that uses it.
 
 ## The Lean statements and the source
 
@@ -20,15 +20,33 @@ The notes state both results without proof. Each is a proposition and a hypothes
   is a proper class of Woodin cardinals. Clauses (1) and (3) are not used.
 - **Remark 4.4.** The remark says that `V = Ultimate-L` implies that `L(Γ^∞, ℝ)` satisfies the axiom of choice, "and so" `P(ℝ) ∩ L(Γ^∞, ℝ) ≠ Γ^∞`. `NotSealed` is
   this second statement.
-- **The schema.** The second clause of `V = Ultimate-L` ranges over the `Σ₂` sentences. In [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708) it ranges over the sentences of the
+- **The schema.** The second clause of `V = Ultimate-L` ranges over the `Σ₂` sentences. In [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L687) it ranges over the sentences of the
   language. In a model with nonstandard natural numbers the formulation inside the theory also covers nonstandard sentences, so it implies the clause of
-  [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L708). Therefore `NotSealed` is at least as strong as the remark for that formulation. The proof of the remark applies the clause to one sentence.
+  [`IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L687). Therefore `NotSealed` is at least as strong as the remark for that formulation. The proof of the remark applies the clause to one sentence.
 
-## What a proof needs
+## The proof of Weak Sealing
 
-- **Weak Sealing.** The equality of the universally Baire sets of `V[H]` with the sets of reals of the derived model at `δ`, and the theorem that
-  `P(ℝ*) ∩ L(ℝ*, Hom*) = Hom*` when `δ` is a limit of Woodin cardinals and of `<δ`-strong cardinals (Steel, *The derived model theorem*, Theorem 8.3). The
-  report describes an argument for Theorem 3.7 that does not use Weak Sealing.
-- **Remark 4.4.** Theorem 2.7(1) of the notes: under `V = Ultimate-L` each real is ordinal definable in `L(A, ℝ)` for some universally Baire set `A`. Goldberg and
-  Hathaway give a proof ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9). It uses determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem. The rest is an
-  argument with the property of Baire: no well-order of the reals is universally Baire.
+The argument is the formalization's own, in [`WeakSealing.lean`](WeakSealing.lean). It takes Tower Sealing for the countable tower as a hypothesis, which is Theorem 3.4 of the paper, and it does not use derived models or
+determinacy. The proof of Theorem 3.4 does not use Weak Sealing.
+
+**The equality in `V`** ([`UltimateL.Woodin.sealed_of_towerSealing`](WeakSealing.lean#L372)). Let `δ` be supercompact, and suppose that a set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
+
+1. The sets of `L(ℝ, Γ^∞)` have codes: a finite sequence `A` of universally Baire sets, a finite sequence of ordinals and an element of `V_ω`. With the least ordinals, there is a counterexample `B₁` that is defined from `ℝ`, `Γ^∞`,
+   `A` and elements of `V_ω` ([`SetModel.exists_inBad`](../../Basic/SetTheory/ConstructibleCodes.lean#L292)).
+2. A failure of the property of Baire reflects below `δ`: there are an inaccessible `κ < δ` and a name `τ` of a real for `Col(ω, <κ)` such that the preimage of `B₁` in the space of the filters does not have the property of Baire
+   ([`SetModel.IsSupercompact.exists_failBP`](../../Basic/UniversallyBaire/CollapseReduction.lean#L232)).
+3. Take complementing trees for the sets in `A`. Let `Φ` say, about an extension by `Col(ω, <δ)`, that the real of `τ` belongs to the set defined as `B₁` from the projections of the trees. The conditions of `Col(ω, <κ)` that force `Φ`
+   give an open set `O` of filters. By the choice of `κ` and `τ`, the filters `g` for which `τ_g ∈ B₁` and `g ∈ O` are not equivalent are not covered by countably many nowhere dense sets.
+4. So the countable subsets of `V_κ` over which one of these filters is generic form a stationary set ([`SetModel.isStat_genSet`](../../Basic/UniversallyBaire/GenericPoints.lean#L269)), a condition of the countable tower at `δ`.
+5. Let `J` contain this condition. In the generic ultrapower `M` there is a filter `g` on `j(Col(ω, <κ))` with the two statements of 3 for `j(B₁)` and `j(O)` not equivalent, and such that `H₀ = {s : j(s) ∈ g}` is `V`-generic on `Col(ω, <κ)`
+   ([`UltimateL.Woodin.exists_filter`](WeakSealing.lean#L313)). By Tower Sealing `j(B₁)` is defined in `V[J]` as in 1, from the projections of the trees.
+6. For each condition `q` of `Col(ω, <δ)` with `q ↾ κ ∈ H₀` there is a generic filter `H ∋ q` that extends `H₀` such that `V[H]` has the reals and the universally Baire sets of `V[J]`. So `Φ` holds in `V[H]` if and only if
+   `τ_{H₀} ∈ j(B₁)` ([`UltimateL.Woodin.exists_levyCol_phi_iff`](WeakSealing.lean#L354)). Some condition of `H₀` forces `Φ`, or is `q ↾ κ` for a `q` that forces `¬Φ`. In both cases the two statements of 3 are equivalent for `g`, a contradiction.
+
+**The equality in `V[H]`** ([`UltimateL.Woodin.weakSealing_of_towerSealing`](WeakSealing.lean#L502)). By elementarity the equality holds in `M`, and by Tower Sealing in `V[J]`, since the two have the same ordinals and the same reals. Every condition of `Col(ω, <δ)` belongs to
+a generic filter `H` such that `V[H]` has the reals and the universally Baire sets of some `V[J]`. So no condition forces that the equality fails.
+
+## What a proof of Remark 4.4 needs
+
+Theorem 2.7(1) of the notes: under `V = Ultimate-L` each real is ordinal definable in `L(A, ℝ)` for some universally Baire set `A`. Goldberg and Hathaway give a proof ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9). It uses
+determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem. The rest is an argument with the property of Baire: no well-order of the reals is universally Baire.
