@@ -79,13 +79,13 @@ theorem FinSeq_subset_Vs_omega {s : V} (h : s ∈ FinSeq (Vs (omega : V))) : s �
   exact opair_mem_Vs isLim_omega (ord_mem_Vs isLim_omega ha) hb
 
 /-- The conditions on `R` and `Γ` under which the base of `L(R, Γ)` is coded by finitely many elements of `Γ`. -/
-structure IsBase (R Γ : V) : Prop where
+structure IsCodeBase (R Γ : V) : Prop where
   sub : ∀ A, A ∈ Γ → A ⊆ R
   univ : R ∈ Γ
   sing : ∀ x, x ∈ R → upair x x ∈ Γ
   fin : ∀ x, x ∈ R → x ⊆ Vs omega
 
-theorem mem_tc_base (h : IsBase R Γ) {z : V} (hz : z ∈ tc (upair (opair R Γ) (opair R Γ))) :
+theorem mem_tc_base (h : IsCodeBase R Γ) {z : V} (hz : z ∈ tc (upair (opair R Γ) (opair R Γ))) :
     z = opair R Γ ∨ z = upair R R ∨ z = upair R Γ ∨ z = Γ ∨ z ∈ Γ ∨ z ∈ R ∨ z ∈ Vs (omega : V) := by
   let T : V := upair (opair R Γ) (opair R Γ) ∪ (opair R Γ ∪ (upair R Γ ∪ (Γ ∪ (R ∪ Vs omega))))
   have hT : ∀ z, z ∈ T ↔ z = opair R Γ ∨ (z = upair R R ∨ z = upair R Γ) ∨ (z = R ∨ z = Γ) ∨ z ∈ Γ ∨ z ∈ R ∨ z ∈ Vs (omega : V) := fun z => by
@@ -95,7 +95,7 @@ theorem mem_tc_base (h : IsBase R Γ) {z : V} (hz : z ∈ tc (upair (opair R Γ)
     · exact .inl h
     · exact .inr (.inl h)
     · exact .inr (.inr (.inl h))
-    · exact .inr (.inr (.inr (.inr (.inl (h ▸ ‹IsBase R Γ›.univ)))))
+    · exact .inr (.inr (.inr (.inr (.inl (h ▸ ‹IsCodeBase R Γ›.univ)))))
     all_goals tauto
   · rw [hT] at hy ⊢
     rcases hy with rfl | (rfl | rfl) | (rfl | rfl) | hy | hy | hy
@@ -128,7 +128,7 @@ theorem num_inj {i j : ℕ} (h : (num i : V) = num j) : i = j := by
     rw [h] at h2; exact (mem_irrefl _ h2).elim
 
 /-- The elements of the base have codes. -/
-theorem exists_base_code (h : IsBase R Γ) {z : V} (hz : z ∈ tc (upair (opair R Γ) (opair R Γ))) :
+theorem exists_base_code (h : IsCodeBase R Γ) {z : V} (hz : z ∈ tc (upair (opair R Γ) (opair R Γ))) :
     ∃ B, B ∈ Γ ∧ ∀ A i, i ∈ Vs (omega : V) → app A i = B → ∃ k i', k ∈ Vs (omega : V) ∧ i' ∈ Vs (omega : V) ∧ cbase R Γ A k i' = z := by
   have hk : ∀ k : ℕ, (num k : V) ∈ Vs (omega : V) := fun k => ord_mem_Vs isLim_omega (num_mem_omega k)
   have hX : opair R Γ ∈ tc (upair (opair R Γ) (opair R Γ)) := subset_tc _ _ (by simp)
@@ -168,7 +168,7 @@ theorem exists_base_code (h : IsBase R Γ) {z : V} (hz : z ∈ tc (upair (opair 
 
 /-- **Codes.** For every element `z` of `L_α(R, Γ)` there are finite sets `a ⊆ Γ` and `b ⊆ α` such that `z` has a code in `V_ω` for all finite sequences `A` and `ζ` that enumerate at
 least the elements of `a` and `b`. -/
-theorem exists_code (h : IsBase R Γ) {α : V} (hα : IsOrd α) : ∀ z, z ∈ Lv (opair R Γ) α → ∃ a, a ∈ fins Γ ∧ ∃ b, b ∈ fins α ∧ ∀ A ζ,
+theorem exists_code (h : IsCodeBase R Γ) {α : V} (hα : IsOrd α) : ∀ z, z ∈ Lv (opair R Γ) α → ∃ a, a ∈ fins Γ ∧ ∃ b, b ∈ fins α ∧ ∀ A ζ,
     (∀ B, B ∈ a → ∃ i, i ∈ (omega : V) ∧ app A i = B) → (∀ ξ, ξ ∈ b → ∃ i, i ∈ (omega : V) ∧ app ζ i = ξ) → ∃ c, c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = z := by
   refine mem_induction (P := fun α => IsOrd α → ∀ z, z ∈ Lv (opair R Γ) α → ∃ a, a ∈ fins Γ ∧ ∃ b, b ∈ fins α ∧ ∀ A ζ,
     (∀ B, B ∈ a → ∃ i, i ∈ (omega : V) ∧ app A i = B) → (∀ ξ, ξ ∈ b → ∃ i, i ∈ (omega : V) ∧ app ζ i = ξ) → ∃ c, c ∈ Vs (omega : V) ∧ cval R Γ A ζ c = z) (by prove_def)
@@ -289,7 +289,7 @@ theorem IsLow.unique (hm : m ∈ (omega : V)) {θ θ' ζ ζ' : V} (h : IsLow R �
     exact (mem_irrefl _ (this ▸ h4)).elim
 
 /-- **A counterexample without ordinals.** If some subset of `R` in `L(R, Γ)` is not in `Γ`, then there is one of the form `{y : InBad R Γ A c m y}`. -/
-theorem exists_inBad (h : IsBase R Γ) {B : V} (hB : InL (opair R Γ) B) (hBR : B ⊆ R) (hBΓ : B ∉ Γ) :
+theorem exists_inBad (h : IsCodeBase R Γ) {B : V} (hB : InL (opair R Γ) B) (hBR : B ⊆ R) (hBΓ : B ∉ Γ) :
     ∃ N, N ∈ (omega : V) ∧ ∃ A c m, IsFunc A N Γ ∧ c ∈ Vs (omega : V) ∧ m ∈ (omega : V) ∧ ∀ B', (∀ y, y ∈ B' ↔ InBad R Γ A c m y) → B' ⊆ R ∧ B' ∉ Γ := by
   obtain ⟨α, hα, hB⟩ := hB
   obtain ⟨a, ha, b, hb, h1⟩ := exists_code h hα B hB

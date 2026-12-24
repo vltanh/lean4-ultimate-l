@@ -1,12 +1,13 @@
 module
 
+public import UltimateL.Basic.Forcing.BoxExtension
 public import UltimateL.Basic.SetTheory.ConstructibleCodes
 public import UltimateL.Basic.StationaryTower.ImageOfTrees
 public import UltimateL.Basic.StationaryTower.SymmetricExtension
 public import UltimateL.Basic.UniversallyBaire.Agreement
 public import UltimateL.Basic.UniversallyBaire.CollapseReduction
 public import UltimateL.Basic.UniversallyBaire.GenericPoints
-public import UltimateL.External.Woodin.Defs
+public import UltimateL.External.Woodin.Sealing
 
 /-!
 # Weak Sealing from Tower Sealing
@@ -20,7 +21,7 @@ namespace UltimateL.Woodin
 
 open SetModel NameSpace
 
-universe u
+universe u v
 
 variable {V : Type u} [L.Structure V] [IsZFC V]
 
@@ -52,7 +53,7 @@ theorem isUB_of_isOpenR_compl {C : V} (hC : C ⊆ Rl V) (h : IsOpenR (Rl V \ C))
     exact ⟨fun ⟨h1, h2⟩ => ⟨h1, hf.1.app_mem h1, fun h3 => h2 ⟨h1, h3⟩⟩, fun ⟨h1, _, h3⟩ => ⟨h1, fun h4 => h3 h4.2⟩⟩]
   exact hf.2 _ h
 
-theorem isBase_uBs : IsBase (Rl V) (uBs V) where
+theorem isCodeBase_uBs : IsCodeBase (Rl V) (uBs V) where
   sub A hA := (mem_uBs.1 hA).1
   univ := mem_uBs.2 (isUB_of_isOpenR_compl (Subset.refl _) ⟨fun x hx => (mem_sdiff.1 hx).1, fun x hx => ((mem_sdiff.1 hx).2 (mem_sdiff.1 hx).1).elim⟩)
   sing x hx := mem_uBs.2 (isUB_of_isOpenR_compl (fun z hz => (mem_upair.1 hz).elim (· ▸ hx) (· ▸ hx)) ⟨fun y hy => (mem_sdiff.1 hy).1, fun y hy => by
@@ -353,7 +354,7 @@ theorem sealed_of_towerSealing [Countable V] (hδ : IsSupercompact δ) (hW : Man
   refine ⟨fun hB => ⟨inL_of_isUB hB, hB.1⟩, fun ⟨hB, hBR⟩ => ?_⟩
   by_contra hBU
   -- the least counterexample, with a code
-  obtain ⟨N, hN, A, c, m, hA, hc, hm, hB'⟩ := exists_inBad isBase_uBs hB hBR fun h => hBU (mem_uBs.1 h)
+  obtain ⟨N, hN, A, c, m, hA, hc, hm, hB'⟩ := exists_inBad isCodeBase_uBs hB hBR fun h => hBU (mem_uBs.1 h)
   have hmR : ∀ y, InBad (Rl V) (uBs V) A c m y → y ∈ Rl V := fun y ⟨θ, ζ, h1, h2⟩ => h1.2.1.2.1 y h2
   let B₁ : V := sep (Rl V) fun y => InBad (Rl V) (uBs V) A c m y
   have hB₁ : ∀ y, y ∈ B₁ ↔ InBad (Rl V) (uBs V) A c m y := fun y => (mem_sep).trans (and_iff_right_of_imp (hmR y))
@@ -445,5 +446,73 @@ theorem sealed_of_towerSealing [Countable V] (hδ : IsSupercompact δ) (hW : Man
     obtain ⟨r, -, h9, h10⟩ := hgF.2.2.2 _ _ hs htg
     exact ((up_j_iff (P := fun _ c => ∀ s, s ∈ c 0 → ∀ s', s' ∈ c 1 → ¬ ∃ r, Le (c 2) (c 3) r s ∧ Le (c 2) (c 3) r s') (by unfold Le; prove_up) (J.uf (.countable hl)) ![O, O', colP κ, colR κ]).2
       hinc s hsO _ (hjmem _ _ ht) ⟨r, h9, h10⟩).elim
+
+/-! ### Sealing in extensions -/
+
+/-- `Γ` is the set of the sets of reals of `L(R, Γ)`, where `R` is taken as the set of the reals. -/
+def SealedAt {V : Type u} [L.Structure V] [IsZFC V] (R Γ : V) : Prop := ∀ A, A ∈ Γ ↔ InL (opair R Γ) A ∧ A ⊆ R
+
+theorem sealed_iff {V : Type u} [L.Structure V] [IsZFC V] : Sealed V ↔ SealedAt (Rl V) (uBs V) :=
+  forall_congr' fun A => by rw [mem_uBs]
+
+theorem UP.sealed : UP.{u} fun A (_ : Fin 0 → A) => Sealed A := by
+  unfold Sealed InL; prove_up
+
+/-- The equality `Γ = L(R, Γ) ∩ P(R)` is absolute between transitive models with the same ordinals. -/
+theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [IsZFC U] (e : EndEmb W U)
+    (he : ∀ α : U, IsOrd α → ∃ β, e β = α) {R Γ : W} : SealedAt (e R) (e Γ) ↔ SealedAt R Γ := by
+  unfold SealedAt
+  rw [← e.map_opair]
+  constructor
+  · intro h A
+    have := h (e A)
+    rwa [e.mem_iff, e.inL_iff he, e.subset_iff] at this
+  · intro h A
+    constructor
+    · intro hA
+      obtain ⟨A, hA', rfl⟩ := e.mem_map.1 hA
+      rw [e.inL_iff he, e.subset_iff]; exact (h A).1 hA'
+    · rintro ⟨h1, h2⟩
+      obtain ⟨A, rfl⟩ := e.exists_of_inL he h1
+      rw [e.inL_iff he] at h1
+      rw [e.mem_iff]; exact (h A).2 ⟨h1, e.subset_iff.1 h2⟩
+
+/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2); `woodin:weak-sealing`), from Tower Sealing for the countable tower. -/
+theorem weakSealing_of_towerSealing (hTS : ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V) (hl : IsLim δ), IsSupercompact δ → ManyWoodin V →
+    ∀ (J : Generic (towerQ δ hl)) (π : (J.uf (.countable hl)).Ult → J.Ext), J.IsCollapse (.countable hl) π → π ((J.uf (.countable hl)).j (uBs V)) = uBs J.Ext) : WeakSealing.{u} := by
+  intro V _ _ _ δ hδ hW G hG W _ _ i hi
+  have hl : IsLim δ := hδ.isInacc.1.1
+  have hS : HasStrongEmb δ := hδ.isWoodin.hasStrongEmb
+  have hsup : ∀ ρ, ρ ∈ δ → ∃ η, η ∈ δ ∧ ρ ∈ η ∧ HasStrongEmb η := fun ρ hρ => let ⟨η, h1, h2, h3⟩ := hδ.exists_isWoodin hρ; ⟨η, h1, h2, h3.hasStrongEmb⟩
+  have hV : Sealed V := sealed_of_towerSealing hδ hW hl fun J π hπ => hTS V δ hl hδ hW J π hπ
+  have key : ∀ G : Generic (levyCol δ), Sealed G.Ext := fun G => by
+    by_contra h
+    -- a condition that forces the negation, and an extension by the tower that contains it
+    obtain ⟨q, hq, h1⟩ := UP.sealed.not.exists_forced G ![] h
+    obtain ⟨J, -⟩ := exists_generic (towerQ δ hl) (towerQ δ hl).isPoset.1.choose_spec
+    obtain ⟨π, hπ⟩ := Generic.exists_isCollapse hl hS J
+    obtain ⟨ℍ, K, H, E, hqH, hE, h2, h3⟩ := J.exists_levyCol hS hsup (G.mem_P hq)
+    refine h1 H hqH ?_
+    have hJ : EndEmb.Carries J.chkEmb K.chkEmb E := h2
+    have hH : EndEmb.Carries H.chkEmb E K.chkEmb := h3
+    have hKO : ∀ α : K.Ext, IsOrd α → ∃ β, K.chkEmb β = α := fun α hα => K.exists_eq_chk_of_isOrd hα
+    have hEO : ∀ α : K.Ext, IsOrd α → ∃ β, E β = α := fun α hα => by
+      obtain ⟨β, rfl⟩ := hKO α hα
+      obtain ⟨γ, rfl⟩ := J.exists_eq_chk_of_isOrd (K.chkEmb.isOrd_iff.1 hα)
+      exact ⟨_, hE γ⟩
+    have hR : E (Rl H.Ext) = K.chkEmb (Rl J.Ext) := SetModel.ext fun z => ⟨EndEmb.map_Rl_subset hH z, EndEmb.map_Rl_subset hJ z⟩
+    -- elementarity gives the equality in the ultrapower, and Tower Sealing in `V[J]`
+    have h4 := sealed_iff.1 ((up_j_iff UP.sealed (J.uf (.countable hl)) ![]).2 hV)
+    have h5 : (J.uf (.countable hl)).j (uBs V) = uBs _ := (up_j_iff (P := fun M c => c 0 = uBs M) (by prove_up) (J.uf (.countable hl)) ![uBs V]).2 rfl
+    have h6 : (J.uf (.countable hl)).j (Rl V) = Rl _ := (up_j_iff (P := fun M c => c 0 = Rl M) (by prove_up) (J.uf (.countable hl)) ![Rl V]).2 rfl
+    rw [← h5, ← h6, ← sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd, hπ.emb_apply, hπ.emb_apply, hπ.j_Rl hS, hTS V δ hl hδ hW J π hπ] at h4
+    -- the reals and the universally Baire sets of `V[J]` and `V[H]` are the same
+    rw [← sealedAt_iff K.chkEmb hKO, ← hR, ← H.map_uBs_eq J hW hE hH hJ, sealedAt_iff E hEO] at h4
+    exact sealed_iff.2 h4
+  have hG' : IsGen (levyCol δ).P (levyCol δ).R G := hG
+  obtain ⟨e, -⟩ := IsGenExt.exists_equiv (G := hG'.generic) hi
+  obtain ⟨φ, hφ⟩ := UP.sealed.{u}
+  have h1 := (realize_equiv e φ (![] : Fin 0 → _)).2 ((hφ ⟨hG'.generic.Ext⟩ ![]).1 (key hG'.generic))
+  exact (hφ ⟨W⟩ fun k => e (![] k)).2 h1
 
 end UltimateL.Woodin
