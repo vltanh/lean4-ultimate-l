@@ -10,7 +10,9 @@ public import UltimateL.Basic.SetTheory.ClassStructure
 
 `IsGen P R G` says that `G` is a `V`-generic filter on the poset `(P, R)`. `IsGenExt G W i` says that `W`, with the embedding
 `i : V → W`, is the generic extension `V[G]`: the least transitive model of ZFC that contains `V` and `G`. The extension `G.Ext` built from
-names has this property (`Generic.isGenExt`), and every model with the property is isomorphic to it over `V` (`IsGenExt.equiv`).
+names has this property when `V` is a model of ZFC (`Generic.isGenExt`), and every model with the property is isomorphic to it over `V`
+(`IsGenExt.exists_equiv`). If `V` is a model of ZF, then `G.Ext` is the least transitive model of ZF that contains `V` and `G`
+(`Generic.mem_of_isZF`).
 -/
 
 @[expose] public section

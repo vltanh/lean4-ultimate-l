@@ -5,7 +5,7 @@ public import UltimateL.Basic.SetTheory.Naturals
 /-!
 # Replacement and recursion on membership
 
-In a model of ZFC, for operations `F` on the model that are definable with parameters:
+In a model of ZF, for operations `F` on the model that are definable with parameters:
 
 * `repl x F` is the set of the `F y`, `y ∈ x`, and `lam x F` the function `y ↦ F y` on `x`;
 * `recV H` is the operation defined by recursion on membership from `H`:

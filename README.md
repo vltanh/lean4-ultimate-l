@@ -98,7 +98,7 @@ The files for the [Palomar](https://palomar-registry.org) registry are in [`palo
 
 | Directory | Contents |
 | --- | --- |
-| [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZFC: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets |
+| [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZF, and of ZFC where choice is used: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets |
 | [`UltimateL/External/`](UltimateL/External) | the cited results, by source |
 | [`UltimateL/Section2/`](UltimateL/Section2), [`UltimateL/Section3/`](UltimateL/Section3) | the paper |
 | [`palomar/UltimateL/`](palomar/UltimateL) | the Challenge, the Solution and their configuration |

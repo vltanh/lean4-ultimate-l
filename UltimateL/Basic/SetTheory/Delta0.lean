@@ -6,7 +6,7 @@ public import UltimateL.Basic.SetTheory.Uniform
 /-!
 # Predicates given by formulas of the Lévy hierarchy
 
-`D0 P`, `S1 P` and `P2 P` say that one `Δ₀`, `Σ₁` or `Π₂` formula defines the predicate `P` in all models of ZFC. The tactic
+`D0 P`, `S1 P` and `P2 P` say that one `Δ₀`, `Σ₁` or `Π₂` formula defines the predicate `P` in all models of ZF. The tactic
 `prove_d0` proves goals `D0 P` for predicates that are written with bounded quantifiers whose bounds are variables.
 -/
 

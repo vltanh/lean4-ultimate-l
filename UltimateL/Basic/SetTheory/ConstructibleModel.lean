@@ -20,7 +20,7 @@ universe u
 
 variable {V : Type u} [L.Structure V]
 
-section Z
+section ZF
 
 variable [IsZF V] {X : V}
 
@@ -210,6 +210,6 @@ instance isZF_inL (X : V) : IsZF (classSub (InL X)) := by
       rw [hfun x hx y ⟨y', h2⟩ hxy ((hF2 x ⟨y', h2⟩).1 h3)]
       exact h y' hy' h2 }
 
-end Z
+end ZF
 
 end SetModel

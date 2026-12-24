@@ -198,8 +198,6 @@ theorem clp_mem {R D H T e : V} (hR : IsMdl R) (hRc : CollW R) (hT : IsTrans T) 
   · rintro ⟨-, x, hx, rfl⟩
     exact ⟨_, he.app_mem hx, key x hx⟩
 
-/-! ### The step of the copying argument -/
-
 end ZF
 
 section ZFC
@@ -236,6 +234,8 @@ namespace CopyCtx
 variable {X M W E P B C N v σ R W' E' P' B' C' N' v' τ : V} (h : CopyCtx X M W E P B C N v σ R W' E' P' B' C' N' v' τ)
 
 include h
+
+/-! ### The step of the copying argument -/
 
 /-- The copied map on a level `T` of the ultrapower can be realized with a target that belongs to the model `R'` that contains the extender. The set
 `D` bounds the agreement of the map with `τ`. -/

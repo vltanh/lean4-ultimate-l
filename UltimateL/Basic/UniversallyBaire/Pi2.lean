@@ -6,7 +6,7 @@ public import UltimateL.Basic.SetTheory.Delta0
 /-!
 # Universal Baireness as a `Π₂` property
 
-One `Π₂` formula says in every model of ZFC that all elements of `a` are universally Baire sets of reals
+One `Π₂` formula says in every model of ZF that all elements of `a` are universally Baire sets of reals
 (`exists_pi2_isUB`). The set `ℝ` is not a parameter: a function into the reals is given by a set of functions from `ω` to
 `ω` that contains its values, and `ω` is determined by a `Δ₀` formula.
 -/
@@ -133,7 +133,7 @@ theorem d0_mat : D0.{u} fun _ (c : Fin 10 → _) => Mat (c 0) (c 1) (c 2) (c 3) 
 
 end UBForm
 
-/-- One `Π₂` formula says in all models of ZFC that the elements of a set are universally Baire sets of reals.
+/-- One `Π₂` formula says in all models of ZF that the elements of a set are universally Baire sets of reals.
 
 Departure from the paper: the paper's formula has `ℝ` as a second parameter. The formula here has none, so the statement is slightly stronger, and the equality
 `j(ℝ) = ℝ` of `V[J]` is not needed for the first inclusion of Tower Sealing. -/

@@ -293,7 +293,7 @@ theorem DT2.of_mem (h : DP2 (fun c : Fin (n + 1) → V => c (Fin.last n) ∈ f (
 
 end Z
 
-section ZFC
+section ZF
 
 variable [IsZF V] [IsZF W] {f g : (Fin n → V) → V} {f' g' : (Fin n → W) → W}
 
@@ -327,7 +327,7 @@ variable [IsZF V] [IsZF W] {f g : (Fin n → V) → V} {f' g' : (Fin n → W) �
     fun c => (recRel_iff (hH.dt'.closed₂ (t := fun i _ => Fin.init c i) (fun _ => .const _) (.var 0)
       (.var 1))).symm
 
-end ZFC
+end ZF
 
 /-! ### Notions with one, two or three arguments -/
 

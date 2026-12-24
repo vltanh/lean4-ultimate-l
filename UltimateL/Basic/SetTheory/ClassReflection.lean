@@ -99,7 +99,7 @@ theorem DP.exists_lift {N : V → Prop} (hN : DP fun c : Fin 1 → V => N (c 0))
     refine iff_of_eq (congrArg _ (funext fun i => ?_))
     refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
 
-section Z
+section ZF
 
 variable [IsZF V]
 
@@ -181,6 +181,6 @@ theorem exists_reflecting_op_class {N : V → Prop} (hN : DP fun c : Fin 1 → V
     · intro h x hx
       exact (hφ _ (hs x hx)).2 (h x (hm.1 hx).2)
 
-end Z
+end ZF
 
 end SetModel

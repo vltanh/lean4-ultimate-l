@@ -117,7 +117,7 @@ theorem realize_rel' {n l : ℕ} (r : Rel l) (ts : Fin l → L.Term (Empty ⊕ F
   exact iff_of_eq (congrArg (Structure.RelMap (L := L) (M := V) Rel.mem) (funext fun i => by
     fin_cases i <;> rfl))
 
-section Z
+section ZF
 
 variable [IsZF V]
 
@@ -534,6 +534,6 @@ theorem exists_reflects {δ α₀ : V} (hδ : IsReg δ) (hα₀ : IsOrd α₀)
   obtain ⟨Θ, h1, h2, h3, h4⟩ := exists_closed_stage hδ hα₀ hG hGo
   exact ⟨Θ, h1, h2, h4, h Θ h1 h3⟩
 
-end Z
+end ZF
 
 end SetModel

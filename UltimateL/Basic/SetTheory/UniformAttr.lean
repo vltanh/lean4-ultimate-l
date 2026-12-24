@@ -8,7 +8,7 @@ public meta import Lean.Meta.Tactic.Apply
 # The tactic `prove_up`
 
 `prove_up` proves goals `UP P` and `UT f` of `UltimateL.Basic.SetTheory.Uniform`: that one formula defines a
-predicate or a function in all models of ZFC. It works as `prove_def` does, with the lemmas tagged `@[defnu]`.
+predicate or a function in all models of ZF. It works as `prove_def` does, with the lemmas tagged `@[defnu]`.
 -/
 
 public meta section
@@ -116,7 +116,7 @@ def stepU (g : MVarId) : MetaM (List MVarId) := g.withContext do
   if let some e' := e' then return [← g.replaceTargetDefEq (mkApp tgt.appFn! e')]
   throwError "prove_up: no rule for{indentExpr tgt}"
 
-/-- Proves that one formula defines a predicate or a function in all models of ZFC. -/
+/-- Proves that one formula defines a predicate or a function in all models of ZF. -/
 elab "prove_up" : tactic => do
   let mut goals := [← getMainGoal]
   let mut fuel := 20000

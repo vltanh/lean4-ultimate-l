@@ -8,8 +8,8 @@ public meta import UltimateL.Basic.SetTheory.UniformAttr
 /-!
 # Notions defined by one formula in all models
 
-`UP P` says that one formula without parameters defines the predicate `P` in every model of ZFC, and `UT f` that one
-formula defines the graph of `f` in every model. A condition of a forcing notion can force a notion of this kind, and the
+`UP P` says that one formula without parameters defines the predicate `P` in every model of ZF, and `UT f` that one
+formula defines the graph of `f` in every model. So the formula has the same meaning in a model of ZFC and in its inner models of ZF, such as `L(X)`. A condition of a forcing notion can force a notion of this kind, and the
 forced statement can be transferred to another model.
 -/
 
@@ -21,7 +21,7 @@ namespace SetModel
 
 universe u
 
-/-- A model of ZFC. -/
+/-- A model of ZF. -/
 structure ZModel : Type (u + 1) where
   /-- The universe of the model. -/
   carrier : Type u

@@ -272,9 +272,7 @@ theorem exists_sel {M D Γ U U' s X F G : V} (hM : IsMdl M) (hwd : WD M D) (hU :
     exact ⟨g, hg, h6, h8⟩
   · exact ⟨∅, ∅, ∅, Y₂, hY₂, hD.1.empty_mem, hD.1.empty_mem, fun f hf => (h5 ⟨f, hf⟩).elim⟩
 
-/-! ### The first ultrapower -/
-
-/-! ### The second ultrapower -/
+/-! ### The relation of the second ultrapower -/
 
 /-- The bounded form of the relation between the type of `⟨f, ∅, D, Γ⟩` in `F(g)` over `T` and the set `t`, for a `g ∈ X` that is related to `f`. -/
 def LowerW (o W L D Γ T X F s f t : V) : Prop := ∃ g, g ∈ X ∧ GmW Γ s f g ∧ ∃ α, α ∈ L ∧ α = app F g ∧ HgtW o W L D Γ f α ∧ ∃ e, e ∈ L ∧ (∀ z, z ∉ e) ∧ TypW o W L D Γ T α f e t
@@ -312,6 +310,8 @@ end ZF
 section ZFC
 
 variable [IsZFC V]
+
+/-! ### The first ultrapower -/
 
 /-- **The first ultrapower of a round.** The model `O` belongs to the record `(K, K', g)` of an earlier round, and `F` is the function of this round in the present model
 `M`. An extender of `M` stretches the types over `K`, and `O` is replaced by its ultrapower `N`, which contains a `g'` that is related to the image of `g` and
@@ -356,6 +356,8 @@ theorem round₁ {O M D D' Γ Γ' Z' R' c c' U U' s X F G K K' g w : V} (hO : MC
   have hCD : C ⊆ app (ultEmb O K v) D' := fun x hx => hD''.1.trans _ (hi.map_mem (h6 hO.D_mem_c) hO.mdl.trans hKe.1) _ (hE.sub_app hN x hx)
   exact (Hgt.new_iff hM hNM hH.1 (hCD _ hHC) hF₁.1 (hi.map_hgt hO.mdl (hO.hgt hgc)) (Tp_eq_of_subset (hC.1.trans _ hHC) h5.symm) hT'H
     (hH.1.trans _ hKH _ hs) (hH.1.full _ hT'H _ huD (hu ▸ Tp_subset _ _ _))).1 ⟨f, hfg, hu⟩
+
+/-! ### The second ultrapower -/
 
 /-- **The second ultrapower of a round.** The model `O` is the ultrapower of the first half, and it contains a `g'` that has the type of almost all `f` in `M`. An extender of
 `O` stretches the types over `T`, and `M` is replaced by its ultrapower `N`, which contains the function `F'` of the round. -/

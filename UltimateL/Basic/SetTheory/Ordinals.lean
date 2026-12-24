@@ -7,7 +7,7 @@ public import UltimateL.Basic.SetTheory.Recursion
 
 An ordinal is a transitive set of transitive sets. The file proves that the ordinals are linearly
 ordered by membership, defines the rank `rk x` and the levels `Vs α` of the cumulative hierarchy in a
-model of ZFC, and derives the collection schema (`exists_collection`).
+model of ZF, and derives the collection schema (`exists_collection`).
 -/
 
 @[expose] public section
@@ -174,7 +174,7 @@ end Z
 
 /-! ### Rank and the cumulative hierarchy -/
 
-section ZFC
+section ZF
 
 variable [IsZF V]
 
@@ -310,6 +310,6 @@ theorem rk_notMem (A : V) : rk A ∉ A := fun h => by
   rw [rk_ord (isOrd_rk A)] at this
   exact mem_irrefl _ this
 
-end ZFC
+end ZF
 
 end SetModel

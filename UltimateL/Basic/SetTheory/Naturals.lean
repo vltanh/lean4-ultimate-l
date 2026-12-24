@@ -6,8 +6,8 @@ public import UltimateL.Basic.SetTheory.Sets
 # Natural numbers of a model, transitive closures, and induction on membership
 
 `ω` is the least set that contains `∅` and is closed under `x ↦ x ∪ {x}`. Recursion along `ω` and
-replacement show that in a model of ZFC every set is an element of a transitive set, so that a model
-of ZFC satisfies the laws of `IsZT`.
+replacement show that in a model of ZF every set is an element of a transitive set, so that a model
+of ZF satisfies the laws of `IsZT`.
 -/
 
 @[expose] public section
@@ -131,7 +131,7 @@ theorem IterUnion.unique {x n : V} (hn : n ∈ (omega : V)) :
     obtain ⟨v', hv', rfl⟩ := key t' h'
     rw [ih v v' hv hv']
 
-/-- In a model of ZFC every set is an element of a transitive set. -/
+/-- In a model of ZF every set is an element of a transitive set. -/
 instance (priority := 100) IsZF.isZT : IsZT V where
   trans x := by
     obtain ⟨b, hb⟩ := IsZF.replacement (fun n t => IterUnion x n t) (by prove_def) omega

@@ -6,7 +6,7 @@ public import UltimateL.Basic.SetTheory.Uniform
 # Replacement and recursion by one formula in all models
 
 The calculus of `UltimateL.Basic.SetTheory.Uniform` for the operations `repl` and `recV`: when one formula defines the
-function that is iterated, one formula defines the operation in all models of ZFC.
+function that is iterated, one formula defines the operation in all models of ZF.
 -/
 
 @[expose] public section
