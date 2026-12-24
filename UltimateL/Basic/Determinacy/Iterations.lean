@@ -133,6 +133,79 @@ theorem exists_root : ∃ h₀, ItInv A B D Γ Z c Y ν l ∅ h₀ := by
   · exact (hi0 (h3 hi)).elim
   · exact (succ_ne_empty m hm.symm).elim
 
+/-- The rounds for `s` can be extended by a round for `s ⌢ a`. -/
+theorem exists_next {s H₀ a : V} (hs : s ∈ FinSeq S) (hh : ItInv A B D Γ Z c Y ν l s H₀) (ha : a ∈ S) : ∃ x, ItInv A B D Γ Z c Y ν l (snoc s a) (snoc H₀ x) := by
+  obtain ⟨hk, hsf⟩ := mem_FinSeq_dom hs
+  have hs' := snoc_mem_FinSeq hs ha
+  have hd := dom_snoc hs ha
+  have hrst : ∀ {i}, i ∈ succ (dom s) → rst (snoc s a) i = rst s i := fun {i} hi => rst_snoc_of_subset hs ha <| by
+    rcases mem_succ.1 hi with h1 | rfl
+    exacts [(isOrd_of_mem_omega hk).1 _ h1, fun _ hz => hz]
+  have hself : rst (snoc s a) (succ (dom s)) = snoc s a := (isFunc_snoc hsf ha).rst_self
+  have hl : app l (snoc s a) ∈ succ (dom s) := hd ▸ h.l_mem _ hs' (hd ▸ succ_ne_empty _)
+  obtain ⟨M', j', u', O', e', g', K₁, K₁', w', G', C, W, E, v, H, T, C', W', E', v', h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ :=
+    h.step (O := fun i => (app H₀ i)⟪3⟫) (e := fun i => (app H₀ i)⟪4⟫) (g := fun i => (app H₀ i)⟪5⟫) (K := fun i => (app H₀ i)⟪6⟫) (K' := fun i => (app H₀ i)⟪7⟫)
+      (w := fun i => (app H₀ i)⟪8⟫) (G := fun i => (app H₀ i)⟪9⟫) hs' hd hk hh.ge hh.func hh.recs (fun i hi => by rw [hrst hi]; exact hh.rel i hi) hh.mono
+      (fun i hi hi0 => by rw [hrst hi]; exact hh.low i hi hi0)
+  let st : V := vc ![M', j', u', O', e', g', K₁, K₁', w', G', C, W, E, v, H, T, C', W', E', v']
+  have hf : ∀ (i : ℕ) (hi : i < 20), st⟪i⟫ = ![M', j', u', O', e', g', K₁, K₁', w', G', C, W, E, v, H, T, C', W', E', v'] ⟨i, hi⟩ := fun i hi => app_vc' _ i hi
+  have e0 : st⟪0⟫ = M' := (hf 0 (by decide)).trans rfl
+  have e1 : st⟪1⟫ = j' := (hf 1 (by decide)).trans rfl
+  have e2 : st⟪2⟫ = u' := (hf 2 (by decide)).trans rfl
+  have e3 : st⟪3⟫ = O' := (hf 3 (by decide)).trans rfl
+  have e4 : st⟪4⟫ = e' := (hf 4 (by decide)).trans rfl
+  have e5 : st⟪5⟫ = g' := (hf 5 (by decide)).trans rfl
+  have e6 : st⟪6⟫ = K₁ := (hf 6 (by decide)).trans rfl
+  have e7 : st⟪7⟫ = K₁' := (hf 7 (by decide)).trans rfl
+  have e8 : st⟪8⟫ = w' := (hf 8 (by decide)).trans rfl
+  have e9 : st⟪9⟫ = G' := (hf 9 (by decide)).trans rfl
+  have e10 : st⟪10⟫ = C := (hf 10 (by decide)).trans rfl
+  have e11 : st⟪11⟫ = W := (hf 11 (by decide)).trans rfl
+  have e12 : st⟪12⟫ = E := (hf 12 (by decide)).trans rfl
+  have e13 : st⟪13⟫ = v := (hf 13 (by decide)).trans rfl
+  have e14 : st⟪14⟫ = H := (hf 14 (by decide)).trans rfl
+  have e15 : st⟪15⟫ = T := (hf 15 (by decide)).trans rfl
+  have e16 : st⟪16⟫ = C' := (hf 16 (by decide)).trans rfl
+  have e17 : st⟪17⟫ = W' := (hf 17 (by decide)).trans rfl
+  have e18 : st⟪18⟫ = E' := (hf 18 (by decide)).trans rfl
+  have e19 : st⟪19⟫ = v' := (hf 19 (by decide)).trans rfl
+  clear hf
+  generalize st = st at e0 e1 e2 e3 e4 e5 e6 e7 e8 e9 e10 e11 e12 e13 e14 e15 e16 e17 e18 e19
+  obtain ⟨X, hX, hhX⟩ := hh.fn.exists_isFunc st
+  have hold : ∀ {i}, i ∈ succ (dom s) → app (snoc H₀ st) i = app H₀ i := fun hi => app_snoc_of_mem hhX hX hi
+  have hnew : app (snoc H₀ st) (succ (dom s)) = st := app_snoc_last hhX hX
+  have hcase : ∀ {i : V}, i ∈ succ (succ (dom s)) → i ∈ succ (dom s) ∨ i = succ (dom s) := fun hi => mem_succ.1 hi
+  refine ⟨st, ⟨?_, ?_, ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi hi0 => ?_, fun m hm => ?_⟩⟩ <;> rw [hd] at *
+  · exact (isFunc_snoc hhX hX).isFn
+  · rw [hnew, e0, e1]; exact h3
+  · rw [hnew, e1, e2]; exact h4
+  · rcases hcase hi with hi | rfl
+    · rw [hold hi]; exact hh.recs i hi
+    · rw [hnew, e3, e4, e5, e6, e7, e8, e9]; exact h5
+  · rw [hnew, e0, e1, e2]
+    rcases hcase hi with hi | rfl
+    · rw [hold hi]; exact (h7 i hi).1
+    · rw [hnew, hself, e3, e7, e8, e9]; exact h6
+  · rw [hnew, e9]
+    rcases hcase hi with hi | rfl
+    · rw [hold hi]; exact .inr (h7 i hi).2
+    · rw [hnew, e9]; exact .inl rfl
+  · rw [hnew, e1, e2]
+    rcases hcase hi with hi | rfl
+    · exact h9 i hi hi0
+    · rw [hself]; exact h8
+  · obtain rfl : dom s = m := succ_inj hm
+    rw [hnew, hold (mem_succ.2 (.inr rfl)), hold hl]
+    refine ⟨?_, ?_⟩
+    · rw [e3, e4, e5, e10, e11, e12, e13, e14, e15]; exact h1
+    · rw [e0, e1, e2, e3, e4, e9, e14, e15, e16, e17, e18, e19]; exact h2
+
+/-- **The rounds for all finite sequences.** -/
+theorem exists_iterations : ∃ F, IsFn F (FinSeq S) ∧ ∀ s, s ∈ FinSeq S → ItInv A B D Γ Z c Y ν l s (app F s) ∧ ∀ a, a ∈ S → ∃ x, app F (snoc s a) = snoc (app F s) x := by
+  obtain ⟨h₀, h0⟩ := h.exists_root
+  obtain ⟨F, hF, -, h1⟩ := exists_seq_rec (S := S) (h₀ := h₀) (P := fun s h => ItInv A B D Γ Z c Y ν l s h) (by prove_def) h0 fun s hs H₀ hh a ha => h.exists_next hs hh ha
+  exact ⟨F, hF, h1⟩
+
 end MSys
 
 end SetModel
