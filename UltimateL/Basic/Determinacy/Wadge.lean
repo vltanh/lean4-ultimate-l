@@ -3,6 +3,7 @@ module
 public import UltimateL.Basic.Determinacy.HomogeneousUB
 public import UltimateL.Basic.Determinacy.Interleaving
 public import UltimateL.Basic.UniversallyBaire.RealQuantifiers
+public import UltimateL.Basic.UniversallyBaire.Flip
 
 /-!
 # The Wadge lemma for universally Baire sets
@@ -170,11 +171,58 @@ theorem IsHalf.isCts {a : V → V} (ha : IsHalf a) : IsCts (lam (Rl V) fun w => 
   have hak := (ha.lt k n (hnω k hk) hn).2 hk
   rw [(ha.isFunc hy').app_rst hnω hk, (ha.isFunc hx').app_rst hnω hk, ha.app_hlf (hnω k hk), ha.app_hlf (hnω k hk), ← hy'.app_rst hNω hak, hyx, hx'.app_rst hNω hak]
 
+/-- `f` is a contraction of the reals: the first `k` digits of `x` determine the first `k + 1` digits of `f x`. -/
+def IsContr (f : V) : Prop := IsFunc f (Rl V) (Rl V) ∧ ∀ x y k, x ∈ Rl V → y ∈ Rl V → k ∈ (omega : V) → rst x k = rst y k → rst (app f x) (succ k) = rst (app f y) (succ k)
+
+@[defn] protected theorem DP.isContr {n : ℕ} {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsContr (f c) := by unfold SetModel.IsContr; prove_def
+
+theorem IsContr.isCts {f : V} (hf : IsContr f) : IsCts f := by
+  refine ⟨hf.1, fun O hO => ⟨fun x hx => (mem_pre.1 hx).1, fun x hx => ?_⟩⟩
+  obtain ⟨hx, hxO⟩ := mem_pre.1 hx
+  obtain ⟨n, hn, h⟩ := hO.2 _ hxO
+  have hs : n ⊆ succ n := fun z hz => mem_succ.2 (.inl hz)
+  exact ⟨n, hn, fun y hy hyx => mem_pre.2 ⟨hy, h _ (hf.1.app_mem hy) (by rw [← rst_rst hs, hf.2 y x n hy hx hn hyx, rst_rst hs])⟩⟩
+
+/-- A strategy of the first player is a contraction. -/
+theorem exists_isContr_of_strategy {σ E : V} (hσ : IsFunc σ (FinSeq omega) omega) (hE : ∀ n, n ∈ (omega : V) → (n ∈ E ↔ ∃ k, k ∈ (omega : V) ∧ n = dbl k)) :
+    ∃ f, IsContr f ∧ ∀ y, y ∈ Rl V → ∃ w, IsFunc w omega omega ∧ Follows σ E w ∧ hlf (fun k => succ (dbl k)) w = y ∧ hlf dbl w = app f y := by
+  have h0 := isHalf_dbl (V := V)
+  have h1 := isHalf_succ_dbl (V := V)
+  have hodd : ∀ n, n ∈ (omega : V) → n ∉ E → ∃ k, k ∈ (omega : V) ∧ n = succ (dbl k) := fun n hn h => by
+    obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hn
+    · exact (h ((hE _ hn).2 ⟨k, hk, rfl⟩)).elim
+    · exact ⟨k, hk, rfl⟩
+  obtain ⟨f, hf, h2⟩ := exists_isCts_of_strategy h1 h0 (E := E) hσ (fun k hk h => by
+    obtain ⟨m, hm, h⟩ := (hE _ (succ_mem_omega (dbl_mem hk))).1 h
+    exact dbl_ne hm hk h.symm) hodd
+  refine ⟨f, ⟨hf.1, fun x y k hx hy hk hxy => ?_⟩, h2⟩
+  obtain ⟨w, hw, h3, h4, h5⟩ := h2 x hx
+  obtain ⟨w', hw', h3', h4', h5'⟩ := h2 y hy
+  have hkω := mem_omega_subset hk
+  have hN := succ_mem_omega (dbl_mem hk)
+  have h6 := h3.rst_eq h3' hw hw' hN fun m hm hmE => by
+    obtain ⟨j, hj, rfl⟩ := hodd m (mem_omega_subset hN _ hm) hmE
+    have hjk : j ∈ k := by
+      rcases mem_succ.1 hm with h | h
+      · exact (h1.lt j k hj hk).1 h
+      · exact (dbl_ne hk hj h.symm).elim
+    rw [← h1.app_hlf hj, ← h1.app_hlf hj, h4, h4', ← (mem_Rl.1 hx).app_rst hkω hjk, hxy, (mem_Rl.1 hy).app_rst hkω hjk]
+  have hkω' := mem_omega_subset (succ_mem_omega hk)
+  refine ((mem_Rl.1 (hf.1.app_mem hx)).rst hkω').ext ((mem_Rl.1 (hf.1.app_mem hy)).rst hkω') fun j hj => ?_
+  have hjω := hkω' j hj
+  have hdj : dbl j ∈ succ (dbl k) := by
+    rcases mem_succ.1 hj with h | rfl
+    · exact mem_succ.2 (.inl (dbl_lt' hk h))
+    · exact mem_succ.2 (.inr rfl)
+  rw [(mem_Rl.1 (hf.1.app_mem hx)).app_rst hkω' hj, (mem_Rl.1 (hf.1.app_mem hy)).app_rst hkω' hj, ← h5, ← h5', h0.app_hlf hjω, h0.app_hlf hjω,
+    ← hw.app_rst (mem_omega_subset hN) hdj, h6, hw'.app_rst (mem_omega_subset hN) hdj]
+
 /-! ### The Wadge game -/
 
-/-- **The Wadge lemma** for universally Baire sets, if there are arbitrarily large Woodin cardinals. -/
-theorem IsUB.wadge [Countable V] (hW : ManyWoodin V) {A B : V} (hA : IsUB A) (hB : IsUB B) :
-    (∃ f, IsCts f ∧ A = SetModel.pre (Rl V) f B) ∨ ∃ f, IsCts f ∧ B = SetModel.pre (Rl V) f (Rl V \ A) := by
+/-- The Wadge game for two universally Baire sets is determined, if there are arbitrarily large Woodin cardinals: the second player has a continuous function, or the first player a
+contraction. -/
+theorem IsUB.wadge_game [Countable V] (hW : ManyWoodin V) {A B : V} (hA : IsUB A) (hB : IsUB B) :
+    (∃ f, IsCts f ∧ A = SetModel.pre (Rl V) f B) ∨ ∃ f, IsContr f ∧ ∀ y, y ∈ Rl V → (y ∈ B ↔ app f y ∉ A) := by
   have h0 := isHalf_dbl (V := V)
   have h1 := isHalf_succ_dbl (V := V)
   have h0' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => hlf dbl (f c) := h0.dt_hlf
@@ -202,17 +250,26 @@ theorem IsUB.wadge [Countable V] (hW : ManyWoodin V) {A B : V} (hA : IsUB A) (hB
       have := (hPm w hw).1 (h3 w hw h5)
       rwa [h6, h7] at this
     exact ⟨fun h => ⟨hA.1 x h, (key x (hA.1 x h)).1 h⟩, fun h => (key x h.1).2 h.2⟩
-  · obtain ⟨f, hf, h4⟩ := exists_isCts_of_strategy h1 h0 (E := omega \ sep omega fun n => ∃ k, k ∈ (omega : V) ∧ n = succ (dbl k)) hσ
-      (fun k hk h => (mem_sdiff.1 h).2 ((mem_sep).2 ⟨(mem_sdiff.1 h).1, k, hk, rfl⟩)) fun n hn h => by
-        by_contra h5
-        exact h (mem_sdiff.2 ⟨hn, fun h6 => h5 ((mem_sep).1 h6).2⟩)
-    refine .inr ⟨f, hf, SetModel.ext fun y => ?_⟩
-    rw [mem_pre, mem_sdiff]
-    have key : ∀ y, y ∈ Rl V → (y ∈ B ↔ app f y ∉ A) := fun y hy => by
-      obtain ⟨w, hw, h5, h6, h7⟩ := h4 y hy
-      have := mt (hPm w hw).2 (mem_sdiff.1 (h3 w hw h5)).2
-      rw [h6, h7] at this
-      tauto
-    exact ⟨fun h => ⟨hB.1 y h, hf.1.app_mem (hB.1 y h), (key y (hB.1 y h)).1 h⟩, fun h => (key y h.1).2 h.2.2⟩
+  · obtain ⟨f, hf, h4⟩ := exists_isContr_of_strategy (E := omega \ sep omega fun n => ∃ k, k ∈ (omega : V) ∧ n = succ (dbl k)) hσ fun n hn => by
+      rw [mem_sdiff, mem_sep, and_iff_right hn, and_iff_right hn]
+      constructor
+      · intro h
+        obtain ⟨k, hk, rfl | rfl⟩ := dbl_cases hn
+        · exact ⟨k, hk, rfl⟩
+        · exact (h ⟨k, hk, rfl⟩).elim
+      · rintro ⟨k, hk, rfl⟩ ⟨m, hm, h⟩
+        exact dbl_ne hk hm h
+    refine .inr ⟨f, hf, fun y hy => ?_⟩
+    obtain ⟨w, hw, h5, h6, h7⟩ := h4 y hy
+    have := mt (hPm w hw).2 (mem_sdiff.1 (h3 w hw h5)).2
+    rw [h6, h7] at this
+    tauto
+
+/-- **The Wadge lemma** for universally Baire sets, if there are arbitrarily large Woodin cardinals. -/
+theorem IsUB.wadge [Countable V] (hW : ManyWoodin V) {A B : V} (hA : IsUB A) (hB : IsUB B) :
+    (∃ f, IsCts f ∧ A = SetModel.pre (Rl V) f B) ∨ ∃ f, IsCts f ∧ B = SetModel.pre (Rl V) f (Rl V \ A) := by
+  refine (hA.wadge_game hW hB).imp_right fun ⟨f, hf, h⟩ => ⟨f, hf.isCts, SetModel.ext fun y => ?_⟩
+  rw [mem_pre, mem_sdiff]
+  exact ⟨fun hy => ⟨hB.1 y hy, hf.1.app_mem (hB.1 y hy), (h y (hB.1 y hy)).1 hy⟩, fun hy => (h y hy.1).2 hy.2.2⟩
 
 end SetModel

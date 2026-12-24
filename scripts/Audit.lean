@@ -37,6 +37,7 @@ import all UltimateL.Basic.Determinacy.Types
 import all UltimateL.Basic.Determinacy.UltrapowerLos
 import all UltimateL.Basic.Determinacy.UltrapowerModel
 import all UltimateL.Basic.Determinacy.Wadge
+import all UltimateL.Basic.Determinacy.WadgeOrder
 import all UltimateL.Basic.Forcing.Absorption
 import all UltimateL.Basic.Forcing.BethFixed
 import all UltimateL.Basic.Forcing.BoxExtension
@@ -133,6 +134,7 @@ import all UltimateL.Basic.UniversallyBaire.CollapseReduction
 import all UltimateL.Basic.UniversallyBaire.CountableSystem
 import all UltimateL.Basic.UniversallyBaire.Defs
 import all UltimateL.Basic.UniversallyBaire.ExistsTrees
+import all UltimateL.Basic.UniversallyBaire.Flip
 import all UltimateL.Basic.UniversallyBaire.GenericPoints
 import all UltimateL.Basic.UniversallyBaire.InitialTrees
 import all UltimateL.Basic.UniversallyBaire.MartinSolovay
