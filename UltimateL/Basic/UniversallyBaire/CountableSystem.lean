@@ -172,7 +172,7 @@ theorem exists_countable_system {A : V} (hδ : HasStrongEmb δ) (hA : IsUB A) :
   let P : V := condQ δ
   let R : V := towerRel (condQ δ)
   have hP : IsPoset P R := (towerQ δ hl).isPoset
-  obtain ⟨Φ, hΦ⟩ := exists_isWit hP hA
+  obtain ⟨Φ, hΦ⟩ := exists_isWit fun τ _ => hA.exists_witBP hP τ
   obtain ⟨ι, hι, hιi⟩ := hδ.1.Vs_leC
   let dc : V → V := fun ξ => sUnion (sep (Vs δ) fun z => app ι z = ξ)
   have hdc : ∀ z, z ∈ Vs δ → dc (app ι z) = z := fun z hz => ext fun w => by
@@ -226,7 +226,7 @@ theorem exists_countable_system {A : V} (hδ : HasStrongEmb δ) (hA : IsUB A) :
     have hm : m ∈ (omega : V) := by
       obtain ⟨x, hx⟩ := (mem_condQ.1 hd).2.1.nonempty
       rw [← hdm x hx]; exact hval x (hda x hx)
-    obtain ⟨r, hr, hr'⟩ := NameSpace.exists_avoid hP (hN k hk) hd
+    obtain ⟨r, hr, hr'⟩ := hN k hk _ hd
     refine ⟨r, hP.trans hr hda', ⟨m, d, hr, opair_mem_fnName.2 ⟨⟨hd, hk, hm⟩, ?_, ?_⟩⟩, hr'⟩
     · rw [hhd]; exact (Pr.of_subset hda hdU).trans hap
     · rw [hhd]; exact hdm

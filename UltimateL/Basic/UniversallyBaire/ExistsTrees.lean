@@ -225,22 +225,25 @@ theorem mem_nms : τ ∈ nms P R ↔ Coh P R τ := by
   rw [nms, mem_sep, mem_power]
   exact and_iff_right_of_imp fun h => h.1
 
-/-- The function `Φ` gives, for each coherent name, an open set and countably many nowhere dense sets that witness the property
-of Baire for the preimage of `A`. -/
-def IsWit (P R A Φ : V) : Prop := ∀ τ, τ ∈ nms P R → pfst (app Φ τ) ∈ opn P R τ ∧
-  (∀ k, k ∈ (omega : V) → IsNwd (opn P R τ) (app (psnd (app Φ τ)) k)) ∧
-    ∀ g, g ∈ spc P R τ → (∀ k, k ∈ (omega : V) → g ∉ app (psnd (app Φ τ)) k) → (rdn τ g ∈ A ↔ g ∈ pfst (app Φ τ))
+/-- The open set `U` and the sets `N 0, N 1, …` witness the property of Baire for the preimage of `A`. That `N k` is nowhere dense is stated for conditions. -/
+def WitBP (P R τ A U N : V) : Prop := U ∈ opn P R τ ∧ (∀ k, k ∈ (omega : V) → ∀ q, q ∈ P → ∃ r, Le P R r q ∧ Avoid P R τ (app N k) r) ∧
+  ∀ g, g ∈ spc P R τ → (∀ k, k ∈ (omega : V) → g ∉ app N k) → (rdn τ g ∈ A ↔ g ∈ U)
 
-theorem exists_isWit (hP : IsPoset P R) {A : V} (hA : IsUB A) : ∃ Φ, IsWit P R A Φ := by
-  obtain ⟨Φ, -, hΦ⟩ := exists_fn (R := fun τ z => pfst z ∈ opn P R τ ∧
-    (∀ k, k ∈ (omega : V) → IsNwd (opn P R τ) (app (psnd z) k)) ∧
-    ∀ g, g ∈ spc P R τ → (∀ k, k ∈ (omega : V) → g ∉ app (psnd z) k) → (rdn τ g ∈ A ↔ g ∈ pfst z)) (nms P R)
-    fun τ _ => by
-      obtain ⟨U, hU, N, -, h1, h2⟩ := hA.2 _ _ _ isTop_opn (isContR_rdF (τ := τ) hP)
-      refine ⟨opair U N, by simpa using hU, by simpa using h1, fun g hg h3 => ?_⟩
-      rw [pfst_opair]
-      rw [psnd_opair] at h3
-      rw [← h2 g hg h3, mem_pre, and_iff_right hg, show app (rdF P R τ) g = _ from app_lam hg]
+@[defn] protected theorem DP.witBP {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DP fun c => WitBP (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.NameSpace.WitBP opn; prove_def
+
+/-- The function `Φ` gives, for each coherent name, witnesses for the property of Baire of the preimage of `A`. -/
+def IsWit (P R A Φ : V) : Prop := ∀ τ, τ ∈ nms P R → WitBP P R τ A (pfst (app Φ τ)) (psnd (app Φ τ))
+
+theorem _root_.SetModel.IsUB.exists_witBP (hP : IsPoset P R) {A : V} (hA : IsUB A) (τ : V) : ∃ U N, WitBP P R τ A U N := by
+  obtain ⟨U, hU, N, -, h1, h2⟩ := hA.2 _ _ _ isTop_opn (isContR_rdF (τ := τ) hP)
+  refine ⟨U, N, hU, fun k hk q hq => exists_avoid hP (h1 k hk) hq, fun g hg h3 => ?_⟩
+  rw [← h2 g hg h3, mem_pre, and_iff_right hg, show app (rdF P R τ) g = _ from app_lam hg]
+
+theorem exists_isWit {A : V} (hA : ∀ τ, τ ∈ nms P R → ∃ U N, WitBP P R τ A U N) : ∃ Φ, IsWit P R A Φ := by
+  obtain ⟨Φ, -, hΦ⟩ := exists_fn (R := fun τ z => WitBP P R τ A (pfst z) (psnd z)) (nms P R) fun τ hτ => by
+    obtain ⟨U, N, h⟩ := hA τ hτ
+    exact ⟨opair U N, by rwa [pfst_opair, psnd_opair]⟩
   exact ⟨Φ, hΦ⟩
 
 /-- The local condition for the trees, on a natural number, a value, and a pair of a name and a condition. The proposition
@@ -365,7 +368,7 @@ theorem exists_branch [Countable V] {ℙ : ForcingNotion V} {A Φ α e : V} (hΦ
       obtain ⟨q', hq', h1⟩ := hτx k m hkω hkm
       obtain ⟨q₁, hq₁, h2, h3⟩ := G.dir hq hq'
       obtain ⟨r, hr, hr', h4⟩ := G.meets_below (D := fun r => Avoid ℙ.P ℙ.R τ (app (psnd (app Φ τ)) k) r) (by prove_def) hq₁
-        fun q hq => exists_avoid hP (hN k hkω) hq.1
+        fun q hq => hN k hkω q hq.1
       have h5 := hP.trans hr' h2
       refine ⟨i r, (hS _).2 ⟨r, rfl, hr, hP.trans h5 hqr⟩, ?_, ?_⟩
       · rw [← i.map_opair, i.mem_iff]; exact h5.2.2
@@ -409,10 +412,10 @@ theorem exists_branch [Countable V] {ℙ : ForcingNotion V} {A Φ α e : V} (hΦ
 end NameSpace
 
 open NameSpace in
-/-- For a universally Baire set and a forcing notion there are complementing trees. -/
-theorem IsUB.exists_isCompl [Countable V] {A : V} (hA : IsUB A) (ℙ : ForcingNotion V) :
+/-- If the preimages of a set of reals in the spaces of the filters on a forcing notion have the property of Baire, there are complementing trees for the forcing notion. -/
+theorem exists_isCompl_of_witBP [Countable V] {A : V} (hAR : A ⊆ Rl V) {ℙ : ForcingNotion V} (hA : ∀ τ, τ ∈ nms ℙ.P ℙ.R → ∃ U N, WitBP ℙ.P ℙ.R τ A U N) :
     ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α := by
-  obtain ⟨Φ, hΦ⟩ := exists_isWit ℙ.isPoset hA
+  obtain ⟨Φ, hΦ⟩ := exists_isWit hA
   obtain ⟨α, e, hα, he, hran, -⟩ := exists_ordinal_enum (prod (nms ℙ.P ℙ.R) ℙ.P)
   let T : Prop → V := fun b => mkTree α (fun k m ξ => Loc ℙ.P ℙ.R Φ b k m (app e ξ)) fun ξ ξ' =>
     Stp ℙ.P ℙ.R (app e ξ) (app e ξ')
@@ -442,11 +445,15 @@ theorem IsUB.exists_isCompl [Countable V] {A : V} (hA : IsUB A) (ℙ : ForcingNo
   refine ⟨T True, T False, α, hα, hT _, hT _, SetModel.ext fun x => ⟨fun hx => (h1 _ x hx).2 trivial, fun hx => ?_⟩,
     SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun h => (h1 _ x hx).1 h⟩, fun hx => ?_⟩,
     fun G => SetModel.ext fun x => ⟨fun hx => mem_sdiff.2 ⟨mem_Rl.2 (mem_proj.1 hx).1, fun h => ?_⟩, fun hx => ?_⟩⟩
-  · exact (h3 x (mem_Rl.1 (hA.1 x hx))).resolve_right fun h => (h1 _ x h).1 hx
+  · exact (h3 x (mem_Rl.1 (hAR x hx))).resolve_right fun h => (h1 _ x h).1 hx
   · obtain ⟨hx, hxA⟩ := mem_sdiff.1 hx
     exact (h3 x (mem_Rl.1 hx)).resolve_left fun h => hxA ((h1 _ x h).2 trivial)
   · exact h4 ((G.chkEmb.disjoint_proj (hT _) (hT _)).1 ⟨x, hx, h⟩)
   · obtain ⟨hx, hxA⟩ := mem_sdiff.1 hx
     exact (h2 G x (mem_Rl.1 hx)).resolve_right hxA
+
+/-- For a universally Baire set and a forcing notion there are complementing trees. -/
+theorem IsUB.exists_isCompl [Countable V] {A : V} (hA : IsUB A) (ℙ : ForcingNotion V) : ∃ T₀ T₁ α, IsCompl ℙ A T₀ T₁ α :=
+  exists_isCompl_of_witBP hA.1 fun τ _ => hA.exists_witBP ℙ.isPoset τ
 
 end SetModel
