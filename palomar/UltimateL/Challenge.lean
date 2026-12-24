@@ -43,12 +43,11 @@ natural numbers of `V`, not of Lean.
 * `corollary3_9`: the paper's Corollary 3.9. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. The paper omits the
   hypothesis of consistency, without which the conjecture is true for a trivial reason.
 
-**Assumed results.** `theorem2_1`, `towerSealing_full` and `theorem3_4` assume nothing. The other theorems are conditional: each result of the literature that their proofs
-use, and that is not proved here, is a hypothesis.
+**Assumed result.** `theorem2_1`, `towerSealing_full`, `theorem3_4` and `theorem3_7` assume nothing. The other theorems are conditional: a result of the literature that their
+proofs use, and that is not proved here, is a hypothesis.
 
-* `Woodin.WeakSealing`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Theorem 4.9(2), stated there without proof. Used from
-  `theorem3_7` on.
-* `Woodin.NotSealed`: the same notes, Remark 4.4, stated there without proof. Used from `corollary3_8` on.
+* `Woodin.NotSealed`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Remark 4.4, stated there without proof. Used from
+  `corollary3_8` on.
 -/
 
 @[expose] public section
@@ -539,26 +538,6 @@ def BoxExt (κ : V) (φ : L.BoundedFormula Empty n) (a : Fin n → V) : Prop :=
   ∀ P R : V, IsPoset P R → DirClosed κ P R → ∀ G : Set V, IsGen P R G →
     ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt G W i → φ.Realize Empty.elim fun k => i (a k)
 
-end
-
-section
-
-variable {V : Type u} [L.Structure V] [IsZFC V]
-
-/-- The set of the conditions of `Col(ω, <δ)`. -/
-noncomputable def colP (δ : V) : V := sep (fins (prod (prod δ omega) δ)) fun p =>
-  (∀ z β γ, opair z β ∈ p → opair z γ ∈ p → β = γ) ∧ ∀ α n β, opair (opair α n) β ∈ p → β ∈ α
-
-/-- The order of `Col(ω, <δ)`. -/
-noncomputable def colR (δ : V) : V := sep (prod (colP δ) (colP δ)) fun z => ∃ q p, z = opair q p ∧ p ⊆ q
-
-end
-
-section
-
-open FirstOrder FirstOrder.Language
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
-
 /-- The set of the subsets of `M` that are definable with parameters in `(M, ∈)`. -/
 noncomputable def PDef (M : V) : V := sep (power M) fun y => ∃ c, c ∈ Vs (omega : V) ∧ ∃ s, s ∈ FinSeq M ∧
   ∀ x, x ∈ M → (x ∈ y ↔ snoc s x ∈ Sat M c)
@@ -772,13 +751,6 @@ section
 
 open SetModel
 
-/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2); `woodin:weak-sealing`): if `δ` is supercompact, there is a proper class of Woodin cardinals, and `H` is
-a `V`-generic filter on `Col(ω, <δ)`, then `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V[H]`. This is a hypothesis of the theorems that use it. -/
-def WeakSealing : Prop :=
-  ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V), IsSupercompact δ → ManyWoodin V →
-    ∀ H : Set V, IsGen (colP δ) (colR δ) H →
-      ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt H W i → Sealed W
-
 /-- **Woodin, Remark 4.4** (`woodin:wellorder`): if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. The reflection clause
 of `IsUltimateL` is a schema over the sentences of the language. It follows from the formulation inside the theory, so this statement is at
 least as strong as the one for that formulation. Goldberg and Hathaway (arXiv:2505.01393, Lemmas 9.3 and 9.4) derive the main point, that each real is ordinal
@@ -832,27 +804,26 @@ theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : 
     π (lam a fun _ => uBs V) = uBs W := by
   sorry
 
-/-- **Theorem 3.7**, conditional on Woodin's Weak Sealing Theorem. If there are a supercompact cardinal and a proper class of Woodin cardinals, then
+/-- **Theorem 3.7.** If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`. -/
-theorem theorem3_7 (hWS : Woodin.WeakSealing.{u})
-    {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
+theorem theorem3_7 {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   sorry
 
-/-- **Corollary 3.8**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.8**, conditional on Woodin's Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 (hNS : Woodin.NotSealed.{u})
     {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
   sorry
 
-/-- The main step of Corollary 3.9, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9, conditional on Woodin's Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (hWS : Woodin.WeakSealing.{u})
-    (hNS : Woodin.NotSealed.{u}) {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
+theorem not_isUltimateL_of_weakExtender (hNS : Woodin.NotSealed.{u})
+    {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) := by
   sorry
 
-/-- **Corollary 3.9**, conditional on Woodin's Weak Sealing Theorem and his Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (hWS : Woodin.WeakSealing.{u}) (hNS : Woodin.NotSealed.{u})
+/-- **Corollary 3.9**, conditional on Woodin's Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hNS : Woodin.NotSealed.{u})
     (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by
   sorry

@@ -35,6 +35,7 @@ import all UltimateL.Basic.SetTheory.Closure
 import all UltimateL.Basic.SetTheory.Club
 import all UltimateL.Basic.SetTheory.Collapse
 import all UltimateL.Basic.SetTheory.Constructible
+import all UltimateL.Basic.SetTheory.ConstructibleCodes
 import all UltimateL.Basic.SetTheory.Definability
 import all UltimateL.Basic.SetTheory.DefnAttr
 import all UltimateL.Basic.SetTheory.Delta0
@@ -75,6 +76,7 @@ import all UltimateL.Basic.StationaryTower.Defs
 import all UltimateL.Basic.StationaryTower.EndExtension
 import all UltimateL.Basic.StationaryTower.ExistsCollapse
 import all UltimateL.Basic.StationaryTower.GenericUltrapower
+import all UltimateL.Basic.StationaryTower.ImageOfTrees
 import all UltimateL.Basic.StationaryTower.InternalCollapse
 import all UltimateL.Basic.StationaryTower.MeasureTransfer
 import all UltimateL.Basic.StationaryTower.Normality
@@ -89,9 +91,11 @@ import all UltimateL.Basic.Ultrapower.Los
 import all UltimateL.Basic.UniversallyBaire.Absoluteness
 import all UltimateL.Basic.UniversallyBaire.Agreement
 import all UltimateL.Basic.UniversallyBaire.ClosedForcing
+import all UltimateL.Basic.UniversallyBaire.CollapseReduction
 import all UltimateL.Basic.UniversallyBaire.CountableSystem
 import all UltimateL.Basic.UniversallyBaire.Defs
 import all UltimateL.Basic.UniversallyBaire.ExistsTrees
+import all UltimateL.Basic.UniversallyBaire.GenericPoints
 import all UltimateL.Basic.UniversallyBaire.InitialTrees
 import all UltimateL.Basic.UniversallyBaire.MartinSolovay
 import all UltimateL.Basic.UniversallyBaire.MeasureSystem
@@ -106,6 +110,7 @@ import all UltimateL.External.Larson.Agreement
 import all UltimateL.External.Steel.GenericEmbedding
 import all UltimateL.External.Woodin.Defs
 import all UltimateL.External.Woodin.Sealing
+import all UltimateL.External.Woodin.WeakSealing
 import all UltimateL.MainResults
 import all UltimateL.Section2.Capturing
 import all UltimateL.Section2.Cofinality
@@ -166,7 +171,7 @@ meta def externalResults : List (String × Name) :=
   [("Feng, Magidor and Woodin, characterization by trees", ``SetModel.isUB_iff_isCompl),
    ("Steel, Corollary 4.6", ``UltimateL.Steel.corollary4_6),
    ("Larson, agreement of V[J] and V[H]", ``UltimateL.Larson.agreement),
-   ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
+   ("Woodin, Weak Sealing Theorem", ``UltimateL.weakSealing),
    ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]
 
 /-- The numbered results of the paper, in the order of the paper. -/
@@ -201,7 +206,7 @@ meta def paperResults : List (String × Name) :=
    ("Corollary 3.9", ``UltimateL.corollary3_9),
    ("Steel, Corollary 4.6", ``UltimateL.Steel.corollary4_6),
    ("Larson, agreement of V[J] and V[H]", ``UltimateL.Larson.agreement),
-   ("Woodin, Weak Sealing Theorem (assumed)", ``UltimateL.Woodin.WeakSealing),
+   ("Woodin, Weak Sealing Theorem", ``UltimateL.weakSealing),
    ("Woodin, Remark 4.4 (assumed)", ``UltimateL.Woodin.NotSealed)]
 
 /-- The theorems that Palomar's comparator checks (`theorem_names` of

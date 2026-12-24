@@ -11,6 +11,27 @@ public import UltimateL.External.Woodin.Sealing
 
 /-!
 # Weak Sealing from Tower Sealing
+
+Let `δ` be a supercompact cardinal, and let there be a proper class of Woodin cardinals. If `j(Γ^∞) = Γ^∞` of `V[J]` for the generic filters `J` on the countable tower at `δ` (Tower Sealing),
+then `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in `V` (`sealed_of_towerSealing`) and in the extensions of `V` by `Col(ω, <δ)` (`weakSealing_of_towerSealing`). The second statement is clause (2) of Theorem 4.9
+in W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic*, Singapore, 2019, where it is stated without proof.
+
+**The argument in `V`.** Suppose that some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
+
+1. One such set `B₁` is defined from `ℝ`, `Γ^∞`, a finite sequence `A` of universally Baire sets and elements of `V_ω` (`exists_inBad`).
+2. By supercompactness there are an inaccessible `κ < δ` and a name `τ` of a real for `Col(ω, <κ)` such that the preimage of `B₁` in the space of filters does not have the property of Baire
+   (`IsSupercompact.exists_failBP`).
+3. Choose trees with complementing projections for the sets of `A`. Let `Φ` be the statement, about an extension by `Col(ω, <δ)`, that the real of `τ` belongs to the set defined as in 1 from
+   the projections of these trees. The conditions of `Col(ω, <κ)` that force `Φ`, or that are the restriction of a condition that forces `¬Φ`, are dense (`hdense`). The first ones give an open set
+   `O` of filters.
+4. Since `O` does not witness the property of Baire, the filters `g` for which `τ_g ∈ B₁` is not equivalent to `g ∈ O` are not covered by countably many nowhere dense sets. The countable subsets of `V_κ`
+   over which such a filter is generic form a stationary set (`isStat_genSet`), which is a condition of the countable tower.
+5. Let `J` contain this condition. There is such a filter `g` for `j(B₁)` and `j(O)` for which `H₀ = {s : j(s) ∈ g}` is a generic filter on `Col(ω, <κ)` (`exists_filter`). By Tower Sealing,
+   `j(B₁)` is defined in `V[J]` as in 1 from the projections of the trees. Hence `τ_{H₀} ∈ j(B₁)` if and only if `Φ` holds in suitable extensions by `Col(ω, <δ)`, which have the reals and the
+   universally Baire sets of `V[J]` (`exists_levyCol_phi_iff`). A condition of `H₀` decides `Φ` as in 3, which contradicts the choice of `g`.
+
+**The argument in `V[H]`.** By elementarity and Tower Sealing the equality holds in `V[J]`, so it holds in the extensions of `V` by `Col(ω, <δ)` with the reals and the universally Baire sets of
+such a `V[J]`. Every condition belongs to a generic filter with this property, so no condition forces the negation.
 -/
 
 @[expose] public section
@@ -317,7 +338,7 @@ theorem exists_filter [Countable V] (hS : HasStrongEmb δ) (hl : IsLim δ) (hκ 
   exact ⟨J, π, hπ, g, H₀, _, hgT, hH₀, hs₀, hgF, π_rdn_eq (ℙ := levyCol κ) J hπ hg H₀ hH₀ hs₀⟩
 
 /-- Membership in the image of the counterexample is membership in the counterexample of `V[J]`, by Tower Sealing. -/
-theorem mem_j_iff_inBad [Countable V] (hS : HasStrongEmb δ) {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π)
+theorem mem_j_iff_inBad (hS : HasStrongEmb δ) {J : Generic (towerQ δ hl)} {π : (J.uf (.countable hl)).Ult → J.Ext} (hπ : J.IsCollapse (.countable hl) π)
     (hTS : π ((J.uf (.countable hl)).j (uBs V)) = uBs J.Ext) {A c m B₁ : V} (hc : c ∈ Vs (omega : V)) (hm : m ∈ (omega : V)) (hB₁ : ∀ y, y ∈ B₁ ↔ InBad (Rl V) (uBs V) A c m y)
     (y : (J.uf (.countable hl)).Ult) : y ∈ (J.uf (.countable hl)).j B₁ ↔ InBad (Rl J.Ext) (uBs J.Ext) (π ((J.uf (.countable hl)).j A)) (J.chkEmb c) (J.chkEmb m) (π y) := by
   have hU : UP.{u} fun _ (d : Fin 6 → _) => ∀ y, y ∈ d 0 ↔ InBad (d 1) (d 2) (d 3) (d 4) (d 5) y := by prove_up
@@ -477,7 +498,7 @@ theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [
       rw [e.inL_iff he] at h1
       rw [e.mem_iff]; exact (h A).2 ⟨h1, e.subset_iff.1 h2⟩
 
-/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2); `woodin:weak-sealing`), from Tower Sealing for the countable tower. -/
+/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2)), from Tower Sealing for the countable tower. -/
 theorem weakSealing_of_towerSealing (hTS : ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] (δ : V) (hl : IsLim δ), IsSupercompact δ → ManyWoodin V →
     ∀ (J : Generic (towerQ δ hl)) (π : (J.uf (.countable hl)).Ult → J.Ext), J.IsCollapse (.countable hl) π → π ((J.uf (.countable hl)).j (uBs V)) = uBs J.Ext) : WeakSealing.{u} := by
   intro V _ _ _ δ hδ hW G hG W _ _ i hi

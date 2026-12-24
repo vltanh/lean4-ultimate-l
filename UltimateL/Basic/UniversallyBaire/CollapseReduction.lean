@@ -12,7 +12,7 @@ A forcing notion `ℙ` with fewer than `κ` conditions is absorbed by `Col(ω, <
 (`Generic.exists_absorbing`). So trees that complement each other in the extensions by `Col(ω, <κ)` do so in the extensions by `ℙ` (`IsCompl.of_levyCol`).
 
 Let `δ` be supercompact, and let there be a proper class of Woodin cardinals. If a set of reals is not universally Baire, then for some inaccessible `κ < δ` its preimage in one of the spaces
-of filters on `Col(ω, <κ)` does not have the property of Baire (`IsSupercompact.exists_not_witBP`).
+of filters on `Col(ω, <κ)` does not have the property of Baire (`IsSupercompact.exists_failBP`).
 -/
 
 @[expose] public section
