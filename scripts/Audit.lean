@@ -2,6 +2,8 @@ module
 
 public meta import Lean.Elab.Command
 public meta import Lean.DocString
+import all UltimateL.Basic.Determinacy.Games
+import all UltimateL.Basic.Determinacy.InductiveSets
 import all UltimateL.Basic.Forcing.Absorption
 import all UltimateL.Basic.Forcing.BethFixed
 import all UltimateL.Basic.Forcing.BoxExtension
