@@ -66,3 +66,18 @@ Figures, from the commit before the work (2026-12-23 15:21 PST) to the commit th
 | Tool calls | 100 |
 | Tokens | 0.30M output, 0.87M input, 19M cache reads |
 | Model calls | Claude Opus 5.6: 83 |
+
+## Woodin's Weak Sealing Theorem (2026-12-23)
+
+The main session found a proof of the theorem from Tower Sealing, without derived models or determinacy, and wrote it in Lean: codes for the elements of `L(ℝ, Γ^∞)` and the least counterexample, the reduction of the
+universally Baire property to the spaces of filters on collapses below a supercompact cardinal, the stationary sets of countable sets over which a filter is generic, the images of projections of trees under the generic embedding, and
+the comparison of `V[J]` with extensions by the Levy collapse that extend a given filter. One sub-agent compared the statement and the proof with Woodin's text, and the documents with the Lean code.
+
+Figures, from the commit before the work (2026-12-23 16:11 PST) to the commit that removes the hypothesis from the corollaries (2026-12-23 16:40 PST), without the review:
+
+| | |
+| --- | --- |
+| Elapsed time | 0.5 h |
+| Tool calls | 86 |
+| Tokens | 0.20M output, 0.60M input, 16M cache reads |
+| Model calls | Claude Opus 5.6: 68 |
