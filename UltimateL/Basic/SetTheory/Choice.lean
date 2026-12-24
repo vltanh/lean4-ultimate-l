@@ -108,7 +108,7 @@ theorem exists_enum_of_pick (a : V) {G : V → V} (hg : ∀ x, x ⊆ a → x ≠
   have hex : ∃ α, IsOrd α ∧ R α = ∅ := by
     by_contra hcon
     push Not at hcon
-    obtain ⟨A, hA⟩ := IsZFC.replacement (fun z α => IsOrd α ∧ F α = z) (by prove_def) a (by
+    obtain ⟨A, hA⟩ := IsZF.replacement (fun z α => IsOrd α ∧ F α = z) (by prove_def) a (by
       rintro z - α β ⟨h1, h2⟩ ⟨h3, h4⟩
       exact hinj α β h1 h3 (hcon α h1) (hcon β h3) (h2.trans h4.symm))
     refine rk_notMem A ((hA _).2 ⟨F (rk A), ((hR _ _).1 (hF1' _ (hcon _ (isOrd_rk A)))).1,

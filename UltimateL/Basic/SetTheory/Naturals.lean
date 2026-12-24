@@ -81,7 +81,7 @@ end Z
 
 section Closure
 
-variable [IsZFC V]
+variable [IsZF V]
 
 /-- `t` is the `n`th iterated union of `{x}`, as witnessed by a set `f` of pairs. -/
 def IterUnion (x n t : V) : Prop :=
@@ -132,9 +132,9 @@ theorem IterUnion.unique {x n : V} (hn : n ∈ (omega : V)) :
     rw [ih v v' hv hv']
 
 /-- In a model of ZFC every set is an element of a transitive set. -/
-instance (priority := 100) IsZFC.isZT : IsZT V where
+instance (priority := 100) IsZF.isZT : IsZT V where
   trans x := by
-    obtain ⟨b, hb⟩ := IsZFC.replacement (fun n t => IterUnion x n t) (by prove_def) omega
+    obtain ⟨b, hb⟩ := IsZF.replacement (fun n t => IterUnion x n t) (by prove_def) omega
       fun n hn t t' => IterUnion.unique hn t t'
     refine ⟨sUnion b, mem_sUnion.2 ⟨upair x x, (hb _).2 ⟨∅, empty_mem_omega, iterUnion_zero x⟩,
       by simp⟩, fun y hy z hz => ?_⟩

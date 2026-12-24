@@ -295,7 +295,7 @@ end Z
 
 section ZFC
 
-variable [IsZFC V] [IsZFC W] {f g : (Fin n → V) → V} {f' g' : (Fin n → W) → W}
+variable [IsZF V] [IsZF W] {f g : (Fin n → V) → V} {f' g' : (Fin n → W) → W}
 
 @[defn2] protected theorem DT2.repl {F : (Fin n → V) → V → V} {F' : (Fin n → W) → W → W}
     (hf : DT2 f f') (hF : DT2 (fun c : Fin (n + 1) → V => F (Fin.init c) (c (Fin.last n)))

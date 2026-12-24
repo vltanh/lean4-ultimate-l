@@ -176,7 +176,7 @@ end Z
 
 section ZFC
 
-variable [IsZFC V]
+variable [IsZF V]
 
 /-- The union of the `F y` for `y ∈ x`. -/
 noncomputable def bigU (x : V) (F : V → V) : V := sUnion (repl x F)
@@ -288,7 +288,7 @@ theorem exists_collection {F : V → V → Prop} (a : V) (h : ∀ x, x ∈ a →
     ∃ b : V, ∀ x, x ∈ a → ∃ y, y ∈ b ∧ F x y := by
   have hF' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => F (f c) (g c) :=
     fun hf hg => DP.comp₂ hF hf hg
-  obtain ⟨A, hA⟩ := IsZFC.replacement (fun x α => IsOrd α ∧ (∃ y, rk y = α ∧ F x y) ∧
+  obtain ⟨A, hA⟩ := IsZF.replacement (fun x α => IsOrd α ∧ (∃ y, rk y = α ∧ F x y) ∧
     ∀ β, β ∈ α → ¬ ∃ y, rk y = β ∧ F x y) (by prove_def) a (by
       rintro x - α β ⟨h1, h2, h3⟩ ⟨h4, h5, h6⟩
       rcases h1.trichotomy h4 with h | h | h

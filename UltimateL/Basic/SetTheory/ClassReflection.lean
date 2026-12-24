@@ -87,6 +87,18 @@ theorem DP.rC {N : V → Prop} (hN : DP fun c : Fin 1 → V => N (c 0)) {n : ℕ
     refine this.congr fun c => iff_of_eq (congrArg _ (funext fun i => ?_))
     refine Fin.lastCases ?_ (fun i => ?_) i <;> simp
 
+/-- A definable relation on a definable class is the restriction of a definable relation. -/
+theorem DP.exists_lift {N : V → Prop} (hN : DP fun c : Fin 1 → V => N (c 0)) {k : ℕ} {P : (Fin k → classSub N) → Prop} (hP : DP P) :
+    ∃ P' : (Fin k → V) → Prop, DP P' ∧ ∀ c : Fin k → classSub N, P' (fun i => (c i : V)) ↔ P c := by
+  obtain ⟨n, φ, d, hφ⟩ := hP.exists_formula
+  refine ⟨fun c => RC N φ (Fin.append (fun i => (d i : V)) c), ?_, fun c => ?_⟩
+  · refine (DP.rC hN φ (v := Fin.append (fun i _ => (d i : V)) fun i c => c i) ?_).congr fun c => iff_of_eq (congrArg _ (funext fun i => ?_))
+    · exact Fin.addCases (fun i => by simpa using DT.const _) fun i => by simpa using DT.var _
+    · refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
+  · rw [hφ c, ← rC_iff]
+    refine iff_of_eq (congrArg _ (funext fun i => ?_))
+    refine Fin.addCases (fun i => ?_) (fun i => ?_) i <;> simp
+
 section Z
 
 variable [IsZFC V]

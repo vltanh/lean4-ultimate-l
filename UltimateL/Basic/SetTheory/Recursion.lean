@@ -64,7 +64,7 @@ theorem isFn_of {g x : V} (h1 : ∀ p, p ∈ g → ∃ a b, a ∈ x ∧ p = opai
 
 end Z
 
-variable [IsZFC V]
+variable [IsZF V]
 
 /-! ### Replacement -/
 
@@ -77,7 +77,7 @@ theorem mem_repl {x : V} {F : V → V} {z : V}
     (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) :
     z ∈ repl x F ↔ ∃ y, y ∈ x ∧ z = F y := by
   have h : ∃ b : V, ∀ z, z ∈ b ↔ ∃ y, y ∈ x ∧ z = F y := by
-    obtain ⟨b, hb⟩ := IsZFC.replacement (fun y z => z = F y)
+    obtain ⟨b, hb⟩ := IsZF.replacement (fun y z => z = F y)
       (DP.eq (.var 1) (DT.subst hF (t := fun _ c => c 0) fun _ => .var 0)) x fun y _ z z' h h' => h.trans h'.symm
     exact ⟨b, hb⟩
   rw [repl, dite_eq_left h]; exact h.choose_spec z
@@ -177,7 +177,7 @@ theorem RecRel.exists (x : V) : ∃ v, RecRel H x v := by
   refine mem_induction (P := fun x => ∃ v, RecRel H x v) (by prove_def) (fun x ih => ?_) x
   obtain ⟨T, hxT, hT⟩ := exists_trans x
   -- the set of all pairs of the relation with first component in `T`
-  obtain ⟨S, hS⟩ := IsZFC.replacement (fun z p => ∃ v, p = opair z v ∧ RecRel H z v)
+  obtain ⟨S, hS⟩ := IsZF.replacement (fun z p => ∃ v, p = opair z v ∧ RecRel H z v)
     (by prove_def) T (by
       rintro z - p q ⟨v, rfl, hv⟩ ⟨w, rfl, hw⟩
       rw [RecRel.unique hH z v w hv hw])

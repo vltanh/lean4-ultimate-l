@@ -155,10 +155,13 @@ class IsZ (V : Type u) [L.Structure V] : Prop where
 class IsZT (V : Type u) [L.Structure V] : Prop extends IsZ V where
   trans : ∀ x : V, ∃ t : V, x ∈ t ∧ ∀ y, y ∈ t → ∀ z, z ∈ y → z ∈ t
 
-/-- The laws of Zermelo-Fraenkel set theory with choice, as statements about `V`. -/
-class IsZFC (V : Type u) [L.Structure V] : Prop extends IsZ V where
+/-- The laws of Zermelo-Fraenkel set theory, as statements about `V`. -/
+class IsZF (V : Type u) [L.Structure V] : Prop extends IsZ V where
   replacement : ∀ F : V → V → Prop, DP (fun c : Fin 2 → V => F (c 0) (c 1)) → ∀ a : V,
     (∀ x, x ∈ a → ∀ y z, F x y → F x z → y = z) → ∃ b : V, ∀ y, y ∈ b ↔ ∃ x, x ∈ a ∧ F x y
+
+/-- The laws of Zermelo-Fraenkel set theory with choice, as statements about `V`. -/
+class IsZFC (V : Type u) [L.Structure V] : Prop extends IsZF V where
   choice : ∀ a : V, (∀ x, x ∈ a → ∃ y, y ∈ x) →
     (∀ x y, x ∈ a → y ∈ a → (∃ z, z ∈ x ∧ z ∈ y) → x = y) →
     ∃ c : V, ∀ x, x ∈ a → ∃ y, ∀ z, z ∈ c ∧ z ∈ x ↔ z = y
@@ -249,7 +252,7 @@ instance [h : V ⊨ ZFC] : IsZFC V := by
       (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hφ ⊢; tauto))))
     (fun n φ => ax _ (.inl (.inr ⟨⟨n, φ⟩, rfl⟩)))
   have h7 := ax axChoice (by simp [ZFC])
-  refine ⟨fun F hF a hfun => ?_, ?_⟩
+  refine { replacement := fun F hF a hfun => ?_, choice := ?_ }
   · obtain ⟨n, φ, c, hφ⟩ := hF.exists_formula
     have key : ∀ x y, F x y ↔
         φ.Realize Empty.elim (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y) := fun x y => by
@@ -296,7 +299,7 @@ theorem models_ZFC [IsZFC V] : V ⊨ ZFC := by
       · rw [Fin.snoc_last]; exact (Fin.append_right c ![x, y] 1).symm
       · rw [Fin.snoc_castSucc, Fin.snoc_last]; exact (Fin.append_right c ![x, y] 0).symm
       · rw [Fin.snoc_castSucc, Fin.snoc_castSucc]; exact (Fin.append_left c ![x, y] k).symm
-    exact IsZFC.replacement (fun x y => φ.Realize Empty.elim
+    exact IsZF.replacement (fun x y => φ.Realize Empty.elim
       (Fin.snoc (Fin.snoc c x : Fin (n + 1) → V) y)) ((hdef φ c).congr
         fun x => iff_of_eq (congrArg _ (by
           rw [key]; exact congrArg _ (funext fun i => by fin_cases i <;> rfl)))) a
