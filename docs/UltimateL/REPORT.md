@@ -289,7 +289,7 @@ nothing in the mathematics forces the choice. The docstring of the declaration, 
 
 Some choices of form do not change an argument:
 
-- the paper takes `λ` with `V_λ ≺_{Σ₂} V` to reflect one statement, `p ⊩ ¬ φ(τ_a)`. The formalization takes a beth fixed point `λ` that reflects this statement: `V_λ` contains names for the witnesses of the `Σ₂` formula `¬ φ`, and bounding sets of names, from which [`SetModel.Generic.isBeth_chk`](../../UltimateL/Basic/Forcing/BethFixed.lean#L69) proves that `λ̄` stays a beth fixed point (the paper asserts it, line 316);
+- the paper takes `λ` with `V_λ ≺_{Σ₂} V` to reflect one statement, `p ⊩ ¬ φ(τ_a)`. The formalization takes a beth fixed point `λ` that reflects this statement: `V_λ` contains names for the witnesses of the `Σ₂` formula `¬ φ`, and bounding sets of names, from which [`SetModel.Generic.isBeth_chk`](../../UltimateL/Basic/Forcing/BethFixed.lean#L63) proves that `λ̄` stays a beth fixed point (the paper asserts it, line 316);
 - a regular `μ` with `λ, δ < μ < l` takes the place of `λ⁺⁺`, and limit ordinals `l` and `Λ > Θ` that of the heights `λ⁺⁺ + ω` and `Θ + ω`;
 - for `V_Θ ⊆ 𝒳̄[G]` (line 662) the transitive set is a `V_l` that contains a function with value `x`, not `trcl({ȳ})`;
 - one cardinal `κ`, equal to `δ` or `ω₁`, covers the two towers, and the proofs split into cases only where the paper's do so for a mathematical reason;

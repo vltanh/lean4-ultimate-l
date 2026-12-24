@@ -73,14 +73,6 @@ theorem IsFix.rst_eq {F F' X X' : V} (h : IsFix F X) (h' : IsFix F' X') (hF : �
   rw [h.2 n hn, h'.2 n hn, ← hag n hn (Subset.refl _) (mem_adn_succ hn hk)]
   exact (hF n hn).2 _ _ k (h.1.app_mem hn') (h'.1.app_mem hn') hk h1
 
-/-! ### The theorem of Martin and Monk -/
-
-theorem swp_empty_ne : swp (∅ : V) ≠ ∅ := by
-  classical
-  unfold swp
-  rw [ite_eq_left rfl]
-  exact succ_ne_empty _
-
 theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n)) : ∃ X, IsFix F X := by
   obtain ⟨e, h0⟩ : ∃ e : V, ∀ t, t ∈ FinSeq (omega : V) → app e t ∈ nb t :=
     ⟨lam (FinSeq omega) fun t => pad t, fun t ht => by rw [app_lam ht]; exact pad_mem_nb ht⟩
@@ -127,6 +119,14 @@ theorem exists_fixed {F : V} (hF : ∀ n, n ∈ (omega : V) → IsContr (app F n
   rw [← rst_rst hsub, (h3 n hn).2 _ (succ_mem_omega hk), hPs k hk n hn, ← rst_rst (f := app (app F n) (app X (succ n))) hsub]
   congr 1
   exact (hF n hn).2 _ _ k (hq _ _ hk hn').1 hR hk (by rw [(hq _ _ hk hn').2, (h3 _ hn').2 k hk])
+
+/-! ### The theorem of Martin and Monk -/
+
+theorem swp_empty_ne : swp (∅ : V) ≠ ∅ := by
+  classical
+  unfold swp
+  rw [ite_eq_left rfl]
+  exact succ_ne_empty _
 
 end ZF
 

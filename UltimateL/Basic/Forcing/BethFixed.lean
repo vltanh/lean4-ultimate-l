@@ -54,12 +54,6 @@ theorem exists_segEquiv (a : EndEmb A U) (b : EndEmb B U) {α : A} {β : B} (h1 
 
 end Segments
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 namespace Generic
 
 variable {ℙ : ForcingNotion V}
@@ -98,8 +92,8 @@ theorem isBeth_chk [Countable V] (G : Generic ℙ) {l : V} (hl : IsBeth l) (hP :
       have := (H.realize_iff ψ ![fn, chk l, an]).2 ⟨p₀, H.up hH h1, h0⟩
       rwa [hv] at this)
     exact H.chkEmb.inj (h5.2 _ _ (H.chkEmb.mem_iff.2 hξ) (H.chkEmb.mem_iff.2 hξ') ((h4 h2).trans (h4 h3).symm))
-  refine hl.2.2 _ (prod_mem_Vs hl.1 (hN β hβ) hP)
-    (leC_of_surj (F := fun z => sUnion (sep l fun ξ => Q ξ (pfst z) (psnd z))) fun ξ hξ => ?_)
+  refine hl.2.2 _ (power_mem_Vs hl.1 (prod_mem_Vs hl.1 (hN β hβ) hP))
+    (leC_power_of_surj (F := fun z => sUnion (sep l fun ξ => Q ξ (pfst z) (psnd z))) fun ξ hξ => ?_)
   obtain ⟨c, hc, h1⟩ := G.exists_mem_nmL (hl.1.1.mem hβ) (haβ _ (hf.1.app_mem (i.mem_iff.2 hξ)))
   obtain ⟨p, hp, h2⟩ := (G.realize_iff χ ![fn, chk ξ, c]).1 (by rw [hv]; exact (hχ ⟨G.Ext⟩ ![_, _, _]).1 h1)
   obtain ⟨q, hq, hqp, hq0⟩ := G.dir hp hp₀
@@ -114,6 +108,6 @@ theorem isBeth_chk [Countable V] (G : Generic ℙ) {l : V} (hl : IsBeth l) (hP :
 
 end Generic
 
-end ZFC
+end ZF
 
 end SetModel

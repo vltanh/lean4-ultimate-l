@@ -151,12 +151,6 @@ theorem mem_capN {δ d c p : V} : opair c p ∈ capN ℙ δ d ↔ (c ∈ Vs δ �
 
 end Lift
 
-end ZF
-
-section ZFC
-
-variable [IsZFC V]
-
 /-- An uncountable regular cardinal has the closure properties of `SmallCard`. -/
 theorem IsReg.smallCard {κ : V} (h : IsReg κ) (hω : omega ∈ κ) : SmallCard κ := by
   refine ⟨h, hω, fun x y ⟨α, hα, hx⟩ ⟨β, hβ, hy⟩ => ?_⟩
@@ -164,14 +158,20 @@ theorem IsReg.smallCard {κ : V} (h : IsReg κ) (hω : omega ∈ κ) : SmallCard
   have h1 : α ∪ β ∪ omega ∈ κ := hO.union_mem (hO.union_mem hα hβ) hω
   have h2 : ∀ {z γ : V}, z ≼ᶜ γ → γ ⊆ α ∪ β ∪ omega → z ≼ᶜ α ∪ β ∪ omega := fun h h' => h.trans (leC_of_subset h')
   exact ⟨_, h1, (prod_leC (h2 hx fun z hz => mem_union.2 (.inl (mem_union.2 (.inl hz))))
-    (h2 hy fun z hz => mem_union.2 (.inl (mem_union.2 (.inr hz))))).trans (square_leC (leC_of_subset fun z hz => mem_union.2 (.inr hz)))⟩
+    (h2 hy fun z hz => mem_union.2 (.inl (mem_union.2 (.inr hz))))).trans (square_leC_ord (hO.mem h1) fun z hz => mem_union.2 (.inr hz))⟩
+
+theorem Generic.smallCard_chk {ℙ : ForcingNotion V} (G : Generic ℙ) {μ : V} (hμ : SmallCard μ) (hP : SizeLt ℙ.P μ) : SmallCard (G.chkEmb μ) :=
+  (G.isReg_chk hμ hP).smallCard (by rw [← G.chkEmb.map_omega]; exact G.chkEmb.mem_iff.2 hμ.2.1)
+
+end ZF
+
+section ZFC
+
+variable [IsZFC V]
 
 namespace Generic
 
 variable {ℙ : ForcingNotion V} (G : Generic ℙ)
-
-theorem smallCard_chk {μ : V} (hμ : SmallCard μ) (hP : SizeLt ℙ.P μ) : SmallCard (G.chkEmb μ) :=
-  (G.isReg_chk hμ hP).smallCard (by rw [← G.chkEmb.map_omega]; exact G.chkEmb.mem_iff.2 hμ.2.1)
 
 theorem isInacc_chk {δ : V} (hδ : IsInacc δ) (hP : ℙ.P ∈ Vs δ) : IsInacc (G.chkEmb δ) := by
   let i := G.chkEmb

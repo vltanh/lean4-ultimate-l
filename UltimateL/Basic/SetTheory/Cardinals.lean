@@ -129,6 +129,15 @@ theorem leC_of_surj_ord {α y : V} (hα : IsOrd α) {F : V → V} (h : ∀ b, b 
   (leC_of_subset fun b hb => by
     obtain ⟨a, ha, rfl⟩ := h b hb; exact mem_repl_of_mem ha hF).trans (repl_leC_of_leC_ord hα (.refl α) hF)
 
+/-- A set that a definable operation on `x` maps onto is no larger than the power set of `x`. -/
+theorem leC_power_of_surj {x y : V} {F : V → V} (h : ∀ b, b ∈ y → ∃ a, a ∈ x ∧ F a = b)
+    (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) : y ≼ᶜ power x := by
+  have hF' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => F (f c) := fun hf =>
+    hF.subst (t := fun _ => _) fun _ => hf
+  refine leC_of (F := fun b => sep x fun a => F a = b) (fun b _ => mem_power.2 fun a ha => ((mem_sep).1 ha).1) fun b b' hb _ h1 => ?_
+  obtain ⟨a, ha, rfl⟩ := h b hb
+  exact ((mem_sep).1 (h1 ▸ (mem_sep).2 ⟨ha, rfl⟩ : a ∈ sep x fun a => F a = b')).2
+
 /-- A function that chooses, for every element of `a`, a related element of a set that injects into an ordinal. -/
 theorem exists_fn_of_leC_ord {S α : V} (hα : IsOrd α) (hS : S ≼ᶜ α) {R : V → V → Prop} (a : V) (h : ∀ x, x ∈ a → ∃ y, y ∈ S ∧ R x y)
     (hR : DP fun c : Fin 2 → V => R (c 0) (c 1) := by prove_def) :
