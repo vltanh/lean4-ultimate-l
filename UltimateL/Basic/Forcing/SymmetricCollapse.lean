@@ -10,7 +10,7 @@ public import UltimateL.Basic.UniversallyBaire.MeasureSystem
 Let `δ` be inaccessible in `V`, and let `U` be a countable model of ZFC that contains `V`, has the same ordinals, in which `δ` is `ω₁`, and in which every
 `ω`-sequence of elements of `V` belongs to an extension of `V` by a forcing notion of `V_δ`. Then some generic extension `U[K]` contains
 an extension `V[H]` of `V`, with `H` generic for `Col(ω, <δ)`, such that `U` and `V[H]` have the same `ω`-sequences of elements of `V`
-(`EndEmb.Caught.exists_symmetric`). The filter `H` can be chosen to contain a given condition.
+(`EndEmb.Caught.exists_symmetric_of`). The filter `H` can be chosen to contain a given condition and to extend a given filter of `U` that is `V`-generic for `Col(ω, <α)`, `α < δ`.
 
 The conditions of the forcing notion are the pairs `(α, h)` for which `h ∈ U` is `V`-generic for `Col(ω, <α)`, with `α < δ`, and `H` is the
 union of the filters `h` in `K`. This is the construction in the proof of Theorem 6.2 of P. B. Larson, *Six lectures on the stationary tower*.
@@ -67,6 +67,10 @@ open SymmetricCollapse
 theorem empty_mem_colP {V : Type u} [L.Structure V] [IsZFC V] (δ : V) : ∅ ∈ colP δ :=
   mem_colP.2 ⟨empty_mem_fins _, fun _ _ _ h => (notMem_empty _ h).elim, fun _ _ _ h => (notMem_empty _ h).elim⟩
 
+theorem eq_empty_of_mem_colP {V : Type u} [L.Structure V] [IsZFC V] {q : V} (hq : q ∈ colP (∅ : V)) : q = ∅ := SetModel.ext fun z => ⟨fun hz => by
+  obtain ⟨w, v, -, hv, -⟩ := mem_prod.1 (colP_subset hq hz)
+  exact (notMem_empty v hv).elim, fun hz => (notMem_empty z hz).elim⟩
+
 /-- If `h ⊆ h'` for generic filters of `Col(ω, <α)` and `Col(ω, <δ)`, then `h` contains the conditions of `Col(ω, <α)` in `h'`. -/
 theorem Generic.mem_of_subset {V : Type u} [L.Structure V] [IsZFC V] {α δ q : V} (h : Generic (levyCol α)) (h' : Generic (levyCol δ)) (hs : ∀ a, a ∈ h → a ∈ h')
     (hq : q ∈ colP α) (hq' : q ∈ h') : q ∈ h := by
@@ -85,9 +89,11 @@ namespace EndEmb
 
 variable {V : Type u} [L.Structure V] [IsZFC V] {U : Type v} [L.Structure U] [IsZFC U] {e : EndEmb V U} {δ p : V}
 
-/-- **Matching with a Levy collapse.** The model `U` has a generic extension that contains a generic extension `V[H]` of `V` by `Col(ω, <δ)` with the same `ω`-sequences of elements of `V` as `U`, and with a given condition in `H`. -/
-theorem Caught.exists_symmetric [Countable V] [Countable U] (hc : e.Caught δ) (hδ : IsInacc δ) (hω₁ : IsOmega1 (e δ)) (hO : ∀ a : U, IsOrd a → ∃ b, a = e b)
-    (hp : p ∈ colP δ) : ∃ (ℍ : ForcingNotion U) (K : Generic ℍ) (H : Generic (levyCol δ)) (E : EndEmb H.Ext K.Ext), p ∈ H ∧
+/-- **Matching with a Levy collapse.** The model `U` has a generic extension that contains a generic extension `V[H]` of `V` by `Col(ω, <δ)` with the same `ω`-sequences of elements of `V` as `U`.
+The filter `H` extends a given `V`-generic filter `h₀ ∈ U` on `Col(ω, <α)`, `α < δ`, and contains a given condition whose restriction to `α` is in `h₀`. -/
+theorem Caught.exists_symmetric_of [Countable V] [Countable U] (hc : e.Caught δ) (hδ : IsInacc δ) (hω₁ : IsOmega1 (e δ)) (hO : ∀ a : U, IsOrd a → ∃ b, a = e b)
+    {α₀ : V} (hα₀ : α₀ ∈ δ) (h₀ : Generic (levyCol α₀)) {s₀ : U} (hs₀ : ∀ x, x ∈ s₀ ↔ ∃ q, q ∈ h₀ ∧ x = e q) (hp : p ∈ colP δ) (hpα : p ∩ colS α₀ ∈ h₀) :
+    ∃ (ℍ : ForcingNotion U) (K : Generic ℍ) (H : Generic (levyCol δ)) (E : EndEmb H.Ext K.Ext), p ∈ H ∧ (∀ q, q ∈ h₀ → q ∈ H) ∧
       (∀ x, E (H.chkEmb x) = K.chkEmb (e x)) ∧
       (∀ y : U, IsFn y omega → (∀ n, n ∈ (omega : U) → ∃ v, app y n = e v) → ∃ y', E y' = K.chkEmb y) ∧
       ∀ y : H.Ext, IsFn y omega → (∀ n, n ∈ (omega : H.Ext) → ∃ v, app y n = H.chkEmb v) → ∃ y', E y = K.chkEmb y' := by
@@ -112,15 +118,11 @@ theorem Caught.exists_symmetric [Countable V] [Countable U] (hc : e.Caught δ) (
     exact h.up ha (le_colR.2 ⟨h.mem_P ha, empty_mem_colP α, fun z hz => (notMem_empty z hz).elim⟩)
   have hinter : ∀ α : V, (∅ : V) ∩ colS α = ∅ := fun α => SetModel.ext fun z => ⟨fun hz => (mem_inter.1 hz).1, fun hz => (notMem_empty z hz).elim⟩
   -- a condition whose filter contains `p`
-  obtain ⟨z₀, hz₀, hpz⟩ : ∃ z, z ∈ HP e δ ∧ e p ∈ psnd z := by
-    obtain ⟨h, -⟩ := exists_generic (levyCol (∅ : V)) (empty_mem_colP ∅)
-    have h1 : ∀ q, q ∈ colP (∅ : V) → q = ∅ := fun q hq => SetModel.ext fun z => ⟨fun hz => by
-      obtain ⟨w, v, -, hv, -⟩ := mem_prod.1 (colP_subset hq hz)
-      exact (notMem_empty v hv).elim, fun hz => (notMem_empty z hz).elim⟩
-    obtain ⟨α', h2, -, h', s', h3, h4, -, h5⟩ := hext h0 h (e (colP ∅)) (fun x => by
-      rw [e.mem_map]
-      exact ⟨fun ⟨q, hq, h2⟩ => ⟨q, h1 q hq ▸ hemp h, h2⟩, fun ⟨q, hq, h2⟩ => ⟨q, h.mem_P hq, h2⟩⟩) hp (by rw [h1 _ (inter_colS_mem hp ∅)]; exact hemp h) h0 hy₀ hy₀'
-    exact ⟨_, h5.1, by rw [psnd_opair]; exact (h3 _).2 ⟨p, h4, rfl⟩⟩
+  obtain ⟨z₀, hz₀, hpz, hsz⟩ : ∃ z, z ∈ HP e δ ∧ e p ∈ psnd z ∧ s₀ ⊆ psnd z := by
+    obtain ⟨α', h2, -, h', s', h3, h4, -, h5⟩ := hext hα₀ h₀ s₀ hs₀ hp hpα h0 hy₀ hy₀'
+    have h6 := (le_HR.1 h5).2.2.2
+    rw [psnd_opair, psnd_opair] at h6
+    exact ⟨_, h5.1, by rw [psnd_opair]; exact (h3 _).2 ⟨p, h4, rfl⟩, by rw [psnd_opair]; exact h6⟩
   let ℍ : ForcingNotion U := ⟨HP e δ, HR e δ, ⟨z₀, hz₀⟩, fun z hz => le_HR.2 ⟨hz, hz, Subset.refl _, Subset.refl _⟩, fun a b c h1 h2 => by
     obtain ⟨h3, h4, h5, h6⟩ := le_HR.1 h1
     obtain ⟨h7, h8, h9, h10⟩ := le_HR.1 h2
@@ -204,7 +206,7 @@ theorem Caught.exists_symmetric [Countable V] [Countable U] (hc : e.Caught δ) (
     have h1 := rk_mem (mem_repl_of_mem (F := app y) hn)
     rw [hv, hβ, ← e.map_rk, e.mem_iff] at h1
     exact ⟨v, (mem_Vs hβO).2 h1, hv⟩
-  refine ⟨ℍ, K, H, E, ⟨z₀, hK, hpz⟩, hE, fun y hy hy' => ?_, fun y hy hy' => ?_⟩
+  refine ⟨ℍ, K, H, E, ⟨z₀, hK, hpz⟩, fun q hq => ⟨z₀, hK, hsz _ ((hs₀ _).2 ⟨q, hq, rfl⟩)⟩, hE, fun y hy hy' => ?_, fun y hy hy' => ?_⟩
   · -- a sequence of `U` is in `V[H]`
     obtain ⟨β, hβ⟩ := hbound hy'
     let W : V := prod omega (Vs β)
@@ -324,6 +326,22 @@ theorem Caught.exists_symmetric [Countable V] [Countable U] (hc : e.Caught δ) (
       obtain rfl : v' = v := H.chkEmb.eq_iff.1 (((hQ1 n v').1 ⟨q, hq, h3⟩).symm.trans h2)
       rw [h2, ← H.chkEmb.map_opair, hE, K.chkEmb.mem_iff]
       exact (hy₁ n v').2 ⟨⟨hn, hv⟩, q, h.mem_of_subset H hhH (colP_mono h1 _ hqγ) hq, hqγ, h3⟩
+
+/-- **Matching with a Levy collapse**, with a given condition in `H`. -/
+theorem Caught.exists_symmetric [Countable V] [Countable U] (hc : e.Caught δ) (hδ : IsInacc δ) (hω₁ : IsOmega1 (e δ)) (hO : ∀ a : U, IsOrd a → ∃ b, a = e b)
+    (hp : p ∈ colP δ) : ∃ (ℍ : ForcingNotion U) (K : Generic ℍ) (H : Generic (levyCol δ)) (E : EndEmb H.Ext K.Ext), p ∈ H ∧
+      (∀ x, E (H.chkEmb x) = K.chkEmb (e x)) ∧
+      (∀ y : U, IsFn y omega → (∀ n, n ∈ (omega : U) → ∃ v, app y n = e v) → ∃ y', E y' = K.chkEmb y) ∧
+      ∀ y : H.Ext, IsFn y omega → (∀ n, n ∈ (omega : H.Ext) → ∃ v, app y n = H.chkEmb v) → ∃ y', E y = K.chkEmb y' := by
+  obtain ⟨h, hh⟩ := exists_generic (levyCol (∅ : V)) (empty_mem_colP ∅)
+  have h1 : ∀ q, q ∈ colP (∅ : V) → q = ∅ := fun _ hq => eq_empty_of_mem_colP hq
+  have h0 : ∅ ∈ δ := by
+    obtain ⟨α, hα⟩ := hδ.1.1.2.1
+    exact (isOrd_empty.mem_or_subset hδ.1.1.1).resolve_right fun h => notMem_empty α (h α hα)
+  obtain ⟨ℍ, K, H, E, h2, -, h3⟩ := hc.exists_symmetric_of hδ hω₁ hO h0 h (s₀ := e (colP ∅)) (fun x => by
+    rw [e.mem_map]
+    exact ⟨fun ⟨q, hq, h2⟩ => ⟨q, h1 q hq ▸ hh, h2⟩, fun ⟨q, hq, h2⟩ => ⟨q, h.mem_P hq, h2⟩⟩) hp (by rw [h1 _ (inter_colS_mem hp ∅)]; exact hh)
+  exact ⟨ℍ, K, H, E, h2, h3⟩
 
 end EndEmb
 

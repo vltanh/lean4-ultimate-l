@@ -5,7 +5,7 @@ public import UltimateL.Basic.SetTheory.Constructible
 public import UltimateL.Basic.SetTheory.Hessenberg
 public import UltimateL.Basic.SetTheory.Lift
 public import UltimateL.Basic.SetTheory.Skolem
-public import UltimateL.Basic.UniversallyBaire.Trees
+public import UltimateL.Basic.UniversallyBaire.Absoluteness
 
 /-!
 # Codes for the elements of `L(ℝ, Γ)`
@@ -334,6 +334,68 @@ variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZFC W] [Is
 theorem badS_iff {R Γ A c m θ ζ : W} : BadS (e R) (e Γ) (e A) (e c) (e m) (e θ) (e ζ) ↔ BadS R Γ A c m θ ζ := by
   unfold BadS; rw [← e.map_cval, e.isFunc_iff, e.subset_iff, e.mem_iff]
 
+/-- The least sequence with `BadS` is the same in all transitive models that contain the parameters. -/
+theorem isLow_iff {R Γ A c m θ ζ : W} (hm : m ∈ (omega : W)) : IsLow (e R) (e Γ) (e A) (e c) (e m) (e θ) (e ζ) ↔ IsLow R Γ A c m θ ζ := by
+  have h0 : ∀ {θ : W} {ζ' : U}, BadS (e R) (e Γ) (e A) (e c) (e m) (e θ) ζ' → ∃ ζ₀, ζ' = e ζ₀ := fun h =>
+    let ⟨ζ₀, _, h1⟩ := e.exists_fin_func hm h.1; ⟨ζ₀, h1⟩
+  unfold IsLow
+  rw [e.isOrd_iff, e.badS_iff]
+  refine and_congr_right fun _ => and_congr_right fun _ => and_congr ⟨fun h θ' hθ' ⟨ζ', h1⟩ => h _ (e.mem_iff.2 hθ') ⟨_, e.badS_iff.2 h1⟩, fun h θ' hθ' ⟨ζ', h1⟩ => ?_⟩
+    ⟨fun h ζ' h1 => ?_, fun h ζ' h1 => ?_⟩
+  · obtain ⟨θ', hθ₀, rfl⟩ := e.mem_map.1 hθ'
+    obtain ⟨ζ', rfl⟩ := h0 h1
+    exact h _ hθ₀ ⟨_, e.badS_iff.1 h1⟩
+  · rcases h _ (e.badS_iff.2 h1) with h2 | ⟨k, hk, h2, h3⟩
+    · exact .inl (e.eq_iff.1 h2)
+    · obtain ⟨k, hk₀, rfl⟩ := e.mem_map.1 hk
+      rw [← e.map_rst, ← e.map_rst, e.eq_iff] at h2
+      rw [← e.map_app, ← e.map_app, e.mem_iff] at h3
+      exact .inr ⟨k, hk₀, h2, h3⟩
+  · obtain ⟨ζ', rfl⟩ := h0 h1
+    rcases h _ (e.badS_iff.1 h1) with h2 | ⟨k, hk, h2, h3⟩
+    · exact .inl (e.eq_iff.2 h2)
+    · refine .inr ⟨e k, e.mem_iff.2 hk, ?_, ?_⟩
+      · rw [← e.map_rst, ← e.map_rst, h2]
+      · rw [← e.map_app, ← e.map_app, e.mem_iff]; exact h3
+
+/-- **Absoluteness of the counterexample**, for transitive models with the same ordinals. -/
+theorem inBad_iff (hO : ∀ α : U, IsOrd α → ∃ β, e β = α) {R Γ A c m y : W} (hm : m ∈ (omega : W)) :
+    InBad (e R) (e Γ) (e A) (e c) (e m) (e y) ↔ InBad R Γ A c m y := by
+  constructor
+  · rintro ⟨θ, ζ, h1, h2⟩
+    obtain ⟨θ, rfl⟩ := hO θ h1.1
+    obtain ⟨ζ, -, rfl⟩ := e.exists_fin_func hm h1.2.1.1
+    exact ⟨θ, ζ, (e.isLow_iff hm).1 h1, by rwa [← e.map_cval, e.mem_iff] at h2⟩
+  · rintro ⟨θ, ζ, h1, h2⟩
+    exact ⟨e θ, e ζ, (e.isLow_iff hm).2 h1, by rwa [← e.map_cval, e.mem_iff]⟩
+
 end EndEmb
+
+/-! ### Uniform definability -/
+
+section Uniform
+
+variable {n : ℕ}
+
+@[defnu] protected theorem UT.tc {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) : UT fun A c => tc (f A c) := by unfold SetModel.tc; prove_up
+
+@[defnu] protected theorem UT.Sat {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) : UT fun A c => Sat (f A c) (g A c) := by
+  unfold SetModel.Sat recT recU; prove_up
+
+@[defnu] protected theorem UT.Lv {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) : UT fun A c => Lv (f A c) (g A c) := by
+  unfold SetModel.Lv; prove_up
+
+@[defnu] protected theorem UT.cbase {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => cbase (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.cbase; prove_up
+
+@[defnu] protected theorem UT.cstep {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) :
+    UT fun A c => cstep (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.cstep; prove_up
+
+@[defnu] protected theorem UT.cval {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => cval (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.cval recT recU; prove_up
+
+end Uniform
+
+theorem UP.inBad : UP.{u} fun _ (c : Fin 6 → _) => InBad (c 0) (c 1) (c 2) (c 3) (c 4) (c 5) := by unfold InBad IsLow BadS; prove_up
 
 end SetModel
