@@ -29,28 +29,28 @@ The notes state both results without proof. Remark 4.4 is a proposition and a hy
 The argument is the formalization's own, in [`WeakSealing.lean`](WeakSealing.lean). It takes Tower Sealing for the countable tower as a hypothesis, which is Theorem 3.4 of the paper, and it does not use derived models or
 determinacy. The proof of Theorem 3.4 does not use Weak Sealing.
 
-**The equality in `V`** ([`UltimateL.Woodin.sealed_of_towerSealing`](WeakSealing.lean#L380)). Let `δ` be supercompact, and suppose that a set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
+**The equality in `V`** ([`UltimateL.Woodin.sealed_of_towerSealing`](WeakSealing.lean#L386)). Let `δ` be supercompact, and suppose that a set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
 
 1. The sets of `L(ℝ, Γ^∞)` have codes: a finite sequence `A` of universally Baire sets, a finite sequence of ordinals and an element of `V_ω`. With the least ordinals, there is a counterexample `B₁` that is defined from `ℝ`, `Γ^∞`,
    `A` and elements of `V_ω` ([`SetModel.exists_inBad`](../../Basic/SetTheory/ConstructibleCodes.lean#L292)).
 2. Since `δ` is supercompact, a failure of the property of Baire reflects below `δ`: there are an inaccessible `κ < δ` and a name `τ` of a real for `Col(ω, <κ)` such that the preimage of `B₁` in the space of the filters does not have the property of Baire
-   ([`SetModel.IsSupercompact.exists_failBP`](../../Basic/UniversallyBaire/CollapseReduction.lean#L233)).
+   ([`SetModel.IsSupercompact.exists_failBP`](../../Basic/UniversallyBaire/CollapseReduction.lean#L243)).
 3. Take trees for the sets in `A` whose projections complement each other in the extensions by `Col(ω, <δ)`. Let `Φ` say, about an extension by `Col(ω, <δ)`, that the real of `τ` belongs to the set defined as `B₁` from the projections of the trees. The conditions of `Col(ω, <κ)` that force `Φ`,
    together with the restrictions `q ↾ κ` of the conditions `q` of `Col(ω, <δ)` that force `¬Φ`, are dense. A condition of the first kind is incompatible with one of the second kind: if `r` extended both, `r ∪ q` would force `Φ` and `¬Φ`.
    The conditions of the first kind give an open set `O` of filters. By the choice of `κ` and `τ`, the filters `g` for which `τ_g ∈ B₁` and `g ∈ O` are not equivalent are not covered by countably many nowhere dense sets.
-4. So the countable subsets of `V_κ` over which one of these filters is generic form a stationary set ([`SetModel.isStat_genSet`](../../Basic/UniversallyBaire/GenericPoints.lean#L270)), a condition of the countable tower at `δ`.
+4. So the countable subsets of `V_κ` over which one of these filters is generic form a stationary set ([`SetModel.isStat_genSet`](../../Basic/UniversallyBaire/GenericPoints.lean#L281)), a condition of the countable tower at `δ`.
 5. Let `J` contain this condition. In the generic ultrapower `M` there is a filter `g` on `j(Col(ω, <κ))` with the two statements of 3 for `j(B₁)` and `j(O)` not equivalent, and such that `H₀ = {s : j(s) ∈ g}` is `V`-generic on `Col(ω, <κ)`.
-   The real of `j(τ)` and `g` is `τ_{H₀}` ([`UltimateL.Woodin.exists_filter`](WeakSealing.lean#L321)).
+   The real of `j(τ)` and `g` is `τ_{H₀}` ([`UltimateL.Woodin.exists_filter`](WeakSealing.lean#L327)).
 6. For each condition `q` of `Col(ω, <δ)` with `q ↾ κ ∈ H₀` there is a generic filter `H ∋ q` that extends `H₀` such that `V[H]` has the reals and the universally Baire sets of `V[J]`. So the image
    under `j` of a set in `A` is the projection of its tree in `V[J]`. The models `M` and `V[J]` have the same ordinals and the same reals, and by Tower Sealing `j(Γ^∞)` is `Γ^∞` of `V[J]`. Hence `j(B₁)` is defined in `V[J]` as in 1 from
-   these projections, and `Φ` holds in `V[H]` if and only if `τ_{H₀} ∈ j(B₁)` ([`UltimateL.Woodin.exists_levyCol_phi_iff`](WeakSealing.lean#L362)).
+   these projections, and `Φ` holds in `V[H]` if and only if `τ_{H₀} ∈ j(B₁)` ([`UltimateL.Woodin.exists_levyCol_phi_iff`](WeakSealing.lean#L368)).
 7. Some condition of `H₀` is of one of the two kinds of 3. If it forces `Φ`, then `τ_{H₀} ∈ j(B₁)` and `g ∈ j(O)`. If it is `q ↾ κ` for a `q` that forces `¬Φ`, then `τ_{H₀} ∉ j(B₁)`, and `g ∉ j(O)`, because `j(q ↾ κ) ∈ g` is incompatible
    with the conditions that give `j(O)`. Both cases contradict the choice of `g`.
 
 Apart from Theorem 3.4, the argument uses more than a Woodin limit of Woodin cardinals only in step 2. The proper class of Woodin cardinals is used in step 2, for inaccessible cardinals above every forcing notion and for the absorption of forcing notions by collapses,
 and in step 6, for the universally Baire sets of `V[J]` and `V[H]`.
 
-**The equality in `V[H]`** ([`UltimateL.Woodin.weakSealing_of_towerSealing`](WeakSealing.lean#L510)). By elementarity the equality holds in `M`, and by Tower Sealing in `V[J]`, since the two have the same ordinals and the same reals. Every condition of `Col(ω, <δ)` belongs to
+**The equality in `V[H]`** ([`UltimateL.Woodin.weakSealing_of_towerSealing`](WeakSealing.lean#L516)). By elementarity the equality holds in `M`, and by Tower Sealing in `V[J]`, since the two have the same ordinals and the same reals. Every condition of `Col(ω, <δ)` belongs to
 a generic filter `H` such that `V[H]` has the reals and the universally Baire sets of some `V[J]`. So no condition forces that the equality fails.
 
 ## What a proof of Remark 4.4 needs

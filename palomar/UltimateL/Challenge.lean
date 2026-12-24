@@ -104,10 +104,13 @@ class IsZ (V : Type u) [L.Structure V] : Prop where
   sep : ∀ P : V → Prop, DP (fun c : Fin 1 → V => P (c 0)) → ∀ a : V, ∃ b : V,
     ∀ x, x ∈ b ↔ x ∈ a ∧ P x
 
-/-- The laws of Zermelo-Fraenkel set theory with choice, as statements about `V`. -/
-class IsZFC (V : Type u) [L.Structure V] : Prop extends IsZ V where
+/-- The laws of Zermelo-Fraenkel set theory, as statements about `V`. -/
+class IsZF (V : Type u) [L.Structure V] : Prop extends IsZ V where
   replacement : ∀ F : V → V → Prop, DP (fun c : Fin 2 → V => F (c 0) (c 1)) → ∀ a : V,
     (∀ x, x ∈ a → ∀ y z, F x y → F x z → y = z) → ∃ b : V, ∀ y, y ∈ b ↔ ∃ x, x ∈ a ∧ F x y
+
+/-- The laws of Zermelo-Fraenkel set theory with choice, as statements about `V`. -/
+class IsZFC (V : Type u) [L.Structure V] : Prop extends IsZF V where
   choice : ∀ a : V, (∀ x, x ∈ a → ∃ y, y ∈ x) →
     (∀ x y, x ∈ a → y ∈ a → (∃ z, z ∈ x ∧ z ∈ y) → x = y) →
     ∃ c : V, ∀ x, x ∈ a → ∃ y, ∀ z, z ∈ c ∧ z ∈ x ↔ z = y
@@ -219,7 +222,7 @@ end
 section
 
 variable {V : Type u} [L.Structure V] {n : ℕ}
-variable [IsZFC V]
+variable [IsZF V]
 
 open Classical in
 /-- The set of the values `F y` for `y ∈ x`, when `F` is definable. -/
@@ -234,7 +237,7 @@ end
 section
 
 variable {V : Type u} [L.Structure V] {n : ℕ}
-variable [IsZFC V]
+variable [IsZF V]
 variable (H : V → V → V)
 
 /-- `f` is a set of correct steps of the recursion given by `H`. -/
@@ -249,7 +252,7 @@ end
 section
 
 variable {V : Type u} [L.Structure V] {n : ℕ}
-variable [IsZFC V]
+variable [IsZF V]
 
 open Classical in
 /-- The operation defined by recursion on membership from `H`. -/
@@ -280,7 +283,7 @@ end
 section
 
 variable {V : Type u} [L.Structure V] {n : ℕ}
-variable [IsZFC V]
+variable [IsZF V]
 
 /-- The union of the `F y` for `y ∈ x`. -/
 noncomputable def bigU (x : V) (F : V → V) : V := sUnion (repl x F)
@@ -427,7 +430,7 @@ end
 section
 
 open FirstOrder FirstOrder.Language
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The proper transitive closure: the members of `x`, their members, and so on. -/
 noncomputable def tc (x : V) : V := recV (fun x g => x ∪ bigU x (app g)) x
@@ -439,8 +442,23 @@ noncomputable def recU (H : V → V → V) (x : V) : V :=
 /-- The operation defined by recursion along the transitive closure from `H`. -/
 noncomputable def recT (H : V → V → V) (x : V) : V := H x (recU H x)
 
+end
+
+section
+
+open FirstOrder FirstOrder.Language
+variable {V : Type u} [L.Structure V] {n : ℕ}
+variable [IsZF V]
+
 /-- The second component of a pair. -/
 noncomputable def psnd (x : V) : V := sUnion (sep (sUnion x) fun b => ∃ a, x = opair a b)
+
+end
+
+section
+
+open FirstOrder FirstOrder.Language
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 open Classical in
 /-- One step of the evaluation of a name, from the values of the names in its transitive closure. -/
@@ -477,15 +495,8 @@ variable {V : Type u} [L.Structure V]
 /-- The structure whose elements are the elements of the class `N`. -/
 def classSub (N : V → Prop) : L.Substructure V := ⟨{x | N x}, fun f => f.elim⟩
 
-end
-
-section
-
-open FirstOrder FirstOrder.Language
-variable {V : Type u} [L.Structure V] [IsZFC V]
-
 /-- `G` is a `V`-generic filter on the set `P` of conditions with the order `R`. -/
-structure IsGen (P R : V) (G : Set V) : Prop where
+structure IsGen [IsZF V] (P R : V) (G : Set V) : Prop where
   subset : ∀ p, p ∈ G → p ∈ P
   up : ∀ p q, p ∈ G → Le P R p q → q ∈ G
   dir : ∀ p q, p ∈ G → q ∈ G → ∃ r, r ∈ G ∧ Le P R r p ∧ Le P R r q
@@ -493,7 +504,7 @@ structure IsGen (P R : V) (G : Set V) : Prop where
 
 /-- The model `W`, with the embedding `i` of `V`, is the generic extension `V[G]`: `V` is a transitive class of `W`, the image of `G` is a set
 `g` of `W`, and `W` is the only transitive class of `W` that contains `V` and `g` and satisfies ZFC. -/
-structure IsGenExt (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop where
+structure IsGenExt [IsZFC V] (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop where
   mem_iff : ∀ x y, i x ∈ i y ↔ x ∈ y
   trans : ∀ x w, w ∈ i x → ∃ y, w = i y
   minimal : ∃ g : W, (∀ w, w ∈ g ↔ ∃ p, p ∈ G ∧ w = i p) ∧
@@ -504,7 +515,7 @@ end
 section
 
 open FirstOrder FirstOrder.Language
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The composition of the function `j` with the finite sequence `s`. -/
 noncomputable def cmp (j s : V) : V := lam (dom s) fun i => app j (app s i)
@@ -533,10 +544,24 @@ variable (V) in
 /-- There is a proper class of Woodin cardinals. -/
 def ManyWoodin : Prop := ∀ α : V, IsOrd α → ∃ δ : V, α ∈ δ ∧ IsWoodin δ
 
+end
+
+section
+
+open FirstOrder FirstOrder.Language
+variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+
 /-- `□^κ φ(a)`: the formula `φ(a)` is true in every generic extension of `V` by a `κ`-directed-closed poset of `V`. -/
 def BoxExt (κ : V) (φ : L.BoundedFormula Empty n) (a : Fin n → V) : Prop :=
   ∀ P R : V, IsPoset P R → DirClosed κ P R → ∀ G : Set V, IsGen P R G →
     ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt G W i → φ.Realize Empty.elim fun k => i (a k)
+
+end
+
+section
+
+open FirstOrder FirstOrder.Language
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The set of the subsets of `M` that are definable with parameters in `(M, ∈)`. -/
 noncomputable def PDef (M : V) : V := sep (power M) fun y => ∃ c, c ∈ Vs (omega : V) ∧ ∃ s, s ∈ FinSeq M ∧
@@ -561,7 +586,8 @@ end
 
 section
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+variable [IsZF V]
 
 /-- The conditions of the full stationary tower. -/
 noncomputable def condP (δ : V) : V := sep (Vs δ) IsStat
@@ -577,7 +603,7 @@ end
 section
 
 open FirstOrder FirstOrder.Language
-variable {V : Type u} [L.Structure V] [IsZFC V]
+variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- `f` is a function of `V` with domain in the family `J`. -/
 def IsFnOn (J : Set V) (f : V) : Prop := ∃ a, a ∈ J ∧ IsFn f a
@@ -585,7 +611,7 @@ def IsFnOn (J : Set V) (f : V) : Prop := ∃ a, a ∈ J ∧ IsFn f a
 /-- `π` is the Mostowski collapse of the ultrapower of `V` by the generic filter `J` of a stationary tower, onto a transitive class of `V[J] = W`, as a
 function of the representatives: `π f = [f]`. The functions `f` and `g` are compared at the elements of a common refinement `c ∈ J` of their domains. The last
 clause says that the restriction of `π` to any set of `V` belongs to `W`. -/
-structure IsUltMap {W : Type u} [L.Structure W] [IsZFC W] (J : Set V) (i : V → W) (π : V → W) : Prop where
+structure IsUltMap {W : Type u} [L.Structure W] [IsZF W] (J : Set V) (i : V → W) (π : V → W) : Prop where
   mem_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f ∈ π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
     ∀ x, x ∈ c → app f (x ∩ sUnion (dom f)) ∈ app g (x ∩ sUnion (dom g)))
   eq_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f = π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
@@ -600,7 +626,8 @@ end
 
 section
 
-variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
+variable {V : Type u} [L.Structure V] {n : ℕ}
+variable [IsZF V]
 
 /-- The restriction of the function `f` to `a`. -/
 noncomputable def rst (f a : V) : V := sep f fun p => ∃ x, x ∈ a ∧ ∃ y, p = opair x y
@@ -611,6 +638,12 @@ noncomputable def funcs (x y : V) : V := sep (power (prod x y)) fun f => IsFunc 
 variable (V) in
 /-- The set of the reals: the functions from `ω` to `ω`. -/
 noncomputable def Rl : V := funcs omega omega
+
+end
+
+section
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- `τ` is a topology on `X`. -/
 def IsTop (X τ : V) : Prop :=
@@ -655,7 +688,7 @@ section
 
 open FirstOrder FirstOrder.Language
 open SetModel
-variable (V : Type u) [L.Structure V] [IsZFC V]
+variable (V : Type u) [L.Structure V] [IsZF V]
 
 /-- `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`: the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)`. -/
 def Sealed : Prop := ∀ A : V, IsUB A ↔ InL (opair (Rl V) (uBs V)) A ∧ A ⊆ Rl V
@@ -666,7 +699,7 @@ section
 
 open FirstOrder FirstOrder.Language
 open SetModel
-variable (V : Type u) [L.Structure V] [IsZFC V]
+variable (V : Type u) [L.Structure V] [IsZF V]
 variable {V}
 
 /-- The class `HOD^{L(A, ℝ)}`, as a structure. -/
@@ -678,7 +711,7 @@ section
 
 open FirstOrder FirstOrder.Language
 open SetModel
-variable (V : Type u) [L.Structure V] [IsZFC V]
+variable (V : Type u) [L.Structure V] [IsZF V]
 variable {V}
 variable (V)
 
@@ -694,7 +727,7 @@ section
 
 open FirstOrder FirstOrder.Language
 open SetModel
-variable (V : Type u) [L.Structure V] [IsZFC V]
+variable (V : Type u) [L.Structure V] [IsZF V]
 variable {V}
 variable (V)
 variable {V}
