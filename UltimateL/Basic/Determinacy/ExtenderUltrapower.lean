@@ -90,6 +90,9 @@ structure UltCtx (M W E P B C : V) : Prop where
   omC : OmCl C
   appB : ∀ u, u ∈ B → ∀ i, app u i ∈ B
   appC : ∀ a, a ∈ C → ∀ i, app a i ∈ C
+  codes : Vs omega ∈ B
+  fullB : ∀ u, u ∈ B → ∀ y, y ∈ M → y ⊆ u → y ∈ B
+  tcC : ∀ a, a ∈ C → ∃ t, t ∈ C ∧ a ∈ t ∧ IsTrans t
 
 namespace UltCtx
 

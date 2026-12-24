@@ -86,6 +86,10 @@ def ExtNorm (W z e E P B C : V) : Prop :=
   ∀ h, h ∈ W → IsFunc h B B → ∀ Y, Y ∈ P → (∀ u, u ∈ B → (u ∈ Y ↔ ValSub B h u z e)) → ∀ a, a ∈ C → a ∈ app E Y →
     ∃ p, p ∈ C ∧ (∃ v, v ∈ C ∧ v = app p z ∧ v = app a z) ∧ ∀ Z, Z ∈ P → (∀ u, u ∈ B → (u ∈ Z ↔ ValApp B h u z e)) → p ∈ app E Z
 
+/-- `E` respects transitivity. -/
+def ExtTr (E P B C : V) : Prop := ∀ Y, Y ∈ P → (∀ u, u ∈ B → (u ∈ Y ↔ ∀ x, x ∈ u → ∀ y, y ∈ x → y ∈ u)) →
+  ∀ a, a ∈ C → (a ∈ app E Y ↔ ∀ x, x ∈ a → ∀ y, y ∈ x → y ∈ a)
+
 /-- The sequence of length `ω` with the first value `x` and the other values `y`. -/
 noncomputable def tw (x y : V) : V := lam omega fun i => sUnion (sep (upair x y) fun w => (i = ∅ → w = x) ∧ (i ≠ ∅ → w = y))
 
@@ -110,11 +114,11 @@ theorem isFunc_tw {X x y : V} (hx : x ∈ X) (hy : y ∈ X) : IsFunc (tw x y) om
 /-- The axioms of extenders, for `o = ω`, `z = 0` and `e = 1`. -/
 def ExtD (W o z e E P B C : V) : Prop :=
   ExtFun W E P C ∧ (∀ X, X ∈ P → ∀ u, u ∈ X → u ∈ B) ∧ (∀ a, a ∈ C → a ∈ app E B) ∧ ExtCompl E P B C ∧ ExtInter W o E P B C ∧
-    ExtProj o E P B C ∧ ExtMem o E P B C ∧ ExtEq o E P B C ∧ ExtNest o E P B C ∧ ExtPt E P B C ∧ ExtNorm W z e E P B C
+    ExtProj o E P B C ∧ ExtMem o E P B C ∧ ExtEq o E P B C ∧ ExtNest o E P B C ∧ ExtPt E P B C ∧ ExtNorm W z e E P B C ∧ ExtTr E P B C
 
 @[defn] protected theorem DP.extD {f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅)
     (h₆ : DT f₆) (h₇ : DT f₇) (h₈ : DT f₈) : DP fun c => ExtD (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) (f₈ c) := by
-  unfold SetModel.ExtD ExtFun ExtCompl ExtInter ExtProj ExtMem ExtEq ExtNest ExtPt ExtNorm ValEq ValNest ValSub ValApp; prove_def
+  unfold SetModel.ExtD ExtFun ExtCompl ExtInter ExtProj ExtMem ExtEq ExtNest ExtPt ExtNorm ExtTr ValEq ValNest ValSub ValApp; prove_def
 
 /-- `E` is an extender on the family `P` of subsets of `B`, with the support `C`. -/
 def IsExtender (W E P B C : V) : Prop := ExtD W omega ∅ (succ ∅) E P B C
@@ -354,11 +358,17 @@ theorem extNorm {W : V} (hl : IsLim l) (hl' : OmCl (Vs l)) : ExtNorm W ∅ (succ
   rw [mem_app_extOf hZ hp, h.mem_iff_valApp (h.mem_fun hf) hZ hZ' hp]
   exact ⟨v, hv, (app_tw_zero _ _).symm, _, h.Vs_sub _ hw, rfl, (app_tw_one _ _).symm⟩
 
+theorem extTr : ExtTr (extOf j κ l) (power (Vs κ)) (Vs κ) (Vs l) := by
+  intro Y hY hXY a ha
+  rw [mem_app_extOf hY ha]
+  exact h.d0 (P := fun _ c => ∀ u, u ∈ c 0 → (u ∈ c 1 ↔ ∀ x, x ∈ u → ∀ y, y ∈ x → y ∈ u)) (by prove_d0) ![Vs κ, Y]
+    (forall_vecCons h.Vsκ_mem (forall_vecCons (h.pow_mem hY) forall_vecEmpty)) hXY a (h.Vs_sub _ ha)
+
 /-- The extender of a strong embedding, with the support `V_l`. -/
 theorem isExtender {W : V} (hl : IsLim l) (hl' : OmCl (Vs l)) (hW : power (Vs l) ∈ W) :
     IsExtender W (extOf j κ l) (power (Vs κ)) (Vs κ) (Vs l) := by
   refine ⟨⟨_, hW, (isFn_lam _).isFunc fun X hX => ?_, fun Y hY a ha => mem_power.1 hY a ha⟩, fun X hX => mem_power.1 hX, fun a ha => ?_,
-    h.extCompl, h.extInter, h.extProj hl, h.extMem, h.extEq hl, h.extNest hl, h.extPt, h.extNorm hl hl'⟩
+    h.extCompl, h.extInter, h.extProj hl, h.extMem, h.extEq hl, h.extNest hl, h.extPt, h.extNorm hl hl', h.extTr⟩
   · rw [app_lam hX]; exact mem_power.2 fun a ha => (mem_inter.1 ha).2
   · exact (mem_app_extOf (mem_power.2 (Subset.refl _)) ha).2 (h.Vs_sub _ ha)
 
