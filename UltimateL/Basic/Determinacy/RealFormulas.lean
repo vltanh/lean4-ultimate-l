@@ -14,6 +14,9 @@ reals. `φ.Real E c` is the truth of `φ` at the reals `c`.
 * `RF.rename`, `RF.subst`: renaming of the variables, and substitution of a formula for the predicate `E`.
 * `IsGood 𝒟`: the class `𝒟` of sets of reals is closed under the operations of real formulas and has uniformizations. `ReflectsGood 𝒟`: a real formula that holds for some set of reals `E`
   holds for some `E` in `𝒟`.
+* `UR P`, `URT f`, `URN f`: one real formula defines, in all models of ZF, the relation `P` of reals, the graph of the function `f` with reals as values, or that of the function `f` with
+  numbers as values. The tactic `prove_ur` proves such goals for terms and relations that are built from the operations on numbers and on codes of reals (`pr`, `encn`, `cf`, `jn`, `row`,
+  recursion on the numbers, the least number with a property). `exists_real_cf` is the case of the relation `z = cf x y`.
 -/
 
 @[expose] public section
@@ -257,5 +260,517 @@ def ReflectsGood (𝒟 : W → Prop) : Prop :=
   ∀ (ψ : RF 1) (x : W), x ∈ Rl W → (∃ E, E ⊆ Rl W ∧ ψ.Real E ![x]) → ∃ E, 𝒟 E ∧ ψ.Real E ![x]
 
 end Classes
+
+/-! ### Relations that are given by one real formula in all models -/
+
+section Uniform
+
+variable {n : ℕ}
+
+/-- One real formula defines the relation `P` between a set `E` and reals `c` in all models of ZF. -/
+def UR (P : ∀ A : ZModel.{u}, A → (Fin n → A) → Prop) : Prop :=
+  ∃ φ : RF n, ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → (P A E c ↔ φ.Real E c)
+
+/-- The function `f` of a set `E` and reals has reals as values, and one real formula defines its graph in all models of ZF. -/
+def URT (f : ∀ A : ZModel.{u}, A → (Fin n → A) → A) : Prop :=
+  (∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → f A E c ∈ Rl A) ∧
+    UR fun A E (c : Fin (n + 1) → A) => c (Fin.last n) = f A E (Fin.init c)
+
+/-- The function `f` of a set `E` and reals has numbers as values, and one real formula defines the reals whose first digit is the value, in all models of ZF. -/
+def URN (f : ∀ A : ZModel.{u}, A → (Fin n → A) → A) : Prop :=
+  (∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → f A E c ∈ (omega : A)) ∧
+    UR fun A E (c : Fin (n + 1) → A) => app (c (Fin.last n)) ∅ = f A E (Fin.init c)
+
+theorem forall_snoc_mem {A : Type u} [L.Structure A] [IsZF A] {c : Fin n → A} {y : A} (hc : ∀ i, c i ∈ Rl A) (hy : y ∈ Rl A) :
+    ∀ i, (Fin.snoc c y : Fin (n + 1) → A) i ∈ Rl A :=
+  Fin.lastCases (by simpa using hy) fun i => by simpa using hc i
+
+namespace UR
+
+variable {P Q : ∀ A : ZModel.{u}, A → (Fin n → A) → Prop}
+
+theorem congr (h : UR P) (h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → (Q A E c ↔ P A E c)) : UR Q :=
+  let ⟨φ, h⟩ := h; ⟨φ, fun A E c hc => (h1 A E c hc).trans (h A E c hc)⟩
+
+theorem imp (h : UR P) (h' : UR Q) : UR fun A E c => P A E c → Q A E c :=
+  let ⟨φ, h⟩ := h; let ⟨ψ, h'⟩ := h'; ⟨.imp φ ψ, fun A E c hc => imp_congr (h A E c hc) (h' A E c hc)⟩
+
+theorem false : UR fun A _ (_ : Fin n → A) => False := ⟨.falsum, fun _ _ _ _ => Iff.rfl⟩
+
+theorem not (h : UR P) : UR fun A E c => ¬ P A E c := h.imp .false
+
+theorem true : UR fun A _ (_ : Fin n → A) => True := (UR.not .false).congr fun _ _ _ _ => by simp
+
+theorem and (h : UR P) (h' : UR Q) : UR fun A E c => P A E c ∧ Q A E c := (h.imp h'.not).not.congr fun _ _ _ _ => by tauto
+
+theorem or (h : UR P) (h' : UR Q) : UR fun A E c => P A E c ∨ Q A E c := (h.not.imp h').congr fun _ _ _ _ => by tauto
+
+theorem iff (h : UR P) (h' : UR Q) : UR fun A E c => P A E c ↔ Q A E c := ((h.imp h').and (h'.imp h)).congr fun _ _ _ _ => by tauto
+
+theorem all {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (c (Fin.last n))) :
+    UR fun A E c => ∀ y, y ∈ Rl A → P A E c y :=
+  let ⟨φ, h⟩ := h
+  ⟨.all φ, fun A E c hc => forall_congr' fun y => imp_congr_right fun hy => by have := h A E (Fin.snoc c y) (forall_snoc_mem hc hy); simpa using this⟩
+
+theorem ex {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (c (Fin.last n))) :
+    UR fun A E c => ∃ y, y ∈ Rl A ∧ P A E c y :=
+  (UR.all (P := fun A E c y => ¬ P A E c y) h.not).not.congr fun _ _ _ _ => by simp
+
+theorem rename {m : ℕ} (h : UR P) (g : Fin n → Fin m) : UR fun A E (c : Fin m → A) => P A E (c ∘ g) :=
+  let ⟨φ, h⟩ := h; ⟨φ.rename g, fun A E c hc => (h A E _ fun i => hc (g i)).trans (φ.real_rename g c).symm⟩
+
+theorem init (h : UR P) : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) := h.rename Fin.castSucc
+
+theorem last₂ {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (c (Fin.last n))) :
+    UR fun A E (c : Fin (n + 2) → A) => P A E (Fin.init (Fin.init c)) (c (Fin.last (n + 1))) := by
+  refine (h.rename (Fin.snoc (fun i => i.castSucc.castSucc) (Fin.last (n + 1)))).congr fun A E c _ => ?_
+  rw [show Fin.init (c ∘ Fin.snoc (fun i => i.castSucc.castSucc) (Fin.last (n + 1))) = Fin.init (Fin.init c) by ext i; simp [Fin.init] ]
+  simp
+
+/-- A relation between parameters and one more real, at some of the variables. -/
+theorem closed₁ {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (c (Fin.last n)))
+    {m : ℕ} (r : Fin n → Fin m) (j : Fin m) : UR fun A E (c : Fin m → A) => P A E (fun i => c (r i)) (c j) :=
+  (h.rename (Fin.snoc r j)).congr fun A E c _ => by simp [Fin.init_def]
+
+/-- A relation between parameters and two more reals, at some of the variables. -/
+theorem closed₂ {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → A → Prop}
+    (h : UR fun A E (c : Fin (n + 2) → A) => P A E (Fin.init (Fin.init c)) (Fin.init c (Fin.last n)) (c (Fin.last (n + 1))))
+    {m : ℕ} (r : Fin n → Fin m) (j k : Fin m) : UR fun A E (c : Fin m → A) => P A E (fun i => c (r i)) (c j) (c k) :=
+  (h.rename (Fin.snoc (Fin.snoc r j : Fin (n + 1) → Fin m) k)).congr fun A E c _ => by simp [Fin.init_def]
+
+/-- A relation between parameters and three more reals, at some of the variables. -/
+theorem closed₃ {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → A → A → Prop}
+    (h : UR fun A E (c : Fin (n + 3) → A) => P A E (Fin.init (Fin.init (Fin.init c))) (Fin.init (Fin.init c) (Fin.last n)) (Fin.init c (Fin.last (n + 1))) (c (Fin.last (n + 2))))
+    {m : ℕ} (r : Fin n → Fin m) (j k l : Fin m) : UR fun A E (c : Fin m → A) => P A E (fun i => c (r i)) (c j) (c k) (c l) :=
+  (h.rename (Fin.snoc (Fin.snoc (Fin.snoc r j : Fin (n + 1) → Fin m) k : Fin (n + 2) → Fin m) l)).congr fun A E c _ => by simp [Fin.init_def]
+
+/-- Equality of two of the variables. -/
+theorem var_eq (i j : Fin n) : UR fun A _ (c : Fin n → A) => c i = c j := by
+  refine (UR.ex (P := fun _ _ c w => (evn w = c i ∧ odd w = c i) ∧ evn w = c i ∧ odd w = c j) (.and
+    ⟨.jn (Fin.last n) i.castSucc i.castSucc, fun _ _ _ _ => Iff.rfl⟩ ⟨.jn (Fin.last n) i.castSucc j.castSucc, fun _ _ _ _ => Iff.rfl⟩)).congr fun A E c hc => ?_
+  constructor
+  · intro h
+    exact ⟨SetModel.jn (c i) (c i), jn_mem (hc i) (hc i), ⟨evn_jn (hc i) (hc i), odd_jn (hc i) (hc i)⟩, evn_jn (hc i) (hc i), (odd_jn (hc i) (hc i)).trans h⟩
+  · rintro ⟨w, -, ⟨-, h1⟩, -, h2⟩; exact h1.symm.trans h2
+
+end UR
+
+theorem URT.comp_init {f : ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hf : URT f) : URT fun A E (c : Fin (n + 1) → A) => f A E (Fin.init c) :=
+  ⟨fun A E _ hc => hf.1 A E _ fun i => hc i.castSucc, UR.last₂ (P := fun A E c y => y = f A E c) hf.2⟩
+
+theorem URN.comp_init {f : ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hf : URN f) : URN fun A E (c : Fin (n + 1) → A) => f A E (Fin.init c) :=
+  ⟨fun A E _ hc => hf.1 A E _ fun i => hc i.castSucc, UR.last₂ (P := fun A E c y => app y ∅ = f A E c) hf.2⟩
+
+theorem URT.var (i : Fin n) : URT fun A _ (c : Fin n → A) => c i := ⟨fun _ _ _ hc => hc i, UR.var_eq _ _⟩
+
+theorem URT.rename {m : ℕ} {f : ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hf : URT f) (r : Fin n → Fin m) : URT fun A E (c : Fin m → A) => f A E (fun i => c (r i)) :=
+  ⟨fun A E _ hc => hf.1 A E _ fun i => hc (r i), UR.closed₁ (P := fun A E c y => y = f A E c) hf.2 (fun i => (r i).castSucc) (Fin.last m)⟩
+
+/-- A function that is one of the variables. -/
+theorem URT.of_var {f : ∀ A : ZModel.{u}, A → (Fin n → A) → A} (i : Fin n) (h : ∀ A E c, f A E c = c i) : URT f := by
+  rw [show f = fun _ _ c => c i from funext fun A => funext fun E => funext fun c => h A E c]; exact .var i
+
+namespace UR
+
+variable {f g : ∀ A : ZModel.{u}, A → (Fin n → A) → A}
+
+/-- Substitution of a function with real values for the last variable. -/
+theorem inst {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (hf : URT f)
+    (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (c (Fin.last n))) : UR fun A E c => P A E c (f A E c) :=
+  (UR.ex (P := fun A E c y => y = f A E c ∧ P A E c y) (hf.2.and h)).congr fun A E c hc =>
+    ⟨fun h => ⟨_, hf.1 A E c hc, rfl, h⟩, by rintro ⟨_, -, rfl, h⟩; exact h⟩
+
+/-- Substitution of a function whose values are numbers for the first digit of the last variable. -/
+theorem instN {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (hf : URN f)
+    (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (app (c (Fin.last n)) ∅)) : UR fun A E c => P A E c (f A E c) :=
+  (UR.ex (P := fun A E c y => app y ∅ = f A E c ∧ P A E c (app y ∅)) (hf.2.and h)).congr fun A E c hc => by
+    constructor
+    · intro h
+      have h1 : app (cstR (f A E c)) ∅ = f A E c := app_cstR empty_mem_omega
+      exact ⟨_, cstR_mem (hf.1 A E c hc), h1, by rwa [h1]⟩
+    · rintro ⟨y, -, h1, h⟩; rwa [h1] at h
+
+/-- Substitution of functions with real values for all variables. -/
+theorem comp {m : ℕ} {P : ∀ A : ZModel.{u}, A → (Fin m → A) → Prop} (h : UR P) {θ : Fin m → ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hθ : ∀ i, URT (θ i)) :
+    UR fun A E c => P A E fun i => θ i A E c := by
+  suffices H : ∀ (m : ℕ) (Q : ∀ A : ZModel.{u}, A → (Fin n → A) → (Fin m → A) → Prop), (UR fun A E (c : Fin (n + m) → A) => Q A E (fun i => c (Fin.castAdd m i)) (fun i => c (Fin.natAdd n i))) →
+      ∀ θ : Fin m → ∀ A : ZModel.{u}, A → (Fin n → A) → A, (∀ i, URT (θ i)) → UR fun A E c => Q A E c fun i => θ i A E c from
+    H m (fun A E _ d => P A E d) (h.rename (Fin.natAdd n)) θ hθ
+  clear h hθ θ P m
+  intro m
+  induction m with
+  | zero => intro Q h θ _; exact h.congr fun A E c _ => by rw [show (fun i => θ i A E c) = fun i => c (Fin.natAdd n i) from funext fun i => i.elim0]; rfl
+  | succ m ih =>
+    intro Q h θ hθ
+    refine (ih (fun A E c d => Q A E c (Fin.snoc d (θ (Fin.last m) A E c))) ?_ (fun i => θ i.castSucc) fun i => hθ _).congr fun A E c _ => ?_
+    · refine inst (P := fun A E (c : Fin (n + m) → A) y => Q A E (fun i => c (Fin.castAdd m i)) (Fin.snoc (fun i => c (Fin.natAdd n i)) y)) ((hθ (Fin.last m)).rename (Fin.castAdd m)) ?_
+      refine h.congr fun A E c _ => ?_
+      rw [show (Fin.snoc (fun i => Fin.init c (Fin.natAdd n i)) (c (Fin.last (n + m))) : Fin (m + 1) → A) = fun i => c (Fin.natAdd n i) from
+        funext fun i => Fin.lastCases (by simp) (fun i => by simp [Fin.init]) i]
+      rfl
+    · rw [show (Fin.snoc (fun i => θ i.castSucc A E c) (θ (Fin.last m) A E c) : Fin (m + 1) → A) = fun i => θ i A E c from
+        funext fun i => Fin.lastCases (by simp) (fun i => by simp) i]
+
+theorem eq (hf : URT f) (hg : URT g) : UR fun A E c => f A E c = g A E c := UR.inst (P := fun A E c y => y = g A E c) hf hg.2
+
+theorem eqN (hf : URN f) (hg : URN g) : UR fun A E c => f A E c = g A E c := UR.instN (P := fun A E c y => y = g A E c) hf hg.2
+
+theorem mem (hf : URT f) : UR fun A E c => f A E c ∈ E := UR.inst (P := fun _ E _ y => y ∈ E) hf ⟨.mem (Fin.last n), fun _ _ _ _ => Iff.rfl⟩
+
+/-- A quantifier over the numbers. -/
+theorem allN {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (app (c (Fin.last n)) ∅)) :
+    UR fun A E c => ∀ k, k ∈ (omega : A) → P A E c k :=
+  (UR.all (P := fun A E c y => P A E c (app y ∅)) h).congr fun A E c _ =>
+    ⟨fun h y hy => h _ (tg_mem hy), fun h k hk => by have := h _ (cstR_mem hk); rwa [app_cstR empty_mem_omega] at this⟩
+
+theorem exN {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (app (c (Fin.last n)) ∅)) :
+    UR fun A E c => ∃ k, k ∈ (omega : A) ∧ P A E c k :=
+  (UR.allN (P := fun A E c y => ¬ P A E c y) h.not).not.congr fun _ _ _ _ => by simp
+
+end UR
+
+/-! ### Operations on numbers and on reals -/
+
+/-- The extensible list of rules of `prove_ur`. -/
+syntax "ur_step" : tactic
+
+/-- Proves goals `UR P`, `URT f` and `URN f`: that one real formula defines a relation or the graph of a function in all models of ZF. -/
+macro "prove_ur" : tactic => `(tactic| ((repeat' ur_step); done))
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible exact URT.var _)
+macro_rules | `(tactic| ur_step) => `(tactic| (with_reducible refine UR.eq ?_ ?_) <;> prove_ur)
+macro_rules | `(tactic| ur_step) => `(tactic| (with_reducible refine UR.eqN ?_ ?_) <;> prove_ur)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.mem ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.imp ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.not ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.iff ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.or ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.and ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.ex ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.exN ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.all ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.allN ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible exact UR.false)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible exact UR.true)
+macro_rules | `(tactic| ur_step) => `(tactic| assumption)
+macro_rules | `(tactic| ur_step) => `(tactic| dsimp only [Fin.init])
+
+section Terms
+
+variable {f g h : ∀ A : ZModel.{u}, A → (Fin n → A) → A}
+
+theorem URN.empty : URN fun A _ (_ : Fin n → A) => (∅ : A) := by
+  refine ⟨fun _ _ _ _ => empty_mem_omega, ?_⟩
+  -- `x(0) = 0`: the first digit is not a successor
+  refine (UR.all (P := fun _ _ c y => ¬ app (c (Fin.last n)) ∅ = succ (app y ∅)) (.not ⟨.suc (Fin.last _) (Fin.last n).castSucc, fun _ _ _ _ => Iff.rfl⟩)).congr
+    fun A E c hc => ⟨fun h y _ h' => succ_ne_empty _ (h'.symm.trans h), fun h => ?_⟩
+  refine (omega_cases (tg_mem (hc (Fin.last n)))).resolve_right ?_
+  rintro ⟨j, hj, h1⟩
+  exact h _ (cstR_mem hj) (by rw [app_cstR empty_mem_omega]; exact h1)
+
+theorem URN.app (hf : URT f) (hg : URN g) : URN fun A E c => app (f A E c) (g A E c) := by
+  refine ⟨fun A E c hc => (mem_Rl.1 (hf.1 A E c hc)).app_mem (hg.1 A E c hc), ?_⟩
+  refine UR.inst (P := fun A E c y => SetModel.app (c (Fin.last n)) ∅ = SetModel.app y (g A E (Fin.init c))) hf.comp_init ?_
+  refine UR.instN (P := fun A E c y => SetModel.app (c (Fin.last n).castSucc) ∅ = SetModel.app (c (Fin.last (n + 1))) y) hg.comp_init.comp_init ?_
+  exact UR.congr ⟨.val (Fin.last (n + 1)).castSucc (Fin.last (n + 2)) (Fin.last n).castSucc.castSucc, fun _ _ _ _ => Iff.rfl⟩ fun _ _ _ _ => eq_comm
+
+theorem URN.succ (hf : URN f) : URN fun A E c => succ (f A E c) := by
+  refine ⟨fun A E c hc => succ_mem_omega (hf.1 A E c hc), ?_⟩
+  exact UR.instN (P := fun A E c y => SetModel.app (c (Fin.last n)) ∅ = SetModel.succ y) hf.comp_init ⟨.suc (Fin.last _) (Fin.last n).castSucc, fun _ _ _ _ => Iff.rfl⟩
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible exact URN.empty)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.app ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.succ ?_)
+
+/-- A function that is given by its graph. -/
+theorem URT.of_graph (h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → f A E c ∈ Rl A)
+    (h2 : UR fun A E (c : Fin (n + 1) → A) => ∀ k, k ∈ (omega : A) → app (c (Fin.last n)) k = app (f A E (Fin.init c)) k) : URT f :=
+  ⟨h1, h2.congr fun A E c hc => ⟨fun h _ _ => by rw [h], fun h => Rl_ext (hc _) (h1 A E _ fun i => hc i.castSucc) h⟩⟩
+
+/-- The real whose digits are given by a function with numbers as values. -/
+theorem URT.lam {F : ∀ A : ZModel.{u}, A → (Fin n → A) → A → A} (hF : URN fun A E (c : Fin (n + 1) → A) => F A E (Fin.init c) (app (c (Fin.last n)) ∅))
+    (hF' : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), DT fun d : Fin 1 → A => F A E c (d 0) := by intro A E c; prove_def) :
+    URT fun A E c => SetModel.lam omega (F A E c) := by
+  have h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → ∀ k, k ∈ (omega : A) → F A E c k ∈ (omega : A) := fun A E c hc k hk => by
+    have := hF.1 A E (Fin.snoc c (cstR k)) (forall_snoc_mem hc (cstR_mem hk))
+    simpa [app_cstR empty_mem_omega] using this
+  refine .of_graph (fun A E c hc => mem_Rl.2 ((isFn_lam _ (hF' A E c)).isFunc fun k hk => by rw [app_lam hk (hF' A E c)]; exact h1 A E c hc k hk)) ?_
+  refine (UR.allN (P := fun A E c k => app (c (Fin.last n)) k = F A E (Fin.init c) k) (UR.eqN (.app (.var (Fin.last n).castSucc) (.app (.var _) .empty)) ?_)).congr
+    fun A E c hc => forall_congr' fun k => imp_congr_right fun hk => by rw [app_lam hk (hF' A E _)]
+  refine ⟨fun A E c hc => h1 A E _ (fun i => hc i.castSucc.castSucc) _ (tg_mem (hc _)), ?_⟩
+  exact UR.closed₂ (P := fun A E c k y => app y ∅ = F A E c (app k ∅)) hF.2 (fun i => i.castSucc.castSucc.castSucc) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
+
+/-- Recursion on the numbers with numbers as values. -/
+theorem URN.natRec {a : ∀ A : ZModel.{u}, A → (Fin n → A) → A} {H : ∀ A : ZModel.{u}, A → (Fin n → A) → A → A → A} (ha : URN a)
+    (hH : URN fun A E (c : Fin (n + 2) → A) => H A E (Fin.init (Fin.init c)) (SetModel.app (Fin.init c (Fin.last n)) ∅) (SetModel.app (c (Fin.last (n + 1))) ∅)) (hg : URN g)
+    (hH' : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), DT fun d : Fin 2 → A => H A E c (d 0) (d 1) := by intro A E c; prove_def) :
+    URN fun A E c => natRec (a A E c) (H A E c) (g A E c) := by
+  have h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → ∀ i r, i ∈ (omega : A) → r ∈ (omega : A) → H A E c i r ∈ (omega : A) := fun A E c hc i r hi hr => by
+    have := hH.1 A E (Fin.snoc (Fin.snoc c (cstR i) : Fin (n + 1) → A) (cstR r)) (forall_snoc_mem (forall_snoc_mem hc (cstR_mem hi)) (cstR_mem hr))
+    simpa [app_cstR empty_mem_omega, Fin.init_snoc] using this
+  have h2 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → ∀ k, k ∈ (omega : A) → SetModel.natRec (a A E c) (H A E c) k ∈ (omega : A) := fun A E c hc k hk => by
+    have h3 : ∀ {m : ℕ} {f g : (Fin m → A) → A}, DT f → DT g → DT fun d => H A E c (f d) (g d) := fun hf hg =>
+      (hH' A E c).subst (t := ![_, _]) fun i => by fin_cases i <;> assumption
+    refine omega_induction (P := fun k => SetModel.natRec (a A E c) (H A E c) k ∈ (omega : A)) (by prove_def) ?_ (fun k hk ih => ?_) hk
+    · rw [natRec_empty (hH' A E c)]; exact ha.1 A E c hc
+    · rw [natRec_succ (hH' A E c) hk]; exact h1 A E c hc _ _ hk ih
+  refine ⟨fun A E c hc => h2 A E c hc _ (hg.1 A E c hc), ?_⟩
+  -- the computation is one real `w`
+  have hR : UR fun A E (c : Fin (n + 2) → A) => ∀ i, i ∈ (omega : A) → SetModel.app (c (Fin.last (n + 1))) (SetModel.succ i) = H A E (Fin.init (Fin.init c)) i (SetModel.app (c (Fin.last (n + 1))) i) := by
+    refine UR.allN (P := fun A E c i => SetModel.app (c (Fin.last (n + 1))) (SetModel.succ i) = H A E (Fin.init (Fin.init c)) i (SetModel.app (c (Fin.last (n + 1))) i)) ?_
+    refine UR.eqN (f := fun A E (c : Fin (n + 3) → A) => SetModel.app (c (Fin.last (n + 1)).castSucc) (SetModel.succ (SetModel.app (c (Fin.last (n + 2))) ∅)))
+      (.app (.var _) (.succ (.app (.var _) .empty))) ⟨fun A E c hc => h1 A E _ (fun i => hc i.castSucc.castSucc.castSucc) _ _ (tg_mem (hc _))
+        ((mem_Rl.1 (hc (Fin.last (n + 1)).castSucc)).app_mem (tg_mem (hc _))), ?_⟩
+    refine UR.instN (P := fun A E c r => SetModel.app (c (Fin.last (n + 3))) ∅ = H A E (Fin.init (Fin.init (Fin.init (Fin.init c)))) (SetModel.app (c (Fin.last (n + 2)).castSucc) ∅) r)
+      (f := fun A E (c : Fin (n + 4) → A) => SetModel.app (c (Fin.last (n + 1)).castSucc.castSucc) (SetModel.app (c (Fin.last (n + 2)).castSucc) ∅)) (.app (.var _) (.app (.var _) .empty)) ?_
+    exact UR.closed₃ (P := fun A E c i r y => SetModel.app y ∅ = H A E c (SetModel.app i ∅) (SetModel.app r ∅)) hH.2 (fun i => i.castSucc.castSucc.castSucc.castSucc.castSucc)
+      (Fin.last (n + 2)).castSucc.castSucc (Fin.last (n + 4)) (Fin.last (n + 3)).castSucc
+  refine (UR.ex (P := fun A E c w => SetModel.app w ∅ = a A E (Fin.init c) ∧ (∀ i, i ∈ (omega : A) → SetModel.app w (SetModel.succ i) = H A E (Fin.init c) i (SetModel.app w i)) ∧
+    SetModel.app (c (Fin.last n)) ∅ = SetModel.app w (g A E (Fin.init c))) (.and (.eqN (.app (.var _) .empty) ha.comp_init.comp_init) (.and hR (.eqN (.app (.var (Fin.last n).castSucc) .empty)
+      (.app (.var _) hg.comp_init.comp_init))))).congr fun A E c hc => ?_
+  have hc' : ∀ i, Fin.init c i ∈ Rl A := fun i => hc i.castSucc
+  have h3 : ∀ {m : ℕ} {f g : (Fin m → A) → A}, DT f → DT g → DT fun d => H A E (Fin.init c) (f d) (g d) := fun hf hg =>
+    (hH' A E (Fin.init c)).subst (t := ![_, _]) fun i => by fin_cases i <;> assumption
+  constructor
+  · intro h
+    have h4 : ∀ k, k ∈ (omega : A) → SetModel.app (SetModel.lam omega (SetModel.natRec (a A E (Fin.init c)) (H A E (Fin.init c)))) k = SetModel.natRec (a A E (Fin.init c)) (H A E (Fin.init c)) k :=
+      fun k hk => app_lam hk
+    refine ⟨SetModel.lam omega (SetModel.natRec (a A E (Fin.init c)) (H A E (Fin.init c))), mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by rw [h4 k hk]; exact h2 A E _ hc' k hk), ?_, fun i hi => ?_, ?_⟩
+    · rw [h4 _ empty_mem_omega, natRec_empty (hH' A E _)]
+    · rw [h4 _ (succ_mem_omega hi), h4 i hi, natRec_succ (hH' A E _) hi]
+    · rw [h4 _ (hg.1 A E _ hc')]; exact h
+  · rintro ⟨w, -, h4, h5, h6⟩
+    refine h6.trans (omega_induction (P := fun k => SetModel.app w k = SetModel.natRec (a A E (Fin.init c)) (H A E (Fin.init c)) k) (by prove_def) ?_ (fun k hk ih => ?_) (hg.1 A E _ hc'))
+    · rw [h4, natRec_empty (hH' A E _)]
+    · rw [h5 k hk, ih, natRec_succ (hH' A E _) hk]
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.lam ?_ (by intros; prove_def))
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.natRec ?_ ?_ ?_ (by intros; prove_def))
+
+theorem mem_omega_iff_natRec {V : Type u} [L.Structure V] [IsZF V] {i m : V} (hm : m ∈ (omega : V)) :
+    i ∈ m ↔ ∃ k, k ∈ (omega : V) ∧ m = succ (SetModel.natRec i (fun _ r => succ r) k) := by
+  constructor
+  · refine omega_induction (P := fun m => i ∈ m → ∃ k, k ∈ (omega : V) ∧ m = succ (SetModel.natRec i (fun _ r => succ r) k)) (by prove_def)
+      (fun h => absurd h (notMem_empty _)) (fun m _ ih h => ?_) hm
+    rcases mem_succ.1 h with h | rfl
+    · obtain ⟨k, hk, rfl⟩ := ih h
+      exact ⟨succ k, succ_mem_omega hk, by rw [natRec_succ (H := fun _ r => succ r) (by prove_def) hk]⟩
+    · exact ⟨∅, empty_mem_omega, by rw [natRec_empty (H := fun _ r => succ r) (by prove_def)]⟩
+  · rintro ⟨k, hk, rfl⟩
+    refine omega_induction (P := fun k => i ∈ succ (SetModel.natRec i (fun _ r => succ r) k)) (by prove_def) ?_ (fun k hk ih => ?_) hk
+    · rw [natRec_empty (H := fun _ r => succ r) (by prove_def)]; exact mem_succ.2 (.inr rfl)
+    · rw [natRec_succ (H := fun _ r => succ r) (by prove_def) hk]; exact mem_succ.2 (.inl ih)
+
+/-- The order of the numbers. -/
+theorem UR.memN (hf : URN f) (hg : URN g) : UR fun A E c => f A E c ∈ g A E c := by
+  have h1 := hf.comp_init
+  have h2 := hg.comp_init
+  refine (UR.exN (P := fun A E c k => g A E c = succ (SetModel.natRec (f A E c) (fun _ r => succ r) k)) ?_).congr
+    fun A E c hc => mem_omega_iff_natRec (hg.1 A E c hc)
+  refine UR.eqN h2 (.succ (.natRec h1 (.succ (.app (.var _) .empty)) (.app (.var _) .empty)))
+
+/-- A function with numbers as values that is given by its graph. -/
+theorem URN.of_graph {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop} (h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → f A E c ∈ (omega : A))
+    (h2 : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (SetModel.app (c (Fin.last n)) ∅))
+    (h3 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → ∀ k, k ∈ (omega : A) → (k = f A E c ↔ P A E c k)) : URN f :=
+  ⟨h1, h2.congr fun A E _ hc => h3 A E _ (fun i => hc i.castSucc) _ (tg_mem (hc _))⟩
+
+/-- The union of a number is its predecessor. -/
+theorem URN.sUnion (hf : URN f) : URN fun A E c => sUnion (f A E c) := by
+  have h1 := hf.comp_init
+  refine .of_graph (P := fun A E c k => (f A E c = ∅ ∧ k = ∅) ∨ f A E c = SetModel.succ k) (fun A E c hc => sUnion_mem_omega (hf.1 A E c hc))
+    (.or (.and (.eqN h1 .empty) (.eqN (.app (.var _) .empty) .empty)) (.eqN h1 (.succ (.app (.var _) .empty)))) fun A E c hc k _ => ?_
+  rcases omega_cases (hf.1 A E c hc) with h | ⟨j, hj, h⟩
+  · rw [h, show SetModel.sUnion (∅ : A) = ∅ from SetModel.ext fun z => by simp]
+    exact ⟨fun h => .inl ⟨rfl, h⟩, fun h => h.elim And.right fun h => absurd h.symm (succ_ne_empty _)⟩
+  · rw [h, sUnion_succ (isOrd_of_mem_omega hj).1]
+    exact ⟨fun h => .inr (by rw [h]), fun h => h.elim (fun h => absurd h.1 (succ_ne_empty _)) fun h => (succ_inj h).symm⟩
+
+/-- The least number with a property. -/
+theorem URN.lst {P : ∀ A : ZModel.{u}, A → (Fin n → A) → A → Prop}
+    (h : UR fun A E (c : Fin (n + 1) → A) => P A E (Fin.init c) (SetModel.app (c (Fin.last n)) ∅))
+    (hP : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), DP fun d : Fin 1 → A => P A E c (d 0) := by intro A E c; prove_def) :
+    URN fun A E c => SetModel.lst fun k => k ∈ (omega : A) ∧ P A E c k := by
+  have h1 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), DP fun d : Fin 1 → A => d 0 ∈ (omega : A) ∧ P A E c (d 0) := fun A E c =>
+    .and (by prove_def) (hP A E c)
+  have h2 := UR.last₂ (P := fun A E c y => P A E c (SetModel.app y ∅)) h
+  have h3 : ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), SetModel.lst (fun k => k ∈ (omega : A) ∧ P A E c k) ∈ (omega : A) := fun A E c => by
+    rcases lst_eq_iff.1 (rfl : SetModel.lst (fun k => k ∈ (omega : A) ∧ P A E c k) = _) with h | ⟨-, h⟩
+    · exact h.2.1.1
+    · rw [h]; exact empty_mem_omega
+  refine .of_graph (P := fun A E c k => (P A E c k ∧ ∀ i, i ∈ (omega : A) → i ∈ k → ¬ P A E c i) ∨ ((∀ i, i ∈ (omega : A) → ¬ P A E c i) ∧ k = ∅)) (fun A E c _ => h3 A E c)
+    (.or (.and h (UR.allN (P := fun A E c i => i ∈ SetModel.app (c (Fin.last n)) ∅ → ¬ P A E (Fin.init c) i) (.imp (.memN (.app (.var _) .empty) (.app (.var _) .empty)) (.not h2))))
+      (.and (UR.allN (P := fun A E c i => ¬ P A E (Fin.init c) i) (.not h2)) (.eqN (.app (.var _) .empty) .empty))) fun A E c hc k hk => ?_
+  rw [lst_eq_iff]
+  constructor
+  · rintro (⟨-, h4, h5⟩ | ⟨h4, h5⟩)
+    · exact .inl ⟨h4.2, fun i hi h6 h7 => h5 i h6 ⟨hi, h7⟩⟩
+    · refine .inr ⟨fun i hi h6 => ?_, h5⟩
+      exact h4 _ (lst_spec (P := fun k => k ∈ (omega : A) ∧ P A E c k) (isOrd_of_mem_omega hi) ⟨hi, h6⟩ (h1 A E c))
+  · rintro (⟨h4, h5⟩ | ⟨h4, h5⟩)
+    · exact .inl ⟨isOrd_of_mem_omega hk, ⟨hk, h4⟩, fun i h6 h7 => h5 i h7.1 h6 h7.2⟩
+    · exact .inr ⟨fun i h6 => h4 i h6.2.1.1 h6.2.1.2, h5⟩
+
+/-- The constant sequence with a number as value. -/
+theorem URT.cstR (hf : URN f) : URT fun A E c => SetModel.cstR (f A E c) := by
+  have h := hf.comp_init
+  exact URT.lam (F := fun A E c _ => f A E c) h
+
+theorem URN.comp {m : ℕ} {f : ∀ A : ZModel.{u}, A → (Fin m → A) → A} (hf : URN f) {θ : Fin m → ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hθ : ∀ i, URT (θ i)) :
+    URN fun A E c => f A E fun i => θ i A E c := by
+  refine ⟨fun A E c hc => hf.1 A E _ fun i => (hθ i).1 A E c hc, ?_⟩
+  refine (UR.comp hf.2 (θ := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, A → (Fin (n + 1) → A) → A) (fun i A E c => θ i A E (Fin.init c)) fun _ _ c => c (Fin.last n))
+    (Fin.lastCases (by simpa using URT.var _) fun i => by simpa using (hθ i).comp_init)).congr fun A E c _ => ?_
+  simp [Fin.init_def]
+
+theorem URT.comp {m : ℕ} {f : ∀ A : ZModel.{u}, A → (Fin m → A) → A} (hf : URT f) {θ : Fin m → ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hθ : ∀ i, URT (θ i)) :
+    URT fun A E c => f A E fun i => θ i A E c := by
+  refine ⟨fun A E c hc => hf.1 A E _ fun i => (hθ i).1 A E c hc, ?_⟩
+  refine (UR.comp hf.2 (θ := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, A → (Fin (n + 1) → A) → A) (fun i A E c => θ i A E (Fin.init c)) fun _ _ c => c (Fin.last n))
+    (Fin.lastCases (by simpa using URT.var _) fun i => by simpa using (hθ i).comp_init)).congr fun A E c _ => ?_
+  simp [Fin.init_def]
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.memN ?_ ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.sUnion ?_)
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.lst ?_ (by intros; prove_def))
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.cstR ?_)
+
+theorem URN.dbl (hf : URN f) : URN fun A E c => dbl (f A E c) := by
+  have h : URN fun A _ (c : Fin 1 → A) => SetModel.dbl (SetModel.app (c 0) ∅) := by
+    unfold SetModel.dbl; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![fun A E c => SetModel.cstR (f A E c)]) fun i => by fin_cases i; exact URT.cstR hf
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.dbl ?_)
+
+theorem URN.pr (hf : URN f) (hg : URN g) : URN fun A E c => pr (f A E c) (g A E c) := by
+  have h : URN fun A _ (c : Fin 2 → A) => SetModel.pr (SetModel.app (c 0) ∅) (SetModel.app (c 1) ∅) := by
+    unfold SetModel.pr; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![fun A E c => SetModel.cstR (f A E c), fun A E c => SetModel.cstR (g A E c)]) fun i => by fin_cases i <;> first | exact URT.cstR hf | exact URT.cstR hg
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.pr ?_ ?_)
+
+theorem URN.encn (hf : URT f) (hg : URN g) : URN fun A E c => encn (f A E c) (g A E c) := by
+  have h : URN fun A _ (c : Fin 2 → A) => SetModel.encn (c 0) (SetModel.app (c 1) ∅) := by
+    unfold SetModel.encn; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![f, fun A E c => SetModel.cstR (g A E c)]) fun i => by fin_cases i <;> first | exact hf | exact URT.cstR hg
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.encn ?_ ?_)
+
+theorem URN.dcd (hf : URT f) (hg : URT g) (hh : URN h) : URN fun A E c => dcd (f A E c) (g A E c) (h A E c) := by
+  have h' : URN fun A _ (c : Fin 3 → A) => SetModel.dcd (c 0) (c 1) (SetModel.app (c 2) ∅) := by
+    unfold SetModel.dcd; prove_ur
+  simpa [app_cstR empty_mem_omega] using h'.comp (θ := ![f, g, fun A E c => SetModel.cstR (h A E c)]) fun i => by fin_cases i <;> first | exact hf | exact hg | exact URT.cstR hh
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.dcd ?_ ?_ ?_)
+
+theorem URT.cf (hf : URT f) (hg : URT g) : URT fun A E c => cf (f A E c) (g A E c) := by
+  have h : URT fun A _ (c : Fin 2 → A) => SetModel.cf (c 0) (c 1) := by
+    unfold SetModel.cf; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![f, g]) fun i => by fin_cases i <;> first | exact hf | exact hg
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.cf ?_ ?_)
+
+theorem URT.evn (hf : URT f) : URT fun A E c => evn (f A E c) := by
+  have h : URT fun A _ (c : Fin 1 → A) => SetModel.evn (c 0) := by
+    unfold SetModel.evn; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![f]) fun i => by fin_cases i; exact hf
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.evn ?_)
+
+theorem URT.odd (hf : URT f) : URT fun A E c => odd (f A E c) := by
+  have h : URT fun A _ (c : Fin 1 → A) => SetModel.odd (c 0) := by
+    unfold SetModel.odd; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![f]) fun i => by fin_cases i; exact hf
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.odd ?_)
+
+theorem URN.tg (hf : URT f) : URN fun A E c => tg (f A E c) := by
+  have h : URN fun A _ (c : Fin 1 → A) => SetModel.tg (c 0) := by
+    unfold SetModel.tg; prove_ur
+  simpa [app_cstR empty_mem_omega] using h.comp (θ := ![f]) fun i => by fin_cases i; exact hf
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URN.tg ?_)
+
+theorem URT.jn (hf : URT f) (hg : URT g) : URT fun A E c => jn (f A E c) (g A E c) := by
+  have h : URT fun A _ (c : Fin 2 → A) => SetModel.jn (c 0) (c 1) := by
+    refine ⟨fun A E c hc => jn_mem (hc 0) (hc 1), ?_⟩
+    refine UR.congr (P := fun A E c => SetModel.evn (c (Fin.last 2)) = c 0 ∧ SetModel.odd (c (Fin.last 2)) = c 1) (by prove_ur) fun A E c hc => ?_
+    refine ⟨fun h => ?_, fun h => ?_⟩
+    · rw [h]; exact ⟨evn_jn (hc 0) (hc 1), odd_jn (hc 0) (hc 1)⟩
+    · exact (jn_evn_odd (hc _)).symm.trans (by rw [h.1, h.2]; rfl)
+  exact h.comp (θ := ![f, g]) fun i => by fin_cases i <;> first | exact hf | exact hg
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.jn ?_ ?_)
+
+theorem URT.mk (hf : URN f) (hg : URT g) : URT fun A E c => mk (f A E c) (g A E c) := by
+  unfold SetModel.mk; prove_ur
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.mk ?_ ?_)
+
+theorem row_eq_lam {V : Type u} [L.Structure V] [IsZF V] {n x : V} (hn : n ∈ (omega : V)) (hx : x ∈ Rl V) :
+    row n x = lam omega fun k => SetModel.app x (sUnion (pr n k)) :=
+  Rl_ext (row_mem hx hn) (mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by
+    rw [app_lam hk]; exact (mem_Rl.1 hx).app_mem (sUnion_mem_omega (pr_mem hn hk)))) fun k hk => by
+    obtain ⟨j, hj, h⟩ := (omega_cases (pr_mem hn hk)).resolve_left (pr_ne hn hk)
+    rw [app_lam hk, app_row hn hk hj h.symm, h, sUnion_succ (isOrd_of_mem_omega hj).1]
+
+theorem URT.row (hf : URN f) (hg : URT g) : URT fun A E c => row (f A E c) (g A E c) := by
+  have h : URT fun A E c => SetModel.lam omega fun k => SetModel.app (g A E c) (SetModel.sUnion (SetModel.pr (f A E c) k)) := by
+    have hf' := hf.comp_init
+    have hg' := hg.comp_init
+    prove_ur
+  exact ⟨fun A E c hc => row_mem (hg.1 A E c hc) (hf.1 A E c hc), h.2.congr fun A E c hc => by
+    beta_reduce
+    rw [Fin.init_def, row_eq_lam (hf.1 A E _ fun i => hc i.castSucc) (hg.1 A E _ fun i => hc i.castSucc)]⟩
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.row ?_ ?_)
+
+theorem URT.sc (hf : URT f) (hg : URN g) : URT fun A E c => sc (f A E c) (g A E c) := URT.row hg hf
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine URT.sc ?_ ?_)
+
+end Terms
+
+/-- A formula without the predicate stays one after a substitution, and after the substitution of such a formula every formula is one. -/
+theorem RF.EFree.rename : ∀ {m n : ℕ} {φ : RF m} (g : Fin m → Fin n), φ.EFree → (φ.rename g).EFree
+  | _, _, .falsum, _, _ => trivial
+  | _, _, .mem _, _, h => h.elim
+  | _, _, .jn _ _ _, _, _ => trivial
+  | _, _, .sec _ _ _, _, _ => trivial
+  | _, _, .val _ _ _, _, _ => trivial
+  | _, _, .suc _ _, _, _ => trivial
+  | _, _, .imp φ ψ, g, h => ⟨rename (φ := φ) g h.1, rename (φ := ψ) g h.2⟩
+  | _, _, .all φ, _, h => rename (φ := φ) _ h
+
+theorem RF.EFree.subst {θ : RF (n + 1)} (hθ : θ.EFree) : ∀ {m : ℕ} (g : Fin n → Fin m) (φ : RF m), (θ.subst g φ).EFree
+  | _, _, .falsum => trivial
+  | _, _, .mem _ => hθ.rename _
+  | _, _, .jn _ _ _ => trivial
+  | _, _, .sec _ _ _ => trivial
+  | _, _, .val _ _ _ => trivial
+  | _, _, .suc _ _ => trivial
+  | _, g, .imp φ ψ => ⟨hθ.subst g φ, hθ.subst g ψ⟩
+  | _, _, .all φ => hθ.subst _ φ
+
+/-- A relation of reals that is given by one real formula is given by one without the predicate. -/
+theorem UR.exists_efree {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : UR fun A _ c => P A c) :
+    ∃ φ : RF n, φ.EFree ∧ ∀ (A : ZModel.{u}) (E : A) (c : Fin n → A), (∀ i, c i ∈ Rl A) → (P A c ↔ φ.Real E c) := by
+  obtain ⟨φ, h⟩ := h
+  refine ⟨(RF.falsum : RF 1).subst (n := 0) Fin.elim0 φ, RF.EFree.subst (θ := .falsum) (by unfold RF.EFree; trivial) _ φ, fun A E c hc => ?_⟩
+  exact (h A _ c hc).trans (RF.real_subst _ φ _ hc).symm
+
+/-- The graph of the evaluation of codes of continuous functions is given by a real formula without the predicate. -/
+theorem exists_real_cf : ∃ φ : RF 3, φ.EFree ∧ ∀ (A : ZModel.{u}) (E : A) (c : Fin 3 → A), (∀ i, c i ∈ Rl A) → (c 2 = cf (c 0) (c 1) ↔ φ.Real E c) :=
+  UR.exists_efree (P := fun _ c => c 2 = cf (c 0) (c 1)) (by prove_ur)
+
+/-- Sets of reals that one real formula without the predicate defines are in every good class. -/
+theorem IsGood.of_UR {W : Type u} [L.Structure W] [IsZF W] {𝒟 : W → Prop} (h𝒟 : IsGood 𝒟) {P : ∀ A : ZModel.{u}, A → Prop} (h : UR fun A _ (c : Fin 1 → A) => P A (c 0))
+    (hP : DP fun d : Fin 1 → W => P ⟨W⟩ (d 0) := by prove_def) : 𝒟 (sep (Rl W) (P ⟨W⟩)) := by
+  obtain ⟨φ, h1, h2⟩ := UR.exists_efree (P := fun A c => P A (c 0)) h
+  have h3 := h𝒟.arith φ h1
+  rwa [show sep (Rl W) (P ⟨W⟩) = sep (Rl W) fun y => φ.Real ∅ ![y] from SetModel.ext fun y => by
+    rw [mem_sep hP, mem_sep]; exact and_congr_right fun hy => h2 ⟨W⟩ ∅ ![y] fun i => by fin_cases i; exact hy]
+
+end Uniform
 
 end SetModel
