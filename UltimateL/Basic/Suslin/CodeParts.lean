@@ -13,6 +13,8 @@ public import UltimateL.Basic.SetTheory.Hessenberg
 * `IsCode.exists_layer`: a code with a new node for each element of a well-ordered set, which is true if none of a given set of old nodes is true.
 * `IsCode.exists_copies`: a code that contains copies of `S` for the reals `trD D t w`, whose digits are digits of `w`.
 * `IsCode.exists_flat`: a code that contains, for each `i ∈ I`, a node that is true at `w` if given sets of literals of the copies are true.
+* `Ird S Q`: each node in `Q` is true at some real at which no smaller node in `Q` is true. `IsCrit δ S l i`: an irredundant code of size at most `δ` with a node `i` such that the set of the
+  successors of `i` is not in a part of size less than `δ`, but its proper initial segments and the single successors are.
 
 Everything is proved in ZF.
 
@@ -199,6 +201,28 @@ theorem cdA_cpC (hi : i ∈ H) : cdA (cpC S H) (col H i) = cdA S i := SetModel.e
 end IsCdPart
 
 end Parts
+
+/-! ### Irredundant sets of nodes -/
+
+/-- Each node in the set `Q` is true at some real at which no smaller node in `Q` is true. -/
+def Ird (S Q : V) : Prop := ∀ k, k ∈ Q → ∃ x, x ∈ Rl V ∧ Tru S x k ∧ ∀ j, j ∈ Q → j ∈ k → ¬ Tru S x j
+
+@[defn] protected theorem DP.ird {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => Ird (f c) (g c) := by unfold SetModel.Ird; prove_def
+
+/-- The code `S` on `l` has size at most `δ` and is irredundant, and `i` is a node for which the set of the successors is not contained in a part of size less than `δ`, but each proper initial segment
+of this set and each single successor is. -/
+structure IsCrit (δ S l i : V) : Prop where
+  code : IsCode S l
+  size : l ≼ᶜ δ
+  mem : i ∈ l
+  notMem : i ∉ (omega : V)
+  ird : ∀ m, m ∈ l → m ∉ (omega : V) → Ird S (app S m)
+  large : ¬ Sml δ S l (app S i)
+  init : ∀ s, s ∈ app S i → Sml δ S l (sep (app S i) fun k => k ∈ s)
+  node : ∀ s, s ∈ app S i → Sml δ S l (upair s s)
+
+theorem Ird.mono {S Q Q' : V} (h : Ird S Q) (hQ : Q' ⊆ Q) : Ird S Q' := fun k hk =>
+  let ⟨x, hx, h1, h2⟩ := h k (hQ k hk); ⟨x, hx, h1, fun j hj => h2 j (hQ j hj)⟩
 
 /-! ### New nodes over the parts of a code -/
 
