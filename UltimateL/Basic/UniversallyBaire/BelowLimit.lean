@@ -191,7 +191,7 @@ end ExTree
 /-- **The trace of `X` is not missed.** Let `S₀` and `S₁` be trees of `X` whose projections complement each other, also in the extensions by the posets below `l`. Then the trace of `X` on
 `V_{ρ+1}`, `ρ < l`, is not missed by the tree for the real quantifier on `S₀`. -/
 theorem HullPair.tr_notMem_missP {A V : Type u} [L.Structure A] [L.Structure V] [IsZF A] [IsZF V] [Countable A] {i : EndEmb A V} {δ l : A} (P : HullPair i δ l)
-    {S₀ S₁ α f κ ρ : A} (hS₀X : S₀ ∈ P.X) (hS₁X : S₁ ∈ P.X) (hαX : α ∈ P.X) (hfX : f ∈ P.X) (hκX : κ ∈ P.X) (hρX : ρ ∈ P.X) (hα : IsOrd α) (hS₀ : IsTreeOn S₀ α)
+    (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {S₀ S₁ α f κ ρ : A} (hS₀X : S₀ ∈ P.X) (hS₁X : S₁ ∈ P.X) (hαX : α ∈ P.X) (hfX : f ∈ P.X) (hκX : κ ∈ P.X) (hρX : ρ ∈ P.X) (hα : IsOrd α) (hS₀ : IsTreeOn S₀ α)
     (hS₁ : IsTreeOn S₁ α) (hc : proj S₁ α = Rl A \ proj S₀ α) (hC : CmBelow l S₀ S₁ α) (hf : IsInj f (prod omega α) κ) (hκ : IsOrd κ) (hρ : IsLim ρ) (hρl : ρ ∈ l) :
     P.tr (Vs (succ ρ)) ∉ missP (exOrd f S₀ α κ) κ ρ := fun h => by
   lift S₀ to P.X using hS₀X
@@ -221,7 +221,7 @@ theorem HullPair.tr_notMem_missP {A V : Type u} [L.Structure A] [L.Structure V] 
   obtain ⟨-, z, hz, h3⟩ := ((EndEmb.id P.Y).mem_proj_exOrd (P.isTreeOn_j hS₀') hjf).1 h1
   -- the real given by `y` and `z` is in the projection of the collapse of `S₀`
   have h4 : jn y z ∈ P.j (proj S₀ α) := by rw [P.j_proj]; exact h3
-  have h5 := (P.mem_j_iff hcm (jn_mem hy hz)).1 h4
+  have h5 := (P.mem_j_iff (fun n hn => hcm _ (P.towerQ_mem hinc hn).1 (P.towerQ_mem hinc hn).2) (jn_mem hy hz)).1 h4
   rw [P.cY.map_jn hy hz] at h5
   exact h2 ((P.cX.mem_proj_exOrd hS₀' hf').2 ⟨P.cY_mem_Rl.2 hy, _, P.cY_mem_Rl.2 hz, h5⟩)
 
@@ -290,7 +290,10 @@ theorem not_isStat_missP_exOrd {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ)
   have q6 := hsnd (hsnd (hsnd hP))
   simp only [pfst_opair, psnd_opair] at q1 q2 q3 q4 q5 q6
   rw [hU] at hPb
-  exact P.tr_notMem_missP q1 q2 q3 q4 q5 q6 hα hS₀ hS₁ hc hC hf hκ hρ hρl hPb
+  refine P.tr_notMem_missP (fun m hm => SetModel.coe_mem_coe.1 ?_) q1 q2 q3 q4 q5 q6 hα hS₀ hS₁ hc hC hf hκ hρ hρl hPb
+  have h6 := h4 _ (show (m : V) ∈ (omega : V) by have h7 := SetModel.coe_mem_coe.2 hm; rwa [show ((omega : setSub (Vs μ)) : V) = omega from e.map_omega] at h7)
+  rwa [show ((app (⟨δ', hδ'μ⟩ : setSub (Vs μ)) m : setSub (Vs μ)) : V) = app δ' m from e.map_app _ _,
+    show ((app (⟨δ', hδ'μ⟩ : setSub (Vs μ)) (succ m) : setSub (Vs μ)) : V) = app δ' (succ (m : V)) by rw [← setEmb_apply hT, e.map_app, e.map_succ]; rfl]
 
 /-- **Real quantifiers below a limit of Woodin cardinals.** Let `l` be the supremum of an increasing sequence of Woodin cardinals (`IsWoodin.hasStrongEmb`), below an inaccessible cardinal `μ`,
 and let `S₀`, `S₁` be trees on `ω × α`, `α < μ`, that complement each other for all the posets in `V_l`, with `p[S₀] = B`. Then there are trees `T'` and `S'` that complement each other

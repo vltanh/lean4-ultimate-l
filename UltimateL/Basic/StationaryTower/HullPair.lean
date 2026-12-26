@@ -9,16 +9,17 @@ public import UltimateL.Basic.UniversallyBaire.TreeAbsoluteness
 /-!
 # A countable submodel and its hull by the traces of its sets
 
-Let `δ` be an increasing sequence of limit ordinals with the supremum `l`, and `X` a countable elementary submodel of a transitive model `A` that captures the predense sets of the countable
+Let `δ_0 ≤ δ_1 ≤ …` be limit ordinals with the supremum `l > ω`, and `X` a countable elementary submodel of a transitive model `A` that captures the predense sets of the countable
 towers at the `δ_n` (`exists_captureChain`). Let `Y` be the set of the values `F(X ∩ w)`, for the functions `F ∈ X` and the sets `w ∈ X ∩ V_l`. A `HullPair` consists of `X` and `Y`. The
 collapses of `X` and `Y` are transitive models (`HullPair.cX`, `HullPair.cY`), and the inclusion of `X` in `Y` gives an elementary embedding of the first in the second (`HullPair.j`).
 
 * `HullPair.gen`: the conditions `a ∈ X` of the tower at `δ_n` with `X ∩ ⋃a ∈ a` form a generic filter over the collapse of `X`. The sequence of these filters is `HullPair.g`.
 * `HullPair.exists_ord_eq`, `HullPair.exists_cX_eq_cY`, `HullPair.cY_j_real`: the ordinals of the collapse of `X`, and its elements of rank below the image of `l`, belong to the collapse of
   `Y`; the embedding fixes the reals.
-* `HullPair.real_iff`, `HullPair.isChain`: the filters form a chain (`IsChain`), and the reals of the collapse of `Y` are the reals of this chain.
+* `HullPair.exists_real_eq_ev`: each real of the collapse of `Y` belongs to the extension of the collapse of `X` by one of the filters.
+* `HullPair.real_iff`, `HullPair.isChain`: if the sequence is strictly increasing, then the filters form a chain (`IsChain`), and the reals of the collapse of `Y` are the reals of this chain.
 * `HullPair.proj_subset`, `HullPair.mem_j_iff`: the projection of a tree is contained in the projection of its image, and they have the same reals when the tree has a complement for the
-  posets below `l`.
+  countable towers at the `δ_n`.
 * `HullPair.exists_mem_proj`: if the trace of `X` on `V_{ρ+1}` is missed by the tree `T` (`missP`), then the projection of the image of `T` has a new real of the collapse of `Y`.
 * `exists_hullPair`: hull pairs exist for the model `A = V_μ`, with `μ` inaccessible, when `δ` is a sequence of Woodin cardinals below `μ`. The parameter can be prescribed, and a condition of
   the first filter. `IsInacc.isZFC_Vs`: the level `V_μ` is a model of ZFC.
@@ -108,7 +109,7 @@ end Countable
 
 /-! ### The pair of submodels -/
 
-/-- The elementary submodels `X ⊆ Y` of a transitive model `A`, for a sequence `δ` of limit ordinals with the supremum `l`. The submodel `X` captures the predense sets of each countable tower
+/-- The elementary submodels `X ⊆ Y` of a transitive model `A`, for a sequence `δ` of limit ordinals `δ_0 ≤ δ_1 ≤ …` with the supremum `l > ω`. The submodel `X` captures the predense sets of each countable tower
 `ℚ_{<δ_n}` that belong to it, and the elements of `Y` are the values `F(X ∩ w)`, for `F ∈ X` and `w ∈ X ∩ V_l`. Here `i` is the inclusion of `A` in the model `V`, in which `X` and `Y` are countable
 sets, and `tr w` is the trace `X ∩ w`. -/
 structure HullPair {A V : Type u} [L.Structure A] [L.Structure V] [IsZF A] [IsZF V] (i : EndEmb A V) (δ l : A) where
@@ -132,7 +133,8 @@ structure HullPair {A V : Type u} [L.Structure A] [L.Structure V] [IsZF A] [IsZF
   δ_mem : δ ∈ X
   l_mem : l ∈ X
   lim : ∀ n, n ∈ (omega : A) → IsLim (app δ n)
-  inc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)
+  inc : ∀ n, n ∈ (omega : A) → app δ n ⊆ app δ (succ n)
+  omega_mem_l : omega ∈ l
   sup : ∀ ξ, ξ ∈ l ↔ ∃ n, n ∈ (omega : A) ∧ ξ ∈ app δ n
   mem_tr : ∀ {w z}, z ∈ tr w ↔ z ∈ w ∧ z ∈ X
   ctbl_tr : ∀ w, tr w ≼ᶜ omega
@@ -243,15 +245,12 @@ theorem isOrd_l : IsOrd l := by
   obtain ⟨n, hn, rfl⟩ := (mem_repl).1 hα
   exact (P.lim n hn).1
 
-theorem app_mem_l {n : A} (hn : n ∈ (omega : A)) : app δ n ∈ l := (P.sup _).2 ⟨_, succ_mem_omega hn, P.inc n hn⟩
+theorem app_mem_l (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {n : A} (hn : n ∈ (omega : A)) : app δ n ∈ l :=
+  (P.sup _).2 ⟨_, succ_mem_omega hn, hinc n hn⟩
 
-theorem isLim_l : IsLim l := ⟨P.isOrd_l, ⟨_, P.app_mem_l empty_mem_omega⟩, fun ξ hξ => by
+theorem isLim_l : IsLim l := ⟨P.isOrd_l, ⟨_, P.omega_mem_l⟩, fun ξ hξ => by
   obtain ⟨n, hn, h⟩ := (P.sup ξ).1 hξ
   exact (P.sup _).2 ⟨n, hn, (P.lim n hn).2.2 ξ h⟩⟩
-
-theorem omega_mem_l : omega ∈ l := isOrd_omega.mem_of_subset_of_mem P.isOrd_l
-  (fun k hk => omega_induction (P := fun k => k ∈ app δ ∅) (by prove_def) (empty_mem_lim (P.lim _ empty_mem_omega))
-    (fun k _ => (P.lim _ empty_mem_omega).2.2 k) hk) (P.app_mem_l empty_mem_omega)
 
 theorem exists_mem_Vs {w : A} (hw : w ∈ Vs l) : ∃ n, n ∈ (omega : A) ∧ w ∈ Vs (app δ n) := by
   obtain ⟨n, hn, h⟩ := (P.sup _).1 ((mem_Vs P.isOrd_l).1 hw)
@@ -442,13 +441,13 @@ theorem mem_g {n : P.X} (hn : n ∈ (omega : P.X)) {u : V} : u ∈ app P.g (P.cX
   · rintro ⟨a, ⟨h1, h2, h3⟩, rfl⟩
     exact ⟨i a, ⟨⟨P.mem_x.2 a.2, i.mem_iff.2 h2⟩, by rw [← i.map_sUnion, ← P.map_tr, i.mem_iff]; exact h3⟩, rfl⟩
 
-/-- **(3)** The image of the generic filter at `δ_n` belongs to the collapse of `Y`. -/
-theorem exists_g_eq {n : P.X} (hn : n ∈ (omega : P.X)) : ∃ v : P.Y, app P.g (P.cX n) = P.cY v := by
+/-- **(3)** If the sequence `δ` is strictly increasing, then the image of the generic filter at `δ_n` belongs to the collapse of `Y`. -/
+theorem exists_g_eq (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {n : P.X} (hn : n ∈ (omega : P.X)) : ∃ v : P.Y, app P.g (P.cX n) = P.cY v := by
   have hn' := P.mem_omega_X.1 hn
   have hO := (P.lim n hn').1
   let w := Vs (app δ (n : A))
   have hw : w ∈ P.X := Sub.Vs_mem (P.app_mem_X hn')
-  have hwl : w ∈ Vs l := Vs_mem_Vs P.isLim_l (P.app_mem_l hn')
+  have hwl : w ∈ Vs l := Vs_mem_Vs P.isLim_l (P.app_mem_l hinc hn')
   have hwt : IsTrans w := isTrans_Vs hO
   let H := sep (P.tr w) fun a => a ∈ condQ (app δ (n : A)) ∧ P.tr w ∩ sUnion a ∈ a
   have hH : ∀ a, a ∈ H ↔ P.InG n a := fun a => by
@@ -490,7 +489,7 @@ theorem cX_mem_g {n : P.X} (hn : n ∈ (omega : P.X)) (a : P.X) : P.cX a ∈ app
 /-- Each generic filter is a part of the next one. -/
 theorem inG_succ {n a : A} (hn : n ∈ (omega : A)) (ha : a ∈ condQ (app δ n)) : P.InG (succ n) a ↔ P.InG n a := by
   have h : a ∈ condQ (app δ (succ n)) := mem_condQ.2 ⟨Vs_mono (P.lim n hn).1 (P.lim _ (succ_mem_omega hn)).1
-    ((P.lim _ (succ_mem_omega hn)).1.1 _ (P.inc n hn)) _ (mem_condQ.1 ha).1, (mem_condQ.1 ha).2⟩
+    (P.inc n hn) _ (mem_condQ.1 ha).1, (mem_condQ.1 ha).2⟩
   exact ⟨fun h' => ⟨h'.1, ha, h'.2.2⟩, fun h' => ⟨h'.1, h, h'.2.2⟩⟩
 
 theorem exists_g_eq_ev {n : P.X} (hn : n ∈ (omega : P.X)) : ∃ a, app P.g (P.cX n) = ev (app P.g (succ (P.cX n))) (P.cX a) := by
@@ -619,8 +618,8 @@ theorem exists_real_eq_ev {r : P.Y} (hr : r ∈ Rl P.Y) : ∃ n : P.X, n ∈ (om
     have h4 : P.cX z = P.cY (app r k') := by rw [P.cX_nat (P.mem_omega_X.2 h1), P.cY_nat (h2.symm ▸ h1), h2]
     rw [h4, h3, P.cY.map_app]
 
-/-- A real of the extension of the collapse of `X` by one of the generic filters belongs to the collapse of `Y`. -/
-theorem exists_real_eq_cY {y : V} (hy : y ∈ Rl V) {n : P.X} (hn : n ∈ (omega : P.X)) {a : P.X} (h : y = ev (app P.g (P.cX n)) (P.cX a)) :
+/-- If the sequence `δ` is strictly increasing, then a real of the extension of the collapse of `X` by one of the generic filters belongs to the collapse of `Y`. -/
+theorem exists_real_eq_cY (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {y : V} (hy : y ∈ Rl V) {n : P.X} (hn : n ∈ (omega : P.X)) {a : P.X} (h : y = ev (app P.g (P.cX n)) (P.cX a)) :
     ∃ r : P.Y, y = P.cY r := by
   let G := P.gen hn
   let e : EndEmb G.Ext V := Generic.evEmb P.cX (P.cX_mem_g hn)
@@ -634,12 +633,12 @@ theorem exists_real_eq_cY {y : V} (hy : y ∈ Rl V) {n : P.X} (hn : n ∈ (omega
     have hl := P.isLim_l
     have hωl := P.omega_mem_l
     have h2 : (prod (condQ (app δ (n : A))) (prod omega omega) : A) ∈ Vs l := prod_mem_Vs hl
-      (isTrans_mem_Vs hl (fun a ha => (mem_condQ.1 ha).1) (Vs_mem_Vs hl (P.app_mem_l hn'))) (prod_mem_Vs hl (ord_mem_Vs hl hωl) (ord_mem_Vs hl hωl))
+      (isTrans_mem_Vs hl (fun a ha => (mem_condQ.1 ha).1) (Vs_mem_Vs hl (P.app_mem_l hinc hn'))) (prod_mem_Vs hl (ord_mem_Vs hl hωl) (ord_mem_Vs hl hωl))
     refine isTrans_mem_Vs hl ?_ h2
     have h3 : T ⊆ prod (condQ (app P.δX n)) (prod omega omega) := fun q hq => by rw [show T = sep _ _ from rfl, mem_sep] at hq; exact hq.1
     exact (UP.map_iff (P := fun _ c => c 0 ⊆ prod (condQ (app (c 1) (c 2))) (prod omega omega)) (by prove_up) (Sub.inc P.X) ![T, P.δX, n]).2 h3
   obtain ⟨v, hv⟩ := P.exists_cX_eq_cY hTl
-  obtain ⟨g', hg'⟩ := P.exists_g_eq hn
+  obtain ⟨g', hg'⟩ := P.exists_g_eq hinc hn
   refine ⟨NameSpace.rdn v g', ?_⟩
   rw [EndEmb.map_rdn, ← hv, ← hg']
   refine ext fun u => ?_
@@ -672,34 +671,35 @@ theorem exists_real_eq_cY {y : V} (hy : y ∈ Rl V) {n : P.X} (hn : n ∈ (omega
 theorem exists_nat {n : V} (hn : n ∈ (omega : V)) : ∃ m : P.X, m ∈ (omega : P.X) ∧ n = P.cX m := by
   rw [← P.cX.map_omega] at hn; exact P.cX.mem_map.1 hn
 
-/-- **(4)** The reals of the collapse of `Y` are the reals of the extensions of the collapse of `X` by the generic filters. -/
-theorem real_iff {y : V} (hy : y ∈ Rl V) : (∃ n a, n ∈ (omega : V) ∧ y = ev (app P.g n) (P.cX a)) ↔ ∃ r : P.Y, y = P.cY r := by
+/-- **(4)** If the sequence `δ` is strictly increasing, then the reals of the collapse of `Y` are the reals of the extensions of the collapse of `X` by the generic filters. -/
+theorem real_iff (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {y : V} (hy : y ∈ Rl V) : (∃ n a, n ∈ (omega : V) ∧ y = ev (app P.g n) (P.cX a)) ↔ ∃ r : P.Y, y = P.cY r := by
   constructor
   · rintro ⟨n, a, hn, h⟩
     obtain ⟨n, hn', rfl⟩ := P.exists_nat hn
-    exact P.exists_real_eq_cY hy hn' h
+    exact P.exists_real_eq_cY hinc hy hn' h
   · rintro ⟨r, rfl⟩
     obtain ⟨n, hn, a, h⟩ := P.exists_real_eq_ev (P.cY_mem_Rl.1 hy)
     exact ⟨P.cX n, a, by rw [← P.cX.map_omega]; exact P.cX.mem_iff.2 hn, h⟩
 
 theorem isLim_lX : IsLim P.lX := (UP.map_iff (P := fun _ c => IsLim (c 0)) (by prove_up) (Sub.inc P.X) ![P.lX]).1 P.isLim_l
 
-theorem app_mem_lX {n : P.X} (hn : n ∈ (omega : P.X)) : app P.δX n ∈ P.lX := by
-  rw [← Sub.coe_mem, P.coe_app_δX]; exact P.app_mem_l (P.mem_omega_X.1 hn)
+theorem app_mem_lX (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {n : P.X} (hn : n ∈ (omega : P.X)) : app P.δX n ∈ P.lX := by
+  rw [← Sub.coe_mem, P.coe_app_δX]; exact P.app_mem_l hinc (P.mem_omega_X.1 hn)
 
-theorem towerQ_mem {n : P.X} (hn : n ∈ (omega : P.X)) : (towerQ (app P.δX n) (P.limX hn)).P ∈ Vs P.lX ∧ (towerQ (app P.δX n) (P.limX hn)).R ∈ Vs P.lX := by
+theorem towerQ_mem (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) {n : P.X} (hn : n ∈ (omega : P.X)) :
+    (towerQ (app P.δX n) (P.limX hn)).P ∈ Vs P.lX ∧ (towerQ (app P.δX n) (P.limX hn)).R ∈ Vs P.lX := by
   have hl := P.isLim_lX
-  have h1 : condQ (app P.δX n) ∈ Vs P.lX := isTrans_mem_Vs hl (fun a ha => (mem_condQ.1 ha).1) (Vs_mem_Vs hl (P.app_mem_lX hn))
+  have h1 : condQ (app P.δX n) ∈ Vs P.lX := isTrans_mem_Vs hl (fun a ha => (mem_condQ.1 ha).1) (Vs_mem_Vs hl (P.app_mem_lX hinc hn))
   refine ⟨h1, isTrans_mem_Vs hl (fun z hz => ?_) (prod_mem_Vs hl h1 h1)⟩
   change z ∈ towerRel _ at hz
   rw [towerRel, mem_sep] at hz
   exact hz.1
 
-/-- **(5)** The generic filters form a chain below the image of `l`. -/
-theorem isChain : IsChain P.cX P.lX P.g where
+/-- **(5)** If the sequence `δ` is strictly increasing, then the generic filters form a chain below the image of `l`. -/
+theorem isChain (hinc : ∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) : IsChain P.cX P.lX P.g where
   small n hn := by
     obtain ⟨n, hn', rfl⟩ := P.exists_nat hn
-    exact ⟨towerQ (app P.δX n) (P.limX hn'), (P.towerQ_mem hn').1, (P.towerQ_mem hn').2, P.gen hn', fun x => P.mem_g hn'⟩
+    exact ⟨towerQ (app P.δX n) (P.limX hn'), (P.towerQ_mem hinc hn').1, (P.towerQ_mem hinc hn').2, P.gen hn', fun x => P.mem_g hn'⟩
   mono n hn := by
     obtain ⟨n, hn', rfl⟩ := P.exists_nat hn
     exact P.exists_g_eq_ev hn'
@@ -791,12 +791,12 @@ theorem isOrd_j {α : P.X} (hα : IsOrd α) : IsOrd (P.j α) := (UP.map_iff (P :
 
 theorem j_proj (S α : P.X) : P.j (proj S α) = proj (P.j S) (P.j α) := UT.map_eq (f := fun _ c => proj (c 0) (c 1)) (by prove_up) P.j ![S, α]
 
-/-- **(7)** If `S₀` and `S₁` are trees of `X` that complement each other for the posets below `l`, with the set of reals `B`, then the reals of `Y` in the image of `B` are the ones in the
+/-- **(7)** If `S₀` and `S₁` are trees of `X` that complement each other for the countable towers at the `δ_n`, with the set of reals `B`, then the reals of `Y` in the image of `B` are the ones in the
 projection of the collapse of `S₀`. -/
-theorem mem_j_iff {B S₀ S₁ α : P.X} (h : ∀ ℚ : ForcingNotion P.X, ℚ.P ∈ Vs P.lX → ℚ.R ∈ Vs P.lX → IsCompl ℚ B S₀ S₁ α) {r : P.Y} (hr : r ∈ Rl P.Y) :
+theorem mem_j_iff {B S₀ S₁ α : P.X} (h : ∀ (n : P.X) (hn : n ∈ (omega : P.X)), IsCompl (towerQ (app P.δX n) (P.limX hn)) B S₀ S₁ α) {r : P.Y} (hr : r ∈ Rl P.Y) :
     r ∈ P.j B ↔ P.cY r ∈ proj (P.cX S₀) (P.cX α) := by
   obtain ⟨n, hn, a, ha⟩ := P.exists_real_eq_ev hr
-  have hc := h _ (P.towerQ_mem hn).1 (P.towerQ_mem hn).2
+  have hc := h n hn
   have hα := WellOrderable.of_ord hc.isOrd
   have hα' := WellOrderable.of_ord (P.isOrd_j hc.isOrd)
   let G := P.gen hn
@@ -1133,24 +1133,19 @@ theorem isLim_of_sup [IsZF V] {δ l : V} (hlim : ∀ n, n ∈ (omega : V) → Is
   · obtain ⟨n, hn, h⟩ := (hsup ξ).1 hξ
     exact (hsup _).2 ⟨n, hn, (hlim n hn).2.2 ξ h⟩
 
-/-- **Hull pairs exist.** Let `δ_0 < δ_1 < …` be Woodin cardinals (`IsWoodin.hasStrongEmb`) with the supremum `l`, below an inaccessible cardinal `μ`, and `b` a condition of the countable tower at `δ_0`.
-There is a hull pair of submodels of `V_μ`, with a given parameter `c₀` in `X`, such that `b` belongs to the first filter. -/
-theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ l b c₀ : setSub (Vs μ)} (hδ : ∀ n, n ∈ (omega : V) → HasStrongEmb (app (δ : V) n))
-    (hinc : ∀ n, n ∈ (omega : V) → app (δ : V) n ∈ app (δ : V) (succ n)) (hsup : ∀ ξ, ξ ∈ (l : V) ↔ ∃ n, n ∈ (omega : V) ∧ ξ ∈ app (δ : V) n)
-    (hb : (b : V) ∈ condQ (app (δ : V) ∅)) : ∃ P : HullPair (setEmb (isTrans_Vs hμ.isLim.1)) δ l, b ∈ P.X ∧ c₀ ∈ P.X ∧ P.tr (sUnion b) ∈ b := by
+/-- **A hull pair from a countable submodel.** Let `X` be a countable elementary submodel of `V_Λ` that captures the predense sets in `X` of the countable towers at the `δ_n`, with `V_μ ∈ X`. Its trace on
+`V_μ` is the first submodel of a hull pair of submodels of `V_μ`. -/
+theorem exists_hullPair_of {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ l b c₀ : setSub (Vs μ)} {Λ g c X : V} (hΛ : IsLim Λ) (hB : IsAlg (Vs Λ) g c)
+    (hX : IsElem (Vs Λ) g c X) (hXω : X ≼ᶜ omega) (hpX : opair (opair (δ : V) l) (opair (Vs μ) (opair (b : V) c₀)) ∈ X) (hXb : X ∩ sUnion (b : V) ∈ (b : V))
+    (hcap : ∀ n, n ∈ (omega : V) → CapturesAll (condQ (app (δ : V) n)) X) (hlim : ∀ n, n ∈ (omega : V) → IsLim (app (δ : V) n))
+    (hinc : ∀ n, n ∈ (omega : V) → app (δ : V) n ⊆ app (δ : V) (succ n)) (hl : IsLim (l : V)) (hωl : omega ∈ (l : V))
+    (hsup : ∀ ξ, ξ ∈ (l : V) ↔ ∃ n, n ∈ (omega : V) ∧ ξ ∈ app (δ : V) n) :
+    ∃ P : HullPair (setEmb (isTrans_Vs hμ.isLim.1)) δ l, b ∈ P.X ∧ c₀ ∈ P.X ∧ P.tr (sUnion b) ∈ b := by
   have hμl := hμ.isLim
   have hT := isTrans_Vs hμl.1
   have he : (setEmb hT).Full := full_setEmb_Vs hμl
-  have hlim : ∀ n, n ∈ (omega : V) → IsLim (app (δ : V) n) := fun n hn => (hδ n hn).1.1.1
-  have hl : IsLim (l : V) := isLim_of_sup hlim hinc hsup
   have hlO := hl.1
   have hlO' : IsOrd l := (setEmb hT).isOrd_iff.1 hlO
-  obtain ⟨Λ, hΛ, hμΛ, -⟩ := exists_add_omega hμl.1
-  have hsubΛ : Vs μ ⊆ Vs Λ := Vs_mono hμl.1 hΛ.1 (hΛ.1.1 _ hμΛ)
-  have hVμ : Vs μ ∈ Vs Λ := Vs_mem_Vs hΛ hμΛ
-  obtain ⟨g, c, X, hB, hX, hpX, hXω, hXb, hcap⟩ := exists_captureChain hδ hinc hΛ (hsubΛ _ δ.2) hb
-    (c₀ := opair (opair (δ : V) l) (opair (Vs μ) (opair (b : V) c₀))) (opair_mem_Vs hΛ (opair_mem_Vs hΛ (hsubΛ _ δ.2) (hsubΛ _ l.2))
-      (opair_mem_Vs hΛ hVμ (opair_mem_Vs hΛ (hsubΛ _ b.2) (hsubΛ _ c₀.2))))
   have hsk := isElem_iff.1 hX
   have h1 := hsk.fst hB hpX
   have h2 := hsk.snd hB hpX
@@ -1206,7 +1201,8 @@ theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ 
             ctbl_y := (leC_of_subset fun u hu => (mem_inter.1 hu).1).trans hYω
             le := fun {a} ha => hXY _ ha
             δ_mem := hδX, l_mem := hlX, lim := hlim'
-            inc := fun n hn => SetModel.coe_mem_coe.1 (by rw [happ, happ, hsucc]; exact hinc _ (hωc n hn))
+            inc := fun n hn => (setEmb hT).subset_iff.1 (by rw [setEmb_apply, setEmb_apply, happ, happ, hsucc]; exact hinc _ (hωc n hn))
+            omega_mem_l := SetModel.coe_mem_coe.1 (by have := (setEmb hT).map_omega; rw [setEmb_apply] at this; rwa [this])
             sup := fun ξ => ?_
             mem_tr := fun {w z} => SetModel.coe_mem_coe.symm.trans (mem_inter.trans (and_comm.trans (and_congr SetModel.coe_mem_coe Iff.rfl)))
             ctbl_tr := fun w => he.leC_iff.1 (by rw [(setEmb hT).map_omega]; exact (leC_of_subset fun u hu => (mem_inter.1 hu).1).trans hXω)
@@ -1251,6 +1247,25 @@ theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ 
     refine ⟨⟨a, hT _ D.2 a haD⟩, SetModel.coe_mem_coe.1 haD, haX, SetModel.coe_mem_coe.1 ?_⟩
     show X ∩ ((sUnion (⟨a, _⟩ : setSub (Vs μ)) : setSub (Vs μ)) : V) ∈ a
     rw [hsU]; exact ha
+
+/-- The parameters of a hull pair of submodels of `V_μ` belong to `V_Λ`, for `Λ > μ`. -/
+theorem hullPair_param_mem {μ Λ : V} (hμ : IsLim μ) (hΛ : IsLim Λ) (hμΛ : μ ∈ Λ) (δ l b c₀ : setSub (Vs μ)) :
+    opair (opair (δ : V) l) (opair (Vs μ) (opair (b : V) c₀)) ∈ Vs Λ := by
+  have h : ∀ x : setSub (Vs μ), (x : V) ∈ Vs Λ := fun x => Vs_mono hμ.1 hΛ.1 (hΛ.1.1 _ hμΛ) _ x.2
+  exact opair_mem_Vs hΛ (opair_mem_Vs hΛ (h δ) (h l)) (opair_mem_Vs hΛ (Vs_mem_Vs hΛ hμΛ) (opair_mem_Vs hΛ (h b) (h c₀)))
+
+/-- **Hull pairs exist.** Let `δ_0 < δ_1 < …` be Woodin cardinals (`IsWoodin.hasStrongEmb`) with the supremum `l`, below an inaccessible cardinal `μ`, and `b` a condition of the countable tower at `δ_0`.
+There is a hull pair of submodels of `V_μ`, with a given parameter `c₀` in `X`, such that `b` belongs to the first filter. -/
+theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ l b c₀ : setSub (Vs μ)} (hδ : ∀ n, n ∈ (omega : V) → HasStrongEmb (app (δ : V) n))
+    (hinc : ∀ n, n ∈ (omega : V) → app (δ : V) n ∈ app (δ : V) (succ n)) (hsup : ∀ ξ, ξ ∈ (l : V) ↔ ∃ n, n ∈ (omega : V) ∧ ξ ∈ app (δ : V) n)
+    (hb : (b : V) ∈ condQ (app (δ : V) ∅)) : ∃ P : HullPair (setEmb (isTrans_Vs hμ.isLim.1)) δ l, b ∈ P.X ∧ c₀ ∈ P.X ∧ P.tr (sUnion b) ∈ b := by
+  have hμl := hμ.isLim
+  have hlim : ∀ n, n ∈ (omega : V) → IsLim (app (δ : V) n) := fun n hn => (hδ n hn).1.1.1
+  obtain ⟨Λ, hΛ, hμΛ, -⟩ := exists_add_omega hμl.1
+  obtain ⟨g, c, X, hB, hX, hpX, hXω, hXb, hcap⟩ := exists_captureChain hδ hinc hΛ (Vs_mono hμl.1 hΛ.1 (hΛ.1.1 _ hμΛ) _ δ.2) hb (hullPair_param_mem hμl hΛ hμΛ δ l b c₀)
+  have h0 := empty_mem_omega (V := V)
+  exact exists_hullPair_of hμ hΛ hB hX hXω hpX hXb hcap hlim (fun n hn => (hlim _ (succ_mem_omega hn)).1.1 _ (hinc n hn)) (isLim_of_sup hlim hinc hsup)
+    ((hsup _).2 ⟨_, h0, (hδ _ h0).1.smallCard.2.1⟩) hsup
 
 end Exists
 
