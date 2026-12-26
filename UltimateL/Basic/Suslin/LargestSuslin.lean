@@ -384,4 +384,128 @@ theorem SmallCodes.isSus_lgE (h : SmallCodes δ Λ) (hS : IsCode S l) (hl : l �
 
 end Long
 
+/-! ### The length of the norm of a family -/
+
+section LongNorm
+
+variable {δ Λ Γ S l M 𝒬 Q w z a b v : V}
+
+/-- The pair of the first node `ζ ∈ M` that is true at the even part of `v` and the first node in `app 𝒬 ζ` that is true at the odd part of `v`. -/
+noncomputable def lgF (S M 𝒬 v : V) : V := opair (fsQ S M (evn v)) (fsQ S (app 𝒬 (fsQ S M (evn v))) (odd v))
+
+@[defn] protected theorem DT.lgF {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) : DT fun c => lgF (f c) (g c) (h c) (k c) := by
+  unfold SetModel.lgF; prove_def
+
+/-- The set of the reals at which the two nodes of `lgF` exist. -/
+noncomputable def lgY (S M 𝒬 : V) : V := sep (Rl V) fun v => TrQ S M (evn v) ∧ TrQ S (app 𝒬 (fsQ S M (evn v))) (odd v)
+
+theorem mem_lgY : v ∈ lgY S M 𝒬 ↔ v ∈ Rl V ∧ TrQ S M (evn v) ∧ TrQ S (app 𝒬 (fsQ S M (evn v))) (odd v) := mem_sep
+
+theorem jn_mem_lgE (hM : ∀ k, k ∈ M → IsOrd k) (hz : z ∈ Rl V) (ha : a ∈ Rl V) (hb : b ∈ Rl V) :
+    jn z (jn a b) ∈ lgE S M 𝒬 ↔ TrQ S M z ∧ LeQ S (app 𝒬 (fsQ S M z)) a b := by
+  rw [mem_lgE, and_iff_right (jn_mem hz (jn_mem ha hb)), evn_jn hz (jn_mem ha hb), odd_jn hz (jn_mem ha hb), evn_jn ha hb, odd_jn ha hb]
+  constructor
+  · rintro ⟨ζ, hζ, h1, h2⟩
+    rw [fsQ_eq hM hζ h1.1 h1.2]; exact ⟨⟨ζ, hζ, h1.1⟩, h2⟩
+  · rintro ⟨h1, h2⟩
+    obtain ⟨h3, h4⟩ := TrQ.spec hM h1
+    exact ⟨_, h3, h4, h2⟩
+
+theorem leQ_self (hQ : ∀ k, k ∈ Q → IsOrd k) : LeQ S Q a a ↔ TrQ S Q a := by rw [leQ_iff hQ]; exact and_iff_left fun _ => Subset.refl _
+
+/-- **A class that contains the set of a small irredundant family of norms has a norm at least as long as the supremum of the lengths of the norms of the family.** -/
+theorem SmallCodes.mem_supNm_of_lgE (h : SmallCodes δ Λ) (hS : IsCode S l) (hM : Sml δ S l M) (hMi : Ird S M) (hQ : ∀ ζ, ζ ∈ M → Sml δ S l (app 𝒬 ζ)) (hQi : ∀ ζ, ζ ∈ M → Ird S (app 𝒬 ζ))
+    (hU : ∀ β, β ∈ δ → ∃ ζ, ζ ∈ M ∧ β ∈ col (app 𝒬 ζ) (app 𝒬 ζ)) (hΓ : IsSdPtCl Γ) (hΛ : Λ ⊆ Γ) (hE : lgE S M 𝒬 ∈ Γ) : δ ∈ supNm Γ := by
+  have hMl := hM.subset
+  have hQl : ∀ ζ, ζ ∈ M → app 𝒬 ζ ⊆ l := fun ζ hζ => (hQ ζ hζ).subset
+  have hMo : ∀ k, k ∈ M → IsOrd k := fun k hk => hS.isOrd.mem (hMl k hk)
+  have hQo : ∀ ζ, ζ ∈ M → ∀ k, k ∈ app 𝒬 ζ → IsOrd k := fun ζ hζ k hk => hS.isOrd.mem (hQl ζ hζ k hk)
+  let I := lgI l M 𝒬
+  let W := lexR (memR l) l (memR l) l
+  have hW : IsWellOn W I := (isWellOn_lexR (isWellOn_memR hS.isOrd) (isWellOn_memR hS.isOrd)).mono fun z hz => ((mem_sep).1 hz).1
+  have hI : ∀ {ζ k}, opair ζ k ∈ I ↔ ζ ∈ M ∧ k ∈ app 𝒬 ζ := opair_mem_lgI hMl hQl
+  have hWi : ∀ {ζ k ζ' k'}, opair ζ k ∈ I → opair ζ' k' ∈ I → (opair (opair ζ k) (opair ζ' k') ∈ W ↔ ζ ∈ ζ' ∨ (ζ = ζ' ∧ k ∈ k')) := fun {ζ k ζ' k'} h1 h2 => by
+    have h1' := hI.1 h1
+    have h2' := hI.1 h2
+    have e1 := hMl _ h1'.1
+    have e2 := hMl _ h2'.1
+    have e3 := hQl _ h1'.1 _ h1'.2
+    have e4 := hQl _ h2'.1 _ h2'.2
+    rw [opair_mem_lexR, opair_mem_memR, opair_mem_memR]; tauto
+  let Y := lgY S M 𝒬
+  let g := lam Y fun v => app (wrk W I) (lgF S M 𝒬 v)
+  let α := ran (wrk W I)
+  have hF : ∀ v, v ∈ Y → lgF S M 𝒬 v ∈ I := fun v hv => by
+    obtain ⟨-, h1, h2⟩ := mem_lgY.1 hv
+    have h3 := (TrQ.spec hMo h1).1
+    exact hI.2 ⟨h3, (TrQ.spec (hQo _ h3) h2).1⟩
+  have hg0 : ∀ {v}, v ∈ Y → app g v = app (wrk W I) (lgF S M 𝒬 v) := fun hv => app_lam hv
+  have hg : IsNm Y g α := by
+    refine ⟨hW.isOrd_ran_wrk, (isFn_lam _).isFunc fun v hv => by rw [hg0 hv]; exact hW.mem_ran_wrk.2 ⟨_, hF v hv, rfl⟩, fun β hβ => ?_⟩
+    obtain ⟨p, hp, rfl⟩ := hW.mem_ran_wrk.1 hβ
+    obtain ⟨ζ, k, -, -, rfl⟩ := mem_prod.1 ((mem_sep).1 hp).1
+    obtain ⟨h1, h2⟩ := hI.1 hp
+    obtain ⟨z, hz, h3, h4⟩ := hMi ζ h1
+    obtain ⟨a, ha, h5, h6⟩ := hQi ζ h1 k h2
+    have e1 : fsQ S M z = ζ := fsQ_eq hMo h1 h3 h4
+    have e2 : fsQ S (app 𝒬 ζ) a = k := fsQ_eq (hQo ζ h1) h2 h5 h6
+    have h7 : jn z a ∈ Y := mem_lgY.2 ⟨jn_mem hz ha, by rw [evn_jn hz ha, odd_jn hz ha, e1]; exact ⟨⟨ζ, h1, h3⟩, k, h2, h5⟩⟩
+    exact ⟨_, h7, by rw [hg0 h7, lgF, evn_jn hz ha, odd_jn hz ha, e1, e2]⟩
+  have h1 : ∀ ζ, ζ ∈ M → ∀ k, k ∈ app 𝒬 ζ → col (app 𝒬 ζ) k ⊆ app (wrk W I) (opair ζ k) := fun ζ hζ k hk => by
+    refine mem_induction (P := fun k => k ∈ app 𝒬 ζ → col (app 𝒬 ζ) k ⊆ app (wrk W I) (opair ζ k)) (by prove_def) (fun k ih hk y hy => ?_) k hk
+    obtain ⟨j, hj, hjQ, rfl⟩ := mem_col.1 hy
+    have h2 := (hW.wrk_mem_iff (hI.2 ⟨hζ, hjQ⟩) (hI.2 ⟨hζ, hk⟩)).2 ((hWi (hI.2 ⟨hζ, hjQ⟩) (hI.2 ⟨hζ, hk⟩)).2 (.inr ⟨rfl, hj⟩))
+    exact ((IsOrd.col (hQo ζ hζ j hjQ)).1.subset_iff (hW.isOrd_wrk (hI.2 ⟨hζ, hjQ⟩))).1 (ih j hj hjQ) |>.elim (fun h3 => (hW.isOrd_wrk (hI.2 ⟨hζ, hk⟩)).trans h3 h2) fun h3 => h3 ▸ h2
+  have hδα : δ ⊆ α := fun β hβ => by
+    obtain ⟨ζ, hζ, h2⟩ := hU β hβ
+    obtain ⟨k, hk, -, rfl⟩ := mem_col.1 h2
+    have h3 := hI.2 ⟨hζ, hk⟩
+    exact ((IsOrd.col (hQo ζ hζ k hk)).1.subset_iff (hW.isOrd_wrk h3)).1 (h1 ζ hζ k hk) |>.elim (fun h4 => hg.1.trans h4 (hW.mem_ran_wrk.2 ⟨_, h3, rfl⟩)) fun h4 => h4 ▸ hW.mem_ran_wrk.2 ⟨_, h3, rfl⟩
+  have hYR : Y ⊆ Rl V := fun v hv => (mem_lgY.1 hv).1
+  let L := sep (Rl V) fun w => LeQ S M (evn w) (odd w)
+  have hL : L ∈ Γ := hΛ _ (h.leQ_mem hS hM)
+  have hL' : ∀ {a b}, a ∈ Rl V → b ∈ Rl V → (jn a b ∈ L ↔ LeQ S M a b) := fun {a b} ha hb => (mem_sep).trans (by rw [and_iff_right (jn_mem ha hb), evn_jn ha hb, odd_jn ha hb])
+  have hYE : ∀ {v}, v ∈ Rl V → (jn (evn v) (jn (odd v) (odd v)) ∈ lgE S M 𝒬 ↔ v ∈ Y) := fun {v} hv => by
+    rw [jn_mem_lgE hMo (evn_mem hv) (odd_mem hv) (odd_mem hv), mem_lgY, and_iff_right hv]
+    exact and_congr_right fun h2 => leQ_self (hQo _ (TrQ.spec hMo h2).1)
+  have hR : pwR Y g ∈ Γ := by
+    refine InP.sep_mem hΓ.toIsPtCl (InP.congr (P := fun w => jn (evn (evn w)) (jn (odd (evn w)) (odd (evn w))) ∈ lgE S M 𝒬 ∧ jn (evn (odd w)) (jn (odd (odd w)) (odd (odd w))) ∈ lgE S M 𝒬 ∧
+      jn (evn (evn w)) (evn (odd w)) ∈ L ∧ (jn (evn (odd w)) (evn (evn w)) ∈ L → jn (evn (evn w)) (jn (odd (evn w)) (odd (odd w))) ∈ lgE S M 𝒬)) (by prove_inp) fun w hw => ?_)
+    have hx := evn_mem hw
+    have hy := odd_mem hw
+    rw [hYE hx, hYE hy, hL' (evn_mem hx) (evn_mem hy), hL' (evn_mem hy) (evn_mem hx), jn_mem_lgE hMo (evn_mem hx) (odd_mem hx) (odd_mem hy)]
+    refine and_congr_right fun hvY => and_congr_right fun hvY' => ?_
+    obtain ⟨-, h2, h3⟩ := mem_lgY.1 hvY
+    obtain ⟨-, h2', h3'⟩ := mem_lgY.1 hvY'
+    have h4 := (TrQ.spec hMo h2).1
+    have h4' := (TrQ.spec hMo h2').1
+    have h5 := (TrQ.spec (hQo _ h4) h3).1
+    have h5' := (TrQ.spec (hQo _ h4') h3').1
+    rw [hg0 hvY, hg0 hvY', and_iff_right h2, leQ_iff hMo, leQ_iff hMo, leQ_iff (hQo _ h4), and_iff_right h2, and_iff_right h2', and_iff_right h3, imp_iff_right h2, imp_iff_right h2']
+    have e1 : app (wrk W I) (lgF S M 𝒬 (evn w)) ⊆ app (wrk W I) (lgF S M 𝒬 (odd w)) ↔ ¬ opair (lgF S M 𝒬 (odd w)) (lgF S M 𝒬 (evn w)) ∈ W := by
+      rw [← hW.wrk_mem_iff (hF _ hvY') (hF _ hvY)]
+      exact ⟨fun h6 h7 => mem_irrefl _ (h6 _ h7), fun h6 => ((hW.isOrd_wrk (hF _ hvY')).mem_or_subset (hW.isOrd_wrk (hF _ hvY))).resolve_left h6⟩
+    rw [e1, lgF, lgF, hWi (hF _ hvY') (hF _ hvY)]
+    have o1 := hMo _ h4
+    have o2 := hMo _ h4'
+    rw [iff_comm]
+    constructor
+    · rintro ⟨h6, h7⟩ (h8 | ⟨h8, h9⟩)
+      · exact mem_irrefl _ (h6 _ h8)
+      · rw [h8] at h9 h3'
+        exact mem_irrefl _ (h7 (h8 ▸ Subset.refl _) h3' _ h9)
+    · intro h6
+      have h7 := (o2.mem_or_subset o1).resolve_left fun h7 => h6 (.inl h7)
+      refine ⟨h7, fun h8 _ => ?_⟩
+      have h9 : fsQ S M (evn (odd w)) = fsQ S M (evn (evn w)) := SetModel.ext fun z => ⟨h8 z, h7 z⟩
+      rw [h9] at h5' h6
+      exact ((hQo _ h4 _ h5').mem_or_subset (hQo _ h4 _ h5)).resolve_left fun h10 => h6 (.inr ⟨rfl, h10⟩)
+  have h0 : α ≠ ∅ := fun h2 => notMem_empty _ (h2 ▸ hδα _ h.unc)
+  have h2 := (HasNm.of_isNm hΓ hYR hg h0 hR).mem_supNm hΓ.toIsPtCl
+  rcases ((isOrd_supNm Γ).mem h2 |> h.card.1.subset_iff).1 hδα with h3 | h3
+  · exact (isOrd_supNm Γ).trans h3 h2
+  · rw [h3]; exact h2
+
+end LongNorm
+
 end SetModel
