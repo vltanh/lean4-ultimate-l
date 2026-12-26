@@ -551,6 +551,35 @@ omit [L.Structure V] [IsZFC V] D hl
 @[defnu] protected theorem UT.kp {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) : UT fun A c => kp (f A c) (g A c) := by
   unfold SetModel.kp; prove_up
 
+@[defnu] protected theorem UP.wtB {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => WtB (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.WtB; prove_up
+
+@[defnu] protected theorem UP.cd {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => Cd (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.Cd; prove_up
+
+@[defnu] protected theorem UT.vst {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) :
+    UT fun A c => vst (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.vst; prove_up
+
+@[defnu] protected theorem UT.fst' {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) :
+    UT fun A c => fst' (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.fst'; prove_up
+
+@[defnu] protected theorem UT.Ff {f₁ f₂ f₃ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) :
+    UT fun A c => Ff (f₁ A c) (f₂ A c) (f₃ A c) := by unfold SetModel.Ff; prove_up
+
+@[defnu] protected theorem UT.vt {f₁ f₂ f₃ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) :
+    UT fun A c => vt (f₁ A c) (f₂ A c) (f₃ A c) := by unfold SetModel.vt; prove_up
+
+open Classical in
+@[defnu] protected theorem UT.Fl {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) :
+    UT fun A c => Fl (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by
+  unfold SetModel.Fl; exact UT.ite (P := fun A c => f₄ A c = kp (f₁ A c) (f₂ A c)) (by prove_up) h₃ (by prove_up)
+
+@[defnu] protected theorem UT.Ug {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) :
+    UT fun A c => Ug (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.Ug; prove_up
+
+@[defnu] protected theorem UT.yv {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => yv (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.yv; prove_up
+
 end Uniform
 
 end Filter
