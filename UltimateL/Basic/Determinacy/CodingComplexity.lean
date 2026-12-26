@@ -567,4 +567,201 @@ macro_rules | `(tactic| inp_step) => `(tactic| assumption)
 
 end Tactic
 
+/-! ### Universal sets -/
+
+namespace IsPtCl
+
+variable {Γ : V} (hΓ : IsPtCl Γ)
+include hΓ
+
+/-- **The graph of the evaluation of codes of functions is in every pointclass.** -/
+theorem graph_cf : sep (Rl V) (fun w => odd w = cf (evn (evn w)) (odd (evn w))) ∈ Γ :=
+  InP.sep_mem (P := fun w => odd w = cf (evn (evn w)) (odd (evn w))) hΓ (by prove_inp)
+
+/-- Properties of reals that are given by sets in `Γ` for each number `k` are given uniformly in `k`. -/
+theorem of_forall_num {P : V → V → Prop} (h : ∀ k, k ∈ (omega : V) → InP Γ fun v => P v k) (hP : DP fun c : Fin 2 → V => P (c 0) (c 1) := by prove_def) :
+    InP Γ fun w => P (evn w) (tg (odd w)) := by
+  have hP' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => P (f c) (g c) := fun hf hg => DP.comp₂ hP hf hg
+  have h1 : ∀ k, k ∈ (omega : V) → app (lam omega fun k => sep (Rl V) fun w => tg (odd w) = k ∧ P (evn w) k) k = sep (Rl V) fun w => tg (odd w) = k ∧ P (evn w) k := fun k hk => app_lam hk
+  refine ⟨_, hΓ.union (lam omega fun k => sep (Rl V) fun w => tg (odd w) = k ∧ P (evn w) k) fun k hk => ?_, fun w hw => ?_⟩
+  · rw [h1 k hk]
+    have h2 := h k hk
+    exact InP.sep_mem hΓ (hΓ.and (by prove_inp) (hΓ.comp h2 (by prove_inp)))
+  · rw [mem_bigU]
+    constructor
+    · rintro ⟨k, hk, h2⟩
+      rw [h1 k hk, mem_sep] at h2
+      obtain ⟨-, rfl, h2⟩ := h2; exact h2
+    · intro h2
+      have hk := tg_mem (odd_mem hw)
+      exact ⟨_, hk, by rw [h1 _ hk, mem_sep]; exact ⟨hw, rfl, h2⟩⟩
+
+section Un
+
+variable {A C : V → V}
+
+/-- **The universal sets are in the pointclass, uniformly in the predicates.** The sets `A a` and `C a` of reals are given by sets in `Γ`, uniformly in the real `a`. -/
+theorem mem_Un (hA : InP Γ fun w => odd w ∈ A (evn w)) (hC : InP Γ fun w => odd w ∈ C (evn w)) (hAR : ∀ a, a ∈ Rl V → A a ⊆ Rl V)
+    (hAd : DT fun c : Fin 1 → V => A (c 0) := by prove_def) (hCd : DT fun c : Fin 1 → V => C (c 0) := by prove_def) : InP Γ fun w => odd w ∈ Un (A (evn w)) (C (evn w)) := by
+  have hAd' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => A (f c) := fun hf => hAd.subst (t := fun _ => _) fun _ => hf
+  have hCd' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => C (f c) := fun hf => hCd.subst (t := fun _ => _) fun _ => hf
+  have hA' : ∀ {a x : V → V}, InR Γ a → InR Γ x → InP Γ fun v => x v ∈ A (a v) := fun ha hx => hΓ.rel₂ (R := fun a x => x ∈ A a) hA ha hx
+  have hC' : ∀ {a x : V → V}, InR Γ a → InR Γ x → InP Γ fun v => x v ∈ C (a v) := fun ha hx => hΓ.rel₂ (R := fun a x => x ∈ C a) hC ha hx
+  have key : ∀ k, k ∈ (omega : V) → InP Γ fun w => odd w ∈ Us (A (evn w)) (C (evn w)) k := fun k hk => by
+    refine omega_induction (P := fun k => InP Γ fun w => odd w ∈ Us (A (evn w)) (C (evn w)) k) (by unfold InP; prove_def)
+      ((hΓ.const False).congr fun w _ => by rw [Us_empty]; exact iff_of_false (notMem_empty _) id) (fun k hk ih => ?_) hk
+    have hX : ∀ {a x : V → V}, InR Γ a → InR Γ x → InP Γ fun v => x v ∈ Us (A (a v)) (C (a v)) k := fun ha hx => hΓ.rel₂ (R := fun a x => x ∈ Us (A a) (C a) k) ih ha hx
+    refine InP.congr (P := fun w => (tg (evn (odd w)) = num 0 ∧ ∃ y, y ∈ Rl V ∧ jn (cf (odd (evn (odd w))) y) (odd (odd w)) ∈ Us (A (evn w)) (C (evn w)) k) ∨
+      (tg (evn (odd w)) = num 1 ∧ ∃ z, z ∈ Rl V ∧ z ∈ A (evn w) ∧ jn (cf (odd (evn (odd w))) (SetModel.mk (num 2) (jn (evn (odd w)) z))) (odd (odd w)) ∈ Us (A (evn w)) (C (evn w)) k) ∨
+      (tg (evn (odd w)) = num 2 ∧ odd (odd (evn (odd w))) ∈ C (evn w) ∧ jn (evn (odd (evn (odd w)))) (odd (odd w)) ∈ Us (A (evn w)) (C (evn w)) k) ∨
+      (tg (evn (odd w)) = num 3 ∧ ((evn (odd (evn (odd w))) ∈ A (evn w) ∧ odd (odd w) = evn (odd (odd (evn (odd w))))) ∨
+        jn (odd (odd (odd (evn (odd w))))) (odd (odd w)) ∈ Us (A (evn w)) (C (evn w)) k)) ∨
+      (tg (evn (odd w)) = num 4 ∧ jn (cf (odd (evn (odd w))) (evn (odd w))) (odd (odd w)) ∈ Us (A (evn w)) (C (evn w)) k)) ?_ fun w hw => ?_
+    · prove_inp
+    · rw [Us_succ _ _ hk, mem_St, and_iff_right (odd_mem hw), StC]
+      refine or_congr Iff.rfl (or_congr (and_congr_right fun _ => exists_congr fun z => ?_) Iff.rfl)
+      rw [← and_assoc, and_iff_right_of_imp (hAR _ (evn_mem hw) z)]
+  exact (hΓ.exN (P := fun w k => odd w ∈ Us (A (evn w)) (C (evn w)) k) (hΓ.of_forall_num key)).congr fun w _ => mem_Un'
+
+/-- The relation `p ∈ Uc (A a) (C a) e` between reals `a`, `e`, `p`. -/
+theorem mem_Uc (hA : InP Γ fun w => odd w ∈ A (evn w)) (hC : InP Γ fun w => odd w ∈ C (evn w)) (hAR : ∀ a, a ∈ Rl V → A a ⊆ Rl V)
+    {a e p : V → V} (ha : InR Γ a) (he : InR Γ e) (hp : InR Γ p)
+    (hAd : DT fun c : Fin 1 → V => A (c 0) := by prove_def) (hCd : DT fun c : Fin 1 → V => C (c 0) := by prove_def) : InP Γ fun v => p v ∈ Uc (A (a v)) (C (a v)) (e v) := by
+  have hU : InP Γ fun w => odd w ∈ Un (A (evn w)) (C (evn w)) := hΓ.mem_Un (A := A) (C := C) hA hC hAR hAd hCd
+  have h := hΓ.rel₂ (c₁ := fun b => b) (c₂ := fun b => b) (R := fun a x => x ∈ Un (A a) (C a)) hU ha (hΓ.inR_jn he hp)
+  refine h.congr fun v hv => ?_
+  rw [SetModel.mem_Uc, and_iff_right (hp.mem hv)]
+
+end Un
+
+/-- **The universal sets for sections of sets in the pointclass.** If `A` and `C` are in `Γ`, the relation `w ∈ Un A_a C_a` between reals `a` and `w` is in `Γ`, where `A_a` is the section of `A` at
+`a`. -/
+theorem Uc_mem {A C : V} (hA : A ∈ Γ) (hC : C ∈ Γ) :
+    sep (Rl V) (fun w => odd w ∈ Un (sep (Rl V) fun b => jn (evn w) b ∈ A) (sep (Rl V) fun b => jn (evn w) b ∈ C)) ∈ Γ := by
+  refine InP.sep_mem hΓ (hΓ.mem_Un (A := fun a => sep (Rl V) fun b => jn a b ∈ A) (C := fun a => sep (Rl V) fun b => jn a b ∈ C) ?_ ?_ fun _ _ _ h => ((mem_sep).1 h).1)
+  · exact InP.congr (P := fun w => jn (evn w) (odd w) ∈ A) (by prove_inp) fun w hw => (mem_sep).trans (and_iff_right (odd_mem hw))
+  · exact InP.congr (P := fun w => jn (evn w) (odd w) ∈ C) (by prove_inp) fun w hw => (mem_sep).trans (and_iff_right (odd_mem hw))
+
+end IsPtCl
+
+/-! ### Norms in a pointclass -/
+
+/-- The set of the reals that code a pair of elements of `X` with the same value of `π`. -/
+noncomputable def pwE (X π : V) : V := sep (Rl V) fun w => evn w ∈ X ∧ odd w ∈ X ∧ app π (evn w) = app π (odd w)
+
+@[defn] protected theorem DT.pwE {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => pwE (f c) (g c) := by unfold SetModel.pwE; prove_def
+
+/-- The set of the reals that code a pair of an element `x` of `X` and a real `y` that is outside of `X` or has a larger value of `π`. -/
+noncomputable def pwL (X π : V) : V := sep (Rl V) fun w => evn w ∈ X ∧ (odd w ∉ X ∨ app π (evn w) ∈ app π (odd w))
+
+@[defn] protected theorem DT.pwL {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => pwL (f c) (g c) := by unfold SetModel.pwL; prove_def
+
+/-- The set of the reals that code a pair of an element `x` of `X` and a real `y` that is outside of `X` or has a value of `π` that is not smaller. -/
+noncomputable def pwW (X π : V) : V := sep (Rl V) fun w => evn w ∈ X ∧ (odd w ∉ X ∨ app π (evn w) ⊆ app π (odd w))
+
+@[defn] protected theorem DT.pwW {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => pwW (f c) (g c) := by unfold SetModel.pwW; prove_def
+
+/-- The function `π` maps the set `X` of reals onto the ordinal `l`, and its prewellorder is in the pointclass `Γ`: the set `X`, the equivalence relation on `X`, and the strict relation between
+elements of `X` and reals, where the reals outside of `X` are above the elements of `X`. -/
+structure IsNmIn (Γ X π l : V) : Prop where
+  nm : IsNm X π l
+  dom : X ∈ Γ
+  eqv : pwE X π ∈ Γ
+  lt : pwL X π ∈ Γ
+
+theorem isNmIn_iff {Γ X π l : V} : IsNmIn Γ X π l ↔ IsNm X π l ∧ X ∈ Γ ∧ pwE X π ∈ Γ ∧ pwL X π ∈ Γ := ⟨fun h => ⟨h.1, h.2, h.3, h.4⟩, fun ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h3, h4⟩⟩
+
+@[defn] protected theorem DP.isNmIn {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) :
+    DP fun c => IsNmIn (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by simp only [isNmIn_iff]; prove_def
+
+section Norm
+
+variable {Γ X π l Z B : V} {x y e p : V → V}
+
+/-- The three conditions on the prewellorder follow from the ones on its two relations between elements of `X` and reals. -/
+theorem IsNmIn.of_le_lt (hΓ : IsPtCl Γ) (h : IsNm X π l) (hX : X ⊆ Rl V) (h1 : pwW X π ∈ Γ) (h2 : pwL X π ∈ Γ) : IsNmIn Γ X π l := by
+  have hm : ∀ {a b}, a ∈ Rl V → b ∈ Rl V → (jn a b ∈ pwW X π ↔ a ∈ X ∧ (b ∉ X ∨ app π a ⊆ app π b)) := fun ha hb => by
+    rw [pwW, mem_sep, and_iff_right (jn_mem ha hb), evn_jn ha hb, odd_jn ha hb]
+  refine ⟨h, InP.mem hΓ (InP.congr (P := fun v => jn v v ∈ pwW X π) (by prove_inp) fun v hv => ?_) hX,
+    InP.sep_mem hΓ (InP.congr (P := fun w => jn (evn w) (odd w) ∈ pwW X π ∧ jn (odd w) (evn w) ∈ pwW X π) (by prove_inp) fun w hw => ?_), h2⟩
+  · rw [hm hv hv]; exact ⟨fun h => ⟨h, .inr (Subset.refl _)⟩, And.left⟩
+  · rw [hm (evn_mem hw) (odd_mem hw), hm (odd_mem hw) (evn_mem hw)]
+    constructor
+    · rintro ⟨h3, h4, h5⟩; exact ⟨⟨h3, .inr (h5 ▸ Subset.refl _)⟩, h4, .inr (h5 ▸ Subset.refl _)⟩
+    · rintro ⟨⟨h3, h4⟩, h5, h6⟩
+      exact ⟨h3, h5, Subset.antisymm (h4.resolve_left (not_not.2 h5)) (h6.resolve_left (not_not.2 h3))⟩
+
+namespace IsNmIn
+
+variable (h : IsNmIn Γ X π l) (hΓ : IsPtCl Γ)
+include h hΓ
+
+theorem sub : X ⊆ Rl V := hΓ.sub X h.dom
+
+/-- Equality of the values of two elements of `X`. -/
+theorem eq_rel (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => x v ∈ X ∧ y v ∈ X ∧ app π (x v) = app π (y v) :=
+  (hΓ.mem h.eqv (hΓ.inR_jn hx hy)).congr fun v hv => by
+    rw [pwE, mem_sep, and_iff_right (jn_mem (hx.mem hv) (hy.mem hv)), evn_jn (hx.mem hv) (hy.mem hv), odd_jn (hx.mem hv) (hy.mem hv)]
+
+/-- The strict relation between an element of `X` and a real. -/
+theorem lt_rel (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => x v ∈ X ∧ (y v ∉ X ∨ app π (x v) ∈ app π (y v)) :=
+  (hΓ.mem h.lt (hΓ.inR_jn hx hy)).congr fun v hv => by
+    rw [pwL, mem_sep, and_iff_right (jn_mem (hx.mem hv) (hy.mem hv)), evn_jn (hx.mem hv) (hy.mem hv), odd_jn (hx.mem hv) (hy.mem hv)]
+
+/-- **The sets that the coding lemma gives, uniformly in the code**: the relation `p ∈ cdS X π e` between reals. -/
+theorem mem_cdS (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => p v ∈ cdS X π (e v) := by
+  -- the predicates at `a`, where the condition `a ∈ X` is added
+  let A : V → V := fun a => sep X fun b => a ∈ X ∧ app π b = app π a
+  let C : V → V := fun a => sep (Rl V) fun b => a ∈ X ∧ (b ∉ X ∨ app π a ∈ app π b)
+  have hX := h.dom
+  have hA : InP Γ fun w => odd w ∈ A (evn w) := (h.eq_rel hΓ (x := evn) (y := odd) (by prove_inp) (by prove_inp)).congr fun w _ => by
+    rw [mem_sep]; exact ⟨fun ⟨h1, h2, h3⟩ => ⟨h2, h1, h3.symm⟩, fun ⟨h1, h2, h3⟩ => ⟨h2, h1, h3.symm⟩⟩
+  have hC : InP Γ fun w => odd w ∈ C (evn w) := (h.lt_rel hΓ (x := evn) (y := odd) (by prove_inp) (by prove_inp)).congr fun w hw => by
+    rw [mem_sep]; exact and_iff_right (odd_mem hw)
+  have h1 := hΓ.mem_Uc (a := fun v => evn (p v)) hA hC (fun _ _ b hb => h.sub hΓ b ((mem_sep).1 hb).1) (hΓ.inR_evn hp) he hp
+  refine (hΓ.and (P := fun v => evn (p v) ∈ X) (by prove_inp) h1).congr fun v hv => ?_
+  rw [SetModel.mem_cdS, and_iff_right (hp.mem hv)]
+  refine and_congr_right fun h2 => ?_
+  rw [show fib X π (app π (evn (p v))) = A (evn (p v)) from SetModel.ext fun b => by rw [mem_fib, mem_sep, and_iff_right h2],
+    show abv X π (app π (evn (p v))) = C (evn (p v)) from SetModel.ext fun b => by rw [mem_abv, mem_sep, and_iff_right h2]]
+
+/-- **The complexity of the coding lemma.** The set `cdS X π e` is in each pointclass that contains the prewellorder of `π`. -/
+theorem cdS_mem {e : V} (he : e ∈ Rl V) : cdS X π e ∈ Γ := (h.mem_cdS hΓ (p := fun v => v) (e := fun _ => e) (by prove_inp) (by prove_inp)).mem hΓ fun _ hp => (SetModel.mem_cdS.1 hp).1
+
+end IsNmIn
+
+/-- **The complexity of the coding lemma**, for a function `π` on a set `X` of reals. -/
+theorem IsPtCl.coding_set (hΓ : IsPtCl Γ) (h : IsNm X π l) (hX : X ∈ Γ) (h1 : pwE X π ∈ Γ) (h2 : pwL X π ∈ Γ) {e : V} (he : e ∈ Rl V) : cdS X π e ∈ Γ :=
+  IsNmIn.cdS_mem ⟨h, hX, h1, h2⟩ hΓ he
+
+/-- **The coding lemma with a set in a pointclass** that contains the prewellorder: every set `Z` of pairs of reals has a subset in `Γ` that meets the same sections of `π`. -/
+theorem AD.exists_subset_mem (hAD : AD V) (hΓ : IsPtCl Γ) (h : IsNmIn Γ X π l) (hZ : Z ⊆ Rl V) :
+    ∃ Z', Z' ∈ Γ ∧ Z' ⊆ Z ∧ (∀ q, q ∈ Z' → evn q ∈ X) ∧ ∀ p, p ∈ Z → evn p ∈ X → ∃ q, q ∈ Z' ∧ app π (evn q) = app π (evn p) := by
+  obtain ⟨e, he, h1, h2⟩ := hAD.coding_set (h.sub hΓ) h.nm.1 h.nm.2.1 hZ
+  exact ⟨_, h.cdS_mem hΓ he, h1, fun q hq => (SetModel.mem_cdS.1 hq).2.1, h2⟩
+
+end Norm
+
+/-! ### Real formulas -/
+
+section RealFormulas
+
+variable {Γ E O : V}
+
+/-- A pointclass contains the open sets. -/
+theorem IsPtCl.opn (hΓ : IsPtCl Γ) (hO : IsOpenR O) : O ∈ Γ := by
+  obtain ⟨r, hr, h⟩ := hO.exists_code
+  exact InP.mem hΓ (InP.congr (P := fun v => ∃ m, m ∈ (omega : V) ∧ app r (encn v m) ≠ ∅) (by prove_inp) fun v hv => h v hv) hO.1
+
+/-- **A pointclass that is closed under complements is closed under real formulas.** -/
+theorem IsSdPtCl.isRealClass (hΓ : IsSdPtCl Γ) : IsRealClass fun E => E ∈ Γ where
+  opn _ hO := hΓ.opn hO
+  compl := hΓ.compl
+  inter E F hE hF := by
+    refine InP.mem hΓ.toIsPtCl (InP.congr (P := fun v => v ∈ E ∧ v ∈ F) (by prove_inp) fun v _ => mem_inter) fun v hv => hΓ.sub E hE v (mem_inter.1 hv).1
+  pre E f hE hf := hΓ.pre f E hf hE
+  ex := hΓ.ex
+
+end RealFormulas
+
 end SetModel
