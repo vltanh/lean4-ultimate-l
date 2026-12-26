@@ -15,7 +15,7 @@ A calculus for `Σ₁` definitions that are uniform in all models of ZF, on top 
 * `prove_s1` proves goals of the form `D1 P` and `S1T f`.
 * `S1T.recV`, `S1T.recT`: recursion on membership, and along the transitive closure, preserves the class.
 * `S1T.Sat`, `S1T.PDef`, `S1T.Lv`: satisfaction in a set, the definable subsets and the levels of the constructible hierarchy.
-* `S1.exists_rIn`: a `Σ₁` relation that is true in a transitive set is true in the universe.
+* `S1.exists_rIn`: a `Σ₁` relation that is true in a transitive set is true in the universe, and it is true in the transitive sets that contain a witness.
 * `D0.rIn`: truth of a formula in a set is `Δ₀`, with the set as a parameter.
 * `P1` and `S2`: the classes of the relations given by one `Π₁`, and by one `Σ₂`, formula. `S2.eq_Vs`: the relation `v = V_γ`, for `γ` a limit ordinal, is in the second one.
 
@@ -404,6 +404,19 @@ theorem S1T.sUnion (hf : S1T f) : S1T fun A c => sUnion (f A c) :=
 
 macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.sUnion ?_)
 
+theorem S1T.repl {F : ∀ A : ZModel.{u}, (Fin n → A) → A → A} (hf : S1T f) (hF : S1T fun A (c : Fin (n + 1) → A) => F A (Fin.init c) (c (Fin.last n))) :
+    S1T fun A c => repl (f A c) (F A c) :=
+  (S1T.bigU (F := fun A c a => SetModel.upair (F A c a) (F A c a)) hf (.upair hF hF)).congr fun A c => by
+    have hd := hF.dt₁ A c
+    exact SetModel.ext fun x => by rw [mem_repl hd, mem_bigU (F := fun a => SetModel.upair (F A c a) (F A c a)) (.upair hd hd)]; simp
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.repl ?_ ?_)
+
+theorem S1T.lam {F : ∀ A : ZModel.{u}, (Fin n → A) → A → A} (hf : S1T f) (hF : S1T fun A (c : Fin (n + 1) → A) => F A (Fin.init c) (c (Fin.last n))) :
+    S1T fun A c => lam (f A c) (F A c) := .repl (F := fun A c a => SetModel.opair a (F A c a)) hf (.opair (.var _) hF)
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.lam ?_ ?_)
+
 /-- The domain of a relation. -/
 theorem S1T.dom (hf : S1T f) : S1T fun A c => dom (f A c) := by
   have hf' := hf.comp_init
@@ -600,11 +613,32 @@ end Terms
 
 /-! ### Truth in a set -/
 
-/-- A `Σ₁` relation that is true in a transitive set is true in the universe. The set need not be a model of ZF. -/
+theorem rIn_ex {V : Type u} [L.Structure V] {N : V} {φ : L.BoundedFormula Empty (n + 1)} {c : Fin n → V} : RIn N (∃' φ) c ↔ ∃ x, x ∈ N ∧ RIn N φ (Fin.snoc c x) := by
+  change ((∀ x, x ∈ N → RIn N φ (Fin.snoc c x) → False) → False) ↔ _
+  constructor
+  · exact fun h => by_contra fun h' => h fun x hx hφ => h' ⟨x, hx, hφ⟩
+  · rintro ⟨x, hx, hφ⟩ h; exact h x hx hφ
+
+/-- A `Δ₀` formula has the same truth value in a transitive set and in the universe. -/
+theorem rIn_iff_of_delta0 {V : Type u} [L.Structure V] {N : V} (hN : IsTrans N) {φ : L.BoundedFormula Empty n} (hφ : IsDelta0 φ) {c : Fin n → V} (hc : ∀ i, c i ∈ N) :
+    RIn N φ c ↔ φ.Realize Empty.elim c :=
+  (rIn_iff φ fun i => ⟨c i, hc i⟩).trans ((setEmb hN).realize_delta0 hφ fun i => ⟨c i, hc i⟩).symm
+
+/-- A `Σ₁` relation is given by a formula with these two properties. If the formula is true in a transitive set, then the relation holds; the set need not be a model of ZF.
+If the relation holds, then the formula is true in all transitive sets that contain some witness. -/
 theorem S1.exists_rIn {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : S1 P) : ∃ φ : L.BoundedFormula Empty n, IsSigma1 φ ∧ (∀ A c, P A c ↔ φ.Realize Empty.elim c) ∧
-    ∀ (A : ZModel.{u}) (N : A) (c : Fin n → A), IsTrans N → (∀ i, c i ∈ N) → RIn N φ c → P A c := by
-  obtain ⟨φ, hφ, h⟩ := h
-  exact ⟨φ, hφ, h, fun A N c hN hc h1 => (h A c).2 ((setEmb hN).realize_sigma1 hφ (fun i => ⟨c i, hc i⟩) ((rIn_iff φ fun i => ⟨c i, hc i⟩).1 h1))⟩
+    (∀ (A : ZModel.{u}) (N : A) (c : Fin n → A), IsTrans N → (∀ i, c i ∈ N) → RIn N φ c → P A c) ∧
+    ∀ (A : ZModel.{u}) (c : Fin n → A), P A c → ∃ t, ∀ N, IsTrans N → (∀ i, c i ∈ N) → t ∈ N → RIn N φ c := by
+  obtain ⟨Q, ⟨φ, hφ, hQ⟩, h⟩ := h.exists_d0
+  have h1 : ∀ (A : ZModel.{u}) (c : Fin n → A) (t : A), Q A c t ↔ φ.Realize Empty.elim (Fin.snoc c t) := fun A c t => by simpa using hQ A (Fin.snoc c t)
+  have h2 : ∀ (A : ZModel.{u}) (N : A) (c : Fin n → A) (t : A), IsTrans N → (∀ i, c i ∈ N) → t ∈ N → (RIn N φ (Fin.snoc c t) ↔ Q A c t) := fun A N c t hN hc ht =>
+    (rIn_iff_of_delta0 hN hφ (Fin.lastCases (by simpa using ht) fun i => by simpa using hc i)).trans (h1 A c t).symm
+  refine ⟨∃' φ, .ex (.delta0 hφ), fun A c => ?_, fun A N c hN hc h3 => ?_, fun A c h3 => ?_⟩
+  · rw [h, BoundedFormula.realize_ex]; exact exists_congr (h1 A c)
+  · obtain ⟨t, ht, h4⟩ := rIn_ex.1 h3
+    exact (h A c).2 ⟨t, (h2 A N c t hN hc ht).1 h4⟩
+  · obtain ⟨t, ht⟩ := (h A c).1 h3
+    exact ⟨t, fun N hN hc htN => rIn_ex.2 ⟨t, htN, (h2 A N c t hN hc htN).2 ht⟩⟩
 
 /-- Truth of a formula in a set is given by one `Δ₀` formula in all models. -/
 theorem D0.rIn : ∀ {n : ℕ} (φ : L.BoundedFormula Empty n) {m : ℕ} {f : ∀ A : ZModel.{u}, (Fin m → A) → A} {t : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A}, Vr f → (∀ i, Vr (t i)) →
