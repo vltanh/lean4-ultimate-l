@@ -278,7 +278,7 @@ theorem IsSus.mono (h : IsSus l A) (hl : l ≼ᶜ l') : IsSus l' A := by
 theorem omega_prod_leC_ord (hl : IsOrd l) (hω : omega ⊆ l) : prod omega l ≼ᶜ l := (prod_leC (leC_of_subset hω) (.refl l)).trans (square_leC_ord hl hω)
 
 /-- A tree on `ω × Y` is a tree on `ω × Z` with the same projection, if `Y ⊆ Z`. -/
-theorem IsTreeOn.mono {Z : V} (hT : IsTreeOn T Y) (h : Y ⊆ Z) : IsTreeOn T Z ∧ proj T Z = proj T Y := by
+theorem IsTreeOn.mono_proj {Z : V} (hT : IsTreeOn T Y) (h : Y ⊆ Z) : IsTreeOn T Z ∧ proj T Z = proj T Y := by
   refine ⟨⟨fun z hz => ?_, hT.2⟩, SetModel.ext fun x => ?_⟩
   · obtain ⟨m, hm, s, t, hs, ht, h1⟩ := hT.1 z hz
     exact ⟨m, hm, s, t, hs, ht.isFn.isFunc fun i hi => h _ (ht.app_mem hi), h1⟩
@@ -434,7 +434,7 @@ theorem DC.exists_trees (hDC : DC V) {F : V} (h : ∀ i, i ∈ (omega : V) → I
   refine ⟨l, lam omega fun i => pfst (app f i), isOrd_omega.union (isOrd_sUnion fun a ha => ?_), fun z hz => mem_union.2 (.inl hz), fun i hi => ?_⟩
   · obtain ⟨i, hi, rfl⟩ := (mem_repl).1 ha; exact (h1 i hi).1
   · obtain ⟨-, h3, h4⟩ := h1 i hi
-    obtain ⟨h5, h6⟩ := h3.mono (hi' i hi)
+    obtain ⟨h5, h6⟩ := h3.mono_proj (hi' i hi)
     rw [app_lam hi]; exact ⟨h5, h4.trans h6.symm⟩
 
 theorem DC.isSuslin_iUnion (hDC : DC V) {F : V} (h : ∀ i, i ∈ (omega : V) → IsSuslin (app F i)) : IsSuslin (bigU omega fun i => app F i) := by
