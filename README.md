@@ -11,7 +11,7 @@ cardinal `δ` sends the set `Γ^∞` of the universally Baire sets of reals to t
 **What is proved.** The theorems, lemmas and corollaries of the paper are proved in Lean, some in corrected form, and no result of the literature is a hypothesis: the new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1); Tower Sealing for both stationary towers (Theorem 3.4); the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7), from a supercompact cardinal and a proper class of Woodin cardinals; and the corollaries on `V = Ultimate-L`.
 The cited results that the proofs use are proved too. Two of them are stated without proof in Woodin's notes: the Weak Sealing Theorem, and the part of Remark 4.4 that says that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
 
-**What the last corollary says.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture, as defined here, fails. The consistency hypothesis is needed and the paper omits it. Lean checks the proofs, not that the definitions express the notions of Woodin's notes. The [report](docs/UltimateL/REPORT.md), Section 6, compares the two, and no person has reviewed them.
+**What the last corollary says.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture, as defined here, fails. The consistency hypothesis is needed and the paper omits it ([why, and what Lean can prove](#can-lean-verify-this-result)). Lean checks the proofs, not that the definitions express the notions of Woodin's notes. The [report](docs/UltimateL/REPORT.md), Section 6, compares the two, and no person has reviewed them.
 
 ## Status
 
@@ -79,6 +79,28 @@ The main theorem survives, and every gap in its proof is filled. The findings th
 | "The conjecture fails" cannot be a theorem of ZFC; it needs the consistency of an extendible cardinal | E17 |
 
 The full list is in the [report](docs/UltimateL/REPORT.md), Section 3. The proofs follow the paper's. Its Section 7 lists the departures: most repair a step of the paper, and the others are choices of representation.
+
+## Can Lean verify this result?
+
+Yes, with the consistency of an extendible cardinal as a hypothesis of the last corollary, which a proof in ZFC needs too. Lean cannot prove that the large cardinals of the paper exist, or that they are consistent with ZFC. The theorems do not say that they are: they are implications, and a proof of an implication can be checked without proving its hypothesis.
+
+| Statement | Lean |
+| --- | --- |
+| Corollary 3.8: if `V = Ultimate-L`, there is no supercompact cardinal | proved |
+| Corollary 3.9, main step: no weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` | proved |
+| Corollary 3.9: if ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails | proved |
+| The Ultimate-L Conjecture fails, with no hypothesis | out of reach of Lean, of ZFC, and of ZFC with an extendible cardinal |
+| ZFC is consistent with a supercompact cardinal, with an extendible cardinal, or with `V = Ultimate-L` | out of reach of Lean and of ZFC, and not claimed here |
+
+"Out of reach" means not provable unless the theory in question is inconsistent.
+
+**The strength of Lean.** Carneiro, [*The Type Theory of Lean*](https://github.com/digama0/lean-type-theory/releases/download/v1.0/main.pdf), shows that the logic of Lean 3 is equiconsistent with ZFC extended by the axioms "there are `n` inaccessible cardinals", one for each natural number `n`. The kernel of Lean 4 has features that [his proof does not directly cover](https://arxiv.org/abs/2403.14064); this section assumes that its strength is the same. Supercompact and extendible cardinals are limits of inaccessible cardinals, and `V = Ultimate-L` includes a proper class of Woodin cardinals, which are inaccessible. So the consistency of ZFC with any of these implies the consistency of Lean, and by Gödel's second incompleteness theorem Lean does not prove it, if Lean is consistent.
+
+**Why the theorems are within reach.** `V = Ultimate-L` is an axiom, and the paper does not prove it: it derives a contradiction from the axiom together with a supercompact cardinal. That a theory proves something is a statement about finite derivations, however strong the theory is, and a derivation can be checked in a system far weaker than the theory. The formalization states each result about all countable models `V` of ZFC, with the large cardinals of `V` as hypotheses. By the completeness theorem, a sentence that holds in all countable models of a first-order theory is provable in the theory.
+
+**Where the strength matters.** The paper states Corollary 3.9 without a hypothesis: the conjecture fails. The conjecture says that ZFC with an extendible cardinal proves something, and an inconsistent theory proves everything, so the failure of the conjecture implies that ZFC with an extendible cardinal is consistent. This is not particular to Lean: by Gödel's theorem, not even ZFC with an extendible cardinal proves its own consistency, so a proof on paper also needs this hypothesis or a stronger theory. The consistency is therefore the hypothesis `hcon` of [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L835), visible in the statement, and not an `axiom`. The converse is Corollary 3.9 itself, so the hypothesis cannot be weakened.
+
+**What this leaves open.** Lean proves that ZFC has a countable model ([`SetModel.exists_countable_isZFC`](UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L101)), but not that any model has a supercompact, extendible or Woodin cardinal. If these cardinals were inconsistent, the theorems about them would be true and say nothing. The same holds for the paper, and for every theorem of set theory that assumes a large cardinal.
 
 ## Trust
 
