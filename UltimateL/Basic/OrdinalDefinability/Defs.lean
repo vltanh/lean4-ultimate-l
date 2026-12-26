@@ -77,6 +77,34 @@ theorem exists_hfe {x : V} (hx : x ∈ Vs (omega : V)) : ∃ n, n ∈ (omega : V
   obtain ⟨n, hn, h2⟩ := ih y hy (isTrans_Vs isOrd_omega x hx y hy)
   exact (mem_repl).2 ⟨n, hn, h2.symm⟩
 
+theorem hfe_mem {n : V} (hn : n ∈ (omega : V)) : hfe n ∈ Vs (omega : V) := by
+  refine IsOrd.induction (P := fun n => n ∈ (omega : V) → hfe n ∈ Vs (omega : V)) (fun n _ ih hn => ?_) (isOrd_of_mem_omega hn) (by prove_def) hn
+  by_cases h : n = ∅
+  · rw [h, hfe_empty]; exact ord_mem_Vs isLim_omega empty_mem_omega
+  · obtain ⟨m, k, hm, hk, rfl⟩ := exists_pr hn h
+    obtain ⟨h1, h2⟩ := mem_pr hm hk
+    have h3 := ih m h1 hm
+    rw [hfe_pr hm hk]; exact union_mem_Vs isLim_omega (ih k h2 hk) (upair_mem_Vs isLim_omega h3 h3)
+
+/-- Induction on the length of a finite sequence. -/
+theorem FinSeq_induction {M : V} {Q : V → Prop} (h0 : Q ∅) (h1 : ∀ s x, x ∈ M → Q s → Q (snoc s x)) {s : V} (hs : s ∈ FinSeq M)
+    (hQ : DP fun c : Fin 1 → V => Q (c 0) := by prove_def) : Q s := by
+  have hQ' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DP fun c => Q (f c) := fun hf => DP.comp₁ hQ hf
+  obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
+  refine omega_induction (P := fun k => ∀ s, IsFunc s k M → Q s) (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
+  · rwa [show s = ∅ from eq_empty_iff.2 fun p hp => by
+      obtain ⟨a, b, ha, -, -⟩ := mem_prod.1 (hs.1 p hp)
+      exact notMem_empty a ha]
+  · have hk1 : k ∈ succ k := mem_succ.2 (.inr rfl)
+    have hsub : k ⊆ succ k := fun i hi => mem_succ.2 (.inl hi)
+    have h2 := hs.rst hsub
+    have h3 : snoc (rst s k) (app s k) = s := (isFunc_snoc h2 (hs.app_mem hk1)).ext hs fun i hi => by
+      rcases mem_succ.1 hi with hi | rfl
+      · rw [app_snoc_of_mem h2 (hs.app_mem hk1) hi, hs.app_rst hsub hi]
+      · rw [app_snoc_last h2 (hs.app_mem hk1)]
+    rw [← h3]
+    exact h1 _ _ (hs.app_mem hk1) (ih _ h2)
+
 /-! ### Sets defined from a parameter and an ordinal -/
 
 @[defn] theorem DT.sq₃ {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => sq ![f c, g c, h c] := by
@@ -323,6 +351,10 @@ theorem of_empty (h : IsOD ∅ z) : IsOD P z := trans empty h
 theorem of_mem_Vs_omega (h : z ∈ SetModel.Vs (SetModel.omega : V)) : IsOD P z := by
   obtain ⟨n, hn, rfl⟩ := exists_hfe h
   exact op₁ (F := fun _ x => hfe x) (by prove_up) (ord (isOrd_of_mem_omega hn))
+
+/-- Finite sequences of ordinal definable sets are ordinal definable. -/
+theorem of_mem_FinSeq {M s : V} (hM : ∀ x, x ∈ M → IsOD P x) (hs : s ∈ FinSeq M) : IsOD P s :=
+  FinSeq_induction empty (fun _ _ hx ih => op₂ (F := fun _ s x => snoc s x) (by prove_up) ih (hM _ hx)) hs
 
 /-- The part of an ordinal definable set that a uniformly definable property gives. -/
 theorem sep {k : ℕ} {Φ : ∀ A : ZModel.{u}, (Fin k → A) → A → Prop} (hΦ : UP fun A (c : Fin (k + 1) → A) => Φ A (Fin.init c) (c (Fin.last k)))
