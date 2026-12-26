@@ -675,6 +675,8 @@ theorem comp₄ (D : Dat Θ S) {N P : V → V → V → V → Prop} (h' : Sg Θ 
     Sg Θ S M fun c => P (f c) (g c) (h c) (i c) :=
   h'.comp D (f := ![f, g, h, i]) (by simp [Fin.forall_fin_succ, *]) hN
 
+theorem of_dl (h : Dl Θ S M R) : Sg Θ S M R := h.1
+
 end Sg
 
 namespace Dl
@@ -781,6 +783,10 @@ theorem comp (D : Dat Θ S) {m : ℕ} {N : (Fin m → V) → Prop} {F : (Fin m �
 /-- Weakening by one variable. -/
 theorem init (D : Dat Θ S) (hf : Fn Θ S M f) : Fn Θ S (fun c : Fin (k + 1) → V => M (Fin.init c)) fun c => f (Fin.init c) :=
   comp D (F := f) hf (f := fun i c => c i.castSucc) (fun _ => var D _) fun _ _ h => h
+
+/-- Weakening by one variable with a condition. -/
+theorem weak (D : Dat Θ S) (hf : Fn Θ S M f) {Q : (Fin (k + 1) → V) → Prop} : Fn Θ S (fun c : Fin (k + 1) → V => M (Fin.init c) ∧ Q c) fun c => f (Fin.init c) :=
+  (hf.init D).mono fun _ _ h => h.1
 
 theorem comp₁ (D : Dat Θ S) {N : V → Prop} {F : V → V} (h : Fn Θ S (fun c : Fin 1 → V => N (c 0)) fun c => F (c 0)) (hf : Fn Θ S M f)
     (hN : ∀ c, Tpl Θ c → M c → N (f c)) : Fn Θ S M fun c => F (f c) := h.comp D (f := fun _ => f) (fun _ => hf) hN
@@ -1409,13 +1415,13 @@ macro "dl_step" : tactic => `(tactic| first
   | with_reducible exact Fn.reals (by assumption)
   | with_reducible exact Fn.base (by assumption)
   | with_reducible exact Fn.num (by assumption) _
+  | with_reducible refine Dl.not ?_
   | with_reducible refine Dl.ball (by assumption) ?_ ?_ ?_
   | with_reducible refine Dl.bex (by assumption) ?_ ?_ ?_
   | with_reducible refine Dl.and (by assumption) ?_ ?_
   | with_reducible refine Dl.or (by assumption) ?_ ?_
   | with_reducible refine Dl.iff (by assumption) ?_ ?_
   | with_reducible refine Dl.imp (by assumption) ?_ ?_
-  | with_reducible refine Dl.not ?_
   | with_reducible refine Dl.wt (by assumption) ?_ ?_ ?_ ?_
   | with_reducible refine Dl.isStg (by assumption) ?_
   | with_reducible refine Dl.isOrd (by assumption) ?_
