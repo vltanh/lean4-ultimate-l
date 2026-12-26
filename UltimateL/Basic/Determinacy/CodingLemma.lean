@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
+public import UltimateL.Basic.Determinacy.ImagesOfReals
 
 /-!
 # The coding lemma
@@ -13,6 +14,8 @@ Universal sets of reals relative to two predicates, the recursion theorem, and t
 * `fib X π β`, `abv X π β`: the reals of `X` at which `π` has the value `β`, and the reals outside `X` or with a value above `β`. `cds l π e`: the set of the `β ∈ l` for which the set with the
   code `e` relative to `fib X π β` and `abv X π β` is not empty.
 * `exists_code_of_cdet`: the coding lemma for an abstract family of predicates. It needs the determinacy of one game only, with the payoff `cdPay`.
+* `coding`, `coding_set`: the uniform coding lemma and the coding lemma for a function `π` from a set of reals to an ordinal. `exists_cds`: every subset of `l` is `cds l π e` for some real `e`.
+  Each of them needs one determined game, with the payoff `cdO`. The versions under AD are `AD.coding`, `AD.coding_set`, `AD.exists_cds`; `AD.isImR_power` is a consequence for power sets.
 
 One formula defines each of these operations in all models of ZF. An end embedding between models of ZF with the same reals preserves them (`EndEmb.map_Un`, `EndEmb.map_Uc`, `EndEmb.map_cds`).
 
@@ -356,6 +359,138 @@ theorem exists_code_of_cdet (hdet : CDet (cdPay I J R A C B T)) (hJ : J ⊆ I) (
 
 end Abstract
 
+/-! ### The coding lemma -/
+
+section Coding
+
+variable {V : Type u} [L.Structure V] [IsZF V]
+
+/-- The payoff of the game for the coding lemma, for the function `π` from the set of reals `X` to the ordinal `l` and the set `Z` of reals. -/
+noncomputable def cdO (X l π Z : V) : V :=
+  cdPay l (sep l fun β => ∃ p, p ∈ Z ∧ evn p ∈ fib X π β) (sep (prod l l) fun q => pfst q ∈ psnd q) (lam l fun β => fib X π β) (lam l fun β => abv X π β)
+    (lam l fun β => sep Z fun p => evn p ∈ fib X π β) (lam l fun _ => Rl V)
+
+@[defn] protected theorem DT.cdO {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) :
+    DT fun c => cdO (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by unfold SetModel.cdO; prove_def
+
+/-- The set of the reals whose first half has a value in `S` under the function `π` on `X`. -/
+noncomputable def cdZ (X π S : V) : V := sep (Rl V) fun p => evn p ∈ X ∧ app π (evn p) ∈ S
+
+@[defn] protected theorem DT.cdZ {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => cdZ (f c) (g c) (h c) := by
+  unfold SetModel.cdZ; prove_def
+
+/-- The set of the reals `p` that belong to the set with the code `e` relative to the predicates for the value of `π` at the first half of `p`. -/
+noncomputable def cdS (X π e : V) : V := sep (Rl V) fun p => evn p ∈ X ∧ p ∈ Uc (fib X π (app π (evn p))) (abv X π (app π (evn p))) e
+
+@[defn] protected theorem DT.cdS {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => cdS (f c) (g c) (h c) := by
+  unfold SetModel.cdS; prove_def
+
+variable {X l π Z S : V}
+
+theorem cdO_subset (X l π Z : V) : cdO X l π Z ⊆ Rl V := cdPay_subset _ _ _ _ _ _ _
+
+theorem mem_cdZ {p : V} : p ∈ cdZ X π S ↔ p ∈ Rl V ∧ evn p ∈ X ∧ app π (evn p) ∈ S := mem_sep
+
+theorem mem_cdS {p e : V} : p ∈ cdS X π e ↔ p ∈ Rl V ∧ evn p ∈ X ∧ p ∈ Uc (fib X π (app π (evn p))) (abv X π (app π (evn p))) e := mem_sep
+
+section
+
+variable (hX : X ⊆ Rl V) (hl : IsOrd l) (hπ : IsFunc π X l)
+include hX hl hπ
+
+omit hπ in
+/-- **The uniform coding lemma.** Let `X` be a set of reals, `l` an ordinal, `π` a function, and `Z` a set of reals, read as pairs. There is a code `e` such that for each `β ∈ l` the set
+with the code `e` relative to `fib X π β` and `abv X π β` is a subset of the section `{p ∈ Z : evn p ∈ X ∧ π (evn p) = β}`, and not empty if the section is not empty. -/
+theorem coding (hZ : Z ⊆ Rl V) (hdet : CDet (cdO X l π Z)) : ∃ e, e ∈ Rl V ∧ ∀ β, β ∈ l →
+    (∀ p, p ∈ Uc (fib X π β) (abv X π β) e → p ∈ Z ∧ evn p ∈ fib X π β) ∧
+      ((∃ p, p ∈ Z ∧ evn p ∈ fib X π β) → ∃ p, p ∈ Uc (fib X π β) (abv X π β) e) := by
+  have hA : ∀ {β}, β ∈ l → app (lam l fun β => fib X π β) β = fib X π β := fun h => app_lam h
+  have hC : ∀ {β}, β ∈ l → app (lam l fun β => abv X π β) β = abv X π β := fun h => app_lam h
+  have hB : ∀ {β}, β ∈ l → app (lam l fun β => sep Z fun p => evn p ∈ fib X π β) β = sep Z fun p => evn p ∈ fib X π β := fun h => app_lam h
+  have hB' : ∀ {β p}, p ∈ sep Z (fun p => evn p ∈ fib X π β) ↔ p ∈ Z ∧ evn p ∈ fib X π β := mem_sep
+  have hT : ∀ {β}, β ∈ l → app (lam l fun _ => Rl V) β = Rl V := fun h => app_lam h
+  have hJ : ∀ {β}, β ∈ sep l (fun β => ∃ p, p ∈ Z ∧ evn p ∈ fib X π β) ↔ β ∈ l ∧ ∃ p, p ∈ Z ∧ evn p ∈ fib X π β := mem_sep
+  have hR : ∀ {α β}, α ∈ l → β ∈ l → (opair α β ∈ sep (prod l l) (fun q => pfst q ∈ psnd q) ↔ α ∈ β) := fun hα hβ => by
+    rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair, and_iff_right ⟨hα, hβ⟩]
+  obtain ⟨e, he, h1, h2⟩ := exists_code_of_cdet hdet (fun β h => (hJ.1 h).1) (fun β h => by rw [hA h]; exact Subset.trans (fib_subset _ _ _) hX)
+    (fun α hα β hβ => by rw [hR hα hβ, hR hβ hα]; exact (hl.mem hα).trichotomy (hl.mem hβ))
+    (fun S hS ⟨α, hα⟩ => by
+      obtain ⟨β, hβ, h, hmin⟩ := (hl.mem (hS α hα)).exists_least (P := fun β => β ∈ S) hα
+      exact ⟨β, h, fun γ hγ => by rw [hR (hS γ hγ) (hS β h)]; exact fun h3 => hmin γ h3 hγ⟩)
+    (fun β γ z hβ hγ hz hz' => .inl (by
+      rw [hA hβ, mem_fib] at hz
+      rw [hC hγ, mem_abv_of_mem hX hz.1, hz.2] at hz'
+      exact (hR hγ hβ).2 hz'))
+    (fun β γ z hβ hγ hz h => by
+      rw [hR (hJ.1 hγ).1 (hJ.1 hβ).1] at h
+      rw [hA (hJ.1 hβ).1, mem_fib] at hz
+      rwa [hC (hJ.1 hγ).1, mem_abv_of_mem hX hz.1, hz.2])
+    (fun β hβ => by
+      obtain ⟨hβ, p, hp, h⟩ := hJ.1 hβ
+      refine ⟨evn p, p, by rwa [hA hβ], by rw [hT hβ]; exact hZ p hp, hZ p hp, fun γ hγ h' => ?_⟩
+      rw [hA hγ] at h'
+      rw [hB hγ]; exact hB'.2 ⟨hp, h'⟩)
+  refine ⟨e, he, fun β hβ => ⟨fun p hp => ?_, fun h => ?_⟩⟩
+  · have h3 := h1 β hβ
+    rw [hA hβ, hC hβ, hB hβ] at h3
+    exact hB'.1 (h3 p hp)
+  · obtain ⟨p, hp, -⟩ := h2 β (hJ.2 ⟨hβ, h⟩)
+    rw [hA hβ, hC hβ] at hp
+    exact ⟨p, hp⟩
+
+/-- **The coding lemma.** There is a code `e` such that `cdS X π e` is a subset of `Z` that meets the same sections of `π` as `Z`. -/
+theorem coding_set (hZ : Z ⊆ Rl V) (hdet : CDet (cdO X l π Z)) : ∃ e, e ∈ Rl V ∧ cdS X π e ⊆ Z ∧
+    ∀ p, p ∈ Z → evn p ∈ X → ∃ q, q ∈ cdS X π e ∧ app π (evn q) = app π (evn p) := by
+  obtain ⟨e, he, h⟩ := coding hX hl hZ hdet
+  refine ⟨e, he, fun p hp => ?_, fun p hp hpX => ?_⟩
+  · obtain ⟨-, hpX, hp⟩ := mem_cdS.1 hp
+    exact ((h _ (hπ.app_mem hpX)).1 p hp).1
+  · have hβ := hπ.app_mem hpX
+    obtain ⟨q, hq⟩ := (h _ hβ).2 ⟨p, hp, mem_fib.2 ⟨hpX, rfl⟩⟩
+    obtain ⟨hqX, h1⟩ := mem_fib.1 ((h _ hβ).1 q hq).2
+    exact ⟨q, mem_cdS.2 ⟨Uc_subset _ _ _ _ hq, hqX, by rwa [h1]⟩, h1⟩
+
+/-- **Every subset of `l` has a code**, if `π` maps the set `X` of reals onto `l` and the game for this subset is determined. -/
+theorem exists_cds (hs : ∀ β, β ∈ l → ∃ x, x ∈ X ∧ app π x = β) (hS : S ⊆ l) (hdet : CDet (cdO X l π (cdZ X π S))) : ∃ e, e ∈ Rl V ∧ cds l π e = S := by
+  obtain ⟨e, he, h⟩ := coding hX hl (Z := cdZ X π S) (fun p hp => (mem_cdZ.1 hp).1) hdet
+  refine ⟨e, he, SetModel.ext fun β => ?_⟩
+  rw [mem_cds hπ]
+  constructor
+  · rintro ⟨hβ, p, hp⟩
+    obtain ⟨h1, h2⟩ := (h β hβ).1 p hp
+    rw [← (mem_fib.1 h2).2]
+    exact (mem_cdZ.1 h1).2.2
+  · intro hβ
+    refine ⟨hS β hβ, (h β (hS β hβ)).2 ?_⟩
+    obtain ⟨x, hx, rfl⟩ := hs β (hS β hβ)
+    have hxR := hX x hx
+    exact ⟨jn x x, mem_cdZ.2 ⟨jn_mem hxR hxR, by rw [evn_jn hxR hxR]; exact ⟨hx, hβ⟩⟩, by rw [evn_jn hxR hxR]; exact mem_fib.2 ⟨hx, rfl⟩⟩
+
+end
+
+/-- **The uniform coding lemma** under AD. -/
+theorem AD.coding (h : AD V) (hX : X ⊆ Rl V) (hl : IsOrd l) (hZ : Z ⊆ Rl V) : ∃ e, e ∈ Rl V ∧ ∀ β, β ∈ l →
+    (∀ p, p ∈ Uc (fib X π β) (abv X π β) e → p ∈ Z ∧ evn p ∈ fib X π β) ∧
+      ((∃ p, p ∈ Z ∧ evn p ∈ fib X π β) → ∃ p, p ∈ Uc (fib X π β) (abv X π β) e) :=
+  SetModel.coding hX hl hZ (h.codes (cdO_subset _ _ _ _))
+
+/-- **The coding lemma** under AD. -/
+theorem AD.coding_set (h : AD V) (hX : X ⊆ Rl V) (hl : IsOrd l) (hπ : IsFunc π X l) (hZ : Z ⊆ Rl V) : ∃ e, e ∈ Rl V ∧ cdS X π e ⊆ Z ∧
+    ∀ p, p ∈ Z → evn p ∈ X → ∃ q, q ∈ cdS X π e ∧ app π (evn q) = app π (evn p) :=
+  SetModel.coding_set hX hl hπ hZ (h.codes (cdO_subset _ _ _ _))
+
+/-- **Codes of the subsets of an ordinal** under AD, for a map of a set of reals onto the ordinal. -/
+theorem AD.exists_cds (h : AD V) (hX : X ⊆ Rl V) (hl : IsOrd l) (hπ : IsFunc π X l) (hs : ∀ β, β ∈ l → ∃ x, x ∈ X ∧ app π x = β) (hS : S ⊆ l) :
+    ∃ e, e ∈ Rl V ∧ cds l π e = S :=
+  SetModel.exists_cds hX hl hπ hs hS (h.codes (cdO_subset _ _ _ _))
+
+/-- **The power set of an ordinal that is an image of the reals is an image of the reals**, under AD. -/
+theorem AD.isImR_power (h : AD V) (hl : IsOrd l) (h' : IsImR l) : IsImR (power l) := by
+  obtain ⟨π, hπ, hs⟩ := h'
+  exact isImR_of (F := fun e => cds l π e) (fun e _ => mem_power.2 (cds_subset l π e)) fun S hS => h.exists_cds (Subset.refl _) hl hπ hs (mem_power.1 hS)
+
+end Coding
+
 /-! ### Uniform definitions -/
 
 section Uniform
@@ -385,6 +520,13 @@ variable {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
 @[defnu] protected theorem UT.fib (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => fib (f A c) (g A c) (h A c) := by unfold SetModel.fib; prove_up
 
 @[defnu] protected theorem UT.abv (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => abv (f A c) (g A c) (h A c) := by unfold SetModel.abv; prove_up
+
+@[defnu] protected theorem UT.cdZ (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => cdZ (f A c) (g A c) (h A c) := by unfold SetModel.cdZ; prove_up
+
+@[defnu] protected theorem UT.cdS (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => cdS (f A c) (g A c) (h A c) := by unfold SetModel.cdS; prove_up
+
+@[defnu] protected theorem UT.cdO {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) :
+    UT fun A c => cdO (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.cdO; prove_up
 
 @[defnu] protected theorem UT.cds (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => cds (f A c) (g A c) (h A c) := by unfold SetModel.cds; prove_up
 
