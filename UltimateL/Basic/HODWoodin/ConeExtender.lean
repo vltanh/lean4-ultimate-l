@@ -1,9 +1,9 @@
 module
 
-public import UltimateL.Basic.HODWoodin.ConeInaccessible
-public import UltimateL.Basic.HODWoodin.StrongNormalityCore
+public import UltimateL.Basic.HODWoodin.StrongNormality
 public import UltimateL.Basic.HODWoodin.BoundedWoodin
 public import UltimateL.Basic.Forcing.SmallExtensions
+public import UltimateL.Basic.UniversallyBaire.CountableSystem
 
 /-!
 # The extender of the reflection function
@@ -23,6 +23,14 @@ are an extender on `V_κ` with the support `V_Λ`.
   (`ExtDat.mem_E_inter`).
 * `ExtDat.isExtender_E`: `E` is an extender in `K`, if the sets `tvS Θ S l y X` for `X ∈ K` satisfy the dichotomy, and if strong normality holds for some functions on `κ`. These functions are
   given by `gnm` (`ExtDat.isFunc_gnm`, `ExtDat.large_gnm`, `ExtDat.large_of_snEq`).
+
+In a model of AD these data are given by the degrees of `Y`, on a cone. For a finite sequence `q` of degrees, `p = q ⌢ d`, `K = K_p`, `H = H^Y_d` and `Θ = Θ_d`:
+
+* `tD Y p d`: a function from `Θ_d` onto `V_Θ` in `K_p`. `clD Y p d`: the ordinals of `clT` for it. `stD Y p d a`: the structure with the predicate `a`. `kpD Y p d a`: the ordinal `κ`.
+  `exD Y p d a l`: the extender with the support `V_l`.
+* `GdDeg Y p d a`: the properties of `d` that are used. They hold on a cone (`AD.cn_gdDeg`), and they give `ExtDat` (`GdDeg.extDat`). The extender belongs to `K_p` (`GdDeg.hD_exD`).
+* `AD.cn_dich_tvS`, `AD.cn_norm`: the dichotomy and normality on a cone, for definable families `A`, `L`. `AD.cn_isExtender`: on a cone `E` is an extender in `K_p` and it agrees with `A`
+  on `V_Λ`.
 
 ## References
 
@@ -125,6 +133,11 @@ noncomputable def tvS (Θ S l y X : V) : V := sep (kp Θ S) fun d => tvl Θ S l 
 
 theorem mem_tvS {Θ S l y X d : V} : d ∈ tvS Θ S l y X ↔ d ∈ kp Θ S ∧ tvl Θ S l y d ∈ X := mem_sep
 
+theorem tvS_eq_sep {Θ S l y X T : V} (hT : prt S 2 = T) :
+    tvS Θ S l y X = sep (kp Θ S) fun δ => app (pfst (opair T X)) (pv S (Ff Θ S δ) y) ∈ psnd (opair T X) := SetModel.ext fun δ => by
+  rw [mem_tvS, mem_sep, pfst_opair, psnd_opair, tvl, hT]
+  exact and_congr_right fun hδ => by rw [yv, Fl_of_mem hδ]
+
 /-- The extender on the family `P`: the value at `X` consists of the elements with a code `y` such that `y^d` is the code of an element of `X` on a large set. -/
 noncomputable def exE (Θ S l P : V) : V :=
   lam P fun X => sep (repl l (app (prt S 2))) fun a => ∃ y, y ∈ Rl V ∧ a = app (prt S 2) (pv S l y) ∧ Large Θ S l (tvS Θ S l y X)
@@ -194,6 +207,17 @@ structure ExtDat {K H : Type u} [L.Structure K] [L.Structure H] [IsZFC K] [IsZFC
   kap : e κ = kp (e Θ) S
   mem : κ ∈ Λ
   clu : Λ ∈ clT Θ t
+
+/-- The function `exE` consists of pairs of an element of `K` and a set of elements of `K`. -/
+theorem exists_of_mem_exE {K H : Type u} [L.Structure K] [L.Structure H] [IsZF K] [IsZF H] {e : EndEmb K H} {t l P : K} {Θ S u : H} (ht : prt S 2 = e t)
+    (hu : u ∈ exE Θ S (e l) (e P)) : ∃ X, X ∈ P ∧ u = opair (e X) (app (exE Θ S (e l) (e P)) (e X)) ∧ ∀ v, v ∈ app (exE Θ S (e l) (e P)) (e X) → ∃ b, v = e b := by
+  obtain ⟨X, hX, rfl⟩ := (mem_lam).1 hu
+  obtain ⟨X, hX', rfl⟩ := e.mem_map.1 hX
+  refine ⟨X, hX', by rw [exE, app_lam hX], fun v hv => ?_⟩
+  rw [exE, app_lam hX] at hv
+  obtain ⟨α, hα, rfl⟩ := (mem_repl).1 ((mem_sep).1 hv).1
+  obtain ⟨β, -, rfl⟩ := e.mem_map.1 hα
+  exact ⟨app t β, by rw [ht, e.map_app]⟩
 
 namespace ExtDat
 
@@ -581,5 +605,423 @@ theorem large_of_snEq {b y₁ : H} (hb : b ∈ prt S 1) (h1 : Large (e Θ) S (e 
   rw [tvl, yv_of_mem hd, ← (mem_snEq.1 h2).2, h5, tvl, ← h3, h4, e.map_app, e.map_app, e.map_empty]
 
 end ExtDat
+
+/-! ### The families for the degrees -/
+
+section Families
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {Y p d a l : V}
+
+/-- The first function in `K_p` from `Θ_d` onto the sets of `K_p` of rank below `Θ_d`. -/
+noncomputable def tD (Y p d : V) : V := pick (opair Y p) fun g => relP (HD (opair Y p)) (fun _ (c : Fin 2 → _) => IsOnto (c 0) (c 1) (Vs (c 1))) ![g, ThD Y d]
+
+/-- The set `clT Θ_d t_d` of `K_p`. -/
+noncomputable def clD (Y p d : V) : V := relT (HD (opair Y p)) (fun _ (c : Fin 2 → _) => clT (c 0) (c 1)) ![ThD Y d, tD Y p d]
+
+/-- The structure `S_d` of `H_d` with the predicate `a`. -/
+noncomputable def stD (Y p d a : V) : V :=
+  relT (HY Y d) (fun _ (c : Fin 5 → _) => str (c 0) (c 1) (c 2) (c 3) (c 4)) ![srjD Y d, d, tD Y p d, a, clD Y p d]
+
+/-- The ordinal `κ_d` of the reflection function of `S_d`. -/
+noncomputable def kpD (Y p d a : V) : V := relT (HY Y d) (fun _ (c : Fin 2 → _) => kp (c 0) (c 1)) ![ThD Y d, stD Y p d a]
+
+/-- The subsets of `V_κ` in `K_p`, for `κ = κ_d`. -/
+noncomputable def pwD (Y p d a : V) : V := relT (HD (opair Y p)) (fun _ (c : Fin 1 → _) => power (Vs (c 0))) ![kpD Y p d a]
+
+/-- The extender `E_d` with the support `V_l`. -/
+noncomputable def exD (Y p d a l : V) : V :=
+  relT (HY Y d) (fun _ (c : Fin 4 → _) => exE (c 0) (c 1) (c 2) (c 3)) ![ThD Y d, stD Y p d a, l, pwD Y p d a]
+
+section Def
+
+variable {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} {g₁ g₂ g₃ g₄ g₅ : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defn] protected theorem DT.tD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) : DT fun c => tD (f₁ c) (f₂ c) (f₃ c) :=
+  .pick (by prove_def) (.relP_HD (by prove_up) (by prove_def) (by prove_def))
+
+@[defnu] protected theorem UT.tD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) : UT fun A c => tD (g₁ A c) (g₂ A c) (g₃ A c) := by unfold SetModel.tD; prove_up
+
+@[defn] protected theorem DT.clD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) : DT fun c => clD (f₁ c) (f₂ c) (f₃ c) :=
+  .relT_HD (by prove_up) (by prove_def) (by prove_def)
+
+@[defnu] protected theorem UT.clD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) : UT fun A c => clD (g₁ A c) (g₂ A c) (g₃ A c) := by unfold SetModel.clD; prove_up
+
+@[defn] protected theorem DT.stD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => stD (f₁ c) (f₂ c) (f₃ c) (f₄ c) :=
+  .relT_HY (by prove_up) (by prove_def) (by prove_def) (by prove_def)
+
+@[defnu] protected theorem UT.stD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) (h₄ : UT g₄) : UT fun A c => stD (g₁ A c) (g₂ A c) (g₃ A c) (g₄ A c) := by
+  unfold SetModel.stD; prove_up
+
+@[defn] protected theorem DT.kpD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => kpD (f₁ c) (f₂ c) (f₃ c) (f₄ c) :=
+  .relT_HY (by prove_up) (by prove_def) (by prove_def) (by prove_def)
+
+@[defnu] protected theorem UT.kpD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) (h₄ : UT g₄) : UT fun A c => kpD (g₁ A c) (g₂ A c) (g₃ A c) (g₄ A c) := by
+  unfold SetModel.kpD; prove_up
+
+@[defn] protected theorem DT.pwD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => pwD (f₁ c) (f₂ c) (f₃ c) (f₄ c) :=
+  .relT_HD (by prove_up) (by prove_def) (by prove_def)
+
+@[defnu] protected theorem UT.pwD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) (h₄ : UT g₄) : UT fun A c => pwD (g₁ A c) (g₂ A c) (g₃ A c) (g₄ A c) := by
+  unfold SetModel.pwD; prove_up
+
+@[defn] protected theorem DT.exD (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) : DT fun c => exD (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) :=
+  .relT_HY (by prove_up) (by prove_def) (by prove_def) (by prove_def)
+
+@[defnu] protected theorem UT.exD (h₁ : UT g₁) (h₂ : UT g₂) (h₃ : UT g₃) (h₄ : UT g₄) (h₅ : UT g₅) :
+    UT fun A c => exD (g₁ A c) (g₂ A c) (g₃ A c) (g₄ A c) (g₅ A c) := by unfold SetModel.exD; prove_up
+
+end Def
+
+/-- The structure `str` with the surjections `srjD Y d` and the base `d` is as required for the reflection function in `H_d`. -/
+theorem dat_str (hd : d ∈ 𝔻 Y) (T A C : classSub (HY Y d)) :
+    Dat (⟨ThD Y d, HY.ThD Y d⟩ : classSub (HY Y d)) (str ⟨srjD Y d, HY.srjD hd⟩ ⟨d, HY.degree hd⟩ T A C) := by
+  let e := HY.emb Y d
+  have hΘ : (⟨ThD Y d, HY.ThD Y d⟩ : classSub (HY Y d)) = sR _ := Subtype.ext (ThD_eq Y d)
+  have hR : e (Rl (classSub (HY Y d))) = Rd Y d := coe_Rl_HY Y d
+  have hR' : ∀ {x : classSub (HY Y d)}, x ∈ Rl _ ↔ (x : V) ∈ Rd Y d := fun {x} => by rw [← hR]; exact e.mem_iff.symm
+  obtain ⟨h1, h2, -⟩ := prt_str (⟨srjD Y d, HY.srjD hd⟩ : classSub (HY Y d)) ⟨d, HY.degree hd⟩ T A C
+  have hc : SmallCard (⟨ThD Y d, HY.ThD Y d⟩ : classSub (HY Y d)) := by rw [hΘ]; exact smallCard_sR
+  have hv : ∀ {α x : classSub (HY Y d)}, (α : V) ∈ ThD Y d → x ∈ Rl _ →
+      ((pv (str ⟨srjD Y d, HY.srjD hd⟩ ⟨d, HY.degree hd⟩ T A C) α x : classSub (HY Y d)) : V) = srj Y d α x := fun {α x} hα hx => by
+    rw [pv, h1]
+    refine (e.map_app _ _).trans ?_
+    rw [e.map_opair]
+    exact app_srjD hα (hR'.1 hx)
+  have h0 : ∀ y, srj Y d ∅ y = ∅ := fun y => by classical rw [srj, ite_eq_right fun h => h.2 rfl]
+  have hm : ∀ {α x : V}, α ∈ ThD Y d → x ∈ Rd Y d → srj Y d α x ∈ ThD Y d := fun {α x} hα hx => by
+    by_cases h3 : α = ∅
+    · rw [h3, h0, ← h3]; exact hα
+    · exact (isOrd_ThD Y d).trans (srj_mem hd hα h3 hx) hα
+  have he : ∀ {α : classSub (HY Y d)}, α = ∅ ↔ (α : V) = ∅ := fun {α} => by
+    rw [← e.eq_iff, e.map_empty]; exact Iff.rfl
+  refine ⟨hc, ?_, isStr_str _ _ _ _ _, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · obtain ⟨κ, hκ, h3, h4⟩ := exists_card (Rl (classSub (HY Y d)))
+    exact ⟨κ, by rw [hΘ]; exact mem_sR.2 ⟨hκ.1, h4⟩, h3⟩
+  · obtain ⟨x, hx, hxd, -⟩ := exists_mem_of_mem_𝔻 hd
+    rw [h2]
+    exact ⟨⟨x, (HY.degree hd).mem hxd⟩, SetModel.coe_mem_coe.1 hxd⟩
+  · rw [h2]
+    exact fun x hx => hR'.2 (subset_Rd hd _ (SetModel.coe_mem_coe.2 hx))
+  · rw [h1, ← e.isFunc_iff, e.map_prod, hR]
+    refine (isFn_lam _).isFunc fun z hz => ?_
+    obtain ⟨α, x, hα, hx, rfl⟩ := mem_prod.1 hz
+    exact (app_srjD hα hx).symm ▸ hm hα hx
+  · intro x hx
+    refine he.2 ?_
+    have h5 : ((∅ : classSub (HY Y d)) : V) ∈ ThD Y d := SetModel.coe_mem_coe.2 (empty_mem_lim hc.1.1)
+    rw [hv h5 hx, show ((∅ : classSub (HY Y d)) : V) = ∅ from e.map_empty, h0]
+  · intro α hα h3 x hx
+    refine SetModel.coe_mem_coe.1 ?_
+    rw [hv (SetModel.coe_mem_coe.2 hα) hx]
+    exact srj_mem hd (SetModel.coe_mem_coe.2 hα) (fun h4 => h3 (he.2 h4)) (hR'.1 hx)
+  · intro α hα β hβ
+    obtain ⟨y, hy, h3⟩ := srj_surj hd (SetModel.coe_mem_coe.2 hα) (SetModel.coe_mem_coe.2 hβ)
+    refine ⟨⟨y, (mem_Rd.1 hy).2⟩, hR'.2 hy, Subtype.ext ?_⟩
+    rw [hv (SetModel.coe_mem_coe.2 hα) (hR'.2 hy)]; exact h3
+
+/-- The properties of a degree `d` that hold for a cone, for the sequence `p = q ⌢ d` and an element `a` of `K_p`. -/
+structure GdDeg (Y p d a : V) : Prop where
+  mem : d ∈ 𝔻 Y
+  sub : ∀ z, HD (opair Y p) z → HY Y d z
+  od : IsOD (opair Y p) d
+  inacc : relP (HD (opair Y p)) (fun _ (c : Fin 1 → _) => IsInacc (c 0)) ![ThD Y d]
+  hA : HD (opair Y p) a
+
+/-- These properties hold for a cone. -/
+theorem AD.cn_gdDeg (h : AD V) {q : V} (hq : q ∈ FinSeq (𝔻 Y)) {A : V → V} (hA : Cn (DY Y) fun x => HD (opair Y (snoc q (dgr Y x))) (A (dgr Y x))) :
+    Cn (DY Y) fun x => GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)) := by
+  have hD := isDegree_DY Y
+  refine (((cn_K_sub_H hq).and hD (h.cn_isInacc_ThD hq)).and hD hA).mono fun x hx ⟨⟨h1, h2⟩, h3⟩ => ⟨dgr_mem hx, h1, ?_, h2, h3⟩
+  have hd : dgr Y x ∈ 𝔻 Y := dgr_mem hx
+  obtain ⟨h4, h5⟩ := mem_FinSeq_dom hq
+  have h6 : IsOD (opair Y (snoc q (dgr Y x))) (app (snoc q (dgr Y x)) (dom q)) :=
+    IsOD.op₂ (F := fun _ p i => app p i) (by prove_up) (.of_opair_right (.self _)) (.ord (isOrd_of_mem_omega h4))
+  rwa [app_snoc_last h5 hd] at h6
+
+omit [IsZF V] in
+theorem relP_iff {k : ℕ} {N : V → Prop} [IsZF (classSub N)] {Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop} {c : Fin k → V} (c' : Fin k → classSub N) (h : ∀ i, c i = c' i) :
+    relP N Φ c ↔ Φ ⟨classSub N⟩ c' := by
+  obtain rfl : c = fun i => (c' i : V) := funext h
+  exact relP_coe c'
+
+theorem relT_eq {k : ℕ} {N : V → Prop} [IsZF (classSub N)] {F : ∀ A : ZModel.{u}, (Fin k → A) → A} {c : Fin k → V} (c' : Fin k → classSub N) (h : ∀ i, c i = c' i) :
+    relT N F c = (F ⟨classSub N⟩ c' : classSub N) := by
+  obtain rfl : c = fun i => (c' i : V) := funext h
+  exact relT_coe c'
+
+namespace GdDeg
+
+/-- The inclusion of `K_p` in `H_d`. -/
+def emb (h : GdDeg Y p d a) : EndEmb (HM (opair Y p)) (classSub (HY Y d)) := clsEmb h.sub fun _ _ h hy => h.mem hy
+
+/-- The ordinal `Θ_d` as an element of `K_p`. -/
+noncomputable def eΘ (_ : GdDeg Y p d a) : HM (opair Y p) := ⟨ThD Y d, .ord (isOrd_ThD Y d)⟩
+
+theorem inacc' (h : GdDeg Y p d a) : IsInacc h.eΘ := (relP_iff ![h.eΘ] fun i => by fin_cases i; rfl).1 h.inacc
+
+theorem tD_spec (h : GdDeg Y p d a) : relP (HD (opair Y p)) (fun _ (c : Fin 2 → _) => IsOnto (c 0) (c 1) (Vs (c 1))) ![tD Y p d, ThD Y d] := by
+  have h1 := h.inacc'
+  have h2 : ∅ ∈ Vs h.eΘ := ord_mem_Vs h1.1.1 (empty_mem_lim h1.1.1)
+  obtain ⟨g, hg⟩ := exists_isOnto_of_leC h1.Vs_leC (nonempty_iff.2 ⟨_, h2⟩)
+  exact (pick_spec (P := opair Y p) (𝒜 := fun g => relP (HD (opair Y p)) (fun _ (c : Fin 2 → _) => IsOnto (c 0) (c 1) (Vs (c 1))) ![g, ThD Y d])
+    ⟨g, g.2.isOD, (relP_iff ![g, h.eΘ] fun i => by fin_cases i <;> rfl).2 hg⟩ (.relP_HD (by prove_up) (by prove_def) (by prove_def))).1
+
+/-- The function `t_d` as an element of `K_p`. -/
+noncomputable def et (h : GdDeg Y p d a) : HM (opair Y p) := ⟨tD Y p d, let ⟨h1, _⟩ := h.tD_spec; h1 0⟩
+
+theorem onto (h : GdDeg Y p d a) : IsOnto h.et h.eΘ (Vs h.eΘ) := (relP_iff ![h.et, h.eΘ] fun i => by fin_cases i <;> rfl).1 h.tD_spec
+
+/-- The predicate `a` as an element of `K_p`. -/
+def eA (h : GdDeg Y p d a) : HM (opair Y p) := ⟨a, h.hA⟩
+
+theorem clD_eq (h : GdDeg Y p d a) : clD Y p d = (clT h.eΘ h.et : HM (opair Y p)) := relT_eq ![h.eΘ, h.et] fun i => by fin_cases i <;> rfl
+
+/-- The surjections `srjD Y d` as an element of `H_d`. -/
+noncomputable def eP (h : GdDeg Y p d a) : classSub (HY Y d) := ⟨srjD Y d, HY.srjD h.mem⟩
+
+/-- The degree `d` as an element of `H_d`. -/
+def eB (h : GdDeg Y p d a) : classSub (HY Y d) := ⟨d, HY.degree h.mem⟩
+
+/-- The structure `S_d` as an element of `H_d`. -/
+noncomputable def eS (h : GdDeg Y p d a) : classSub (HY Y d) :=
+  str h.eP h.eB (h.emb h.et) (h.emb h.eA) (h.emb (clT h.eΘ h.et))
+
+theorem stD_eq (h : GdDeg Y p d a) : stD Y p d a = h.eS := relT_eq ![h.eP, h.eB, h.emb h.et, h.emb h.eA, h.emb (clT h.eΘ h.et)]
+  fun i => by fin_cases i; exacts [rfl, rfl, rfl, rfl, h.clD_eq]
+
+theorem kpD_eq (h : GdDeg Y p d a) : kpD Y p d a = (kp (h.emb h.eΘ) h.eS : classSub (HY Y d)) := relT_eq ![h.emb h.eΘ, h.eS] fun i => by
+  fin_cases i; exacts [rfl, h.stD_eq]
+
+theorem tag_t (h : GdDeg Y p d a) : prt h.eS 2 = h.emb h.et := (prt_str h.eP h.eB _ _ _).2.2.1
+
+theorem tag_b (h : GdDeg Y p d a) : prt h.eS 1 = h.eB := (prt_str h.eP h.eB _ _ _).2.1
+
+theorem dat (h : GdDeg Y p d a) : Dat (h.emb h.eΘ) h.eS := dat_str h.mem _ _ _
+
+theorem isOrd_kpD (h : GdDeg Y p d a) : IsOrd (kpD Y p d a) := by
+  rw [h.kpD_eq]; exact (HY.emb Y d).isOrd_iff.2 (isStg_kp h.dat).isOrd
+
+/-- The ordinal `κ_d` as an element of `K_p`. -/
+noncomputable def eκ (h : GdDeg Y p d a) : HM (opair Y p) := ⟨kpD Y p d a, .ord h.isOrd_kpD⟩
+
+theorem isOrd_of_mem (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) : IsOrd l := by
+  rw [h.clD_eq] at hl
+  have h1 : (⟨l, HD.mem (clT h.eΘ h.et).2 hl⟩ : HM (opair Y p)) ∈ clT h.eΘ h.et := SetModel.coe_mem_coe.1 hl
+  exact (HM.emb (opair Y p)).isOrd_iff.2 (mem_clT.1 h1).2.1.1
+
+/-- The ordinal `l` as an element of `K_p`. -/
+def eΛ (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) : HM (opair Y p) := ⟨l, .ord (h.isOrd_of_mem hl)⟩
+
+/-- **The data for the extender.** -/
+theorem extDat (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) (hk : kpD Y p d a ∈ l) : ExtDat h.emb h.eΘ h.et h.eA h.eκ (h.eΛ hl) h.eS := by
+  obtain ⟨-, h1, h2, h3, h4⟩ := prt_str h.eP h.eB (h.emb h.et) (h.emb h.eA) (h.emb (clT h.eΘ h.et))
+  exact ⟨h.dat, h2, h3, h4, h.inacc', h.onto, Subtype.ext h.kpD_eq, SetModel.coe_mem_coe.1 hk, SetModel.coe_mem_coe.1 (h.clD_eq ▸ hl)⟩
+
+theorem lim_eκ (h : GdDeg Y p d a) : IsLim h.eκ ∧ omega ∈ h.eκ ∧ h.eκ ∈ h.eΘ := by
+  have h1 : h.emb h.eκ = kp (h.emb h.eΘ) h.eS := Subtype.ext h.kpD_eq
+  have h2 := isStg_kp h.dat
+  have h3 := kp_mem h.dat
+  rw [← h1] at h2 h3
+  exact ⟨h.emb.isLim_iff.1 h2.isLim, h.emb.mem_iff.1 (by rw [h.emb.map_omega]; exact h2.2.1), h.emb.mem_iff.1 h3⟩
+
+/-- The ordinal `κ_d` has uncountable cofinality in `K_p`. -/
+theorem cof_eκ (h : GdDeg Y p d a) {f : HM (opair Y p)} (hf : IsFunc f omega h.eκ) : ∃ β, β ∈ h.eκ ∧ ∀ i, i ∈ (omega : HM (opair Y p)) → app f i ∈ β := by
+  have h1 : h.emb h.eκ = kp (h.emb h.eΘ) h.eS := Subtype.ext h.kpD_eq
+  obtain ⟨β, hβ, h2⟩ := kp_cof h.dat (f := h.emb f) (by rw [← h1, ← h.emb.map_omega]; exact h.emb.isFunc_iff.2 hf)
+  rw [← h1] at hβ
+  obtain ⟨γ, hγ, rfl⟩ := h.emb.mem_map.1 hβ
+  refine ⟨γ, hγ, fun i hi => ?_⟩
+  have h3 := h2 (h.emb i) (by rw [← h.emb.map_omega]; exact h.emb.mem_iff.2 hi)
+  rwa [← h.emb.map_app, h.emb.mem_iff] at h3
+
+theorem pwD_eq (h : GdDeg Y p d a) : pwD Y p d a = (power (Vs h.eκ) : HM (opair Y p)) := relT_eq ![h.eκ] fun i => by fin_cases i; rfl
+
+theorem exD_eq (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) :
+    exD Y p d a l = (exE (h.emb h.eΘ) h.eS (h.emb (h.eΛ hl)) (h.emb (power (Vs h.eκ))) : classSub (HY Y d)) :=
+  relT_eq ![h.emb h.eΘ, h.eS, h.emb (h.eΛ hl), h.emb (power (Vs h.eκ))] fun i => by fin_cases i; exacts [rfl, h.stD_eq, rfl, h.pwD_eq]
+
+/-- **The extender belongs to `K_p`.** -/
+theorem hD_exD (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) : HD (opair Y p) (exD Y p d a l) := by
+  have h1 : IsOD (opair Y p) (exD Y p d a l) := IsOD.of_UT (f := fun _ (c : Fin 5 → _) => exD (c 0) (c 1) (c 2) (c 3) (c 4)) (by prove_up) (c := ![Y, p, d, a, l])
+    fun i => by fin_cases i; exacts [.of_opair_left (.self Y), .of_opair_right (.self p), h.od, h.hA.isOD, .ord (h.isOrd_of_mem hl)]
+  have h2 := h.tag_t
+  have h3 := h.exD_eq hl
+  refine .of_subset h1 fun u hu => ?_
+  rw [h3] at hu
+  obtain ⟨u, hu', rfl⟩ := (HY.emb Y d).mem_map.1 hu
+  obtain ⟨X, -, h4, h5⟩ := exists_of_mem_exE h2 hu'
+  have h6 : HY.emb Y d (app (exE (h.emb h.eΘ) h.eS (h.emb (h.eΛ hl)) (h.emb (power (Vs h.eκ)))) (h.emb X)) = app (exD Y p d a l) X := by
+    rw [h3]; exact (HY.emb Y d).map_app _ _
+  rw [h4, (HY.emb Y d).map_opair]
+  refine X.2.opair (.of_subset (by rw [h6]; exact h1.app X.2.isOD) fun v hv => ?_)
+  obtain ⟨v, hv', rfl⟩ := (HY.emb Y d).mem_map.1 hv
+  obtain ⟨b, rfl⟩ := h5 v hv'
+  exact b.2
+
+/-- The extender `E_d` as an element of `K_p`. -/
+noncomputable def eE (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) : HM (opair Y p) := ⟨exD Y p d a l, h.hD_exD hl⟩
+
+theorem emb_eE (h : GdDeg Y p d a) (hl : l ∈ clD Y p d) : h.emb (h.eE hl) = exE (h.emb h.eΘ) h.eS (h.emb (h.eΛ hl)) (h.emb (power (Vs h.eκ))) :=
+  Subtype.ext (h.exD_eq hl)
+
+end GdDeg
+
+/-- The families `S_d` and `L_d` are data of a reflection function. -/
+theorem cnDat_stD {q : V} {A L : V → V} (hg : Cn (DY Y) fun x => GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)))
+    (hL : Cn (DY Y) fun x => L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)) : CnDat Y (fun d => stD Y (snoc q d) d (A d)) L :=
+  (hg.and (isDegree_DY Y) hL).mono fun x _ ⟨g, hl⟩ => (relP_iff ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), g.eB] fun i => by fin_cases i; exacts [rfl, g.stD_eq, rfl, rfl]).2
+    ⟨g.dat, g.emb.mem_iff.2 (mem_clT.1 (SetModel.coe_mem_coe.1 (g.clD_eq ▸ hl) : g.eΛ hl ∈ clT g.eΘ g.et)).1, g.tag_b⟩
+
+variable {q : V} (h : AD V) (hq : q ∈ FinSeq (𝔻 Y)) {A L : V → V} (hA : DT fun c : Fin 1 → V => A (c 0)) (hL : DT fun c : Fin 1 → V => L (c 0))
+  (hA' : Cn (DY Y) fun x => HD (opair Y (snoc q (dgr Y x))) (A (dgr Y x)))
+  (hL' : Cn (DY Y) fun x => L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x) ∧ kpD Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)) ∈ L (dgr Y x))
+
+include h hq hA hL hA' hL'
+
+/-- **The dichotomy for the sets of the extender**, for a cone: for each `X ∈ K_p` and each real `y` of `H_d`, the set of the `δ ∈ κ_d` such that the element with the code `y` at `δ`
+belongs to `X`, or its complement, is large. -/
+theorem AD.cn_dich_tvS : Cn (DY Y) fun x => ∀ (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)), ∀ X y,
+    y ∈ Rl (classSub (HY Y (dgr Y x))) → Dich (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) (tvS (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) y (g.emb X)) := by
+  have hD := isDegree_DY Y
+  have hg := h.cn_gdDeg hq hA'
+  have hAd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => A (f c) := fun hf => hA.subst (t := fun _ => _) fun _ => hf
+  have hLd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => L (f c) := fun hf => hL.subst (t := fun _ => _) fun _ => hf
+  let Φ : ∀ A : ZModel.{u}, (Fin 4 → A) → Prop := fun A c => ∀ y, y ∈ Rl A →
+    Dich (c 0) (c 1) (c 2) (sep (kp (c 0) (c 1)) fun δ => app (pfst (c 3)) (pv (c 1) (Ff (c 0) (c 1) δ) y) ∈ psnd (c 3))
+  have hΦ : UP Φ := by simp only [Φ]; prove_up
+  let w : V → V → Fin 4 → V := fun d X => ![ThD Y d, stD Y (snoc q d) d (A d), L d, opair (tD Y (snoc q d) d) X]
+  have hQ : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => ¬ relP (HY Y (f c)) Φ (w (f c) (g c)) := fun hf hg =>
+    .not (.relP_HY hΦ (.const Y) hf (by prove_def))
+  -- the statement about `Φ` is the statement of the theorem
+  have key : ∀ x, x ∈ Rl V → ∀ (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)), ∀ X : HM (opair Y (snoc q (dgr Y x))),
+      relP (HY Y (dgr Y x)) Φ (w (dgr Y x) X) ↔ ∀ y, y ∈ Rl (classSub (HY Y (dgr Y x))) →
+        Dich (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) (tvS (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) y (g.emb X)) := fun x hx g hl X => by
+    refine (relP_iff ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), opair (g.emb g.et) (g.emb X)] fun i => ?_).trans ?_
+    · fin_cases i
+      exacts [rfl, g.stD_eq, rfl, ((HY.emb Y (dgr Y x)).map_opair (g.emb g.et) (g.emb X)).symm]
+    refine forall_congr' fun y => imp_congr_right fun hy => ?_
+    exact iff_of_eq (congrArg _ (tvS_eq_sep g.tag_t).symm)
+  rcases h.least_family (Y := Y) q (Q := fun d X => ¬ relP (HY Y d) Φ (w d X)) (hQ (.var 0) (.var 1)) with h1 | h1
+  · exact h1.mono fun x hx h2 g hl X y hy => (key x hx g hl X).1 (not_not.1 (h2 X X.2)) y hy
+  · exfalso
+    have hX : DT fun c : Fin 1 → V => leastK Y q (fun d X => ¬ relP (HY Y d) Φ (w d X)) (c 0) := .leastK (.const Y) (.const q) (.var 0) (hQ (.var _) (.var _))
+    have h2 := h.cone_dich (Y := Y) (Ψ := fun _ G δ v => app (pfst G) v ∈ psnd G) (by prove_up) (S := fun d => stD Y (snoc q d) d (A d)) (l := L)
+      (G := fun d => opair (tD Y (snoc q d) d) (leastK Y q (fun d X => ¬ relP (HY Y d) Φ (w d X)) d)) (by prove_def) hL (.opair (by prove_def) hX)
+      (cnDat_stD hg (hL'.mono fun _ _ h => h.1)) ((hg.and hD h1).mono fun x _ ⟨g, h3, _⟩ => (g.sub _ g.et.2).opair (g.sub _ h3))
+    obtain ⟨x, hx, ⟨-, h3⟩, h4⟩ := Cn.exists hD (h1.and hD h2)
+    exact h3 h4
+
+/-- **Normality of the extender**, for a cone, from strong normality: the hypothesis of `ExtDat.isExtender_E`. -/
+theorem AD.cn_norm : Cn (DY Y) fun x => ∀ (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)))
+    (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)), ∀ f, IsFunc f (Vs g.eκ) (Vs g.eκ) → ∀ Z, Z ⊆ Vs g.eκ →
+      (∀ u, u ∈ Vs g.eκ → (u ∈ Z ↔ app f (app u ∅) ⊆ app u (succ ∅))) → ∀ b, b ∈ Vs (g.eΛ hl) → b ∈ app (g.eE hl) Z →
+      ∃ y y₁, y ∈ Rl (classSub (HY Y (dgr Y x))) ∧ y₁ ∈ Rl (classSub (HY Y (dgr Y x))) ∧ app (prt g.eS 2) (pv g.eS (g.emb (g.eΛ hl)) y) = g.emb b ∧
+        Large (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) (sep (kp (g.emb g.eΘ) g.eS) fun δ => tvl (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) y₁ δ =
+          app (g.emb f) (app (tvl (g.emb g.eΘ) g.eS (g.emb (g.eΛ hl)) y δ) ∅)) := by
+  have hD := isDegree_DY Y
+  have hg := h.cn_gdDeg hq hA'
+  have hAd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => A (f c) := fun hf => hA.subst (t := fun _ => _) fun _ => hf
+  have hLd : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => L (f c) := fun hf => hL.subst (t := fun _ => _) fun _ => hf
+  -- a counterexample `⟨f, α⟩`, in `K_p` and in `H_d`
+  let Z : ∀ A : ZModel.{u}, (Fin 2 → A) → A := fun A c => sep (Vs (c 0)) fun u => app (c 1) (app u ∅) ⊆ app u (succ ∅)
+  have hZ : UT Z := by simp only [Z]; prove_up
+  let Φ : ∀ A : ZModel.{u}, (Fin 6 → A) → Prop := fun A c => (∃ y, y ∈ Rl A ∧ pv (c 1) (c 2) y = c 5 ∧ Large (c 0) (c 1) (c 2) (tvS (c 0) (c 1) (c 2) y (c 4))) ∧
+    ¬ ∃ y y₁, y ∈ Rl A ∧ y₁ ∈ Rl A ∧ pv (c 1) (c 2) y = c 5 ∧
+      Large (c 0) (c 1) (c 2) (sep (kp (c 0) (c 1)) fun δ => tvl (c 0) (c 1) (c 2) y₁ δ = app (c 3) (app (tvl (c 0) (c 1) (c 2) y δ) ∅))
+  have hΦ : UP Φ := by simp only [Φ]; prove_up
+  let ZD : V → V → V := fun d f => relT (HD (opair Y (snoc q d))) Z ![kpD Y (snoc q d) d (A d), f]
+  have hZD : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun c => ZD (f c) (g c) := fun hf hg => .relT_HD hZ (by prove_def) (by prove_def)
+  let Q : V → V → Prop := fun d z => relP (HD (opair Y (snoc q d))) (fun _ (c : Fin 2 → _) => IsFunc (c 1) (Vs (c 0)) (Vs (c 0))) ![kpD Y (snoc q d) d (A d), pfst z] ∧
+    relP (HY Y d) Φ ![ThD Y d, stD Y (snoc q d) d (A d), L d, pfst z, ZD d (pfst z), psnd z]
+  have hQ : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => Q (f c) (g c) := fun hf hg =>
+    .and (.relP_HD (by prove_up) (by prove_def) (by prove_def)) (.relP_HY hΦ (.const Y) hf (by prove_def))
+  have hmZ : ∀ {x} (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) {f u : HM (opair Y (snoc q (dgr Y x)))},
+      u ∈ Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f] ↔ u ∈ Vs g.eκ ∧ app f (app u ∅) ⊆ app u (succ ∅) := fun g => mem_sep
+  have key : ∀ {x} (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)) (f α : HM (opair Y (snoc q (dgr Y x)))),
+      relP (HY Y (dgr Y x)) Φ ![ThD Y (dgr Y x), stD Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)), L (dgr Y x), f, ZD (dgr Y x) f, α] ↔
+        Φ ⟨classSub (HY Y (dgr Y x))⟩ ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), g.emb f, g.emb (Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f]), g.emb α] := fun g hl f α =>
+    relP_iff _ fun i => by
+      fin_cases i
+      exacts [rfl, g.stD_eq, rfl, rfl, relT_eq ![g.eκ, f] fun i => by fin_cases i <;> rfl, rfl]
+  rcases h.least_family (Y := Y) q (Q := Q) (hQ (.var 0) (.var 1)) with h1 | h1
+  · refine (h1.and hD hL').mono fun x hx ⟨h2, h3⟩ g hl f hf Z' hZ' hZ'' b hb hbE => ?_
+    have D := g.extDat hl h3.2
+    obtain ⟨α, hα, hαb⟩ := (mem_clT.1 D.clu).2.2.2.2 b hb
+    obtain ⟨y, hy, h4⟩ := D.dat.onto _ D.mem_Θ' _ (g.emb.mem_iff.2 hα)
+    have hc : ∀ {y}, pv g.eS (g.emb (g.eΛ hl)) y = g.emb α → app (prt g.eS 2) (pv g.eS (g.emb (g.eΛ hl)) y) = g.emb b := fun h5 => by
+      rw [h5, g.tag_t, ← g.emb.map_app, hαb]
+    have hZe : Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f] = Z' := SetModel.ext fun u => (hmZ g).trans
+      ⟨fun h5 => (hZ'' u h5.1).2 h5.2, fun h5 => ⟨hZ' u h5, (hZ'' u (hZ' u h5)).1 h5⟩⟩
+    have h5 : ¬ Q (dgr Y x) (opair f α) := h2 _ (f.2.opair α.2)
+    have h6 : ¬ Φ ⟨classSub (HY Y (dgr Y x))⟩ ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), g.emb f, g.emb (Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f]), g.emb α] := fun h6 =>
+      h5 (by
+        simp only [Q, pfst_opair, psnd_opair]
+        exact ⟨(relP_iff ![g.eκ, f] fun i => by fin_cases i <;> rfl).2 hf, (key g hl f α).2 h6⟩)
+    rw [hZe] at h6
+    by_contra h7
+    refine h6 ⟨⟨y, hy, h4, (D.mem_E (g.emb_eE hl) hZ' hy (hc h4)).1 hbE⟩, fun ⟨y, y₁, h8, h9, h10, h11⟩ => h7 ⟨y, y₁, h8, h9, hc h10, h11⟩⟩
+  · exfalso
+    obtain ⟨z, hzd⟩ : ∃ z : V → V, z = leastK Y q Q := ⟨_, rfl⟩
+    have hz : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => z (f c) := fun hf => hzd ▸ .leastK (.const Y) (.const q) hf (hQ (.var _) (.var _))
+    rw [← hzd] at h1
+    -- one real gives codes of the ordinals `α_d`
+    obtain ⟨r, hr, h2⟩ := h.cone_real (Y := Y) (Φ := fun A (c : Fin 4 → A) => pv (c 1) (c 2) (c 0) = c 3) (by prove_up)
+      (p := fun d => ![stD Y (snoc q d) d (A d), L d, psnd (z d)]) (by prove_def)
+      (h1.mono fun x hx ⟨_, _, h2, ⟨y, hy, h3, _⟩, _⟩ => ⟨fun i => by { fin_cases i; exacts [h2 1, h2 2, h2 5] }, y, hy, h3⟩)
+    have h3 : Cn (DY Y) fun x => ∃ (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x))
+        (f α : HM (opair Y (snoc q (dgr Y x)))) (r' : classSub (HY Y (dgr Y x))), kpD Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x)) ∈ L (dgr Y x) ∧
+        f = pfst (z (dgr Y x)) ∧ r' = r ∧ IsFunc f (Vs g.eκ) (Vs g.eκ) ∧
+        Φ ⟨classSub (HY Y (dgr Y x))⟩ ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), g.emb f, g.emb (Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f]), g.emb α] ∧
+        r' ∈ Rl (classSub (HY Y (dgr Y x))) ∧ α ∈ g.eΛ hl ∧ ∀ b, b ∈ prt g.eS 1 → pv g.eS (g.emb (g.eΛ hl)) (cf r' b) = g.emb α := by
+      refine (((hg.and hD hL').and hD h1).and hD h2).mono fun x hx ⟨⟨⟨g, hl, hk⟩, _, h4, h5⟩, hrH, h6, hr', h7⟩ => ?_
+      have D := g.extDat hl hk
+      have hf : HD (opair Y (snoc q (dgr Y x))) (pfst (z (dgr Y x))) := let ⟨h, _⟩ := h4; h 1
+      have h8 := h5
+      obtain ⟨h9, ⟨y, hy, h10, -⟩, -⟩ := h8
+      obtain ⟨α, hα, h11, -⟩ := D.exists_eq_code (y := y) hy
+      have h12 : (α : V) = psnd (z (dgr Y x)) := by
+        have h13 : pv (⟨_, h9 1⟩ : classSub (HY Y (dgr Y x))) ⟨_, h9 2⟩ y = ⟨_, h9 5⟩ := h10
+        have h14 : (⟨_, h9 1⟩ : classSub (HY Y (dgr Y x))) = g.eS := Subtype.ext g.stD_eq
+        rw [h14] at h13
+        exact congrArg Subtype.val (h11.symm.trans h13)
+      refine ⟨g, hl, ⟨_, hf⟩, α, ⟨r, hrH⟩, hk, rfl, rfl, (relP_iff ![g.eκ, ⟨_, hf⟩] fun i => by fin_cases i <;> rfl).1 h4, (key g hl ⟨_, hf⟩ α).1 (h12 ▸ h5), hr', hα,
+        fun b hb => ?_⟩
+      have h13 := h7 b (by rw [g.tag_b] at hb; exact SetModel.coe_mem_coe.2 hb)
+      have h14 : pv (⟨_, h6 0⟩ : classSub (HY Y (dgr Y x))) ⟨_, h6 1⟩ (cf ⟨r, hrH⟩ b) = ⟨_, h6 2⟩ := h13
+      have h15 : (⟨_, h6 0⟩ : classSub (HY Y (dgr Y x))) = g.eS := Subtype.ext g.stD_eq
+      have h16 : (⟨_, h6 2⟩ : classSub (HY Y (dgr Y x))) = g.emb α := Subtype.ext h12.symm
+      rw [h15, h16] at h14
+      exact h14
+    -- the family of functions `gnm`
+    let G : V → V := fun d => relT (HY Y d) (fun _ (c : Fin 4 → _) => gnm (c 0) (c 1) (c 2) (c 3)) ![ThD Y d, stD Y (snoc q d) d (A d), r, pfst (z d)]
+    have hG : DT fun c : Fin 1 → V => G (c 0) := .relT_HY (by prove_up) (.const Y) (.var 0) (by prove_def)
+    have hGe : ∀ {x} (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) {f : HM (opair Y (snoc q (dgr Y x)))} {r' : classSub (HY Y (dgr Y x))},
+        f = pfst (z (dgr Y x)) → r' = r → G (dgr Y x) = (gnm (g.emb g.eΘ) g.eS r' (g.emb f) : classSub (HY Y (dgr Y x))) := fun g f r' hf hr =>
+      relT_eq ![g.emb g.eΘ, g.eS, r', g.emb f] fun i => by fin_cases i; exacts [rfl, g.stD_eq, hr.symm, hf.symm]
+    have h4 := h.cone_strongNormality (fun d => stD Y (snoc q d) d (A d)) L G (by prove_def) hL hG (cnDat_stD hg (hL'.mono fun _ _ h => h.1)) (h3.mono fun x hx
+        ⟨g, hl, f, α, r', hk, hf, hr, hff, ⟨⟨y, hy, h4, h5⟩, _⟩, hr', hα, h6⟩ => by
+      have D := g.extDat hl hk
+      refine (relP_iff ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), gnm (g.emb g.eΘ) g.eS r' (g.emb f)] fun i => by
+        fin_cases i; exacts [rfl, g.stD_eq, rfl, hGe g hf hr]).2 ⟨D.isFunc_gnm hr' hff, ?_⟩
+      obtain ⟨b, hb⟩ := D.dat.base
+      refine D.large_gnm hr' hα h6 hff (Y := Z ⟨HM (opair Y (snoc q (dgr Y x)))⟩ ![g.eκ, f]) (fun u hu => (hmZ g).trans (and_iff_right hu)) hb ?_
+      exact D.large_congr hy (cf_mem hr' (D.dat.base_sub b hb)) (congrArg _ (h4.trans (h6 b hb).symm)) h5)
+    obtain ⟨x, hx, ⟨g, hl, f, α, r', hk, hf, hr, hff, ⟨-, h5⟩, hr', hα, h6⟩, h7⟩ := Cn.exists hD (h3.and hD h4)
+    have D := g.extDat hl hk
+    obtain ⟨y₁, hy₁, h8⟩ := (relP_iff ![g.emb g.eΘ, g.eS, g.emb (g.eΛ hl), gnm (g.emb g.eΘ) g.eS r' (g.emb f)] fun i => by
+        fin_cases i; exacts [rfl, g.stD_eq, rfl, hGe g hf hr]).1 h7
+    obtain ⟨b, hb⟩ := D.dat.base
+    exact h5 ⟨cf r' b, y₁, cf_mem hr' (D.dat.base_sub b hb), hy₁, h6 b hb, D.large_of_snEq hr' hα h6 hff hb h8⟩
+
+/-- On a cone, `E_d` is an extender on `V_κ` with the support `V_Λ` in the model `K_p`, `p = q ⌢ d`, and it agrees with `A_d` on `V_Λ`. -/
+theorem AD.cn_isExtender : Cn (DY Y) fun x => ∃ (g : GdDeg Y (snoc q (dgr Y x)) (dgr Y x) (A (dgr Y x))) (hl : L (dgr Y x) ∈ clD Y (snoc q (dgr Y x)) (dgr Y x)),
+    g.eκ ∈ g.eΛ hl ∧ IsExtender (Vs g.eΘ) (g.eE hl) (power (Vs g.eκ)) (Vs g.eκ) (Vs (g.eΛ hl)) ∧
+      ∀ b, b ∈ Vs (g.eΛ hl) → (b ∈ app (g.eE hl) (g.eA ∩ Vs g.eκ) ↔ b ∈ g.eA) := by
+  have hD := isDegree_DY Y
+  refine ((((h.cn_gdDeg hq hA').and hD hL').and hD (h.cn_dich_tvS hq hA hL hA' hL')).and hD (h.cn_norm hq hA hL hA' hL')).mono fun x hx ⟨⟨⟨g, hl, hk⟩, h1⟩, h2⟩ => ?_
+  have D := g.extDat hl hk
+  exact ⟨g, hl, SetModel.coe_mem_coe.1 hk, D.isExtender_E (g.emb_eE hl) (fun X _ y hy => h1 g hl X y hy) (h2 g hl), fun b hb => D.mem_E_inter (g.emb_eE hl) hb⟩
+
+end Families
 
 end SetModel
