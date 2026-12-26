@@ -71,7 +71,6 @@ theorem pad_mem_nb {s : V} (hs : s ∈ FinSeq (omega : V)) : pad s ∈ nb s := b
   obtain ⟨hn, hsf⟩ := mem_FinSeq_dom hs
   have hd : ∀ k, k ∈ (omega : V) → app (pad s) k = if k ∈ dom s then app s k else ∅ := fun k hk => app_lam hk
   have hf : IsFunc (pad s) omega (omega : V) := IsFn.isFunc (isFn_lam _) fun k hk => by
-    change app (pad s) k ∈ omega
     rw [hd k hk]
     split
     · exact hsf.app_mem ‹_›

@@ -565,17 +565,6 @@ theorem AD.countable_HD_power (h : AD V) (hα : α ≼ᶜ omega) (P : V) : sep (
   obtain ⟨β, hβ, h1⟩ := exists_leC_ord_of_isOD (P := P) (S := sep (power α) (HD P)) fun x hx => ((mem_sep).1 hx).2.isOD
   exact h.countable_of_leC_ord ((leC_of_subset fun x hx => ((mem_sep).1 hx).1).trans ((power_leC hα).trans power_omega_leC_Rl)) hβ h1
 
-/-- No set maps onto its power set. -/
-theorem not_power_leC (x : V) : ¬ power x ≼ᶜ x := by
-  rintro ⟨f, hf, hinj⟩
-  have h1 : ∀ z, z ∈ sep x (fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ↔ z ∈ x ∧ ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s := fun z => mem_sep
-  have h2 : sep x (fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ∈ power x := mem_power.2 fun z hz => ((h1 z).1 hz).1
-  by_cases h3 : app f (sep x fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ∈ sep x fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s
-  · obtain ⟨-, s, hs, h4, h5⟩ := (h1 _).1 h3
-    rw [hinj _ _ hs h2 h4] at h5
-    exact h5 h3
-  · exact h3 ((h1 _).2 ⟨hf.app_mem h2, _, h2, rfl, h3⟩)
-
 /-- **The first uncountable ordinal is inaccessible in the hereditarily ordinal definable sets**, under AD. -/
 theorem AD.isInacc_omega1 (h : AD V) (hκ : IsOmega1 κ) (P : V) : IsInacc (⟨κ, .ord hκ.1⟩ : HM P) := by
   have hco : ∀ {x y : HM P}, (x : V) ∈ (y : V) ↔ x ∈ y := SetModel.coe_mem_coe

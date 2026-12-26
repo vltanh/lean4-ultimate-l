@@ -190,16 +190,6 @@ section ZF
 
 variable {V : Type u} [L.Structure V] [IsZF V]
 
-/-- **Cantor's theorem.** -/
-theorem not_power_leC (x : V) : ¬ power x ≼ᶜ x := by
-  rintro ⟨f, hf, hinj⟩
-  have hD : ∀ a, a ∈ sep x (fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ↔ a ∈ x ∧ ∀ s, s ∈ power x → app f s = a → a ∉ s := fun a => mem_sep
-  have h1 : sep x (fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ∈ power x := mem_power.2 fun a ha => ((hD a).1 ha).1
-  have h2 : app f (sep x fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ∉ sep x fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s :=
-    fun h => ((hD _).1 h).2 _ h1 rfl h
-  refine h2 ((hD _).2 ⟨hf.app_mem h1, fun s hs h3 => ?_⟩)
-  rwa [hinj s _ hs h1 h3]
-
 /-- The ranks of the elements of a transitive set form an ordinal. -/
 theorem IsTrans.exists_rk_eq {N α : V} (hN : IsTrans N) (hα : α ∈ rk N) : ∃ y, y ∈ N ∧ rk y = α := by
   obtain ⟨y, hy, h1⟩ := mem_rk.1 hα

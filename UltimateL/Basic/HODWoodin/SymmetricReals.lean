@@ -14,7 +14,7 @@ Let `N` and `W` be submodels of `U`, with end embeddings `e : N → U` and `i : 
 * Each set of `W` that is a subset of a set in `V_l` of `N` belongs to the extension of `N` by a filter in `W` that is generic for a forcing notion in `V_l` (`RealLevels.exists_inExt`). There is a
   real of `W` that gives this set in each extension of `N` by a generic filter (`Yields`, `CtblLevels.exists_yields`): it codes an ordinal below `l` as in `OrdCode`, and a subset of `ω`.
 * A filter in `W` that is generic over `N` for `Col(ω, <α)`, `α < l`, extends to a filter in `W` that is generic for some `Col(ω, <α')`, contains a given condition of `Col(ω, <l)`, and has a given
-  real of `W` in its extension (`RealLevels.exists_step`, `RealLevels.exists_step_real`). The proof absorbs an extension that contains the filter and the real, as in `IsChain.exists_step`.
+  real of `W` in its extension (`RealLevels.exists_step`, `RealLevels.exists_step_real`). The proof absorbs an extension that contains the filter and the real (`exists_absorb_ext`).
 
 So the reals of `W` are the reals of a symmetric collapse of `N` over `Col(ω, <l)`, in an outer model.
 
@@ -173,46 +173,6 @@ theorem exists_yields {A : N} (hA : A ∈ Vs l) {y : W} (hy : i y ⊆ e A) : ∃
     j.map_sep (P' := fun n => app (i r') n = ∅) fun n _ => by rw [hb, ← j.map_app, ← j.map_empty, j.eq_iff], i.map_omega, j.map_omega]
 
 end CtblLevels
-
-/-- **Absorption in an extension by a given filter.** Let `k` be a generic filter for `Col(ω, <α)` that belongs to the extension by the filter `G`, and let `K` be a generic filter whose extension
-contains `G` and an enumeration of the sets of `N` that matter for the construction. The extension by `K` contains a generic filter for `Col(ω, <γ+1)` that extends `k`, contains a given
-condition, and has `G` in its extension. -/
-theorem exists_absorb_ext [Countable N] {e : EndEmb N U} {α γ q f : N} (hα : IsOrd α) (hγ : IsOrd γ) (hαγ : α ⊆ γ) {k : Generic (levyCol α)} {s x y c : U} (hk : IsImg e k s)
-    {ℙ ℚ : ForcingNotion N} {G : Generic ℙ} (hG : IsImg e G x) (hxs : InExt e x s) (hf : ∀ p, p ∈ ℙ.P → ∃ v, v ∈ γ ∧ p = app f v) (hq : q ∈ colP γ) (hqα : q ∩ colS α ∈ k)
-    {K : Generic ℚ} (hK : IsImg e K y) (hyx : InExt e y x) (hc : InExt e y c)
-    (hc' : ∀ a, a ∈ power (colP (succ γ)) ∪ ℙ.P → ∃ n, n ∈ (omega : U) ∧ app c n = e a) :
-    ∃ (k' : Generic (levyCol (succ γ))) (s' : U), IsImg e k' s' ∧ InExt e y s' ∧ s ⊆ s' ∧ q ∈ k' ∧ InExt e s' x := by
-  -- the extension by `G` is an extension of `N[k]`
-  obtain ⟨a, ha⟩ := (IsImg.inExt_iff hG).1 hxs
-  obtain ⟨𝕋, h𝕋, G', hG'⟩ := G.exists_quotient k (IsImg.pull hG (ha ▸ hk))
-  obtain ⟨c, rfl⟩ := (IsImg.inExt_iff hK).1 hc
-  obtain ⟨sW, hsW⟩ := (IsImg.inExt_iff hK).1 (IsImg.trans hK hyx hxs)
-  obtain ⟨gW, hgW⟩ := (IsImg.inExt_iff hK).1 hyx
-  let E₀ := IsImg.emb hK
-  have hct : ∀ y, y ⊆ power (colP (succ γ)) ∪ ℙ.P → K.chkEmb y ≼ᶜ omega := fun y hy => leC_of_surj_ord isOrd_omega (F := app c) fun b hb => by
-    obtain ⟨x, hx, rfl⟩ := K.chkEmb.mem_map.1 hb
-    obtain ⟨n, hn, h2⟩ := hc' x (hy x hx)
-    obtain ⟨n, hn', rfl⟩ := E₀.exists_omega hn
-    exact ⟨n, hn', E₀.eq_iff.1 (by rw [E₀.map_app, h2]; exact (IsImg.emb_chk hK x).symm)⟩
-  have hkW : IsImg K.chkEmb k sW := IsImg.pull hK (hsW ▸ hk)
-  have hGW : IsImg K.chkEmb G gW := IsImg.pull hK (hgW ▸ hG)
-  let E := IsImg.emb hkW
-  obtain ⟨k', s', h2, h3, h4, h5⟩ := k.exists_absorb hα hαγ hγ.succ (mem_succ.2 (.inr rfl)) G' (f := f) (fun t ht => by
-      obtain ⟨x, hx, rfl⟩ := k.chkEmb.mem_map.1 (h𝕋 t ht)
-      obtain ⟨v, hv, rfl⟩ := hf x hx
-      exact ⟨v, hv, rfl⟩) K.chkEmb hkW E (fun a => IsImg.emb_val hkW a) (ks := gW) (fun x => by
-        rw [hGW x]
-        constructor
-        · rintro ⟨p, hp, rfl⟩; exact ⟨_, (hG' _).2 ⟨p, hp, rfl⟩, (IsImg.emb_chk hkW p).symm⟩
-        · rintro ⟨t, ht, rfl⟩
-          obtain ⟨p, hp, rfl⟩ := (hG' t).1 ht
-          exact ⟨p, hp, IsImg.emb_chk hkW p⟩) (hct _ fun z hz => mem_union.2 (.inl hz))
-      ((leC_of_subset (by rw [← IsImg.emb_chk hkW]; exact E.subset_iff.2 h𝕋)).trans (hct _ fun z hz => mem_union.2 (.inr hz)))
-      (colP_mono (fun z hz => mem_succ.2 (.inl hz)) _ hq) hqα fun n v h1 => mem_irrefl γ (opair_mem_prod.1 (opair_mem_prod.1 (colP_subset hq h1)).1).1
-  obtain ⟨b, hb⟩ := h5 (k.chkEmb (genN ℙ.P))
-  refine ⟨k', E₀ s', IsImg.push hK h2, (IsImg.inExt_iff hK).2 ⟨_, rfl⟩, by rw [hsW]; exact E₀.subset_iff.2 h3, h4, b, ?_⟩
-  rw [show E (k.chkEmb (genN ℙ.P)) = K.chkEmb (genN ℙ.P) from IsImg.emb_chk hkW _, IsImg.ev_genN hGW] at hb
-  rw [hgW, ← IsImg.emb_chk hK, ← E₀.map_ev, ← hb]
 
 namespace RealLevels
 

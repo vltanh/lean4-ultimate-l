@@ -7,8 +7,8 @@ public import UltimateL.Basic.OrdinalDefinability.Defs
 /-!
 # Statements with a witness below a regular cardinal
 
-Let `Θ` be a regular cardinal above the size of the set of the reals. This module replaces the model `L_Θ(ℝ)[T, A, B]` of [KW, 5.15 to 5.17] by the levels
-`(V_γ, ∈, S ∩ V_γ)`, where `γ` is a limit of limit ordinals below `Θ`, and `S` is one set that contains the data and the operations on reals with tags (`str`).
+Let `Θ` be a regular cardinal above the size of the set of the reals. The levels `(V_γ, ∈, S ∩ V_γ)` have the role of the model `L_Θ(ℝ)[T, A, B]` in [KW, 5.15 to 5.17]. Here
+`γ` is a limit of limit ordinals below `Θ`, and `S` is one set that contains the data and the operations on reals with tags (`str`).
 
 * `Lf S G`: the relation `G c γ` is a first order statement about the tuple `c` over the levels `V_γ`, with a real parameter. It is given by one bounded formula
   about `V_γ` (`D0`). These statements are closed under the logical operations, under quantifiers over `V_γ`, and under "over some smaller level" (`Lf.up`).
@@ -836,10 +836,6 @@ variable [IsZF V]
 theorem D0.isOrd {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsOrd (f A c) :=
   .and (.isTrans hf) (.ball hf (.isTrans ⟨_, fun _ _ => rfl⟩))
 
-theorem D0.isLim {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsLim (f A c) :=
-  (D0.and (.isOrd hf) (.and (.bex (P := fun _ _ _ => ¬ False) hf (D0.not ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩)) (.ball (P := fun A c β => ∃ β', β' ∈ f A c ∧ β' = succ β) hf (.bex hf.init
-    (.isSucc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))).congr fun A c => and_congr_right fun _ => and_congr (by simp) (by simp)
-
 theorem exists_mem_tuple : ∀ {m : ℕ} (c : Fin m → V), ∃ M : V, ∀ i, c i ∈ M
   | 0, _ => ⟨∅, fun i => i.elim0⟩
   | m + 1, c => let ⟨M, h⟩ := exists_mem_tuple fun i : Fin m => c i.castSucc
@@ -1455,15 +1451,5 @@ macro "dl_step" : tactic => `(tactic| first
 
 /-- Proves goals `Dl Θ S M R` and `Fn Θ S M f` by recursion on the expression. Side goals about the class `M` that do not follow from the components of the context are left. -/
 macro "prove_dl" : tactic => `(tactic| repeat' dl_step)
-
-section Test
-
-variable [IsZFC V] {Θ S : V}
-
-example (D : Dat Θ S) (r : V) (hr : r ∈ Rl V) : Dl Θ S (fun c : Fin 2 → V => c 0 ∈ Rl V ∧ c 1 ∈ Θ) fun c =>
-    ∀ x, x ∈ Rl V → ∃ n, n ∈ (omega : V) ∧ (cf (row n x) (c 0) = r ∨ pv S (c 1) x ∈ c 1) := by
-  prove_dl
-
-end Test
 
 end SetModel

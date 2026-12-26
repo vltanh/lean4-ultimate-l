@@ -783,14 +783,6 @@ theorem eq_Vs_iff {V : Type u} [L.Structure V] [IsZF V] {γ v : V} (hγ : IsLim 
       rw [key _ (hγ.1.mem h6) h6]
       exact mem_Vs'.2 ⟨β, mem_succ.2 (.inr rfl), hx⟩
 
-theorem D0.isLim {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsLim (f A c) := by
-  have v : ∀ {m : ℕ} (i : Fin m), Vr fun (A : ZModel.{u}) (c : Fin m → A) => c i := fun i => ⟨i, fun _ _ => rfl⟩
-  refine (D0.and (.and (.ball (P := fun A c y => ∀ z, z ∈ y → z ∈ f A c) hf (.ball (v _) (.mem (v _) hf.init.init)))
-    (.ball (P := fun A c y => ∀ z, z ∈ y → ∀ w, w ∈ z → w ∈ y) hf (.ball (v _) (.ball (v _) (.mem (v _) (v (Fin.last n).castSucc.castSucc)))))) (.and
-    (.bex (P := fun A c β => β = β) hf (.eq (v _) (v _))) (.ball (P := fun A c β => ∃ σ, σ ∈ f A c ∧ σ = succ β) hf (.bex hf.init (.isSucc (v _) (v (Fin.last n).castSucc)))))).congr fun A c => ?_
-  refine and_congr Iff.rfl (and_congr (by simp) (forall₂_congr fun β _ => ⟨fun h => ⟨_, h, rfl⟩, ?_⟩))
-  rintro ⟨_, h, rfl⟩; exact h
-
 /-- One `Σ₂` formula defines the relation `v = V_γ` for limit ordinals `γ`. -/
 theorem S2.eq_Vs {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) (hg : Vr g) : S2 fun A c => IsLim (f A c) ∧ g A c = Vs (f A c) := by
   refine S2.congr (P := fun A c => ∃ r, ∀ z, IsLim (f A c) ∧ VsSeq (f A c) (g A c) r z) (.ex (P1.s2 (.all (D0.p1 (.and (.isLim hf.init.init)

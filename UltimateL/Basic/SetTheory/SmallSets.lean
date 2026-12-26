@@ -6,6 +6,7 @@ public import UltimateL.Basic.SetTheory.Cardinals
 # Products and unions of small sets
 
 * `omega_prod_leC`: `ω × ω` injects into `ω`, by Cantor's enumeration of the pairs along diagonals.
+* `not_power_leC`: the power set of a set does not inject into the set.
 * `SmallCard κ`: `κ` is an uncountable regular cardinal such that the product of two sets of size less
   than `κ` has size less than `κ`. The inaccessible cardinals have this property. In a model of ZFC the first
   uncountable cardinal has it as well, and the union of fewer than `κ` sets of size less than `κ` has size
@@ -290,6 +291,16 @@ theorem power_leC {x y : V} (h : x ≼ᶜ y) : power x ≼ᶜ power y := by
       (key t s (mem_power.1 ht) (mem_power.1 hs) h.symm)
   obtain ⟨a, ha, rfl⟩ := (hm s z).1 hz
   exact hf.app_mem (mem_power.1 hs a ha)
+
+/-- **Cantor's theorem**: the power set of a set does not inject into the set. -/
+theorem not_power_leC (x : V) : ¬ power x ≼ᶜ x := by
+  rintro ⟨f, hf, hinj⟩
+  have hD : ∀ a, a ∈ sep x (fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ↔ a ∈ x ∧ ∀ s, s ∈ power x → app f s = a → a ∉ s := fun a => mem_sep
+  have h1 : sep x (fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ∈ power x := mem_power.2 fun a ha => ((hD a).1 ha).1
+  have h2 : app f (sep x fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s) ∉ sep x fun a => ∀ s, s ∈ power x → app f s = a → a ∉ s :=
+    fun h => ((hD _).1 h).2 _ h1 rfl h
+  refine h2 ((hD _).2 ⟨hf.app_mem h1, fun s hs h3 => ?_⟩)
+  rwa [hinj s _ hs h1 h3]
 
 theorem prod_subset_power (γ : V) : prod γ γ ⊆ power (power γ) := fun p hp => by
   obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hp

@@ -162,6 +162,15 @@ theorem isSucc (hf : Vr f) (hg : Vr g) : D0 fun A c => f A c = succ (g A c) := b
     · exact h2 x hx
     · exact h1
 
+/-- `f` is a limit ordinal. -/
+theorem isLim (hf : Vr f) : D0 fun A c => IsLim (f A c) := by
+  have v : ∀ {m : ℕ} (i : Fin m), Vr fun (A : ZModel.{u}) (c : Fin m → A) => c i := fun i => ⟨i, fun _ _ => rfl⟩
+  refine (D0.and (.and (.ball (P := fun A c y => ∀ z, z ∈ y → z ∈ f A c) hf (.ball (v _) (.mem (v _) hf.init.init)))
+    (.ball (P := fun A c y => ∀ z, z ∈ y → ∀ w, w ∈ z → w ∈ y) hf (.ball (v _) (.ball (v _) (.mem (v _) (v (Fin.last n).castSucc.castSucc)))))) (.and
+    (.bex (P := fun A c β => β = β) hf (.eq (v _) (v _))) (.ball (P := fun A c β => ∃ σ, σ ∈ f A c ∧ σ = succ β) hf (.bex hf.init (.isSucc (v _) (v (Fin.last n).castSucc)))))).congr fun A c => ?_
+  refine and_congr Iff.rfl (and_congr (by simp) (forall₂_congr fun β _ => ⟨fun h => ⟨_, h, rfl⟩, ?_⟩))
+  rintro ⟨_, h, rfl⟩; exact h
+
 theorem isEmpty (hf : Vr f) : D0 fun A c => ∀ x, x ∉ f A c :=
   (D0.ball (P := fun _ _ _ => False) hf ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩).congr fun _ _ => Iff.rfl
 

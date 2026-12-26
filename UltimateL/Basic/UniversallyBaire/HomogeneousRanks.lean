@@ -19,11 +19,12 @@ the system over a real `x` from level `n` on is a sequence of ordinals `α_i ∈
 * `RankLe l j v`: the real `v` codes a triple `⟨n, x, y⟩` such that `x` and `y` have tails and `rhO l j x n ≤ rhO l j y n`. This is the same in all outer models (`EndEmb.rankLe_iff`), and in another
   system that extends `(l, j)` and has the same reals with tails (`IsOrdSys.rankLe_iff_of_le`).
 
-Let `μ` be a homogeneity system for a tree `T` on `ω × Y`, with ultrafilters on a set `Z`, and let `χ` be a large cardinal number.
+Let `μ` be a homogeneity system for a tree `T` on `ω × Y`, with ultrafilters on a set `Z`, and let `χ` be an ordinal.
 
 * `olF Z χ μ`, `ojF Z χ μ`: the ordinal system with `l_s` the ordinal of the functions from `Z` to `χ` modulo `μ_s`, and `j_s` the map that is given by the restriction `u ↦ u ↾ n`
   (`IsHomSys.isOrdSys`).
-* `IsHomSys.isCompl_oTree`: the tree of this system and `T` project to complements in the generic extensions by all small forcing notions.
+* `IsHomSys.isCompl_oTree`: let the ultrafilters be closed under intersections of families that are indexed by elements of `V_κ`, and let `χ` be a regular cardinal above the sizes of `Z` and
+  `V_κ`. Then the tree of this system and `T` project to complements in the generic extensions by the forcing notions in `V_κ`.
 * `IsUB.exists_isHomSys`: every universally Baire set is the set of the reals with tails of such a system, below two Woodin cardinals.
 
 ## References

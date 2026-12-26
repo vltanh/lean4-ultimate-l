@@ -11,7 +11,7 @@ such that each filter belongs to the extension by the next one, and each `V_η`,
 If `l > ω` is a strong limit and the dense sets of `V` for `Col(ω, <l)` are countably many in `U`, then there is in `U` a `V`-generic filter `H` for `Col(ω, <l)` such that the sets that belong
 to one of the extensions by the filters of the chain are the sets that belong to `V[H ↾ α]` for some `α < l` (`IsChain.exists_collapse`). The filter `H` can be chosen to contain a given
 condition. So the reals of the chain are the reals of a symmetric collapse. The filter `H` is the union of filters `h_k` for `Col(ω, <α_k)`, and `h_{k+1}` absorbs an extension by a filter of
-the chain to which `h_k` belongs (`Generic.exists_absorb`).
+the chain to which `h_k` belongs (`exists_absorb_ext`).
 
 ## References
 
@@ -240,6 +240,54 @@ theorem colP_mem_Vs (hl : IsLim l) (hω : omega ∈ l) (hα : α ∈ l) : colP �
 
 end Density
 
+section Absorption
+
+variable [IsZFC V] [IsZF U]
+
+/-! ### Absorption -/
+
+/-- **Absorption in an extension by a given filter.** Let `k` be a generic filter for `Col(ω, <α)` that belongs to the extension by the filter `G`, and let `K` be a generic filter whose extension
+contains `G` and an enumeration of the sets of `V` that matter for the construction. The extension by `K` contains a generic filter for `Col(ω, <γ+1)` that extends `k`, contains a given
+condition, and has `G` in its extension. -/
+theorem exists_absorb_ext [Countable V] {e : EndEmb V U} {α γ q f : V} (hα : IsOrd α) (hγ : IsOrd γ) (hαγ : α ⊆ γ) {k : Generic (levyCol α)} {s x y c : U} (hk : IsImg e k s)
+    {ℙ ℚ : ForcingNotion V} {G : Generic ℙ} (hG : IsImg e G x) (hxs : InExt e x s) (hf : ∀ p, p ∈ ℙ.P → ∃ v, v ∈ γ ∧ p = app f v) (hq : q ∈ colP γ) (hqα : q ∩ colS α ∈ k)
+    {K : Generic ℚ} (hK : IsImg e K y) (hyx : InExt e y x) (hc : InExt e y c)
+    (hc' : ∀ a, a ∈ power (colP (succ γ)) ∪ ℙ.P → ∃ n, n ∈ (omega : U) ∧ app c n = e a) :
+    ∃ (k' : Generic (levyCol (succ γ))) (s' : U), IsImg e k' s' ∧ InExt e y s' ∧ s ⊆ s' ∧ q ∈ k' ∧ InExt e s' x := by
+  -- the extension by `G` is an extension of `V[k]`
+  obtain ⟨a, ha⟩ := (IsImg.inExt_iff hG).1 hxs
+  obtain ⟨𝕋, h𝕋, G', hG'⟩ := G.exists_quotient k (IsImg.pull hG (ha ▸ hk))
+  obtain ⟨c, rfl⟩ := (IsImg.inExt_iff hK).1 hc
+  obtain ⟨sW, hsW⟩ := (IsImg.inExt_iff hK).1 (IsImg.trans hK hyx hxs)
+  obtain ⟨gW, hgW⟩ := (IsImg.inExt_iff hK).1 hyx
+  let E₀ := IsImg.emb hK
+  have hct : ∀ y, y ⊆ power (colP (succ γ)) ∪ ℙ.P → K.chkEmb y ≼ᶜ omega := fun y hy => leC_of_surj_ord isOrd_omega (F := app c) fun b hb => by
+    obtain ⟨x, hx, rfl⟩ := K.chkEmb.mem_map.1 hb
+    obtain ⟨n, hn, h2⟩ := hc' x (hy x hx)
+    obtain ⟨n, hn', rfl⟩ := E₀.exists_omega hn
+    exact ⟨n, hn', E₀.eq_iff.1 (by rw [E₀.map_app, h2]; exact (IsImg.emb_chk hK x).symm)⟩
+  have hkW : IsImg K.chkEmb k sW := IsImg.pull hK (hsW ▸ hk)
+  have hGW : IsImg K.chkEmb G gW := IsImg.pull hK (hgW ▸ hG)
+  let E := IsImg.emb hkW
+  obtain ⟨k', s', h2, h3, h4, h5⟩ := k.exists_absorb hα hαγ hγ.succ (mem_succ.2 (.inr rfl)) G' (f := f) (fun t ht => by
+      obtain ⟨x, hx, rfl⟩ := k.chkEmb.mem_map.1 (h𝕋 t ht)
+      obtain ⟨v, hv, rfl⟩ := hf x hx
+      exact ⟨v, hv, rfl⟩) K.chkEmb hkW E (fun a => IsImg.emb_val hkW a) (ks := gW) (fun x => by
+        rw [hGW x]
+        constructor
+        · rintro ⟨p, hp, rfl⟩; exact ⟨_, (hG' _).2 ⟨p, hp, rfl⟩, (IsImg.emb_chk hkW p).symm⟩
+        · rintro ⟨t, ht, rfl⟩
+          obtain ⟨p, hp, rfl⟩ := (hG' t).1 ht
+          exact ⟨p, hp, IsImg.emb_chk hkW p⟩) (hct _ fun z hz => mem_union.2 (.inl hz))
+      ((leC_of_subset (by rw [← IsImg.emb_chk hkW]; exact E.subset_iff.2 h𝕋)).trans (hct _ fun z hz => mem_union.2 (.inr hz)))
+      (colP_mono (fun z hz => mem_succ.2 (.inl hz)) _ hq) hqα fun n v h1 => mem_irrefl γ (opair_mem_prod.1 (opair_mem_prod.1 (colP_subset hq h1)).1).1
+  obtain ⟨b, hb⟩ := h5 (k.chkEmb (genN ℙ.P))
+  refine ⟨k', E₀ s', IsImg.push hK h2, (IsImg.inExt_iff hK).2 ⟨_, rfl⟩, by rw [hsW]; exact E₀.subset_iff.2 h3, h4, b, ?_⟩
+  rw [show E (k.chkEmb (genN ℙ.P)) = K.chkEmb (genN ℙ.P) from IsImg.emb_chk hkW _, IsImg.ev_genN hGW] at hb
+  rw [hgW, ← IsImg.emb_chk hK, ← E₀.map_ev, ← hb]
+
+end Absorption
+
 section ZFC
 
 variable [IsZFC V] [IsZFC U] [Countable V] {e : EndEmb V U} {l α q : V} {g : U}
@@ -266,55 +314,24 @@ theorem IsChain.exists_step (h : IsChain e l g) (hl : IsLim l) (hω : omega ∈ 
     ∃ m, m ∈ (omega : U) ∧ n ∈ m ∧ ∃ α', α' ∈ l ∧ α ⊆ α' ∧ ∃ (k' : Generic (levyCol α')) (s' : U), IsImg e k' s' ∧ InExt e (app g m) s' ∧ s ⊆ s' ∧ q ∈ k' ∧
       InExt e s' (app g n) := by
   obtain ⟨ℙ, hℙ, -, G, hG⟩ := h.small n hn
-  -- the extension by `g_n` is an extension of `V[k]`
-  obtain ⟨a, rfl⟩ := (IsImg.inExt_iff hG).1 hsn
-  obtain ⟨𝕋, h𝕋, G', hG'⟩ := G.exists_quotient k (IsImg.pull hG hk)
   obtain ⟨γ₀, f, hγ₀, hf⟩ := exists_enum_ord hl hs hℙ
   obtain ⟨ξ, hξ, hqξ⟩ := exists_mem_colP hl hq
-  let γ := α ∪ (γ₀ ∪ ξ)
-  have hγ : γ ∈ l := hl.1.union_mem hα (hl.1.union_mem hγ₀ hξ)
+  have hγ := hl.1.union_mem hα (hl.1.union_mem hγ₀ hξ)
   have hγs := hl.2.2 _ hγ
-  have hαγ : α ⊆ γ := fun z hz => mem_union.2 (.inl hz)
-  have hξγ : ξ ⊆ γ := fun z hz => mem_union.2 (.inr (mem_union.2 (.inr hz)))
-  -- a level that contains the dense sets and the conditions
-  have hC := union_mem_Vs hl (power_mem_Vs hl (colP_mem_Vs hl hω hγs)) hℙ
-  obtain ⟨n₁, hn₁, a₁, ha₁⟩ := h.ctbl _ ((mem_Vs hl.1).1 hC)
-  have hCs : power (colP (succ γ)) ∪ ℙ.P ⊆ Vs (rk (power (colP (succ γ)) ∪ ℙ.P)) := fun _ hz => (mem_Vs (isOrd_rk _)).2 (rk_mem hz)
+  have hαγ : α ⊆ α ∪ (γ₀ ∪ ξ) := fun z hz => mem_union.2 (.inl hz)
+  -- a filter of the chain whose extension enumerates the dense sets and the conditions
+  obtain ⟨n₁, hn₁, a₁, ha₁⟩ := h.ctbl _ ((mem_Vs hl.1).1 (union_mem_Vs hl (power_mem_Vs hl (colP_mem_Vs hl hω hγs)) hℙ))
   have hm := isOrd_omega.union_mem hn hn₁
   have hm' := succ_mem_omega hm
   have hmO := isOrd_of_mem_omega hm
   have hnm := ((isOrd_of_mem_omega hn).mem_succ_iff hmO).2 fun z hz => mem_union.2 (.inl hz)
   have hnm₁ := ((isOrd_of_mem_omega hn₁).mem_succ_iff hmO).2 fun z hz => mem_union.2 (.inr hz)
   obtain ⟨ℚ, -, -, K, hK⟩ := h.small _ hm'
-  have h1 := h.inExt hl.1 hn hm' (hmO.succ.1 n hnm)
-  obtain ⟨c, hc⟩ := (IsImg.inExt_iff hK).1 (IsImg.trans hK (h.inExt hl.1 hn₁ hm' (hmO.succ.1 _ hnm₁)) ⟨a₁, rfl⟩)
-  obtain ⟨sW, hsW⟩ := (IsImg.inExt_iff hK).1 (IsImg.trans hK h1 hsn)
-  obtain ⟨gW, hgW⟩ := (IsImg.inExt_iff hK).1 h1
-  let E₀ := IsImg.emb hK
-  have hct : ∀ y, y ⊆ Vs (rk (power (colP (succ γ)) ∪ ℙ.P)) → K.chkEmb y ≼ᶜ omega := fun y hy => leC_of_surj_ord isOrd_omega (F := app c) fun b hb => by
-    obtain ⟨x, hx, rfl⟩ := K.chkEmb.mem_map.1 hb
-    obtain ⟨i, hi, h2⟩ := ha₁ (e x) (e.mem_iff.2 (hy x hx))
-    obtain ⟨i, hi', rfl⟩ := E₀.exists_omega hi
-    exact ⟨i, hi', E₀.eq_iff.1 (by rw [E₀.map_app, ← hc, h2]; exact (IsImg.emb_chk hK x).symm)⟩
-  have hkW : IsImg K.chkEmb k sW := IsImg.pull hK (hsW ▸ hk)
-  have hGW : IsImg K.chkEmb G gW := IsImg.pull hK (hgW ▸ hG)
-  let E := IsImg.emb hkW
-  obtain ⟨k', s', h2, h3, h4, h5⟩ := k.exists_absorb (hl.1.mem hα) hαγ (hl.1.mem hγs) (mem_succ.2 (.inr rfl)) G' (f := f) (fun t ht => by
-      obtain ⟨x, hx, rfl⟩ := k.chkEmb.mem_map.1 (h𝕋 t ht)
-      obtain ⟨v, hv, rfl⟩ := hf x hx
-      exact ⟨v, mem_union.2 (.inr (mem_union.2 (.inl hv))), rfl⟩) K.chkEmb hkW E (fun a => IsImg.emb_val hkW a) (ks := gW) (fun x => by
-        rw [hGW x]
-        constructor
-        · rintro ⟨p, hp, rfl⟩; exact ⟨_, (hG' _).2 ⟨p, hp, rfl⟩, (IsImg.emb_chk hkW p).symm⟩
-        · rintro ⟨t, ht, rfl⟩
-          obtain ⟨p, hp, rfl⟩ := (hG' t).1 ht
-          exact ⟨p, hp, IsImg.emb_chk hkW p⟩) (hct _ fun z hz => hCs z (mem_union.2 (.inl hz)))
-      ((leC_of_subset (by rw [← IsImg.emb_chk hkW]; exact E.subset_iff.2 h𝕋)).trans (hct _ fun z hz => hCs z (mem_union.2 (.inr hz))))
-      (colP_mono (fun z hz => mem_succ.2 (.inl (hξγ z hz))) _ hqξ) hqα fun n v h1 => mem_irrefl γ (hξγ _ (opair_mem_prod.1 (opair_mem_prod.1 (colP_subset hqξ h1)).1).1)
-  obtain ⟨b, hb⟩ := h5 (k.chkEmb (genN ℙ.P))
-  refine ⟨_, hm', hnm, _, hγs, fun z hz => mem_succ.2 (.inl (hαγ z hz)), k', E₀ s', IsImg.push hK h2, (IsImg.inExt_iff hK).2 ⟨_, rfl⟩, by rw [hsW]; exact E₀.subset_iff.2 h3, h4, b, ?_⟩
-  rw [show E (k.chkEmb (genN ℙ.P)) = K.chkEmb (genN ℙ.P) from IsImg.emb_chk hkW _, IsImg.ev_genN hGW] at hb
-  rw [hgW, ← IsImg.emb_chk hK, ← E₀.map_ev, ← hb]
+  obtain ⟨k', s', h1⟩ := exists_absorb_ext (hl.1.mem hα) (hl.1.mem hγ) hαγ hk hG hsn (f := f)
+    (fun p hp => let ⟨v, hv, h1⟩ := hf p hp; ⟨v, mem_union.2 (.inr (mem_union.2 (.inl hv))), h1⟩)
+    (colP_mono (fun z hz => mem_union.2 (.inr (mem_union.2 (.inr hz)))) _ hqξ) hqα hK (h.inExt hl.1 hn hm' (hmO.succ.1 n hnm))
+    (IsImg.trans hK (h.inExt hl.1 hn₁ hm' (hmO.succ.1 _ hnm₁)) ⟨a₁, rfl⟩) fun a ha => ha₁ (e a) (e.mem_iff.2 ((mem_Vs (isOrd_rk _)).2 (rk_mem ha)))
+  exact ⟨_, hm', hnm, _, hγs, fun z hz => mem_succ.2 (.inl (hαγ z hz)), k', s', h1⟩
 
 /-! ### The collapse -/
 
