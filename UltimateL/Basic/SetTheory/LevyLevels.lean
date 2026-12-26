@@ -313,6 +313,8 @@ macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.app ?_ ?
 theorem S1T.of_graph {P : ∀ A : ZModel.{u}, (Fin n → A) → A → Prop} (hP : D1 fun A (c : Fin (n + 1) → A) => P A (Fin.init c) (c (Fin.last n)))
     (h : ∀ (A : ZModel.{u}) (c : Fin n → A) (y : A), y = f A c ↔ P A c y) : S1T f := hP.pos.congr fun A _ => h A _ _
 
+theorem S1T.congr (hf : S1T f) (h : ∀ A c, g A c = f A c) : S1T g := S1.congr hf fun A c => by rw [h]
+
 theorem S1T.union (hf : S1T f) (hg : S1T g) : S1T fun A c => f A c ∪ g A c := by
   have hf' := hf.comp_init
   have hg' := hg.comp_init
@@ -338,6 +340,107 @@ theorem S1T.bigU {F : ∀ A : ZModel.{u}, (Fin n → A) → A → A} (hf : S1T f
     constructor
     · rintro rfl; exact ⟨fun x hx => (mem_bigU hd).1 hx, fun a ha x hx => (mem_bigU hd).2 ⟨a, ha, hx⟩⟩
     · exact fun h => SetModel.ext fun x => ⟨fun hx => (mem_bigU hd).2 (h.1 x hx), fun hx => let ⟨a, ha, h1⟩ := (mem_bigU hd).1 hx; h.2 a ha x h1⟩
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.bigU ?_ ?_)
+
+/-- A `Δ₀` relation of three variables, at `Σ₁` functions. -/
+theorem D1.comp₃ {R : ∀ A : ZModel.{u}, A → A → A → Prop} (hR : D0 fun A (c : Fin 3 → A) => R A (c 0) (c 1) (c 2)) (hf : S1T f) (hg : S1T g) (hh : S1T h) :
+    D1 fun A c => R A (f A c) (g A c) (h A c) := by
+  refine D1.inst (P := fun A c x => R A x (g A c) (h A c)) hf ?_
+  refine D1.inst (P := fun A c x => R A (c (Fin.last n)) x (h A (Fin.init c))) hg.comp_init ?_
+  refine D1.inst (P := fun A c x => R A (c (Fin.last n).castSucc) (c (Fin.last (n + 1))) x) hh.comp_init.comp_init (.of_d0 ?_)
+  exact (hR.rename ![(Fin.last n).castSucc.castSucc, (Fin.last (n + 1)).castSucc, Fin.last (n + 2)]).congr fun _ _ => Iff.rfl
+
+theorem D1.isFunc (hf : S1T f) (hg : S1T g) (hh : S1T h) : D1 fun A c => IsFunc (f A c) (g A c) (h A c) :=
+  .comp₃ (R := fun _ x y z => IsFunc x y z) (.isFunc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) hf hg hh
+
+theorem D1.isFn (hf : S1T f) (hg : S1T g) : D1 fun A c => IsFn (f A c) (g A c) :=
+  .comp₃ (R := fun _ x y _ => IsFn x y) (.isFn ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) hf hg hg
+
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.isFunc ?_ ?_ ?_)
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.isFn ?_ ?_)
+
+theorem D1.subset (hf : S1T f) (hg : S1T g) : D1 fun A c => f A c ⊆ g A c := by
+  have hg' := hg.comp_init
+  exact D1.ball (P := fun A c x => x ∈ g A c) hf (by prove_s1)
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.subset ?_ ?_)
+
+theorem D1.isTrans (hf : S1T f) : D1 fun A c => IsTrans (f A c) := by
+  have hf' := hf.comp_init
+  exact D1.ball (P := fun A c x => x ⊆ f A c) hf (by prove_s1)
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.isTrans ?_)
+
+theorem D1.isOrd (hf : S1T f) : D1 fun A c => IsOrd (f A c) :=
+  D1.and (D1.isTrans hf) (D1.ball (P := fun A c x => IsTrans x) hf (by prove_s1))
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.isOrd ?_)
+
+theorem S1T.sep {P : ∀ A : ZModel.{u}, (Fin n → A) → A → Prop} (hf : S1T f) (hP : D1 fun A (c : Fin (n + 1) → A) => P A (Fin.init c) (c (Fin.last n))) :
+    S1T fun A c => sep (f A c) (P A c) := by
+  refine .of_graph (P := fun A c y => (∀ x, x ∈ y → x ∈ f A c ∧ P A c x) ∧ ∀ x, x ∈ f A c → P A c x → x ∈ y) ?_ fun A c y => ?_
+  · have h1 : D1 fun A (c : Fin (n + 2) → A) => P A (Fin.init (Fin.init c)) (c (Fin.last (n + 1))) := hP.closed₁ (fun i => i.castSucc.castSucc) (Fin.last (n + 1))
+    have hf' := hf.comp_init
+    have hf'' := hf'.comp_init
+    prove_s1
+  · have hd : DP fun d : Fin 1 → A => P A c (d 0) := by
+      have h3 := (UP.dp hP.pos.up A).subst (t := Fin.snoc (α := fun _ => (Fin 1 → A) → A) (fun i _ => c i) fun d => d 0) (Fin.lastCases (by simpa using DT.var 0) fun i => by simpa using DT.const (c i))
+      exact h3.congr fun d => by simp [Fin.init_def]
+    constructor
+    · rintro rfl; exact ⟨fun x hx => (mem_sep hd).1 hx, fun x hx h => (mem_sep hd).2 ⟨hx, h⟩⟩
+    · exact fun h => SetModel.ext fun x => ⟨fun hx => (mem_sep hd).2 (h.1 x hx), fun hx => h.2 x ((mem_sep hd).1 hx).1 ((mem_sep hd).1 hx).2⟩
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.sep ?_ ?_)
+
+theorem S1T.sUnion (hf : S1T f) : S1T fun A c => sUnion (f A c) :=
+  S1T.congr (S1T.bigU (F := fun _ _ x => x) hf (.var _)) fun A c => SetModel.ext fun x => by rw [mem_sUnion, mem_bigU]
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.sUnion ?_)
+
+/-- The domain of a relation. -/
+theorem S1T.dom (hf : S1T f) : S1T fun A c => dom (f A c) := by
+  have hf' := hf.comp_init
+  have h : S1T fun A c => SetModel.sep (SetModel.sUnion (SetModel.sUnion (f A c))) fun a => ∃ b, b ∈ SetModel.sUnion (SetModel.sUnion (f A c)) ∧ SetModel.opair a b ∈ f A c := by
+    have hf'' := hf'.comp_init
+    prove_s1
+  refine h.congr fun A c => SetModel.ext fun a => ?_
+  rw [mem_dom, mem_sep]
+  exact ⟨fun ⟨b, hb⟩ => ⟨mem_sUnion_sUnion_left hb, b, mem_sUnion_sUnion_right hb, hb⟩, fun ⟨_, b, _, hb⟩ => ⟨b, hb⟩⟩
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.dom ?_)
+
+theorem S1T.snoc (hf : S1T f) (hg : S1T g) : S1T fun A c => snoc (f A c) (g A c) := by unfold SetModel.snoc; prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.snoc ?_ ?_)
+
+/-! ### Recursion -/
+
+theorem S1T.recV {H : ∀ A : ZModel.{u}, (Fin n → A) → A → A → A} (hH : S1T fun A (c : Fin (n + 2) → A) => H A (Fin.init (Fin.init c)) (Fin.init c (Fin.last n)) (c (Fin.last (n + 1))))
+    (hf : S1T f) : S1T fun A c => recV (H A c) (f A c) := by
+  have h1 : S1 fun A (c : Fin (n + 1) → A) => ∀ p, p ∈ c (Fin.last n) → ∀ t, t ∈ p → ∀ a, a ∈ t → ∀ b, b ∈ t → p = SetModel.opair a b →
+      ∃ g, (IsFn g a ∧ g ⊆ c (Fin.last n)) ∧ b = H A (Fin.init c) a g := by
+    refine S1.ball ⟨_, fun _ _ => rfl⟩ (S1.ball ⟨_, fun _ _ => rfl⟩ (S1.ball ⟨_, fun _ _ => rfl⟩ (S1.ball ⟨_, fun _ _ => rfl⟩ ?_)))
+    refine S1.congr (P := fun A c => ¬ c (Fin.last n).succ.castSucc.castSucc.castSucc = SetModel.opair (c (Fin.last (n + 3)).castSucc) (c (Fin.last (n + 4))) ∨ ∃ g, (IsFn g (c (Fin.last (n + 3)).castSucc) ∧
+      g ⊆ c (Fin.last n).castSucc.castSucc.castSucc.castSucc) ∧ c (Fin.last (n + 4)) = H A (fun i => c i.castSucc.castSucc.castSucc.castSucc.castSucc) (c (Fin.last (n + 3)).castSucc) g)
+      (.or (D1.pos (by prove_s1)) (.ex (.and (D1.pos (by prove_s1)) ?_))) fun A c => imp_iff_not_or
+    exact S1.closed₃ (P := fun A c x y z => z = H A c x y) hH (fun i => i.castSucc.castSucc.castSucc.castSucc.castSucc.castSucc) (Fin.last (n + 3)).castSucc.castSucc (Fin.last (n + 5)) (Fin.last (n + 4)).castSucc
+  have hf' := hf.comp_init.comp_init
+  refine S1.congr (.ex (P := fun A (c : Fin (n + 1) → A) t => (∀ p, p ∈ t → ∀ u, u ∈ p → ∀ a, a ∈ u → ∀ b, b ∈ u → p = SetModel.opair a b →
+      ∃ g, (IsFn g a ∧ g ⊆ t) ∧ b = H A (Fin.init c) a g) ∧ SetModel.opair (f A (Fin.init c)) (c (Fin.last n)) ∈ t) (.and ?_ (D1.pos (by prove_s1)))) fun A c => ?_
+  · exact S1.closed₁ (P := fun A c t => ∀ p, p ∈ t → ∀ u, u ∈ p → ∀ a, a ∈ u → ∀ b, b ∈ u → p = SetModel.opair a b → ∃ g, (IsFn g a ∧ g ⊆ t) ∧ b = H A c a g)
+      h1 (fun i => i.castSucc.castSucc) (Fin.last (n + 1))
+  · rw [← recRel_iff (hH.dt₂ A _)]
+    refine exists_congr fun t => and_congr_left fun _ => ⟨fun h p hp u hu a ha b hb hpe => ?_, fun h a b hab => ?_⟩
+    · obtain ⟨g, h1, h2, h3⟩ := h a b (hpe ▸ hp); exact ⟨g, ⟨h1, h2⟩, h3⟩
+    · obtain ⟨g, ⟨h1, h2⟩, h3⟩ := h _ hab (SetModel.upair a b) (by simp [SetModel.opair]) a (by simp) b (by simp) rfl; exact ⟨g, h1, h2, h3⟩
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.recV ?_ ?_)
+
+theorem S1T.tc (hf : S1T f) : S1T fun A c => tc (f A c) := by unfold SetModel.tc; prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.tc ?_)
 
 end Terms
 
