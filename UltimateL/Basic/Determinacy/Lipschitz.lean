@@ -6,7 +6,20 @@ public import UltimateL.Basic.Determinacy.ImagesOfReals
 /-!
 # Lipschitz functions and closed families of sets of reals
 
-A function `f` from the reals to the reals is Lipschitz (`IsLip`) if the first `k` digits of `x` determine the first `k` digits of `f x`.
+A function `f` from the reals to the reals is Lipschitz (`IsLip`) if the first `k` digits of `x` determine the first `k` digits of `f x`. A strategy for the second player in a Wadge game is a
+Lipschitz function, and one for the first player is a contraction (`IsDet.lip`, `IsDet.wadge_lip`).
+
+* `IsSegC T`: `T` codes the initial segments of reals by numbers. `lip T y` is the Lipschitz function with the code `y`, and every Lipschitz function has a code (`IsSegC.exists_lip`).
+* `IsClFam P`: the family `P` of sets of reals contains the set of all reals and is closed under complements and under preimages by Lipschitz functions. `IsSegC.isClFam_iff` expresses this with
+  codes. `Fam B` is the least closed family that contains `B`, an image of the reals (`isImR_Fam`).
+* `IsUB.wadge_game_lip`, `IsUB.not_descending_lip`: the Wadge lemma and the theorem of Martin and Monk for universally Baire sets and Lipschitz functions, if there are arbitrarily large Woodin
+  cardinals. So the closed families of universally Baire sets are comparable (`IsClFam.subset_or_subset`), and a nonempty set of them has a least element (`exists_least_isClFam`).
+* `EndEmb.isClFam_subset_or_subset`, `EndEmb.exists_least_isClFam`: the same in a transitive class with the reals of the universe in which all sets of reals are universally Baire.
+
+## References
+
+* W. W. Wadge, *Reducibility and determinateness on the Baire space*, 1983.
+* R. Van Wesep, *Wadge degrees and descriptive set theory*, 1978.
 -/
 
 @[expose] public section
@@ -274,6 +287,266 @@ theorem IsSegC.exists_lip (hT : IsSegC T) (hf : IsLip f) : ∃ y, y ∈ Rl V ∧
     · rw [h2]; exact empty_mem_omega)
   exact ⟨y, hyR, fun z hz => Rl_ext (hT.lip_mem hyR hz) (hf.1.app_mem hz) fun k hk => by rw [app_lip hk, h1 z k hz hk]⟩
 
+/-! ### Closed families -/
+
+/-- `P` is a closed family of sets of reals: it contains `ℝ` and is closed under complements and under preimages by Lipschitz functions. -/
+structure IsClFam (P : V) : Prop where
+  sub : ∀ B, B ∈ P → B ⊆ Rl V
+  univ : Rl V ∈ P
+  compl : ∀ B, B ∈ P → Rl V \ B ∈ P
+  pre : ∀ B f, B ∈ P → IsLip f → SetModel.pre (Rl V) f B ∈ P
+
+theorem isClFam_iff {P : V} : IsClFam P ↔ (∀ B, B ∈ P → B ⊆ Rl V) ∧ Rl V ∈ P ∧ (∀ B, B ∈ P → Rl V \ B ∈ P) ∧ ∀ B f, B ∈ P → IsLip f → SetModel.pre (Rl V) f B ∈ P :=
+  ⟨fun h => ⟨h.sub, h.univ, h.compl, h.pre⟩, fun h => ⟨h.1, h.2.1, h.2.2.1, h.2.2.2⟩⟩
+
+@[defn] protected theorem DP.isClFam {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsClFam (f c) :=
+  DP.congr (by prove_def) fun _ => isClFam_iff
+
+variable {P B : V}
+
+/-- **Closed families in terms of codes**: closure under preimages by Lipschitz functions is closure under preimages by the functions with a code. -/
+theorem IsSegC.isClFam_iff (hT : IsSegC T) : IsClFam P ↔ (∀ B, B ∈ P → B ⊆ Rl V) ∧ Rl V ∈ P ∧ (∀ B, B ∈ P → Rl V \ B ∈ P) ∧
+    ∀ B y, B ∈ P → y ∈ Rl V → ∃ C, C ∈ P ∧ ∀ z, z ∈ Rl V → (z ∈ C ↔ lip T y z ∈ B) := by
+  constructor
+  · refine fun h => ⟨h.sub, h.univ, h.compl, fun B y hB hy => ⟨_, h.pre B _ hB (hT.isLip hy), fun z hz => ?_⟩⟩
+    rw [mem_pre, and_iff_right hz, app_lam hz]
+  · rintro ⟨h1, h2, h3, h4⟩
+    refine ⟨h1, h2, h3, fun B f hB hf => ?_⟩
+    obtain ⟨y, hy, h5⟩ := hT.exists_lip hf
+    obtain ⟨C, hC, h6⟩ := h4 B y hB hy
+    rwa [show SetModel.pre (Rl V) f B = C from SetModel.ext fun z => by
+      rw [mem_pre]
+      exact ⟨fun h => (h6 z h.1).2 (by rw [h5 z h.1]; exact h.2), fun h => ⟨h1 C hC z h, by rw [← h5 z (h1 C hC z h)]; exact (h6 z (h1 C hC z h)).1 h⟩⟩]
+
+/-- The least closed family that contains the set of reals `B`: the preimages of `B` and of its complement under Lipschitz functions. -/
+noncomputable def Fam (B : V) : V := sep (power (Rl V)) fun C => ∃ f, IsLip f ∧ (C = SetModel.pre (Rl V) f B ∨ C = SetModel.pre (Rl V) f (Rl V \ B))
+
+@[defn] protected theorem DT.fam {f : (Fin n → V) → V} (hf : DT f) : DT fun c => Fam (f c) := by unfold SetModel.Fam; prove_def
+
+theorem pre_subset (X f A : V) : SetModel.pre X f A ⊆ X := fun _ h => (mem_pre.1 h).1
+
+theorem mem_Fam {C : V} : C ∈ Fam B ↔ ∃ f, IsLip f ∧ (C = SetModel.pre (Rl V) f B ∨ C = SetModel.pre (Rl V) f (Rl V \ B)) := by
+  rw [Fam, mem_sep, mem_power]
+  refine and_iff_right_of_imp ?_
+  rintro ⟨f, -, rfl | rfl⟩ <;> exact pre_subset _ _ _
+
+theorem compl_compl_Rl (hB : B ⊆ Rl V) : Rl V \ (Rl V \ B) = B := SetModel.ext fun x => by
+  rw [mem_sdiff, mem_sdiff]
+  exact ⟨fun h => by_contra fun h1 => h.2 ⟨h.1, h1⟩, fun h => ⟨hB x h, fun h1 => h1.2 h⟩⟩
+
+theorem compl_pre (hf : IsFunc f (Rl V) (Rl V)) (B : V) : Rl V \ SetModel.pre (Rl V) f B = SetModel.pre (Rl V) f (Rl V \ B) := SetModel.ext fun x => by
+  rw [mem_sdiff, mem_pre, mem_pre, mem_sdiff]
+  exact ⟨fun h => ⟨h.1, hf.app_mem h.1, fun h1 => h.2 ⟨h.1, h1⟩⟩, fun h => ⟨h.1, fun h1 => h.2.2 h1.2⟩⟩
+
+theorem pre_pre {f g : V} (hg : IsFunc g (Rl V) (Rl V)) (B : V) : SetModel.pre (Rl V) g (SetModel.pre (Rl V) f B) = SetModel.pre (Rl V) (lam (Rl V) fun x => app f (app g x)) B :=
+  SetModel.ext fun x => by
+    rw [mem_pre, mem_pre, mem_pre]
+    refine and_congr_right fun hx => ?_
+    rw [app_lam hx, and_iff_right (hg.app_mem hx)]
+
+theorem pre_id (hB : B ⊆ Rl V) : SetModel.pre (Rl V) (lam (Rl V) fun x => x) B = B := SetModel.ext fun x => by
+  rw [mem_pre]
+  exact ⟨fun h => by have := h.2; rwa [app_lam h.1] at this, fun h => ⟨hB x h, by rwa [app_lam (hB x h)]⟩⟩
+
+theorem mem_Fam_self (hB : B ⊆ Rl V) : B ∈ Fam B := mem_Fam.2 ⟨_, isLip_id, .inl (pre_id hB).symm⟩
+
+theorem isClFam_Fam (hB : B ⊆ Rl V) : IsClFam (Fam B) where
+  sub C hC := by obtain ⟨f, -, rfl | rfl⟩ := mem_Fam.1 hC <;> exact pre_subset _ _ _
+  univ := by
+    rw [mem_Fam]
+    by_cases h : ∃ b, b ∈ B
+    · obtain ⟨b, hb⟩ := h
+      refine ⟨_, isLip_const (hB b hb), .inl (SetModel.ext fun x => ?_)⟩
+      rw [mem_pre]
+      exact ⟨fun hx => ⟨hx, by rwa [app_lam hx]⟩, And.left⟩
+    · refine ⟨_, isLip_id, .inr ?_⟩
+      rw [pre_id fun x hx => (mem_sdiff.1 hx).1]
+      exact SetModel.ext fun x => by rw [mem_sdiff]; exact ⟨fun hx => ⟨hx, fun h1 => h ⟨x, h1⟩⟩, And.left⟩
+  compl C hC := by
+    obtain ⟨f, hf, rfl | rfl⟩ := mem_Fam.1 hC
+    · exact mem_Fam.2 ⟨f, hf, .inr (compl_pre hf.1 B)⟩
+    · exact mem_Fam.2 ⟨f, hf, .inl (by rw [compl_pre hf.1, compl_compl_Rl hB])⟩
+  pre C g hC hg := by
+    obtain ⟨f, hf, rfl | rfl⟩ := mem_Fam.1 hC
+    · exact mem_Fam.2 ⟨_, hf.comp hg, .inl (pre_pre hg.1 B)⟩
+    · exact mem_Fam.2 ⟨_, hf.comp hg, .inr (pre_pre hg.1 _)⟩
+
+theorem IsClFam.fam_subset (hP : IsClFam P) (hB : B ∈ P) : Fam B ⊆ P := fun C hC => by
+  obtain ⟨f, hf, rfl | rfl⟩ := mem_Fam.1 hC
+  · exact hP.pre B f hB hf
+  · exact hP.pre _ f (hP.compl B hB) hf
+
+/-- The least closed family that contains `B` is an image of the reals. -/
+theorem isImR_Fam (B : V) : IsImR (Fam B) := by
+  have hT := isSegC_sgc (V := V)
+  have h0 := empty_mem_omega (V := V)
+  have hm : ∀ c x, x ∈ (sep (Rl V) fun x => tg c = ∅ ↔ lip (sgc V) (odd c) x ∈ B) ↔ x ∈ Rl V ∧ (tg c = ∅ ↔ lip (sgc V) (odd c) x ∈ B) := fun c x => mem_sep
+  refine isImR_of (F := fun c => sep (Rl V) fun x => tg c = ∅ ↔ lip (sgc V) (odd c) x ∈ B) (fun c hc => mem_Fam.2 ⟨_, hT.isLip (odd_mem hc), ?_⟩) fun C hC => ?_
+  · by_cases h : tg c = ∅
+    · refine .inl (SetModel.ext fun x => ?_)
+      rw [hm, mem_pre]
+      exact and_congr_right fun hx => by rw [app_lam hx, iff_true_left h]
+    · refine .inr (SetModel.ext fun x => ?_)
+      rw [hm, mem_pre]
+      exact and_congr_right fun hx => by rw [app_lam hx, iff_false_left h, mem_sdiff, and_iff_right (hT.lip_mem (odd_mem hc) hx)]
+  · obtain ⟨f, hf, h⟩ := mem_Fam.1 hC
+    obtain ⟨y, hy, h1⟩ := hT.exists_lip hf
+    rcases h with rfl | rfl
+    · refine ⟨SetModel.mk ∅ y, mk_mem h0 hy, SetModel.ext fun x => ?_⟩
+      rw [hm, mem_pre, tg_mk h0 hy, odd_mk h0 hy]
+      exact and_congr_right fun hx => by rw [iff_true_left rfl, h1 x hx]
+    · have h2 := succ_mem_omega h0
+      refine ⟨SetModel.mk (succ ∅) y, mk_mem h2 hy, SetModel.ext fun x => ?_⟩
+      rw [hm, mem_pre, tg_mk h2 hy, odd_mk h2 hy]
+      exact and_congr_right fun hx => by rw [iff_false_left (succ_ne_empty _), h1 x hx, mem_sdiff, and_iff_right (hf.1.app_mem hx)]
+
 end ZF
+
+section Uniform
+
+variable {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UP.isLip (hf : UT f) : UP fun A c => IsLip (f A c) := by unfold SetModel.IsLip; prove_up
+
+@[defnu] protected theorem UT.sgc : UT fun A (_ : Fin n → A) => sgc A := by unfold SetModel.sgc; prove_up
+
+@[defnu] protected theorem UT.lip (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => lip (f A c) (g A c) (h A c) := by unfold SetModel.lip; prove_up
+
+@[defnu] protected theorem UP.isClFam (hf : UT f) : UP fun A c => IsClFam (f A c) :=
+  UP.congr (by unfold SetModel.pre; prove_up) fun _ _ => isClFam_iff
+
+@[defnu] protected theorem UT.fam (hf : UT f) : UT fun A c => Fam (f A c) := by unfold SetModel.Fam SetModel.pre; prove_up
+
+end Uniform
+
+section ZFC
+
+variable {V : Type u} [L.Structure V] [IsZFC V] {A B P P' S : V}
+
+/-- **The Wadge game with Lipschitz functions** for two universally Baire sets is determined, if there are arbitrarily large Woodin cardinals: `A` is the preimage of `B` under a Lipschitz
+function, or the first player has a contraction. -/
+theorem IsUB.wadge_game_lip [Countable V] (hW : ManyWoodin V) (hA : IsUB A) (hB : IsUB B) :
+    (∃ f, IsLip f ∧ A = SetModel.pre (Rl V) f B) ∨ ∃ f, IsContr f ∧ ∀ y, y ∈ Rl V → (y ∈ B ↔ app f y ∉ A) := by
+  have h1 : IsUB (wdg A B) := by
+    have h2 := (((hA.pre isCts_evn).inter (hB.pre isCts_odd)).union ((hA.compl.pre isCts_evn).inter (hB.compl.pre isCts_odd))).compl
+    refine (?_ : wdg A B = _) ▸ h2
+    refine SetModel.ext fun w => ?_
+    rw [wdg, mem_sep, mem_sdiff, mem_union, mem_inter, mem_inter, mem_pre, mem_pre, mem_pre, mem_pre]
+    refine and_congr_right fun hw => ?_
+    rw [app_lam hw, app_lam hw, mem_sdiff, mem_sdiff, and_iff_right (evn_mem hw), and_iff_right (odd_mem hw)]
+    tauto
+  obtain ⟨δ', -, hδ'⟩ := hW ∅ isOrd_empty
+  obtain ⟨δ, h2, hδ⟩ := hW δ' hδ'.hasStrongEmb.1.1.1.1
+  exact (h1.isDet hδ.hasStrongEmb hδ'.hasStrongEmb h2 evs).wadge_lip hA.1
+
+/-- **The theorem of Martin and Monk for Lipschitz functions.** There is no sequence of universally Baire sets each of which is neither the preimage of the next one nor of its complement under
+a Lipschitz function. -/
+theorem IsUB.not_descending_lip [Countable V] (hW : ManyWoodin V) (hA : ∀ n, n ∈ (omega : V) → IsUB (app A n))
+    (h : ∀ n, n ∈ (omega : V) → ∀ f, IsLip f → app A n ≠ SetModel.pre (Rl V) f (app A (succ n)) ∧ app A n ≠ SetModel.pre (Rl V) f (Rl V \ app A (succ n))) : False := by
+  obtain ⟨g₀, -, h0⟩ := exists_fn (R := fun n f => IsContr f ∧ ∀ y, y ∈ Rl V → (y ∈ app A (succ n) ↔ app f y ∉ app A n)) (omega : V)
+    (fun n hn => ((hA n hn).wadge_game_lip hW (hA _ (succ_mem_omega hn))).resolve_left fun ⟨f, hf, h1⟩ => (h n hn f hf).1 h1) (by prove_def)
+  obtain ⟨g₁, -, h1⟩ := exists_fn (R := fun n f => IsContr f ∧ ∀ y, y ∈ Rl V → (y ∈ app A (succ n) ↔ app f y ∈ app A n)) (omega : V)
+    (fun n hn => by
+      obtain ⟨f, hf, h1⟩ := ((hA n hn).wadge_game_lip hW (hA _ (succ_mem_omega hn)).compl).resolve_left fun ⟨f, hf, h1⟩ => (h n hn f hf).2 h1
+      refine ⟨f, hf, fun y hy => ?_⟩
+      have h2 := h1 y hy
+      rw [mem_sdiff, and_iff_right hy] at h2
+      exact not_iff_not.1 h2) (by prove_def)
+  obtain ⟨g, hg, h2⟩ := exists_isCts_flip h0 h1
+  refine ((hA ∅ empty_mem_omega).pre hg).false_of_flip fun n hn z hz hzn => ?_
+  rw [mem_pre, mem_pre, and_iff_right (mem_Rl.2 hz), and_iff_right (mem_Rl.2 (isFunc_flp hz))]
+  exact h2 n hn z hz hzn
+
+/-- **Two closed families of universally Baire sets are comparable.** -/
+theorem IsClFam.subset_or_subset [Countable V] (hW : ManyWoodin V) (hP : IsClFam P) (hP' : IsClFam P') (h : ∀ B, B ∈ P → IsUB B) (h' : ∀ B, B ∈ P' → IsUB B) : P ⊆ P' ∨ P' ⊆ P := by
+  by_contra hcon
+  rw [not_or] at hcon
+  obtain ⟨B, hB, hB'⟩ : ∃ B, B ∈ P ∧ B ∉ P' := by by_contra h1; exact hcon.1 fun B hB => by_contra fun h2 => h1 ⟨B, hB, h2⟩
+  obtain ⟨C, hC, hC'⟩ : ∃ C, C ∈ P' ∧ C ∉ P := by by_contra h1; exact hcon.2 fun B hB => by_contra fun h2 => h1 ⟨B, hB, h2⟩
+  rcases (h B hB).wadge_game_lip hW (h' C hC) with ⟨f, hf, h1⟩ | ⟨f, hf, h1⟩
+  · exact hB' (h1 ▸ hP'.pre C f hC hf)
+  · refine hC' ((?_ : SetModel.pre (Rl V) f (Rl V \ B) = C) ▸ hP.pre _ f (hP.compl B hB) hf.isLip)
+    refine SetModel.ext fun y => ?_
+    rw [mem_pre, mem_sdiff]
+    exact ⟨fun h2 => (h1 y h2.1).2 h2.2.2, fun h2 => have hy := hP'.sub C hC y h2; ⟨hy, hf.1.app_mem hy, (h1 y hy).1 h2⟩⟩
+
+/-- **A nonempty set of closed families of universally Baire sets has a least element.** -/
+theorem exists_least_isClFam [Countable V] (hW : ManyWoodin V) (hS : ∀ P, P ∈ S → IsClFam P ∧ ∀ B, B ∈ P → IsUB B) (h0 : ∃ P, P ∈ S) : ∃ P, P ∈ S ∧ ∀ P', P' ∈ S → P ⊆ P' := by
+  by_contra hcon
+  obtain ⟨P₀, hP₀⟩ := h0
+  have h1 : ∀ P, P ∈ S → ∃ P', P' ∈ S ∧ P' ⊆ P ∧ ∃ B, B ∈ P ∧ B ∉ P' := fun P hP => by
+    obtain ⟨P', hP', h2⟩ : ∃ P', P' ∈ S ∧ ¬ P ⊆ P' := by by_contra h2; exact hcon ⟨P, hP, fun P' hP' => by_contra fun h3 => h2 ⟨P', hP', h3⟩⟩
+    exact ⟨P', hP', ((hS P hP).1.subset_or_subset hW (hS P' hP').1 (hS P hP).2 (hS P' hP').2).resolve_left h2, by
+      by_contra h3; exact h2 fun B hB => by_contra fun h4 => h3 ⟨B, hB, h4⟩⟩
+  obtain ⟨F, hF, -, h2⟩ := exists_dc (S := S) (s₀ := P₀) (R := fun _ P P' => P' ⊆ P ∧ ∃ B, B ∈ P ∧ B ∉ P') (by prove_def) hP₀ fun n _ P hP => h1 P hP
+  obtain ⟨A, -, hA⟩ := exists_fn (R := fun n B => B ∈ app F n ∧ B ∉ app F (succ n)) (omega : V) (fun n hn => (h2 n hn).2) (by prove_def)
+  refine IsUB.not_descending_lip hW (A := A) (fun n hn => (hS _ (hF.app_mem hn)).2 _ (hA n hn).1) fun n hn f hf => ?_
+  have h3 := (hS _ (hF.app_mem (succ_mem_omega hn))).1
+  have h4 := (hA _ (succ_mem_omega hn)).1
+  exact ⟨fun h5 => (hA n hn).2 (h5 ▸ h3.pre _ f h4 hf), fun h5 => (hA n hn).2 (h5 ▸ h3.pre _ f (h3.compl _ h4) hf)⟩
+
+end ZFC
+
+/-! ### Models with the same reals -/
+
+namespace EndEmb
+
+section
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) (hR : e (Rl W) = Rl U)
+
+include hR
+
+theorem map_sgc : e (sgc W) = sgc U := by
+  rw [sgc, e.map_lam (F' := fun z => lam omega fun k => encn z (succ k)) fun z _ => by
+    rw [e.map_lam (F' := fun k => encn (e z) (succ k)) fun k _ => by simp, e.map_omega], hR]
+  rfl
+
+theorem map_lip (y z : W) : e (lip (sgc W) y z) = lip (sgc U) (e y) (e z) := by
+  rw [lip, e.map_lam (F' := fun k => app (e y) (app (app (sgc U) (e z)) k)) fun k _ => by simp [e.map_sgc hR], e.map_omega]
+  rfl
+
+/-- **Being a closed family is absolute** between models of ZF with the same reals. -/
+theorem isClFam_iff {P : W} : IsClFam (e P) ↔ IsClFam P := by
+  rw [isSegC_sgc.isClFam_iff, isSegC_sgc.isClFam_iff, ← hR, e.forall_mem, e.mem_iff]
+  refine and_congr (forall_congr' fun B => imp_congr_right fun _ => e.subset_iff) (and_congr_right fun _ => and_congr ?_ ?_)
+  · rw [e.forall_mem]
+    exact forall_congr' fun B => imp_congr_right fun _ => by rw [← e.map_sdiff, e.mem_iff]
+  · constructor
+    · intro h B y hB hy
+      obtain ⟨_, hC, h1⟩ := h (e B) (e y) (e.mem_iff.2 hB) (e.mem_iff.2 hy)
+      obtain ⟨C, hC', rfl⟩ := e.mem_map.1 hC
+      exact ⟨C, hC', fun z hz => by have := h1 (e z) (e.mem_iff.2 hz); rwa [e.mem_iff, ← e.map_lip hR, e.mem_iff] at this⟩
+    · intro h B y hB hy
+      obtain ⟨B, hB', rfl⟩ := e.mem_map.1 hB
+      obtain ⟨y, hy', rfl⟩ := e.mem_map.1 hy
+      obtain ⟨C, hC, h1⟩ := h B y hB' hy'
+      exact ⟨e C, e.mem_iff.2 hC, e.forall_mem.2 fun z hz => by rw [e.mem_iff, ← e.map_lip hR, e.mem_iff]; exact h1 z hz⟩
+
+end
+
+section
+
+variable {W V : Type u} [L.Structure W] [IsZF W] [L.Structure V] [IsZFC V] [Countable V] (e : EndEmb W V) (hR : e (Rl W) = Rl V) (hW : ManyWoodin V)
+  (hUB : ∀ B : W, B ⊆ Rl W → IsUB (e B))
+
+include hR hW hUB
+
+/-- Closed families are comparable in every transitive class that has the reals of the universe and only universally Baire sets of reals. -/
+theorem isClFam_subset_or_subset {P P' : W} (hP : IsClFam P) (hP' : IsClFam P') : P ⊆ P' ∨ P' ⊆ P := by
+  have h : ∀ {P : W}, IsClFam P → ∀ B, B ∈ e P → IsUB B := fun hP => e.forall_mem.2 fun B hB => hUB B (hP.sub B hB)
+  exact (((e.isClFam_iff hR).2 hP).subset_or_subset hW ((e.isClFam_iff hR).2 hP') (h hP) (h hP')).imp e.subset_iff.1 e.subset_iff.1
+
+/-- **A nonempty set of closed families has a least element** in every transitive class that has the reals of the universe and only universally Baire sets of reals. -/
+theorem exists_least_isClFam {S : W} (hS : ∀ P, P ∈ S → IsClFam P) (h0 : ∃ P, P ∈ S) : ∃ P, P ∈ S ∧ ∀ P', P' ∈ S → P ⊆ P' := by
+  obtain ⟨P, hP⟩ := h0
+  obtain ⟨_, hQ, h1⟩ := SetModel.exists_least_isClFam (S := e S) hW (e.forall_mem.2 fun P hP => ⟨(e.isClFam_iff hR).2 (hS P hP), e.forall_mem.2 fun B hB => hUB B ((hS P hP).sub B hB)⟩)
+    ⟨e P, e.mem_iff.2 hP⟩
+  obtain ⟨Q, hQ', rfl⟩ := e.mem_map.1 hQ
+  exact ⟨Q, hQ', fun P' hP' => e.subset_iff.1 (h1 _ (e.mem_iff.2 hP'))⟩
+
+end
+
+end EndEmb
 
 end SetModel
