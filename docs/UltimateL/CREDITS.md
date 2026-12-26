@@ -5,7 +5,7 @@ How this formalization was made, from the run log and the session transcript.
 ## Who
 
 - Author and maintainer: The-Anh Vu-Le, who asked for the formalization of the paper and for a library of the project's own for forcing and models of set theory.
-- Formalization: Claude Code 2.1.354, in the VS Code extension, in one session. The model of the main session and of the sub-agents was Claude Opus 5.6 (`claude-opus-5-6`).
+- Formalization: Claude Code 2.1.354 and 2.1.358, in the VS Code extension, in two sessions. The model of the main sessions and of the sub-agents was Claude Opus 5.6 (`claude-opus-5-6`).
 - Procedure: the [formalize-math-paper](https://github.com/vltanh/formalize-math-paper) skill, commit `768ec76`.
 - Review: no person has reviewed the statements or the proofs. Sub-agents other than the writer (Claude Opus 5.6) checked the mathematics of the paper, the statements, the proofs, the findings and the account of the literature.
 
@@ -81,3 +81,25 @@ Figures, from the commit before the work (2026-12-23 16:11 PST) to the commit th
 | Tool calls | 86 |
 | Tokens | 0.20M output, 0.60M input, 16M cache reads |
 | Model calls | Claude Opus 5.6: 68 |
+
+## Woodin's Remark 4.4 (2026-12-23 to 2026-12-26)
+
+The-Anh Vu-Le asked for a proof of the last assumed result, looked for the literature on the reflection theorem, and decided to carry out the full plan when a search for a shorter one gave nothing.
+
+- The main session wrote the plan, and the first part of the proof: Martin's theorem, the Martin–Steel theorem below a Woodin cardinal, the determinacy and the closure of the universally Baire sets, the Wadge order and the cone theorem.
+- A sub-agent checked the first written proof of the reflection theorem and found it repairable, not correct as written. It also found the case that a shorter route by Tower Sealing does not cover.
+- Sub-agents wrote detailed plans for the parts of the rest: the coding lemma and Kunen's theorem, partition cardinals and homogeneous trees, HOD and its measures, and the reflection theorem. The main session read them and fixed the statements that the parts share.
+- Sub-agents wrote the Lean proofs from these plans, and corrected the plans where a statement was false or a step was missing. The main session assigned the parts, built and audited them together, and composed the final theorem.
+- One sub-agent that had not worked on the proofs compared the definitions of the Challenge with Woodin's notes and the paper, for the statements without the hypothesis.
+
+Figures, from the commit before the work (2026-12-23 16:52 PST) to the commit that removes the hypothesis from the corollaries (2026-12-26 07:24 PST):
+
+| | |
+| --- | --- |
+| Elapsed time | 62.5 h, of which 53.5 h were two pauses: a night, and the time until a usage limit was reset |
+| Sub-agents | 28, at most 14 at once |
+| Working time of the sub-agents, summed, without the pauses | 30.4 h |
+| Tool calls | 4,580 by sub-agents, 842 by the main sessions |
+| Tokens of the sub-agents | 9.07M output, 36.4M input, 594M cache reads |
+| Tokens of the main sessions | 2.37M output, 6.82M input, 125M cache reads |
+| Model calls | Claude Opus 5.6: 3,546; Claude Haiku 5.5: 2 |
