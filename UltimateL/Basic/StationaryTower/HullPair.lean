@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.Forcing.SymmetricChain
+public import UltimateL.Basic.SetTheory.LeastLevel
 public import UltimateL.Basic.StationaryTower.CaptureChain
 public import UltimateL.Basic.UniversallyBaire.MissedSets
 public import UltimateL.Basic.UniversallyBaire.TreeAbsoluteness
@@ -19,6 +20,8 @@ collapses of `X` and `Y` are transitive models (`HullPair.cX`, `HullPair.cY`), a
 * `HullPair.proj_subset`, `HullPair.mem_j_iff`: the projection of a tree is contained in the projection of its image, and they have the same reals when the tree has a complement for the
   posets below `l`.
 * `HullPair.exists_mem_proj`: if the trace of `X` on `V_{ρ+1}` is missed by the tree `T` (`missP`), then the projection of the image of `T` has a new real of the collapse of `Y`.
+* `exists_hullPair`: hull pairs exist for the model `A = V_μ`, with `μ` inaccessible, when `δ` is a sequence of Woodin cardinals below `μ`. The parameter can be prescribed, and a condition of
+  the first filter. `IsInacc.isZFC_Vs`: the level `V_μ` is a model of ZFC.
 
 So the collapse of `Y` is the ultrapower of the collapse of `X` by the filters, but it is a set of the universe and no generic ultrapower is used.
 
@@ -965,5 +968,306 @@ theorem exists_mem_proj {T α ρ : P.X} (hT : IsTreeOn T α) (hα : IsOrd α) (h
     exact h5
 
 end HullPair
+
+/-! ### Levels of the hierarchy at an inaccessible cardinal -/
+
+section Levels
+
+variable {V : Type u} [L.Structure V]
+
+theorem IsInacc.isLim [IsZF V] {μ : V} (hμ : IsInacc μ) : IsLim μ := hμ.1.1
+
+/-- The level `V_μ` at an inaccessible cardinal satisfies ZF. -/
+theorem IsInacc.isZFs_Vs [IsZFC V] {μ : V} (hμ : IsInacc μ) : IsZFs (Vs μ) := by
+  have hl := hμ.isLim
+  have hsub : ∀ {x y : V}, x ⊆ y → y ∈ Vs μ → x ∈ Vs μ := fun h hy => isTrans_mem_Vs hl h hy
+  refine ⟨isTrans_Vs hl.1, ⟨omega, ord_mem_Vs hl hμ.smallCard.2.1, empty_mem_omega, fun x hx => succ_mem_omega hx⟩, fun x y hx hy => upair_mem_Vs hl hx hy,
+    fun x hx => sUnion_mem_Vs hl hx, fun x hx => hsub (fun y hy => mem_power.2 ((mem_sep).1 hy).2) (power_mem_Vs hl hx), fun D _ =>
+      ⟨fun a ha => hsub (fun z hz => (mem_inter.1 hz).1) ha, fun a ha h => ?_⟩⟩
+  obtain ⟨f, -, hf⟩ := exists_fn (R := fun x y => y ∈ Vs μ ∧ opair x y ∈ D) a h
+  refine ⟨repl a (app f), hμ.smallCard.mem_Vs (SmallCard.repl (by prove_def) (hμ.sizeLt_of_mem ha)) fun z hz => ?_, fun x hx => ⟨app f x, (mem_repl).2 ⟨x, hx, rfl⟩, (hf x hx).2⟩⟩
+  obtain ⟨x, hx, rfl⟩ := (mem_repl).1 hz
+  exact (hf x hx).1
+
+/-- **The level `V_μ` at an inaccessible cardinal is a model of ZFC.** -/
+theorem IsInacc.isZFC_Vs [IsZFC V] {μ : V} (hμ : IsInacc μ) : IsZFC (setSub (Vs μ)) := by
+  have hl := hμ.isLim
+  have := hμ.isZFs_Vs.isZF
+  have hco : ∀ {x y : setSub (Vs μ)}, (x : V) ∈ (y : V) ↔ x ∈ y := SetModel.coe_mem_coe
+  have hT := isTrans_Vs hl.1
+  refine { choice := fun a h1 h2 => ?_ }
+  obtain ⟨c, hc⟩ := IsZFC.choice (a : V) (fun x hx => by
+    obtain ⟨y, hy⟩ := h1 ⟨x, hT _ a.2 x hx⟩ (hco.1 hx); exact ⟨y, hco.2 hy⟩) fun x y hx hy ⟨z, hz, hz'⟩ =>
+      congrArg Subtype.val (h2 ⟨x, hT _ a.2 x hx⟩ ⟨y, hT _ a.2 y hy⟩ (hco.1 hx) (hco.1 hy) ⟨⟨z, hT _ (hT _ a.2 x hx) z hz⟩, hco.1 hz, hco.1 hz'⟩)
+  refine ⟨⟨c ∩ sUnion (a : V), isTrans_mem_Vs hl (fun z hz => (mem_inter.1 hz).2) (sUnion_mem_Vs hl a.2)⟩, fun x hx => ?_⟩
+  obtain ⟨y, hy⟩ := hc x (hco.2 hx)
+  have hyx := ((hy y).2 rfl).2
+  refine ⟨⟨y, hT _ x.2 y hyx⟩, fun z => ?_⟩
+  rw [Subtype.ext_iff, ← hy, ← hco, ← hco]
+  exact ⟨fun h => ⟨(mem_inter.1 h.1).1, h.2⟩, fun h => ⟨mem_inter.2 ⟨h.1, mem_sUnion.2 ⟨x, hco.2 hx, h.2⟩⟩, h.2⟩⟩
+
+theorem full_setEmb_Vs [IsZF V] {μ : V} (hμ : IsLim μ) : (setEmb (isTrans_Vs hμ.1)).Full := fun w u hu => ⟨⟨u, isTrans_mem_Vs hμ hu w.2⟩, rfl⟩
+
+end Levels
+
+/-! ### The conditions of the countable tower in full models -/
+
+section FullTower
+
+variable {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] {e : EndEmb W U}
+
+theorem EndEmb.predense_iff (e : EndEmb W U) {P D : W} : Predense (e P) (e D) ↔ Predense P D := by
+  unfold Predense
+  rw [e.subset_iff, e.forall_mem]
+  simp only [e.exists_mem, e.pr_iff]
+
+theorem EndEmb.Full.map_condQ (he : e.Full) {η : W} (hη : IsOrd η) : e (condQ η) = condQ (e η) := by
+  rw [condQ, e.map_sep (P' := fun a => IsStat a ∧ ∀ x, x ∈ a → x ≼ᶜ omega) fun w _ => ?_, he.map_Vs hη, condQ]
+  rw [he.isStat_iff, e.forall_mem]
+  simp only [← e.map_omega, he.leC_iff]
+
+end FullTower
+
+/-! ### Submodels of a set -/
+
+section Algebra
+
+variable {V : Type u} [L.Structure V] [IsZF V] {B g c : V}
+
+/-- The elements in `M` of an elementary submodel of `(B, ∈, g, c)` form an elementary submodel of `(M, ∈)`, if `M` is an element of the submodel. -/
+noncomputable def SkClosed.trace (hB : IsAlg B g c) {X : V → Prop} (hX : SkClosed B g c X) {M : V} (hM : X M) : L.ElementarySubstructure (setSub M) :=
+  Substructure.toElementarySubstructure ⟨{x | X (x : V)}, fun f => f.elim⟩ fun n φ x a ha => by
+    have hd : (default : Empty → setSub M) = Empty.elim := Subsingleton.elim _ _
+    rw [hd] at ha ⊢
+    let c' : Fin n → V := fun i => ((x i : setSub M) : V)
+    have hs : ∀ u : setSub M, (Fin.snoc c' (u : V) : Fin (n + 1) → V) = fun i => ((Fin.snoc (fun i => (x i : setSub M)) u : Fin (n + 1) → setSub M) i : V) := fun u => by
+      funext i; refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [c']
+    obtain ⟨v, hv, hv'⟩ := exists_tup_proj hB M (n + 1)
+    let d : Fin (n + 1) → V := Fin.snoc c' M
+    have hdX : ∀ i, X (d i) := fun i => by
+      refine Fin.lastCases ?_ (fun i => ?_) i
+      · simpa [d] using hM
+      · have h1 : X ((x i : setSub M) : V) := (x i).2
+        rw [show d (Fin.castSucc i) = ((x i : setSub M) : V) by simp [d, c'] ]; exact h1
+    have e1 : v (Fin.last n) (SetModel.tup M d) = M := by rw [hv']; simp [d]
+    have e2 : (fun i => v (Fin.castSucc i) (SetModel.tup M d)) = c' := funext fun i => by rw [hv']; simp [d]
+    obtain ⟨u, hu, hu', h⟩ := hX.exists_mem hB (P := fun x u => u ∈ v (Fin.last n) x ∧ RIn (v (Fin.last n) x) φ (Fin.snoc (fun i => v (Fin.castSucc i) x) u))
+      (SkP.and hB (SkP.mem hB (SkF.snd hB .id) (SkF.comp hB (hv _) (SkF.fst hB .id))) ((SkP.rIn hB φ (A := fun z => v (Fin.last n) (pfst z))
+        (v := Fin.snoc (fun i z => v (Fin.castSucc i) (pfst z)) psnd) (SkF.comp hB (hv _) (SkF.fst hB .id)) fun i => by
+          refine Fin.lastCases ?_ (fun i => ?_) i
+          · simpa using SkF.snd hB .id
+          · simpa using SkF.comp hB (hv _) (SkF.fst hB .id)).congr fun z _ =>
+            iff_of_eq (congrArg _ (funext fun i => by refine Fin.lastCases ?_ (fun i => ?_) i <;> simp))))
+      (hX.tup hM d hdX) (by
+        refine ⟨a, hB.trans _ (hX.subset _ hM) _ a.2, by rw [e1]; exact a.2, ?_⟩
+        rw [e1, e2, hs, rIn_iff]; exact ha)
+    rw [e1] at hu' h
+    rw [e2, hs ⟨u, hu'⟩, rIn_iff] at h
+    exact ⟨⟨⟨u, hu'⟩, hu⟩, h⟩
+
+theorem SkClosed.mem_trace (hB : IsAlg B g c) {X : V → Prop} (hX : SkClosed B g c X) {M : V} (hM : X M) {x : setSub M} : x ∈ hX.trace hB hM ↔ X (x : V) := Iff.rfl
+
+section Lim
+
+variable {l : V} (hl : IsLim l) (hB : IsAlg (Vs l) g c) {F G : V → V}
+
+include hl hB
+
+theorem SkF.inter (hF : SkF (Vs l) g c F) (hG : SkF (Vs l) g c G) : SkF (Vs l) g c fun x => F x ∩ G x := by
+  have key : SkF (Vs l) g c fun p => pfst p ∩ psnd p := by
+    refine SkF.of_graph hB (fun x hx => isTrans_mem_Vs hl (fun z hz => (mem_inter.1 hz).1) (hB.pfst_mem hx)) ?_
+    refine (by prove_sk : SkP (Vs l) g c fun z => ∀ w, w ∈ Vs l → (w ∈ psnd z ↔ w ∈ pfst (pfst z) ∧ w ∈ psnd (pfst z))).congr
+      fun z hz => ⟨fun h w _ => by rw [h, mem_inter], fun h => ext fun w => ?_⟩
+    by_cases hw : w ∈ Vs l
+    · rw [h w hw, mem_inter]
+    · exact iff_of_false (fun h' => hw (hB.trans _ (hB.psnd_mem hz) w h')) fun h' => hw (hB.trans _ (hB.pfst_mem (hB.pfst_mem hz)) w (mem_inter.1 h').1)
+  simpa using key.comp hB (hF.pair hG)
+
+theorem SkF.union (hF : SkF (Vs l) g c F) (hG : SkF (Vs l) g c G) : SkF (Vs l) g c fun x => F x ∪ G x := by
+  have key : SkF (Vs l) g c fun p => pfst p ∪ psnd p := by
+    refine SkF.of_graph hB (fun x hx => union_mem_Vs hl (hB.pfst_mem hx) (hB.psnd_mem hx)) ?_
+    refine (by prove_sk : SkP (Vs l) g c fun z => ∀ w, w ∈ Vs l → (w ∈ psnd z ↔ w ∈ pfst (pfst z) ∨ w ∈ psnd (pfst z))).congr
+      fun z hz => ⟨fun h w _ => by rw [h, mem_union], fun h => ext fun w => ?_⟩
+    by_cases hw : w ∈ Vs l
+    · rw [h w hw, mem_union]
+    · refine iff_of_false (fun h' => hw (hB.trans _ (hB.psnd_mem hz) w h')) fun h' => hw ?_
+      rcases mem_union.1 h' with h' | h'
+      · exact hB.trans _ (hB.pfst_mem (hB.pfst_mem hz)) w h'
+      · exact hB.trans _ (hB.psnd_mem (hB.pfst_mem hz)) w h'
+  simpa using key.comp hB (hF.pair hG)
+
+theorem SkF.power (hF : SkF (Vs l) g c F) : SkF (Vs l) g c fun x => SetModel.power (F x) := by
+  have key : SkF (Vs l) g c SetModel.power := by
+    refine SkF.of_graph hB (fun x hx => power_mem_Vs hl hx) ?_
+    refine (by prove_sk : SkP (Vs l) g c fun z => ∀ w, w ∈ Vs l → (w ∈ psnd z ↔ ∀ t, t ∈ Vs l → t ∈ w → t ∈ pfst z)).congr
+      fun z hz => ⟨fun h w hw => by rw [h, mem_power]; exact ⟨fun h t _ => h t, fun h t ht => h t (hB.trans _ hw t ht) ht⟩, fun h => ext fun w => ?_⟩
+    by_cases hw : w ∈ Vs l
+    · rw [h w hw, mem_power]; exact ⟨fun h t ht => h t (hB.trans _ hw t ht) ht, fun h t _ => h t⟩
+    · exact iff_of_false (fun h' => hw (hB.trans _ (hB.psnd_mem hz) w h')) fun h' => hw (isTrans_mem_Vs hl (mem_power.1 h') (hB.pfst_mem hz))
+  exact key.comp hB hF
+
+end Lim
+
+end Algebra
+
+/-! ### Existence -/
+
+section Exists
+
+variable {V : Type u} [L.Structure V] [IsZFC V]
+
+/-- The hull of an elementary submodel `X` by the traces of its sets of rank below `l`. Each trace is paired with a parameter from `X`. -/
+theorem isElem_hul_traces {Λ g c X l : V} (hΛ : IsLim Λ) (hl : IsLim l) (hB : IsAlg (Vs Λ) g c) (hX : IsElem (Vs Λ) g c X) (h0 : ∅ ∈ X) :
+    IsElem (Vs Λ) g c (hul (Vs Λ) g c X (repl (prod X (X ∩ Vs l)) fun p => opair (pfst p) (X ∩ psnd p))) := by
+  have hZ : ∀ {z}, z ∈ (repl (prod X (X ∩ Vs l)) fun p => opair (pfst p) (X ∩ psnd p)) ↔ ∃ q w, q ∈ X ∧ (w ∈ X ∧ w ∈ Vs l) ∧ z = opair q (X ∩ w) := fun {z} => by
+    rw [mem_repl]
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      obtain ⟨q, w, hq, hw, rfl⟩ := mem_prod.1 hp
+      exact ⟨q, w, hq, mem_inter.1 hw, by simp⟩
+    · rintro ⟨q, w, hq, hw, rfl⟩
+      exact ⟨opair q w, opair_mem_prod.2 ⟨hq, mem_inter.2 hw⟩, by simp⟩
+  have hsk := isElem_iff.1 hX
+  refine isElem_hul hB hX (fun z hz => ?_) ⟨_, hZ.2 ⟨∅, ∅, h0, ⟨h0, ord_mem_Vs hl (empty_mem_lim hl)⟩, rfl⟩⟩ fun y y' hy hy' => ?_
+  · obtain ⟨q, w, hq, hw, rfl⟩ := hZ.1 hz
+    exact hB.opair_mem _ _ (hX.1 q hq) (isTrans_mem_Vs hΛ (fun u hu => (mem_inter.1 hu).2) (hX.1 w hw.1))
+  · obtain ⟨q, w, hq, hw, rfl⟩ := hZ.1 hy
+    obtain ⟨q', w', hq', hw', rfl⟩ := hZ.1 hy'
+    have h1 : w ∪ w' ∈ X := by simpa using hsk.skF (SkF.union hΛ hB (SkF.fst hB .id) (SkF.snd hB .id)) (hsk.opair _ _ hw.1 hw'.1)
+    refine ⟨_, hZ.2 ⟨opair (opair q w) (opair q' w'), w ∪ w', hsk.opair _ _ (hsk.opair _ _ hq hw.1) (hsk.opair _ _ hq' hw'.1), ⟨h1, union_mem_Vs hl hw.2 hw'.2⟩, rfl⟩,
+      fun z => opair (pfst (pfst (pfst z))) (psnd z ∩ psnd (pfst (pfst z))), fun z => opair (pfst (psnd (pfst z))) (psnd z ∩ psnd (psnd (pfst z))),
+      SkF.pair (by prove_sk) (SkF.inter hΛ hB (by prove_sk) (by prove_sk)), SkF.pair (by prove_sk) (SkF.inter hΛ hB (by prove_sk) (by prove_sk)), ?_, ?_⟩
+    · simp only [pfst_opair, psnd_opair]
+      exact congrArg _ (ext fun u => by simp only [mem_inter, mem_union]; tauto)
+    · simp only [pfst_opair, psnd_opair]
+      exact congrArg _ (ext fun u => by simp only [mem_inter, mem_union]; tauto)
+
+/-- **Hull pairs exist.** Let `δ_0 < δ_1 < …` be Woodin cardinals (`IsWoodin.hasStrongEmb`) with the supremum `l`, below an inaccessible cardinal `μ`, and `b` a condition of the countable tower at `δ_0`.
+There is a hull pair of submodels of `V_μ`, with a given parameter `c₀` in `X`, such that `b` belongs to the first filter. -/
+theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ l b c₀ : setSub (Vs μ)} (hδ : ∀ n, n ∈ (omega : V) → HasStrongEmb (app (δ : V) n))
+    (hinc : ∀ n, n ∈ (omega : V) → app (δ : V) n ∈ app (δ : V) (succ n)) (hsup : ∀ ξ, ξ ∈ (l : V) ↔ ∃ n, n ∈ (omega : V) ∧ ξ ∈ app (δ : V) n)
+    (hb : (b : V) ∈ condQ (app (δ : V) ∅)) : ∃ P : HullPair (setEmb (isTrans_Vs hμ.isLim.1)) δ l, b ∈ P.X ∧ c₀ ∈ P.X ∧ P.tr (sUnion b) ∈ b := by
+  have hμl := hμ.isLim
+  have hT := isTrans_Vs hμl.1
+  have he : (setEmb hT).Full := full_setEmb_Vs hμl
+  have hlim : ∀ n, n ∈ (omega : V) → IsLim (app (δ : V) n) := fun n hn => (hδ n hn).1.1.1
+  have hlO : IsOrd (l : V) := by
+    have : (l : V) = bigU omega (app (δ : V)) := ext fun ξ => by rw [hsup, mem_bigU (by prove_def)]
+    rw [this, bigU]
+    refine isOrd_sUnion fun x hx => ?_
+    obtain ⟨n, hn, rfl⟩ := (mem_repl).1 hx
+    exact (hlim n hn).1
+  have hl : IsLim (l : V) := ⟨hlO, ⟨_, (hsup _).2 ⟨_, succ_mem_omega empty_mem_omega, hinc _ empty_mem_omega⟩⟩, fun ξ hξ => by
+    obtain ⟨n, hn, h⟩ := (hsup ξ).1 hξ
+    exact (hsup _).2 ⟨n, hn, (hlim n hn).2.2 ξ h⟩⟩
+  have hlO' : IsOrd l := (setEmb hT).isOrd_iff.1 hlO
+  obtain ⟨Λ, hΛ, hμΛ, -⟩ := exists_add_omega hμl.1
+  have hsubΛ : Vs μ ⊆ Vs Λ := Vs_mono hμl.1 hΛ.1 (hΛ.1.1 _ hμΛ)
+  have hVμ : Vs μ ∈ Vs Λ := Vs_mem_Vs hΛ hμΛ
+  obtain ⟨g, c, X, hB, hX, hpX, hXω, hXb, hcap⟩ := exists_captureChain hδ hinc hΛ (hsubΛ _ δ.2) hb
+    (c₀ := opair (opair (δ : V) l) (opair (Vs μ) (opair (b : V) c₀))) (opair_mem_Vs hΛ (opair_mem_Vs hΛ (hsubΛ _ δ.2) (hsubΛ _ l.2))
+      (opair_mem_Vs hΛ hVμ (opair_mem_Vs hΛ (hsubΛ _ b.2) (hsubΛ _ c₀.2))))
+  have hsk := isElem_iff.1 hX
+  have h1 := hsk.fst hB hpX
+  have h2 := hsk.snd hB hpX
+  simp only [pfst_opair, psnd_opair] at h1 h2
+  have hδX : (δ : V) ∈ X := by simpa using hsk.fst hB h1
+  have hlX : (l : V) ∈ X := by simpa using hsk.snd hB h1
+  have hMX : Vs μ ∈ X := by simpa using hsk.fst hB h2
+  have h3 := hsk.snd hB h2
+  simp only [psnd_opair] at h3
+  have hbX : (b : V) ∈ X := by simpa using hsk.fst hB h3
+  have hcX : (c₀ : V) ∈ X := by simpa using hsk.snd hB h3
+  have h0X : ∅ ∈ X := by
+    have h := hsk.skF (F := fun _ => ∅) (SkF.of_graph hB (fun _ _ => ord_mem_Vs hΛ (empty_mem_lim hΛ))
+      ((by prove_sk : SkP (Vs Λ) g c fun z => ∀ w, w ∈ Vs Λ → ¬ w ∈ psnd z).congr fun z hz =>
+        ⟨fun h w _ => by rw [h]; exact notMem_empty w, fun h => eq_empty_iff.2 fun w hw => h w (hB.trans _ (hB.psnd_mem hz) w hw) hw⟩)) hδX
+    exact h
+  have hY := isElem_hul_traces hΛ hl hB hX h0X
+  let Z : V := repl (prod X (X ∩ Vs l)) fun p => opair (pfst p) (X ∩ psnd p)
+  have hZ : ∀ {q w}, q ∈ X → w ∈ X → w ∈ Vs (l : V) → opair q (X ∩ w) ∈ Z := fun {q w} hq hw hwl =>
+    (mem_repl).2 ⟨opair q w, opair_mem_prod.2 ⟨hq, mem_inter.2 ⟨hw, hwl⟩⟩, by simp⟩
+  have hZsub : Z ⊆ Vs Λ := fun z hz => by
+    obtain ⟨p, hp, rfl⟩ := (mem_repl).1 hz
+    obtain ⟨q, w, hq, hw, rfl⟩ := mem_prod.1 hp
+    simp only [pfst_opair, psnd_opair]
+    exact hB.opair_mem _ _ (hX.1 q hq) (isTrans_mem_Vs hΛ (fun u hu => (mem_inter.1 hu).2) (hX.1 w (mem_inter.1 hw).1))
+  have hskY := isElem_iff.1 hY
+  change SkClosed (Vs Λ) g c fun x => x ∈ hul (Vs Λ) g c X Z at hskY
+  have hXY : X ⊆ hul (Vs Λ) g c X Z := subset_hul_left hB hX.1 hZsub ⟨_, hZ h0X h0X (ord_mem_Vs hl (empty_mem_lim hl))⟩
+  have hYω : hul (Vs Λ) g c X Z ≼ᶜ omega := by
+    obtain ⟨ω₁, hω₁⟩ := exists_omega1 (V := V)
+    have hXs := hω₁.sizeLt_iff.2 hXω
+    exact hω₁.sizeLt_iff.1 (sizeLt_hul hω₁.smallCard hXs (SmallCard.repl (by prove_def) (hω₁.smallCard.prod hXs (SmallCard.subset (fun u hu => (mem_inter.1 hu).1) hXs))))
+  have htr : ∀ w : setSub (Vs μ), X ∩ (w : V) ∈ Vs μ := fun w => isTrans_mem_Vs hμl (fun u hu => (mem_inter.1 hu).2) w.2
+  have hVsl : ∀ w : setSub (Vs μ), w ∈ Vs l ↔ (w : V) ∈ Vs (l : V) := fun w => by
+    have := he.map_Vs hlO'
+    rw [setEmb_apply, setEmb_apply] at this
+    rw [← this]; exact SetModel.coe_mem_coe.symm
+  have hωc : ∀ n : setSub (Vs μ), n ∈ (omega : setSub (Vs μ)) → (n : V) ∈ (omega : V) := fun n hn => by
+    have := (setEmb hT).map_omega
+    rw [setEmb_apply] at this
+    rw [← this]; exact SetModel.coe_mem_coe.2 hn
+  have happ : ∀ f x : setSub (Vs μ), ((app f x : setSub (Vs μ)) : V) = app (f : V) (x : V) := fun f x => (setEmb hT).map_app f x
+  have hsucc : ∀ x : setSub (Vs μ), ((succ x : setSub (Vs μ)) : V) = succ (x : V) := fun x => (setEmb hT).map_succ x
+  have hsU : ∀ x : setSub (Vs μ), ((sUnion x : setSub (Vs μ)) : V) = sUnion (x : V) := fun x => (setEmb hT).map_sUnion x
+  have hlim' : ∀ n : setSub (Vs μ), n ∈ (omega : setSub (Vs μ)) → IsLim (app δ n) := fun n hn => (setEmb hT).isLim_iff.1 (by
+    rw [setEmb_apply, happ]; exact hlim _ (hωc n hn))
+  refine ⟨{ X := hsk.trace hB hMX, Y := hskY.trace hB (hXY _ hMX), x := X ∩ Vs μ, y := hul (Vs Λ) g c X Z ∩ Vs μ, tr := fun w => ⟨X ∩ (w : V), htr w⟩,
+            mem_x := fun {a} => by rw [setEmb_apply, mem_inter, and_iff_left (show (a : V) ∈ Vs μ from a.2)]; rfl
+            mem_y := fun {a} => by rw [setEmb_apply, mem_inter, and_iff_left (show (a : V) ∈ Vs μ from a.2)]; rfl
+            of_mem_x := fun u hu => ⟨⟨u, (mem_inter.1 hu).2⟩, rfl⟩
+            of_mem_y := fun u hu => ⟨⟨u, (mem_inter.1 hu).2⟩, rfl⟩
+            ctbl_x := (leC_of_subset fun u hu => (mem_inter.1 hu).1).trans hXω
+            ctbl_y := (leC_of_subset fun u hu => (mem_inter.1 hu).1).trans hYω
+            le := fun {a} ha => hXY _ ha
+            δ_mem := hδX, l_mem := hlX, lim := hlim'
+            inc := fun n hn => SetModel.coe_mem_coe.1 (by rw [happ, happ, hsucc]; exact hinc _ (hωc n hn))
+            sup := fun ξ => ?_
+            mem_tr := fun {w z} => SetModel.coe_mem_coe.symm.trans (mem_inter.trans (and_comm.trans (and_congr SetModel.coe_mem_coe Iff.rfl)))
+            ctbl_tr := fun w => he.leC_iff.1 (by rw [(setEmb hT).map_omega]; exact (leC_of_subset fun u hu => (mem_inter.1 hu).1).trans hXω)
+            tr_mem := fun w hw hwl => ?_
+            rep := fun z hz => ?_
+            capture := fun n hn D hD hDp => ?_ }, hbX, hcX, SetModel.coe_mem_coe.1 (by
+              show X ∩ ((sUnion b : setSub (Vs μ)) : V) ∈ (b : V)
+              rw [hsU]; exact hXb)⟩
+  · rw [← SetModel.coe_mem_coe, hsup, ← (setEmb hT).map_omega, (setEmb hT).exists_mem]
+    simp only [setEmb_apply, ← happ, SetModel.coe_mem_coe]
+  · have h := subset_hul_right hB hX.1 hZsub ⟨_, h0X⟩ _ (hZ h0X hw ((hVsl w).1 hwl))
+    have h' := hskY.snd hB h
+    simp only [psnd_opair] at h'
+    exact h'
+  · obtain ⟨f, hf, p, hp, y, hy, hz⟩ := mem_hul.1 (show (z : V) ∈ hul (Vs Λ) g c X Z from hz)
+    obtain ⟨r, hr, rfl⟩ := (mem_repl).1 hy
+    obtain ⟨q, w, hq, hw, rfl⟩ := mem_prod.1 hr
+    simp only [pfst_opair, psnd_opair] at hz
+    obtain ⟨hwX, hwl⟩ := mem_inter.1 hw
+    have hlμ : (l : V) ∈ μ := by have h := (mem_Vs hμl.1).1 l.2; rwa [rk_ord hlO] at h
+    have hwμ : w ∈ Vs μ := Vs_mono hlO hμl.1 (hμl.1.1 _ hlμ) w hwl
+    obtain ⟨f', hf', h⟩ := SkF.app hB hf (G := fun x => opair (pfst (pfst x)) (opair (psnd (pfst x)) (psnd x))) (by prove_sk)
+    have hpq := hsk.opair _ _ hp hq
+    have hwΛ : X ∩ w ∈ Vs Λ := isTrans_mem_Vs hΛ (fun u hu => (mem_inter.1 hu).2) (hX.1 w hwX)
+    have hz' : (z : V) = app f' (opair (opair p q) (X ∩ w)) := by
+      rw [← h _ (hB.opair_mem _ _ (hX.1 _ hpq) hwΛ), hz]; simp
+    have hpw : power w ∈ Vs μ := power_mem_Vs hμl hwμ
+    have hF1 : cut f' (opair (opair p q) (opair (power w) (Vs μ))) ⊆ prod (power w) (Vs μ) := cut_subset _ _ _ _
+    have hF2 : cut f' (opair (opair p q) (opair (power w) (Vs μ))) ∈ Vs μ := by
+      refine hμ.smallCard.mem_Vs (SmallCard.subset (y := repl (power w) fun u => opair u (app f' (opair (opair p q) u))) (fun u hu => ?_) (SmallCard.repl (by prove_def) (hμ.sizeLt_of_mem hpw))) fun u hu => ?_
+      · obtain ⟨v, hv, -, rfl⟩ := mem_cut.1 hu
+        exact (mem_repl).2 ⟨v, hv, rfl⟩
+      · obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 (hF1 u hu)
+        exact opair_mem_Vs hμl (hT _ hpw a ha) hb
+    refine ⟨⟨_, hF2⟩, ⟨w, hwμ⟩, hsk.cut hB hf' hpq (hsk.skF (SkF.power hΛ hB .id) hwX) hMX, hwX, (hVsl _).2 hwl, Subtype.ext ?_⟩
+    rw [happ]
+    show (z : V) = app (cut f' (opair (opair p q) (opair (power w) (Vs μ)))) (X ∩ w)
+    rw [app_cut (mem_power.2 fun u hu => (mem_inter.1 hu).2) (hz' ▸ z.2), hz']
+  · have h4 := (setEmb hT).predense_iff.2 hDp
+    rw [he.map_condQ (hlim' n hn).1, setEmb_apply, setEmb_apply, happ] at h4
+    obtain ⟨a, haD, haX, ha⟩ := hcap _ (hωc n hn) _ hD h4
+    refine ⟨⟨a, hT _ D.2 a haD⟩, SetModel.coe_mem_coe.1 haD, haX, SetModel.coe_mem_coe.1 ?_⟩
+    show X ∩ ((sUnion (⟨a, _⟩ : setSub (Vs μ)) : setSub (Vs μ)) : V) ∈ a
+    rw [hsU]; exact ha
+
+end Exists
 
 end SetModel
