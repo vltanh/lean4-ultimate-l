@@ -1,6 +1,5 @@
 module
 
-public import UltimateL.Basic.Suslin.SuslinOfCodes
 public import UltimateL.Basic.Suslin.SuslinStructure
 public import UltimateL.Basic.Suslin.TraceRelations
 public import UltimateL.Basic.Suslin.TypeClassBound
@@ -154,7 +153,7 @@ theorem EndEmb.IsLarger.not_isSuslin_compl (he : e.IsLarger) (h : AD W) (hD : DC
     exact ⟨hYΓ, hY1, hY2⟩)
   obtain ⟨-, ⟨l, hl, h11⟩, -⟩ := mem_susCl.1 (h10 _ (h.clQ_tcS_mem hΓ₀ hω hT hκ₀))
   obtain ⟨G, hG, hGQ, hGu⟩ := h.exists_unif_of_isSus hΓ hl h11
-  obtain ⟨ν, hν, h12⟩ := EndEmb.exists_isSus_types he he.susOfCodes h hΓ hκ hω hT hG hGQ hGu
+  obtain ⟨ν, hν, h12⟩ := he.exists_isSus_types h hΓ hκ hω hT hG hGQ hGu
   exact hY (h.subset_gdM hD h5 (fun A hA => (h4.1 hA).elim (fun hA => by subst hA; exact ⟨hY1, hY2⟩) fun ⟨i, hi, hA⟩ => by
     subst hA; exact ⟨⟨ν, hν, (h12 _ (hF.1 i hi)).1⟩, ν, hν, (h12 _ (hF.1 i hi)).2⟩) Y (h4.2 (.inl rfl)))
 
