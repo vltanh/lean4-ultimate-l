@@ -78,33 +78,22 @@ theorem EndEmb.SusOfCodes.single (H : e.SusOfCodes) {θ ν D : W} {κ₁ c S l i
 
 /-- **Types are Suslin.** Every type over `T` in `W` and its complement are `ν`-Suslin in `W`, if `ν < Θ` in `W` bounds the ordinal of the standard indexing of the code of the types of finite
 sequences. -/
-theorem EndEmb.isSus_type (hL : e.IsLarger) (H : e.SusOfCodes) {T κ θ ν C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+theorem EndEmb.IsLarger.isSus_type (hL : e.IsLarger) {T κ θ ν C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
     (hθ : IsTheta θ) (hν : ν ∈ θ) (hle : app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ⊆ e ν) (hC : IsType T κ C) : IsSus ν C ∧ IsSus ν (Rl W \ C) := by
   obtain ⟨S, l, I, hS, hI, h1⟩ := hL.ad.exists_code_type (e.isOrd_iff.2 hκ) (by rw [← e.map_omega, e.subset_iff]; exact hω) (e.isTreeOn_iff.2 hT) hκ₁ (hL.dc _)
   obtain ⟨⟨i, hi, h2⟩, j, hj, h3⟩ := h1 (e C) ((e.isType_iff hL.rl hκ hT).2 hC)
   have h4 : omega ⊆ ν := e.subset_iff.1 (by rw [e.map_omega]; exact fun z hz => hle z (hI.omega_subset_app hL.ad hS hκ₁ hc₁ z hz))
-  exact ⟨H.single hθ hν h4 (SetModel.isType_iff.1 hC).1 hκ₁ hc₁ hS hi hI hle h2.symm, H.single hθ hν h4 (fun x hx => (mem_sdiff.1 hx).1) hκ₁ hc₁ hS hj hI hle (by rw [h3, e.map_sdiff, hL.rl])⟩
+  exact ⟨EndEmb.SusOfCodes.single hL.susOfCodes hθ hν h4 (SetModel.isType_iff.1 hC).1 hκ₁ hc₁ hS hi hI hle h2.symm,
+    EndEmb.SusOfCodes.single hL.susOfCodes hθ hν h4 (fun x hx => (mem_sdiff.1 hx).1) hκ₁ hc₁ hS hj hI hle (by rw [h3, e.map_sdiff, hL.rl])⟩
 
 /-- **The ordinal of the codes of types.** One ordinal `ν` of `W`, the ordinal of the standard indexing of the code of the types of finite sequences, is such that all types over `T` in `W` and their
 complements are `ν`-Suslin in `W`, provided that `ν < Θ` in `W`. -/
-theorem EndEmb.exists_isSus_type (hL : e.IsLarger) (H : e.SusOfCodes) {T κ θ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+theorem EndEmb.IsLarger.exists_isSus_type (hL : e.IsLarger) {T κ θ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
     (hθ : IsTheta θ) : ∃ ν, IsOrd ν ∧ omega ⊆ ν ∧ e ν = app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ∧ (ν ∈ θ → ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C)) := by
   have hS := isCode_tcS (e.isOrd_iff.2 hκ) (e.isTreeOn_iff.2 hT)
   have hI := hL.ad.isIndexing_std hκ₁ hS
   obtain ⟨ν, h1⟩ := hL.ord _ (hc₁.isOrd_app hκ₁.1 hI.bd)
   exact ⟨ν, e.isOrd_iff.1 (h1 ▸ hc₁.isOrd_app hκ₁.1 hI.bd), e.subset_iff.1 (by rw [e.map_omega, h1]; exact hI.omega_subset_app hL.ad hS hκ₁ hc₁), h1,
-    fun h3 C hC => EndEmb.isSus_type hL H hκ hω hT hκ₁ hc₁ hθ h3 (h1 ▸ Subset.refl _) hC⟩
-
-/-- **Types are Suslin.** Every type over `T` in `W` and its complement are `ν`-Suslin in `W`, if `ν < Θ` in `W` bounds the ordinal of the standard indexing of the code of the types of finite
-sequences. -/
-theorem EndEmb.IsLarger.isSus_type (hL : e.IsLarger) {T κ θ ν C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
-    (hθ : IsTheta θ) (hν : ν ∈ θ) (hle : app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ⊆ e ν) (hC : IsType T κ C) : IsSus ν C ∧ IsSus ν (Rl W \ C) :=
-  EndEmb.isSus_type hL hL.susOfCodes hκ hω hT hκ₁ hc₁ hθ hν hle hC
-
-/-- **The ordinal of the codes of types.** One ordinal `ν` of `W`, the ordinal of the standard indexing of the code of the types of finite sequences, is such that all types over `T` in `W` and their
-complements are `ν`-Suslin in `W`, provided that `ν < Θ` in `W`. -/
-theorem EndEmb.IsLarger.exists_isSus_type (hL : e.IsLarger) {T κ θ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
-    (hθ : IsTheta θ) : ∃ ν, IsOrd ν ∧ omega ⊆ ν ∧ e ν = app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ∧ (ν ∈ θ → ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C)) :=
-  EndEmb.exists_isSus_type hL hL.susOfCodes hκ hω hT hκ₁ hc₁ hθ
+    fun h3 C hC => hL.isSus_type hκ hω hT hκ₁ hc₁ hθ h3 (h1 ▸ Subset.refl _) hC⟩
 
 end SetModel
