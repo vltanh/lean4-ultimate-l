@@ -18,6 +18,7 @@ properties `Ctr` of a counterexample to reflection.
 * `HullHyp e l κ T κ' S x₀ ρ` is the list of the hypotheses on the trees, as a property of one model.
 * `UP.hullHyp`: one formula defines this property in all models of ZF.
 * `HullStatement` is the statement of the hull theorem.
+* `HullCore` is the statement for one pair of hulls `P` and a model `Q` of `Ctr` with the reals of the collapse of `P.Y`, over the collapses of the trees.
 
 ## References
 
@@ -68,5 +69,14 @@ def HullStatement : Prop := ∀ (N : Type u) [L.Structure N] [IsZFC N] [Countabl
   (δ l κ T κ' S x₀ ρ γ : setSub (Vs μ)), (∀ n, n ∈ (omega : N) → HasStrongEmb (app (δ : N) n)) → (∀ n, n ∈ (omega : N) → app (δ : N) n ∈ app (δ : N) (succ n)) →
   (∀ ξ, ξ ∈ (l : N) ↔ ∃ n, n ∈ (omega : N) ∧ ξ ∈ app (δ : N) n) → HullHyp e l κ T κ' S x₀ ρ →
   ∀ H : Generic (levyCol l), ¬ SymCtr e ψ (H.chkEmb κ) (H.chkEmb T) (H.chkEmb κ') (H.chkEmb S) (H.chkEmb x₀) (symR (H.chkEmb l) (H.chkEmb (symD l)) H.gen) (H.chkEmb γ)
+
+/-- **The statement for one pair of hulls.** Let the trees satisfy `HullHyp` in the hull `X`, and let the trace of `X` on `V_{ρ+1}` be missed by `T`. There is no transitive model `Q` of `Ctr` for the
+images of the trees under the collapse of `X`, whose reals are the reals of the collapse of `Y`, and whose ordinals belong to the collapse of `Y`. -/
+def HullCore : Prop := ∀ (A N : Type u) [L.Structure A] [L.Structure N] [IsZFC A] [IsZFC N] [Countable N] (i : EndEmb A N) (δ l : A) (P : HullPair i δ l),
+  (∀ n, n ∈ (omega : A) → app δ n ∈ app δ (succ n)) → ∀ (e : Fin 5 → ℕ) (ψ : RF 1) (κ T κ' S x₀ ρ : P.X), HullHyp e P.lX κ T κ' S x₀ ρ →
+  P.tr (Vs (succ (ρ : A))) ∈ missP (T : A) κ ρ →
+  ∀ (Q : Type u) [L.Structure Q] [IsZF Q] (q : EndEmb Q N) (κ₁ T₁ κ₁' S₁ x₁ : Q), Ctr e ψ κ₁ T₁ κ₁' S₁ x₁ →
+  q κ₁ = P.cX κ → q T₁ = P.cX T → q κ₁' = P.cX κ' → q S₁ = P.cX S → q x₁ = P.cX x₀ →
+  (∀ y, y ∈ Rl N → ((∃ r, y = q r) ↔ ∃ r : P.Y, y = P.cY r)) → (∀ α : Q, IsOrd α → ∃ β : P.Y, P.cY β = q α) → False
 
 end SetModel
