@@ -2,6 +2,7 @@ module
 
 public import UltimateL.Basic.Determinacy.CodingComplexity
 public import UltimateL.Basic.Determinacy.KunenMeasures
+public import UltimateL.Basic.Suslin.CodedRelations
 public import UltimateL.Basic.Suslin.LargerModel
 public import UltimateL.Basic.Suslin.SecondPeriodicity
 
@@ -322,18 +323,12 @@ end Lengths
 
 /-! ### Trees on the lengths of prewellorders -/
 
-/-- The sets that are given by a tree `T` on the length `l` of a prewellorder in `Γ`, or by a relation on `l`, are in `Γ`: the projection of `T`, the relations of its semiscale, the uniformizing set
-`unfT T l`, and the relation between reals that comes from a subset of `l × l`. The theorems that use this property of the classes under AD have it as the hypothesis `hC`. -/
-def TreeCl (Γ : V) : Prop := ∀ g l, IsNm (Rl V) g l → nmR g ∈ Γ → omega ⊆ l →
-  (∀ T, IsTreeOn T l → proj T l ∈ Γ ∧ (∀ m, m ∈ (omega : V) → pwR (proj T l) (app (tsc T l) m) ∈ Γ) ∧ unfT T l ∈ Γ) ∧
-    ∀ S, S ⊆ prod l l → sep (Rl V) (fun w => opair (app g (evn w)) (app g (odd w)) ∈ S) ∈ Γ
-
 section Trees
 
 variable {Γ A E T Q φ ψ l l' m : V}
 
 /-- **The supremum of the lengths is a cardinal.** -/
-theorem AD.isCard_supNm (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hΓ : IsSdPtCl Γ) : IsCard (supNm Γ) := by
+theorem AD.isCard_supNm (h : AD V) (hΓ : IsSdPtCl Γ) : IsCard (supNm Γ) := by
   refine ⟨isOrd_supNm Γ, fun μ hμ hi => ?_⟩
   obtain ⟨l, ⟨g, hg, hR⟩, -, hω, hμl⟩ := exists_hasNm_above hΓ hμ
   obtain ⟨i, hi⟩ := hi.trans (leC_of_subset hμl)
@@ -350,22 +345,22 @@ theorem AD.isCard_supNm (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → Tr
   refine not_hasNm_supNm hΓ.toIsPtCl (.of_term hΓ.toIsPtCl (isOrd_supNm Γ) (G := fun x => sUnion (sep (supNm Γ) fun η => app i η = app g x)) (fun x _ => h2 _) (fun β hβ => ?_) ?_)
   · obtain ⟨x, hx, h3⟩ := hg.2.2 _ (hi.1.app_mem hβ)
     exact ⟨x, hx, by rw [h3, h1 hβ]⟩
-  · have h3 := (hC h Γ hΓ g l hg hR hω).2 (sep (prod l l) fun p => sUnion (sep (supNm Γ) fun η => app i η = pfst p) ⊆ sUnion (sep (supNm Γ) fun η => app i η = psnd p)) fun p hp => ((mem_sep).1 hp).1
+  · have h3 := (h.tree_mem hΓ hg hR hω).2 (sep (prod l l) fun p => sUnion (sep (supNm Γ) fun η => app i η = pfst p) ⊆ sUnion (sep (supNm Γ) fun η => app i η = psnd p)) fun p hp => ((mem_sep).1 hp).1
     refine (inP_sep h3).congr fun w hw => ?_
     rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair, and_iff_right ⟨hg.2.1.app_mem (evn_mem hw), hg.2.1.app_mem (odd_mem hw)⟩]
 
 /-- **A set of reals that is the projection of a tree on an ordinal below the supremum of the lengths is in the class.** -/
-theorem AD.mem_of_isSus (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hΓ : IsSdPtCl Γ) (hl : l ∈ supNm Γ) (hA : IsSus l A) : A ∈ Γ := by
+theorem AD.mem_of_isSus (h : AD V) (hΓ : IsSdPtCl Γ) (hl : l ∈ supNm Γ) (hA : IsSus l A) : A ∈ Γ := by
   obtain ⟨l', ⟨g, hg, hR⟩, -, hω, hll⟩ := exists_hasNm_above hΓ hl
   obtain ⟨T, hT, rfl⟩ := hA.mono (leC_of_subset hll)
-  exact ((hC h Γ hΓ g l' hg hR hω).1 T hT).1
+  exact ((h.tree_mem hΓ hg hR hω).1 T hT).1
 
 /-- **Uniformization inside the class**, for a relation that is the projection of a tree on an ordinal below the supremum of the lengths. -/
-theorem AD.exists_unif_of_isSus (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hΓ : IsSdPtCl Γ) (hl : l ∈ supNm Γ) (hE : IsSus l E) :
+theorem AD.exists_unif_of_isSus (h : AD V) (hΓ : IsSdPtCl Γ) (hl : l ∈ supNm Γ) (hE : IsSus l E) :
     ∃ F, F ∈ Γ ∧ F ⊆ E ∧ ∀ y, y ∈ Rl V → (∃ z, z ∈ Rl V ∧ jn y z ∈ E) → ∃! z, z ∈ Rl V ∧ jn y z ∈ F := by
   obtain ⟨l', ⟨g, hg, hR⟩, -, hω, hll⟩ := exists_hasNm_above hΓ hl
   obtain ⟨T, hT, rfl⟩ := hE.mono (leC_of_subset hll)
-  exact ⟨_, ((hC h Γ hΓ g l' hg hR hω).1 T hT).2.2, unfT_unif hT hg.1⟩
+  exact ⟨_, ((h.tree_mem hΓ hg hR hω).1 T hT).2.2, unfT_unif hT hg.1⟩
 
 /-- A sequence of sets that are projections of trees on an image of the reals has a sequence of trees. -/
 theorem AD.exists_trees (h : AD V) (hl : IsOrd l) (hω : omega ⊆ l) (hI : IsImR l) {F : V} (hF : ∀ i, i ∈ (omega : V) → IsSus l (app F i)) :
@@ -496,12 +491,12 @@ theorem IsPtCl.sep_tg_mem (hΓ : IsPtCl Γ) {F : V → V} (hF : ∀ m, m ∈ (om
 
 /-- **The complexity clause of second periodicity.** Let `T` be a tree on `ω × l`, where `l` is the length of a prewellorder in `Γ`. The semiscale `pnm (tsc T l) (proj T l)` on the set of the reals `x`
 with `jn x a ∈ proj T l` for all `a` has its relations in `Γ`, uniformly in the number of the norm. -/
-theorem AD.pnm_tsc_mem (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hd : DCon (Rl V)) (hΓ : IsSdPtCl Γ) (hl : HasNm Γ l) (hω : omega ⊆ l) (hT : IsTreeOn T l) :
+theorem AD.pnm_tsc_mem (h : AD V) (hd : DCon (Rl V)) (hΓ : IsSdPtCl Γ) (hl : HasNm Γ l) (hω : omega ⊆ l) (hT : IsTreeOn T l) :
     (∀ m, m ∈ (omega : V) → pwR (allR (proj T l)) (app (pnm (tsc T l) (proj T l)) m) ∈ Γ) ∧
       sep (Rl V) (fun v => odd v ∈ pwR (allR (proj T l)) (app (pnm (tsc T l) (proj T l)) (tg v))) ∈ Γ := by
   obtain ⟨g, hg, hR⟩ := hl
   have h1 : ∀ m, m ∈ (omega : V) → pwR (allR (proj T l)) (app (pnm (tsc T l) (proj T l)) m) ∈ Γ := fun m hm =>
-    h.pwR_pnm_mem hd hΓ (isSemiscale_tsc hg.1) hm (((hC h Γ hΓ g l hg hR hω).1 T hT).2.1 m hm)
+    h.pwR_pnm_mem hd hΓ (isSemiscale_tsc hg.1) hm (((h.tree_mem hΓ hg hR hω).1 T hT).2.1 m hm)
   exact ⟨h1, hΓ.sep_tg_mem (F := fun m => pwR (allR (proj T l)) (app (pnm (tsc T l) (proj T l)) m)) h1⟩
 
 end Complexity
@@ -579,7 +574,7 @@ theorem AD.iUnion_mem_susCl (h : AD V) (hD : DCon (power (Rl V))) (hΓ : IsSdPtC
 
 /-- **The closure lemma.** The sets of `Γ` that are, with their complements, projections of trees on ordinals below the supremum of the lengths of the prewellorders in `Γ` form a pointclass that is
 closed under complements. -/
-theorem AD.isSdPtCl_susCl (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hD : DCon (power (Rl V))) (hΓ : IsSdPtCl Γ) : IsSdPtCl (susCl Γ) where
+theorem AD.isSdPtCl_susCl (h : AD V) (hD : DCon (power (Rl V))) (hΓ : IsSdPtCl Γ) : IsSdPtCl (susCl Γ) where
   sub A hA := hΓ.sub A (susCl_subset Γ A hA)
   compl _ hA := compl_mem_susCl hΓ hA
   pre f A hf hA := by
@@ -606,7 +601,7 @@ theorem AD.isSdPtCl_susCl (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → 
       rw [mem_sdiff, mem_sep, mem_allR, ← h5]
       exact and_congr_right fun hx => ⟨fun h6 a ha => mem_sdiff.2 ⟨jn_mem hx ha, fun h7 => h6 ⟨hx, a, ha, h7⟩⟩, fun h6 ⟨_, a, ha, h7⟩ => (mem_sdiff.1 (h6 a ha)).2 h7⟩]
     exact (h.isSemiscale_pnm hD.real (isSemiscale_tsc hln.isOrd) fun m k u v hm hk hmk hu hv h6 => tsc_mono hln.isOrd hm hk hmk hu hv h6).exists_isSus h.ccRl hD hΓ
-      (h.pnm_tsc_mem hC hD.real hΓ hln hω hT).1
+      (h.pnm_tsc_mem hD.real hΓ hln hω hT).1
 
 end Closure
 
@@ -656,16 +651,16 @@ theorem IsGoodCl.scs (hΛ : IsGoodCl Λ) (hA : A ∈ Λ) : SCS A := by
   exact ⟨h1.isSuslin ((isOrd_supNm Λ).mem hl), h2.isSuslin ((isOrd_supNm Λ).mem hl')⟩
 
 /-- **A pointclass that is generated by sets of its class `susCl` is good.** -/
-theorem AD.isGoodCl_sdCl (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hD : DCon (power (Rl V))) (hA : 𝒜 ⊆ susCl (sdCl 𝒜)) : IsGoodCl (sdCl 𝒜) :=
-  ⟨isSdPtCl_sdCl 𝒜, fun A h1 => (mem_susCl.1 (sdCl_subset (h.isSdPtCl_susCl hC hD (isSdPtCl_sdCl 𝒜)) hA A h1)).2.1⟩
+theorem AD.isGoodCl_sdCl (h : AD V) (hD : DCon (power (Rl V))) (hA : 𝒜 ⊆ susCl (sdCl 𝒜)) : IsGoodCl (sdCl 𝒜) :=
+  ⟨isSdPtCl_sdCl 𝒜, fun A h1 => (mem_susCl.1 (sdCl_subset (h.isSdPtCl_susCl hD (isSdPtCl_sdCl 𝒜)) hA A h1)).2.1⟩
 
 theorem IsGoodCl.subset_gdM (hΛ : IsGoodCl Λ) : Λ ⊆ gdM V := fun _ hA => mem_sUnion.2 ⟨Λ, (mem_sep).2 ⟨mem_power.2 hΛ.subset_power, hΛ⟩, hA⟩
 
 /-- **There is a largest good class.** -/
-theorem AD.isGoodCl_gdM (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hD : DCon (power (Rl V))) : IsGoodCl (gdM V) := by
+theorem AD.isGoodCl_gdM (h : AD V) (hD : DCon (power (Rl V))) : IsGoodCl (gdM V) := by
   have h1 : ∀ A, A ∈ gdM V → ∃ Λ, IsGoodCl Λ ∧ A ∈ Λ := fun A hA => let ⟨Λ, h1, h2⟩ := mem_sUnion.1 hA; ⟨Λ, ((mem_sep).1 h1).2, h2⟩
   have h2 : gdM V ⊆ sdCl (gdM V) := subset_sdCl fun A hA => let ⟨_, h2, h3⟩ := h1 A hA; h2.subset_power A h3
-  have h3 : IsGoodCl (sdCl (gdM V)) := h.isGoodCl_sdCl hC hD fun A hA => by
+  have h3 : IsGoodCl (sdCl (gdM V)) := h.isGoodCl_sdCl hD fun A hA => by
     obtain ⟨Λ, hΛ, h3⟩ := h1 A hA
     have h4 := supNm_mono (Subset.trans hΛ.subset_gdM h2)
     obtain ⟨l, hl, h5⟩ := hΛ.2 A h3
@@ -674,9 +669,9 @@ theorem AD.isGoodCl_gdM (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → Tr
   rwa [show sdCl (gdM V) = gdM V from SetModel.ext fun A => ⟨h3.subset_gdM A, h2 A⟩] at h3
 
 /-- **Uniformization inside a good class.** -/
-theorem IsGoodCl.exists_unif (hΛ : IsGoodCl Λ) (h : AD V) (hC : AD V → ∀ Γ : V, IsSdPtCl Γ → TreeCl Γ) (hE : E ∈ Λ) :
+theorem IsGoodCl.exists_unif (hΛ : IsGoodCl Λ) (h : AD V) (hE : E ∈ Λ) :
     ∃ F, F ∈ Λ ∧ F ⊆ E ∧ ∀ y, y ∈ Rl V → (∃ z, z ∈ Rl V ∧ jn y z ∈ E) → ∃! z, z ∈ Rl V ∧ jn y z ∈ F :=
-  let ⟨_, hl, h1⟩ := hΛ.2 E hE; h.exists_unif_of_isSus hC hΛ.1 hl h1
+  let ⟨_, hl, h1⟩ := hΛ.2 E hE; h.exists_unif_of_isSus hΛ.1 hl h1
 
 /-! ### Good classes and the Wadge order -/
 
