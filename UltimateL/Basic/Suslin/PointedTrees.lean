@@ -20,6 +20,7 @@ in which every node has two incompatible extensions; `br p` is the set of its br
 * `IsPointed.exists_above`, `IsPointed.dich`, `IsPointed.exists_piece`, `IsPointed.exists_invariant`: below a pointed tree there is a pointed tree whose branches are above a given real; whose
   branches are all in or all outside a given set; whose branches are all in one of countably many sets that cover the branches of the given tree; and on whose branches a given function to the
   ordinals depends only on the degree.
+* `EndEmb.isPointed_iff`, `EndEmb.map_br`, `EndEmb.map_cStar`: pointed trees and `cStar` are the same in all models with the same reals.
 
 ## References
 
@@ -1224,5 +1225,218 @@ theorem exists_invariant {f : V} (h : AD V) (hp : IsPointed p) (ho : ∀ x, x �
 end IsPointed
 
 end Exists
+
+/-! ### Uniform definitions and absoluteness -/
+
+section Uniform
+
+variable {f g h k : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UT.cs (hf : UT f) : UT fun A c => cs (f A c) := by unfold SetModel.cs; prove_up
+
+@[defnu] protected theorem UT.dcs (hf : UT f) : UT fun A c => dcs (f A c) := by unfold SetModel.dcs; prove_up
+
+@[defnu] protected theorem UP.apart (hf : UT f) (hg : UT g) : UP fun A c => Apart (f A c) (g A c) := by unfold SetModel.Apart; prove_up
+
+@[defnu] protected theorem UT.spS (hf : UT f) (hg : UT g) : UT fun A c => spS (f A c) (g A c) := by unfold SetModel.spS; prove_up
+
+@[defnu] protected theorem UT.spL (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => spL (f A c) (g A c) (h A c) := by unfold SetModel.spL; prove_up
+
+@[defnu] protected theorem UT.glu {T : ∀ A : ZModel.{u}, (Fin n → A) → A → A} (hT : UT fun A (c : Fin (n + 1) → A) => T A (Fin.init c) (c (Fin.last n))) : UT fun A c => glu (T A c) := by
+  have hT' : ∀ {m : ℕ} {t : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A} {g : ∀ A : ZModel.{u}, (Fin m → A) → A}, (∀ i, UT (t i)) → UT g →
+      UT fun A c => T A (fun i => t i A c) (g A c) := fun ht hg => UT.closed₁' hT ht hg
+  unfold SetModel.glu; prove_up
+
+@[defnu] protected theorem UP.bt (hf : UT f) (hg : UT g) : UP fun A c => Bt (f A c) (g A c) := by unfold SetModel.Bt; prove_up
+
+open Classical in
+@[defnu] protected theorem UT.spB (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) : UT fun A c => spB (f A c) (g A c) (h A c) (k A c) := by
+  unfold SetModel.spB
+  exact .natRec hg (.ite (by prove_up) (by prove_up) (by prove_up)) hk
+
+@[defnu] protected theorem UP.nd (hf : UT f) (hg : UT g) : UP fun A c => Nd (f A c) (g A c) := by unfold SetModel.Nd; prove_up
+
+@[defnu] protected theorem UP.isPerf (hf : UT f) : UP fun A c => IsPerf (f A c) := UP.congr (by prove_up) fun _ _ => isPerf_iff
+
+@[defnu] protected theorem UT.br (hf : UT f) : UT fun A c => br (f A c) := by unfold SetModel.br; prove_up
+
+@[defnu] protected theorem UP.spR (hf : UT f) (hg : UT g) : UP fun A c => SpR (f A c) (g A c) := by unfold SetModel.SpR; prove_up
+
+@[defnu] protected theorem UP.qP (hf : UT f) (hg : UT g) (hh : UT h) : UP fun A c => QP (f A c) (g A c) (h A c) := by unfold SetModel.QP; prove_up
+
+@[defnu] protected theorem UT.gP (hf : UT f) : UT fun A c => gP (f A c) := by unfold SetModel.gP; prove_up
+
+@[defnu] protected theorem UT.perfB (hf : UT f) (hg : UT g) : UT fun A c => perfB (f A c) (g A c) := by unfold SetModel.perfB; prove_up
+
+@[defnu] protected theorem UT.encS : UT fun A (_ : Fin n → A) => encS := by unfold SetModel.encS; prove_up
+
+@[defnu] protected theorem UT.decS : UT fun A (_ : Fin n → A) => decS := by unfold SetModel.decS; prove_up
+
+@[defnu] protected theorem UT.decF (hf : UT f) : UT fun A c => decF (f A c) := by unfold SetModel.decF; prove_up
+
+@[defnu] protected theorem UT.encC : UT fun A (_ : Fin n → A) => encC := by unfold SetModel.encC; prove_up
+
+@[defnu] protected theorem UT.decC : UT fun A (_ : Fin n → A) => decC := by unfold SetModel.decC; prove_up
+
+@[defnu] protected theorem UT.cStar : UT fun A (_ : Fin n → A) => cStar := by unfold SetModel.cStar; prove_up
+
+@[defnu] protected theorem UP.isPointed (hf : UT f) : UP fun A c => IsPointed (f A c) := by unfold SetModel.IsPointed; prove_up
+
+end Uniform
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+theorem map_cs (s : W) : e (cs s) = cs (e s) := by rw [cs, e.map_encn, e.map_dom]; rfl
+
+theorem forall_FinSeq {P : U → Prop} : (∀ s, s ∈ FinSeq (omega : U) → P s) ↔ ∀ s, s ∈ FinSeq (omega : W) → P (e s) := by
+  rw [← e.map_omega, ← e.map_FinSeq]; exact e.forall_mem
+
+theorem exists_FinSeq {P : U → Prop} : (∃ s, s ∈ FinSeq (omega : U) ∧ P s) ↔ ∃ s, s ∈ FinSeq (omega : W) ∧ P (e s) := by
+  rw [← e.map_omega, ← e.map_FinSeq]; exact e.exists_mem
+
+theorem map_dcs (a : W) : e (dcs a) = dcs (e a) := by
+  rw [dcs, e.map_sUnion, e.map_sep (P' := fun s => cs s = e a) fun s _ => by rw [← e.map_cs, e.eq_iff], e.map_FinSeq, e.map_omega]; rfl
+
+theorem apart_iff {s t : W} : Apart (e s) (e t) ↔ Apart s t := by
+  unfold Apart
+  rw [← e.map_dom, e.exists_mem]
+  exact exists_congr fun i => by rw [← e.map_dom, e.mem_iff, ← e.map_app, ← e.map_app, Ne, e.eq_iff]
+
+theorem nd_iff {p s : W} : Nd (e p) (e s) ↔ Nd p s := by unfold Nd; rw [← e.map_cs, ← e.map_app, ← e.map_empty, ← e.map_succ, e.eq_iff]
+
+theorem isPerf_iff {p : W} : IsPerf (e p) ↔ IsPerf p := by
+  have h1 : ∀ k : W, (app (e p) (e k) = ∅ ∨ app (e p) (e k) = succ ∅) ↔ (app p k = ∅ ∨ app p k = succ ∅) := fun k => by
+    rw [← e.map_app, ← e.map_empty, ← e.map_succ, e.eq_iff, e.eq_iff]
+  have h2 : (∀ s k, s ∈ FinSeq (omega : U) → k ∈ dom s → Nd (e p) s → Nd (e p) (rst s k)) ↔ ∀ s k, s ∈ FinSeq (omega : W) → k ∈ dom s → Nd p s → Nd p (rst s k) := by
+    constructor
+    · intro h s k hs hk h3
+      have h4 := h (e s) (e k) (e.forall_FinSeq.1 (fun _ h => h) s hs) (by rw [← e.map_dom]; exact e.mem_iff.2 hk) (e.nd_iff.2 h3)
+      rwa [← e.map_rst, e.nd_iff] at h4
+    · intro h s k hs
+      refine e.forall_FinSeq (P := fun s => k ∈ dom s → Nd (e p) s → Nd (e p) (rst s k)).2 (fun s hs hk h3 => ?_) s hs
+      rw [← e.map_dom] at hk
+      obtain ⟨k, hk', rfl⟩ := e.mem_map.1 hk
+      rw [← e.map_rst]
+      exact e.nd_iff.2 (h s k hs hk' (e.nd_iff.1 h3))
+  have h3 : ∀ s : W, (∃ t t', (t ∈ FinSeq (omega : U) ∧ t' ∈ FinSeq (omega : U)) ∧ (Nd (e p) t ∧ Nd (e p) t') ∧ (e s ⊆ t ∧ e s ⊆ t') ∧ Apart t t') ↔
+      ∃ t t', (t ∈ FinSeq (omega : W) ∧ t' ∈ FinSeq (omega : W)) ∧ (Nd p t ∧ Nd p t') ∧ (s ⊆ t ∧ s ⊆ t') ∧ Apart t t' := fun s => by
+    have h4 : ∀ t t' : W, ((Nd (e p) (e t) ∧ Nd (e p) (e t')) ∧ (e s ⊆ e t ∧ e s ⊆ e t') ∧ Apart (e t) (e t')) ↔ (Nd p t ∧ Nd p t') ∧ (s ⊆ t ∧ s ⊆ t') ∧ Apart t t' := fun t t' => by
+      rw [e.nd_iff, e.nd_iff, e.subset_iff, e.subset_iff, e.apart_iff]
+    constructor
+    · rintro ⟨t, t', ⟨ht, ht'⟩, h⟩
+      obtain ⟨t, h5, rfl⟩ := (e.exists_FinSeq (P := fun x => x = t)).1 ⟨t, ht, rfl⟩
+      obtain ⟨t', h5', rfl⟩ := (e.exists_FinSeq (P := fun x => x = t')).1 ⟨t', ht', rfl⟩
+      exact ⟨t, t', ⟨h5, h5'⟩, (h4 t t').1 h⟩
+    · rintro ⟨t, t', ⟨ht, ht'⟩, h⟩
+      have h5 := e.forall_FinSeq.1 (fun _ h => h)
+      exact ⟨e t, e t', ⟨h5 t ht, h5 t' ht'⟩, (h4 t t').2 h⟩
+  rw [SetModel.isPerf_iff, SetModel.isPerf_iff, e.mem_Rl_iff, h2, e.forall_FinSeq]
+  refine and_congr_right fun _ => and_congr ?_ (and_congr ?_ (and_congr_right fun _ => forall₂_congr fun s _ => by rw [e.nd_iff, h3]))
+  · rw [← e.map_omega, e.forall_mem]; exact forall₂_congr fun k _ => h1 k
+  · rw [← e.map_empty, e.nd_iff]
+
+theorem mem_br_iff {p x : W} : e x ∈ br (e p) ↔ x ∈ br p := by
+  rw [mem_br, mem_br, e.mem_Rl_iff, ← e.map_omega, e.forall_mem]
+  exact and_congr_right fun _ => forall₂_congr fun k _ => by rw [← e.map_rst, e.nd_iff]
+
+theorem map_spS (g X : W) : e (spS g X) = spS (e g) (e X) := by
+  rw [spS, e.map_sep (P' := fun b => ∃ q, q ∈ e X ∧ (b = prl (app (e g) q) ∨ b = prr (app (e g) q))) fun b _ => ?_, e.map_omega]
+  · rfl
+  · rw [e.exists_mem]
+    exact exists_congr fun q => by rw [← e.map_app, ← e.map_prl, ← e.map_prr, e.eq_iff, e.eq_iff]
+
+theorem bt_iff {w i : W} : Bt (e w) (e i) ↔ Bt w i := by
+  unfold Bt
+  rw [← e.map_omega, e.exists_mem]
+  exact exists_congr fun m => by rw [← e.map_app, ← e.map_pr, e.eq_iff]
+
+theorem map_spB (g a w k : W) : e (spB g a w k) = spB (e g) (e a) (e w) (e k) := by
+  classical
+  refine e.map_natRec (H := fun i q => if Bt w i then prr (app g q) else prl (app g q)) (H' := fun i q => if Bt (e w) i then prr (app (e g) q) else prl (app (e g) q)) (fun i q => ?_) k
+    (.ite (by prove_def) (by prove_def) (by prove_def)) (.ite (by prove_def) (by prove_def) (by prove_def))
+  by_cases h : Bt w i
+  · rw [ite_eq_left h, ite_eq_left (e.bt_iff.2 h), e.map_prr, e.map_app]
+  · rw [ite_eq_right h, ite_eq_right (mt e.bt_iff.1 h), e.map_prl, e.map_app]
+
+theorem spR_iff {q k : W} : SpR (e q) (e k) ↔ SpR q k := by
+  unfold SpR
+  rw [e.exists_FinSeq]
+  refine exists_congr fun s => and_congr_right fun _ => ?_
+  rw [e.exists_FinSeq]
+  exact exists_congr fun t => by rw [← e.map_cs, ← e.map_cs, ← e.map_pr, e.eq_iff, ← e.map_dcs, e.subset_iff, e.subset_iff, e.apart_iff]
+
+theorem map_gP (p : W) : e (gP p) = gP (e p) := by
+  rw [gP, e.map_lam (F' := fun q => lst (QP (e p) q)) fun q _ => ?_, e.map_omega]
+  · rfl
+  · refine e.map_lst (fun k => ?_) fun k hk => ?_
+    · unfold QP
+      rw [e.mem_omega_iff, ← e.map_prl, ← e.map_prr, ← e.map_app, ← e.map_app, ← e.map_empty, ← e.map_succ, e.eq_iff, e.eq_iff, e.spR_iff]
+    · obtain ⟨w, -, h⟩ := e.exists_omega hk.1
+      exact ⟨w, h⟩
+
+theorem map_perfB (p w : W) : e (perfB p w) = perfB (e p) (e w) := by
+  rw [perfB, glu, e.map_lam (F' := fun k => app (dcs (spB (gP (e p)) ∅ (e w) (succ k))) k) fun k _ => ?_, e.map_omega]
+  · rfl
+  · rw [e.map_app, e.map_dcs, e.map_spB, e.map_gP, e.map_empty, e.map_succ]
+
+/-- The code of a partial function is absolute if its domain and the function are. -/
+theorem map_pcd {S : W} {F : W → W} {F' : U → U} (h : ∀ x, x ∈ S → e (F x) = F' (e x)) (hd : DT fun c : Fin 1 → W => F (c 0) := by prove_def)
+    (hd' : DT fun c : Fin 1 → U => F' (c 0) := by prove_def) : e (pcd S F) = pcd (e S) F' := by
+  have h1 : ∀ {n : ℕ} {f : (Fin n → W) → W}, DT f → DT fun c => F (f c) := fun hf => hd.subst (t := fun _ => _) fun _ => hf
+  have h2 : ∀ {n : ℕ} {f : (Fin n → U) → U}, DT f → DT fun c => F' (f c) := fun hf => hd'.subst (t := fun _ => _) fun _ => hf
+  have h3 : ∀ j u : W, PCd (e S) F' (e j) (e u) ↔ PCd S F j u := fun j u => by
+    unfold PCd
+    rw [e.exists_mem]
+    refine exists_congr fun x => and_congr_right fun hx => ?_
+    rw [← e.map_omega, e.exists_mem]
+    refine exists_congr fun n => and_congr_right fun _ => ?_
+    rw [e.exists_mem]
+    refine exists_congr fun k => and_congr_right fun _ => ?_
+    rw [← e.map_encn, ← e.map_pr, e.eq_iff, ← h x hx, ← e.map_app, ← e.map_succ, e.eq_iff, e.forall_mem]
+    refine and_congr_right fun _ => and_congr_right fun _ => forall₂_congr fun y hy => ?_
+    rw [← e.map_rst, ← e.map_rst, e.eq_iff, ← h y hy, ← e.map_app, e.eq_iff]
+  rw [pcd, e.map_lam (F' := fun j => sUnion (sep omega (PCd (e S) F' j))) (fun j _ => ?_) (by unfold PCd; prove_def) (by unfold PCd; prove_def), e.map_omega]
+  · rfl
+  · rw [e.map_sUnion, e.map_sep (P' := PCd (e S) F' (e j)) (fun u _ => h3 j u) (by unfold PCd; prove_def) (by unfold PCd; prove_def), e.map_omega]
+
+section Reals
+
+variable (hR : e (Rl W) = Rl U)
+
+include hR
+
+theorem map_br (p : W) : e (br p) = br (e p) := e.eq_of fun x => by
+  constructor
+  · intro hx
+    have h1 := br_subset x hx
+    rw [← hR] at h1
+    obtain ⟨w, -, rfl⟩ := e.mem_map.1 h1
+    exact ⟨w, e.mem_br_iff.1 hx, rfl⟩
+  · rintro ⟨w, hw, rfl⟩; exact e.mem_br_iff.2 hw
+
+/-- **The real `cStar` is absolute** between models with the same reals. -/
+theorem map_cStar : e (cStar : W) = cStar := by
+  have h1 : e (encS : W) = encS := by
+    rw [encS, e.map_sep (P' := fun u => IsPerf (evn u)) fun u _ => by rw [← e.map_evn, e.isPerf_iff], hR]; rfl
+  have h2 : e (decS : W) = decS := by
+    rw [decS, e.map_sep (P' := fun u => IsPerf (evn u) ∧ ∃ w, w ∈ Rl U ∧ odd u = perfB (evn u) w) fun u _ => ?_, hR]
+    · rfl
+    · rw [← e.map_evn, e.isPerf_iff, ← hR, e.exists_mem]
+      exact and_congr_right fun _ => exists_congr fun w => by rw [← e.map_odd, ← e.map_perfB, e.eq_iff]
+  have h3 : ∀ u : W, e (decF u) = decF (e u) := fun u => by
+    rw [decF, e.map_sUnion, e.map_sep (P' := fun w => odd (e u) = perfB (evn (e u)) w) fun w _ => by rw [← e.map_evn, ← e.map_odd, ← e.map_perfB, e.eq_iff], hR]; rfl
+  rw [cStar, e.map_jn_all, decC, encC, e.map_pcd (F' := decF) fun x _ => h3 x, e.map_pcd (F' := fun u => perfB (evn u) (odd u)) fun x _ => by rw [e.map_perfB, e.map_evn, e.map_odd], h1, h2]; rfl
+
+/-- **Pointed trees are absolute** between models with the same reals. -/
+theorem isPointed_iff {p : W} : IsPointed (e p) ↔ IsPointed p := by
+  unfold IsPointed
+  rw [e.isPerf_iff, ← e.map_br hR, e.forall_mem, ← e.map_cStar hR, ← e.map_jn_all]
+  exact and_congr_right fun _ => forall₂_congr fun x _ => e.dg_iff
+
+end Reals
+
+end EndEmb
 
 end SetModel
