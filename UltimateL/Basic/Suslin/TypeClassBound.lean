@@ -13,8 +13,7 @@ the number of the classes of its nodes at `x`.
 * `AD.clQ_tcS_mem`, `AD.exists_clQ_tcS`: this relation is total, and it is in every pointclass that is closed under complements and contains a prewellorder of length `κ`.
 * `AD.hasNm_gmN_tcS`: a uniformization of the relation in the pointclass `Γ` gives a prewellorder in `Γ` whose length is the ordinal of the number of the classes, modulo the cone filter.
   `EndEmb.exists_hasNm_types` is the version for a pointclass of a submodel with the same reals, where the ordinal is computed in the larger model.
-* `EndEmb.exists_isSus_types`: hence there is an ordinal `ν < supNm Γ` such that all types over `T` in the submodel and their complements are `ν`-Suslin there. The Suslin representation of a set of
-  reals of the submodel with a code in the larger model is a hypothesis (`EndEmb.SusOfCodes`).
+* `EndEmb.IsLarger.exists_isSus_types`: hence there is an ordinal `ν < supNm Γ` such that all types over `T` in the submodel and their complements are `ν`-Suslin there.
 
 ## References
 
@@ -59,7 +58,7 @@ theorem EndEmb.exists_hasNm_types (hL : e.IsLarger) {Γ T κ f : W} {κ₁ c : W
 
 /-- **Types are Suslin below the supremum of the lengths.** Let `Γ` be a pointclass in the submodel that is closed under complements, and suppose that it contains a uniformization `F` of the relation of
 the classes. Then there is an ordinal `ν < supNm Γ` such that all types over `T` in the submodel, and their complements, are `ν`-Suslin there. -/
-theorem EndEmb.exists_isSus_types (hL : e.IsLarger) (H : e.SusOfCodes) (hAD : AD W) {Γ T κ F : W} (hΓ : IsSdPtCl Γ) (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hF : F ∈ Γ)
+theorem EndEmb.IsLarger.exists_isSus_types (hL : e.IsLarger) (hAD : AD W) {Γ T κ F : W} (hΓ : IsSdPtCl Γ) (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hF : F ∈ Γ)
     (hFQ : F ⊆ clQ (tcS T κ) (tcL T κ)) (hu : ∀ x, x ∈ Rl W → (∃ u, u ∈ Rl W ∧ jn x u ∈ clQ (tcS T κ) (tcL T κ)) → ∃! u, u ∈ Rl W ∧ jn x u ∈ F) :
     ∃ ν, ν ∈ supNm Γ ∧ ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C) := by
   obtain ⟨θ, hθ⟩ := exists_isTheta (V := W)
@@ -67,7 +66,13 @@ theorem EndEmb.exists_isSus_types (hL : e.IsLarger) (H : e.SusOfCodes) (hAD : AD
   obtain ⟨c, hc⟩ := exists_isUltRk (l := κ₁) hL.ad (hL.dc _)
   obtain ⟨ν, h4, h5⟩ := e.exists_hasNm_of_unifSet hL.rl hL.ad hΓ (isCode_tcS hκ hT) hκ₁ hc hF hFQ fun x hx => hu x hx (hAD.exists_clQ_tcS hκ hT hx)
   rw [e.map_tcS hL.rl hκ hT, e.map_tcL hL.rl hκ hT] at h5
-  exact ⟨ν, h4.mem_supNm hΓ.toIsPtCl, fun C hC => EndEmb.isSus_type hL H hκ hω hT hκ₁ hc hθ ((hθ.2 ν).2 ⟨h4.isOrd, .inr h4.isImR⟩) (h5 ▸ Subset.refl _) hC⟩
+  exact ⟨ν, h4.mem_supNm hΓ.toIsPtCl, fun C hC => hL.isSus_type hκ hω hT hκ₁ hc hθ ((hθ.2 ν).2 ⟨h4.isOrd, .inr h4.isImR⟩) (h5 ▸ Subset.refl _) hC⟩
+
+/-- The same statement with the Suslin representation of coded sets as a hypothesis. -/
+theorem EndEmb.exists_isSus_types (hL : e.IsLarger) (_H : e.SusOfCodes) (hAD : AD W) {Γ T κ F : W} (hΓ : IsSdPtCl Γ) (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hF : F ∈ Γ)
+    (hFQ : F ⊆ clQ (tcS T κ) (tcL T κ)) (hu : ∀ x, x ∈ Rl W → (∃ u, u ∈ Rl W ∧ jn x u ∈ clQ (tcS T κ) (tcL T κ)) → ∃! u, u ∈ Rl W ∧ jn x u ∈ F) :
+    ∃ ν, ν ∈ supNm Γ ∧ ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C) :=
+  hL.exists_isSus_types hAD hΓ hκ hω hT hF hFQ hu
 
 end Submodel
 
