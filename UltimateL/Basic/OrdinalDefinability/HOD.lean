@@ -10,6 +10,10 @@ definable from `P`. The structure `HM P` is a model of ZFC with all ordinals (`i
 
 * `isZF_classSub`: a transitive class with separation, in which every set of elements of the class is covered by an element of the class, is a
   model of ZF.
+* `relT N F c` is the value of the uniformly definable function `F` in the inner model `N`. It is uniformly definable when `N` is (`UT.relT`),
+  so a notion of an inner model is a notion of the universe. `relP` is the same for predicates.
+* `exists_ord_code`: a set whose transitive closure injects into an ordinal is in every transitive model of ZF that contains the ordinals and a certain
+  relation on an ordinal.
 -/
 
 @[expose] public section
@@ -238,5 +242,182 @@ instance isZFC_HM (P : V) : IsZFC (HM P) where
       rw [h2, h4]
     · intro h2
       exact ⟨⟨x, hco.2 hx, h2⟩, h2 ▸ hp x (hco.2 hx)⟩
+
+/-! ### Notions of an inner model -/
+
+section Rel
+
+variable {k : ℕ}
+
+open Classical in
+/-- The value of `F` in the model `N` at `c`, or `∅` if `c` is not in `N`. -/
+noncomputable def relT (N : V → Prop) [IsZF (classSub N)] (F : ∀ A : ZModel.{u}, (Fin k → A) → A) (c : Fin k → V) : V :=
+  if h : ∀ i, N (c i) then ((F ⟨classSub N⟩ fun i => ⟨c i, h i⟩ : classSub N) : V) else ∅
+
+/-- The arguments `c` are in the model `N` and have the property `Φ` there. -/
+def relP (N : V → Prop) [IsZF (classSub N)] (Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop) (c : Fin k → V) : Prop :=
+  ∃ h : ∀ i, N (c i), Φ ⟨classSub N⟩ fun i => ⟨c i, h i⟩
+
+variable {N : V → Prop} [IsZF (classSub N)] {F : ∀ A : ZModel.{u}, (Fin k → A) → A} {Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop}
+
+theorem relT_of {c : Fin k → V} (h : ∀ i, N (c i)) : relT N F c = (F ⟨classSub N⟩ fun i => ⟨c i, h i⟩ : classSub N) := dite_eq_left h
+
+theorem relT_of_not {c : Fin k → V} (h : ¬ ∀ i, N (c i)) : relT N F c = ∅ := dite_eq_right h
+
+theorem relT_coe (c : Fin k → classSub N) : relT N F (fun i => (c i : V)) = (F ⟨classSub N⟩ c : classSub N) :=
+  relT_of (N := N) fun i => (c i).2
+
+omit [IsZF V] in
+theorem relP_coe (c : Fin k → classSub N) : relP N Φ (fun i => (c i : V)) ↔ Φ ⟨classSub N⟩ c := ⟨fun ⟨_, h⟩ => h, fun h => ⟨fun i => (c i).2, h⟩⟩
+
+theorem relT_mem {c : Fin k → V} (h : ∀ i, N (c i)) : N (relT N F c) := by rw [relT_of h]; exact Subtype.property _
+
+end Rel
+
+section UniformRel
+
+variable {k : ℕ} {N : ∀ A : ZModel.{u}, A → A → Prop} [∀ A P, IsZF (classSub (N A P))] (hN : UP fun A (c : Fin 2 → A) => N A (c 0) (c 1))
+  {F : ∀ A : ZModel.{u}, (Fin k → A) → A} {Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop} {p : ∀ A : ZModel.{u}, (Fin n → A) → A}
+  {w : Fin k → ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+include hN
+
+/-- **Notions of a uniformly definable inner model are uniformly definable.** -/
+theorem UP.relP (hΦ : UP Φ) (hp : UT p) (hw : ∀ i, UT (w i)) : UP fun A c => relP (N A (p A c)) Φ fun i => w i A c := by
+  obtain ⟨φ, h⟩ := hΦ
+  refine ((UP.forall_fin fun i => hN.subst (t := ![p, w i]) fun j => by fin_cases j <;> [exact hp; exact hw i]).and (UP.rC hN φ hp hw)).congr fun A c => ?_
+  constructor
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, (rC_iff φ fun i => (⟨w i A c, h1 i⟩ : classSub (N A (p A c)))).2 ((h _ _).1 h2)⟩
+  · rintro ⟨h1, h2⟩
+    exact ⟨h1, (h _ _).2 ((rC_iff φ fun i => (⟨w i A c, h1 i⟩ : classSub (N A (p A c)))).1 h2)⟩
+
+theorem UT.relT (hF : UT F) (hp : UT p) (hw : ∀ i, UT (w i)) : UT fun A c => relT (N A (p A c)) F fun i => w i A c := by
+  have h1 : UP fun A (c : Fin n → A) => ∀ i, N A (p A c) (w i A c) :=
+    UP.forall_fin fun i => hN.subst (t := ![p, w i]) fun j => by fin_cases j <;> [exact hp; exact hw i]
+  have h2 := UP.relP hN (Φ := fun A c => c (Fin.last k) = F A (Fin.init c)) hF hp.comp_init
+    (w := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (n + 1) → A) → A) (fun i A c => w i A (Fin.init c)) fun A c => c (Fin.last n))
+    (Fin.lastCases (by simpa using UT.var _) fun i => by simpa using (hw i).comp_init)
+  refine (h2.or (h1.init.not.and (UP.eq (.var (Fin.last n)) .empty))).congr fun A c => ?_
+  by_cases h : ∀ i, N A (p A (Fin.init c)) (w i A (Fin.init c))
+  · have h0 := relT_of (F := F) h
+    have key : ∀ g : Fin (k + 1) → classSub (N A (p A (Fin.init c))), (∀ i : Fin k, (g i.castSucc : A) = w i A (Fin.init c)) →
+        (g (Fin.last k) : A) = c (Fin.last n) →
+        (g (Fin.last k) = F ⟨classSub (N A (p A (Fin.init c)))⟩ (Fin.init g) ↔
+          c (Fin.last n) = SetModel.relT (N A (p A (Fin.init c))) F fun i => w i A (Fin.init c)) := fun g h3 h4 => by
+      have h5 : (Fin.init g : Fin k → classSub (N A (p A (Fin.init c)))) = fun i => ⟨w i A (Fin.init c), h i⟩ :=
+        funext fun i => Subtype.ext (h3 i)
+      rw [h0, h5, ← h4]
+      exact Subtype.ext_iff
+    constructor
+    · intro h3
+      have h4 : N A (p A (Fin.init c)) (c (Fin.last n)) := h3 ▸ relT_mem h
+      have h5 : ∀ i, N A (p A (Fin.init c)) (Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (n + 1) → A) → A) (fun i A c => w i A (Fin.init c))
+          (fun A c => c (Fin.last n)) i A c) := Fin.lastCases (by simpa using h4) fun i => by simpa using h i
+      refine .inl ⟨h5, (key (fun i => ⟨_, h5 i⟩) ?_ ?_).2 h3⟩
+      · intro i; simp
+      · simp
+    · rintro (⟨h3, h4⟩ | ⟨h3, -⟩)
+      · refine (key (fun i => ⟨_, h3 i⟩) ?_ ?_).1 h4
+        · intro i; simp
+        · simp
+      · exact (h3 h).elim
+  · have h0 := relT_of_not (F := F) h
+    refine ⟨fun h3 => .inr ⟨h, h3.trans h0⟩, ?_⟩
+    rintro (⟨h3, -⟩ | ⟨-, h3⟩)
+    · exact (h fun i => by simpa using h3 i.castSucc).elim
+    · exact h3.trans h0.symm
+
+end UniformRel
+
+section RelHD
+
+variable {k : ℕ} {F : ∀ A : ZModel.{u}, (Fin k → A) → A} {Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop}
+
+@[defnu] theorem UT.relT_HD {p : ∀ A : ZModel.{u}, (Fin n → A) → A} {w : ∀ A : ZModel.{u}, (Fin n → A) → Fin k → A} (hF : UT F) (hp : UT p)
+    (hw : ∀ i, UT fun A c => w A c i) : UT fun A c => SetModel.relT (HD (p A c)) F (w A c) :=
+  UT.relT (N := fun _ P x => HD P x) (by prove_up) hF hp (w := fun i A c => w A c i) hw
+
+@[defnu] theorem UP.relP_HD {p : ∀ A : ZModel.{u}, (Fin n → A) → A} {w : ∀ A : ZModel.{u}, (Fin n → A) → Fin k → A} (hΦ : UP Φ) (hp : UT p)
+    (hw : ∀ i, UT fun A c => w A c i) : UP fun A c => SetModel.relP (HD (p A c)) Φ (w A c) :=
+  UP.relP (N := fun _ P x => HD P x) (by prove_up) hΦ hp (w := fun i A c => w A c i) hw
+
+@[defn] theorem DT.relT_HD {p : (Fin n → V) → V} {w : (Fin n → V) → Fin k → V} (hF : UT F) (hp : DT p) (hw : ∀ i, DT fun c => w c i) :
+    DT fun c => SetModel.relT (HD (p c)) F (w c) :=
+  ((UT.relT_HD (p := fun _ c => c 0) (w := fun _ (c : Fin (k + 1) → _) i => c i.succ) hF (.var 0) fun i => .var i.succ).dt ⟨V⟩).subst
+    (t := Fin.cons p fun i c => w c i) (Fin.cases hp hw)
+
+@[defn] theorem DP.relP_HD {p : (Fin n → V) → V} {w : (Fin n → V) → Fin k → V} (hΦ : UP Φ) (hp : DT p) (hw : ∀ i, DT fun c => w c i) :
+    DP fun c => SetModel.relP (HD (p c)) Φ (w c) :=
+  ((UP.relP_HD (p := fun _ c => c 0) (w := fun _ (c : Fin (k + 1) → _) i => c i.succ) hΦ (.var 0) fun i => .var i.succ).dp ⟨V⟩).subst
+    (t := Fin.cons p fun i c => w c i) (Fin.cases hp hw)
+
+end RelHD
+
+/-! ### Sets coded by relations on ordinals -/
+
+/-- **Codes.** Let the transitive closure of `{T}` inject into an ordinal. Then some relation `Y` on an ordinal codes `T`: each transitive model of ZF that
+contains `Y` and all ordinals contains `T`. -/
+theorem exists_ord_code {T α : V} (hα : IsOrd α) (h : tc (upair T T) ≼ᶜ α) : ∃ ν Y : V, IsOrd ν ∧ Y ⊆ prod ν ν ∧
+    ∀ {M : Type v} [L.Structure M] [IsZF M] (e : EndEmb M V), (∀ β : V, IsOrd β → ∃ b, e b = β) → (∃ y, e y = Y) → ∃ t, e t = T := by
+  obtain ⟨i, hi, hinj⟩ := h
+  have htr := isTrans_tc (upair T T)
+  have hT : T ∈ tc (upair T T) := subset_tc _ _ (by simp)
+  generalize tc (upair T T) = S at hi hinj htr hT
+  let Y : V := sep (prod (succ α) (succ α)) fun p => (∃ x y, x ∈ S ∧ y ∈ S ∧ x ∈ y ∧ p = opair (app i x) (app i y)) ∨ ∃ x, x ∈ S ∧ p = opair α (app i x)
+  have hiα : ∀ {x}, x ∈ S → app i x ∈ succ α := fun hx => mem_succ.2 (.inl (hi.app_mem hx))
+  have hne : ∀ {x}, x ∈ S → app i x ≠ α := fun hx h => mem_irrefl α (by have := hi.app_mem hx; rwa [h] at this)
+  have hY1 : ∀ {x y}, x ∈ S → y ∈ S → (opair (app i x) (app i y) ∈ Y ↔ x ∈ y) := fun {x y} hx hy => by
+    rw [mem_sep]
+    constructor
+    · rintro ⟨-, ⟨x', y', hx', hy', h1, h2⟩ | ⟨x', -, h2⟩⟩
+      · obtain ⟨h3, h4⟩ := opair_inj.1 h2
+        rwa [hinj _ _ hx hx' h3, hinj _ _ hy hy' h4]
+      · exact (hne hx (opair_inj.1 h2).1).elim
+    · exact fun h1 => ⟨opair_mem_prod.2 ⟨hiα hx, hiα hy⟩, .inl ⟨x, y, hx, hy, h1, rfl⟩⟩
+  have hY2 : ∀ {d}, opair α d ∈ Y ↔ ∃ x, x ∈ S ∧ d = app i x := fun {d} => by
+    rw [mem_sep]
+    constructor
+    · rintro ⟨-, ⟨x', y', hx', -, -, h2⟩ | ⟨x', hx', h2⟩⟩
+      · exact (hne hx' (opair_inj.1 h2).1.symm).elim
+      · exact ⟨x', hx', (opair_inj.1 h2).2⟩
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨opair_mem_prod.2 ⟨mem_succ.2 (.inr rfl), hiα hx⟩, .inr ⟨x, hx, rfl⟩⟩
+  refine ⟨succ α, Y, hα.succ, fun p hp => ((mem_sep).1 hp).1, fun {M} _ _ e he ⟨y, hy⟩ => ?_⟩
+  obtain ⟨a, ha⟩ := he α hα
+  -- the field of the relation in `M`
+  have hD : ∀ d, d ∈ sep (ran y) (fun d => opair a d ∈ y) ↔ ∃ x, x ∈ S ∧ e d = app i x := fun d => by
+    rw [mem_sep, ← hY2, ← hy, ← ha, ← e.map_opair, e.mem_iff, and_iff_right_of_imp fun h => mem_ran.2 ⟨a, h⟩]
+  have hD' : ∀ {x}, x ∈ S → ∃ d, d ∈ sep (ran y) (fun d => opair a d ∈ y) ∧ e d = app i x := fun {x} hx => by
+    have h1 : opair α (app i x) ∈ e y := hy ▸ hY2.2 ⟨x, hx, rfl⟩
+    obtain ⟨-, d, -, -, h2⟩ := e.opair_mem.1 h1
+    exact ⟨d, (hD d).2 ⟨x, hx, h2.symm⟩, h2.symm⟩
+  have hR : ∀ {d d' : M} {x x' : V}, x ∈ S → x' ∈ S → e d = app i x → e d' = app i x' → (opair d d' ∈ y ↔ x ∈ x') := fun hx hx' h1 h2 => by
+    rw [← e.mem_iff, e.map_opair, h1, h2, hy, hY1 hx hx']
+  obtain ⟨c, hc⟩ := exists_collapse (S := sep (ran y) (fun d => opair a d ∈ y)) (R := fun d d' => opair d d' ∈ y) (by prove_def) fun B hB ⟨d₀, hd₀⟩ => by
+    have hB' : ∀ x, x ∈ sep S (fun x => app i x ∈ e B) ↔ x ∈ S ∧ app i x ∈ e B := fun x => mem_sep
+    obtain ⟨x₀, hx₀, h0⟩ := (hD d₀).1 (hB d₀ hd₀)
+    obtain ⟨x, hx, hmin⟩ := exists_disjoint (nonempty_iff.2 ⟨x₀, (hB' x₀).2 ⟨hx₀, by rw [← h0, e.mem_iff]; exact hd₀⟩⟩)
+    obtain ⟨hxS, hxB⟩ := (hB' x).1 hx
+    obtain ⟨d, hd, h1⟩ := e.mem_map.1 hxB
+    refine ⟨d, hd, fun d' hd' hR' => ?_⟩
+    obtain ⟨x', hx', h2⟩ := (hD d').1 (hB d' hd')
+    exact hmin x' ((hR hx' hxS h2 h1.symm).1 hR') ((hB' x').2 ⟨hx', by rw [← h2, e.mem_iff]; exact hd'⟩)
+  have key : ∀ x, x ∈ S → app (e c) (app i x) = x := fun x hx => by
+    refine mem_induction (P := fun x => x ∈ S → app (e c) (app i x) = x) (by prove_def) (fun x ih hx => ext fun z => ?_) x hx
+    obtain ⟨d, hd, h1⟩ := hD' hx
+    rw [← h1, ← e.map_app, e.mem_map]
+    constructor
+    · rintro ⟨w, hw, rfl⟩
+      obtain ⟨d', hd', hdd, rfl⟩ := (hc d hd w).1 hw
+      obtain ⟨x', hx', h2⟩ := (hD d').1 hd'
+      have h3 := (hR hx' hx h2 h1).1 hdd
+      rwa [e.map_app, h2, ih x' h3 hx']
+    · intro hz
+      have hzS := htr x hx z hz
+      obtain ⟨d', hd', h2⟩ := hD' hzS
+      exact ⟨app c d', (hc d hd _).2 ⟨d', hd', (hR hzS hx h2 h1).2 hz, rfl⟩, by rw [e.map_app, h2, ih z hz hzS]⟩
+  obtain ⟨d, -, h1⟩ := hD' hT
+  exact ⟨app c d, by rw [e.map_app, h1, key T hT]⟩
 
 end SetModel
