@@ -12,6 +12,13 @@ family of sets of reals, such as the family of the pointed trees, that is generi
 * `exists_zsq_gen`: the digits of the members `f(x)` of the lists `Ξ x` are decided by `H`, and they give a real `z` of `U`.
 * `accepts_xgen`: **in each extension of `U` by `Col(ω, β + 1)` the ultrapower `ulT κ T` accepts `z` at the generic real and `β`.** The branch is built from the approximations `Ap` in the two
   filters.
+* `EndEmb.map_ptB_eq`: two submodels of `U` with the same reals have the same family of pointed trees.
+* `AD.exists_isCodeFn`: if the trace of the set `E` on `x` is a member of the list `Ξ x` for a cone of reals `x`, there is a function `f` for which this member is `f(x)` for all branches `x` of a pointed
+  tree.
+* `mem_iff_exists_code`: with this function, a real `y` belongs to `E` if and only if it is computed from the generic real with a number at which the accepted real has the digit `0`. The second statement
+  is evaluated in the extension of any submodel `M` with a tree that contains the image of the ultrapower and does not clash with itself, because the digits of an accepted real are absolute.
+* `exists_eq_of_captured`, `exists_eq_of_last`: **hence `E` belongs to `M`.** It is the set of the reals for which the second statement is forced by a condition below `b₀`.
+* `EndEmb.exists_eq_of_last`: every set of reals belongs to each inner model with the same reals and ordinals that contains the ultrapower of the tree.
 
 ## References
 
@@ -201,7 +208,8 @@ theorem accepts_xgen {z : U} (hz : z ∈ Rl U) (hzd : ∀ m, m ∈ (omega : Q) �
     obtain ⟨v, hv, h1⟩ := hφs i hi
     refine ⟨by rw [hφd i hi, hφd _ (succ_mem_omega hi)]; exact mem_succ.2 (.inr rfl), ?_⟩
     rw [h1, rst_snoc_of_subset (hφF i hi) hv (Subset.refl _), (mem_FinSeq_dom (hφF i hi)).2.rst_self]
-  refine ⟨J.mem_Rl_iff.2 hz, ucd K, ucd_mem K, ordCode_ucd (J.isOrd_iff.2 (j.isOrd_iff.2 hβ)) hK hKs, mem_proj.2 ⟨mem_Rl.1 (tp4_mem ha (J.mem_Rl_iff.2 hgR) (ucd_mem K) (J.mem_Rl_iff.2 hz)), B, hB, fun i hi => ?_⟩⟩
+  refine ⟨J.mem_Rl_iff.2 hz, ucd K, ucd_mem K, ordCode_ucd (J.isOrd_iff.2 (j.isOrd_iff.2 hβ)) hK hKs,
+    mem_proj.2 ⟨mem_Rl.1 (tp4_mem ha (J.mem_Rl_iff.2 hgR) (ucd_mem K) (J.mem_Rl_iff.2 hz)), B, hB, fun i hi => ?_⟩⟩
   obtain ⟨i, hi', rfl⟩ := J.exists_omega hi
   obtain ⟨i, hi0, rfl⟩ := j.exists_omega hi'
   have h1 := hB' _ hi
@@ -455,4 +463,157 @@ theorem exists_code_iff {ℙ : ForcingNotion V} (G : Generic ℙ) :
 
 end CodeSet
 
+/-! ### The transfer -/
+
+section Transfer
+
+variable {Q M U : Type u} [L.Structure Q] [L.Structure M] [L.Structure U] [IsZF Q] [IsZF M] [IsZF U] [Countable U] (i : EndEmb Q U) (f : EndEmb M U)
+  {e : Fin 5 → ℕ} {κ T Ξ c φ b₀ E : Q} {S κ₁ β' : M} {F : U}
+
+/-- **The code at the generic real decides membership.** Let `K` be a filter for the pointed trees that is generic over `U` and contains `b₀`. The real `y` of the smaller model `M` belongs to `E` if and
+only if in the extension of `M` it is computed from the generic real with a number at which the real accepted by `S` has the digit `0`. -/
+theorem mem_iff_exists_code (hC : IsCodeFn e κ T Ξ c φ (ptB Q) b₀) (hE : ∀ x, x ∈ b₀ → zsq Ξ φ x = trE E x) (h : AD Q) (hS : IsTreeOn S κ₁) (hκ₁ : IsOrd κ₁)
+    (hc : ¬ Clash (num (e 4)) S κ₁ S κ₁) (hF : IsFunc F (i (ulO κ)) (f κ₁)) (hFT : ∀ s t, opair s t ∈ i (ulT κ T) → opair s (cmp F t) ∈ f S) (hβ' : f β' = i (app c φ))
+    {ℙ : ForcingNotion U} {h₁ : ∃ b, b ∈ ptB Q} {h₂ : ∃ b, b ∈ ptB M} (hQ : ℙ = i.mapF (famF (ptB Q) h₁)) (hM : ℙ = f.mapF (famF (ptB M) h₂))
+    (K : Generic ℙ) (hK : i b₀ ∈ K) : ∃ G : Generic (famF (ptB M) h₂), (∀ p, p ∈ G ↔ f p ∈ K) ∧ ∀ y₀ y, y₀ ∈ Rl Q → f y = i y₀ →
+      ((∃ m, m ∈ (omega : G.Ext) ∧ Acc (G.chkEmb (num (e 4))) (G.chkEmb S) (G.chkEmb κ₁) (xgen G.gen) (G.chkEmb β') m ∅ ∧ tvD (xgen G.gen) m = G.chkEmb y) ↔ y₀ ∈ E) := by
+  obtain ⟨G, hG, EE, hEE⟩ := Generic.exists_pull f hM K
+  obtain ⟨H, hH, -⟩ := Generic.exists_pull i hQ K
+  let j := K.chkEmb.comp i
+  have hHF := H.isFamGen
+  have hB := hC.fam
+  have hg : ∀ u, u ∈ K.gen ↔ ∃ b, b ∈ H.carrier ∧ u = j b := fun u => by
+    rw [K.mem_gen]
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      have h3 := K.mem_P hp
+      rw [hQ] at h3
+      obtain ⟨p, -, rfl⟩ := i.mem_map.1 h3
+      exact ⟨p, (hH p).2 hp, rfl⟩
+    · rintro ⟨b, hb, rfl⟩
+      exact ⟨i b, (hH b).1 hb, rfl⟩
+  obtain ⟨z, hz, hzd⟩ := exists_zsq_gen hC hHF ((hH b₀).2 hK) j hg
+  obtain ⟨L, -⟩ := exists_generic (seqCol (succ (j (app c φ)))) (p := ∅) (empty_mem_FinSeq _)
+  have h1 := accepts_xgen hC hHF ((hH b₀).2 hK) j hg h L hz hzd
+  let k := L.chkEmb.comp EE
+  have hkM : ∀ x, k (G.chkEmb x) = L.chkEmb (K.chkEmb (f x)) := fun x => congrArg L.chkEmb (hEE x)
+  have hEg : EE G.gen = K.gen := EE.eq_of fun u => by
+    rw [K.mem_gen]
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      have h3 := K.mem_P hp
+      rw [hM] at h3
+      obtain ⟨p, -, rfl⟩ := f.mem_map.1 h3
+      exact ⟨G.chkEmb p, G.chk_mem_gen.2 ((hG p).2 hp), (hEE p).symm⟩
+    · rintro ⟨w, hw, rfl⟩
+      obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hw
+      exact ⟨f p, (hG p).1 hp, hEE p⟩
+  have hEx : EE (xgen G.gen) = xgen K.gen := by rw [EE.map_xgen, hEg]
+  have hxR : xgen K.gen ∈ Rl K.Ext := (hHF.isRGen hB j hg).xgen_mem
+  have hxG : xgen G.gen ∈ Rl G.Ext := EE.mem_Rl_iff.1 (hEx ▸ hxR)
+  -- the tree `S` accepts the real as well
+  have h2 : Accepts (k (G.chkEmb (num (e 4)))) (k (G.chkEmb S)) (k (G.chkEmb κ₁)) (k (xgen G.gen)) (k (G.chkEmb β')) (L.chkEmb z) := by
+    obtain ⟨h3, u, hu, h4, h5⟩ := h1
+    have hF' : IsFunc (L.chkEmb (K.chkEmb F)) (L.chkEmb (j (ulO κ))) (L.chkEmb (K.chkEmb (f κ₁))) := L.chkEmb.isFunc_iff.2 (K.chkEmb.isFunc_iff.2 hF)
+    have h6 := proj_subset_of_map hF' (L.chkEmb.map_tree (K.chkEmb.map_tree hFT)) _ h5
+    have h7 : k (xgen G.gen) = L.chkEmb (xgen K.gen) := congrArg L.chkEmb hEx
+    refine ⟨h3, u, hu, ?_, ?_⟩
+    · rw [hkM, hβ']; exact h4
+    · rw [hkM, hkM, hkM, h7, f.map_num, K.chkEmb.map_num, L.chkEmb.map_num]; exact h6
+  have hS' : ¬ Clash (G.chkEmb (num (e 4))) (G.chkEmb S) (G.chkEmb κ₁) (G.chkEmb S) (G.chkEmb κ₁) := by
+    rwa [G.chkEmb.clash_iff (num_mem_omega _) (.of_ord hκ₁) (.of_ord hκ₁)]
+  have hβ : IsOrd β' := f.isOrd_iff.1 (hβ' ▸ i.isOrd_iff.2 (hC.rk.isOrd_app hC.good.ord hC.fn))
+  have hA : ∀ m, m ∈ (omega : G.Ext) → (app (L.chkEmb z) (k m) = k ∅ ↔ Acc (G.chkEmb (num (e 4))) (G.chkEmb S) (G.chkEmb κ₁) (xgen G.gen) (G.chkEmb β') m ∅) :=
+    fun m hm => k.app_eq_iff_acc (G.chkEmb.mem_omega_iff.2 (num_mem_omega _)) hxG (G.chkEmb.isOrd_iff.2 hβ) (G.chkEmb.isTreeOn hS)
+      (.of_ord (G.chkEmb.isOrd_iff.2 hκ₁)) hS' h2 hm
+  -- the digit of the accepted real
+  have hdig : ∀ y₀ m₀ m, y₀ ∈ Rl Q → m₀ ∈ (omega : Q) → m ∈ (omega : G.Ext) → EE m = j m₀ → tvD (xgen K.gen) (j m₀) = j y₀ →
+      (Acc (G.chkEmb (num (e 4))) (G.chkEmb S) (G.chkEmb κ₁) (xgen G.gen) (G.chkEmb β') m ∅ ↔ y₀ ∈ E) := fun y₀ m₀ m hy₀ hm₀ hm hmm ht => by
+    have h3 : k m = L.chkEmb (j m₀) := congrArg L.chkEmb hmm
+    obtain ⟨b, hb, h4⟩ := hHF.exists_forall_tvD_eq hB j hg hm₀ hy₀ ht
+    obtain ⟨b', hb', hbb, h5⟩ := hzd m₀ hm₀
+    obtain ⟨d, hd, h6, h7⟩ := hHF.dir b b' hb hb'
+    obtain ⟨x, hx⟩ := hB.ne d (hHF.mem d hd)
+    rw [← hA m hm, h3, k.map_empty, ← L.chkEmb.map_empty, ← L.chkEmb.map_app, L.chkEmb.eq_iff, ← h5 x (h7 x hx), ← j.map_empty, j.eq_iff, hE x (hbb x (h7 x hx)),
+      app_trE_eq_empty_iff hm₀, h4 x (h6 x hx)]
+  refine ⟨G, hG, fun y₀ y hy₀ hy => ⟨?_, fun hyE => ?_⟩⟩
+  · rintro ⟨m, hm, h3, h4⟩
+    obtain ⟨m', hm', rfl⟩ := G.chkEmb.exists_omega hm
+    obtain ⟨m₀, hm₀, h5⟩ := i.exists_omega (f.mem_omega_iff.2 hm')
+    have h6 : EE (G.chkEmb m') = j m₀ := (hEE m').trans (congrArg K.chkEmb h5)
+    refine (hdig y₀ m₀ _ hy₀ hm₀ hm h6 ?_).1 h3
+    rw [← h6, ← hEx, ← EE.map_tvD, h4, hEE, hy]; rfl
+  · obtain ⟨m₀, hm₀, h3⟩ := hHF.exists_tvD_xgen_eq hB j hg hy₀
+    obtain ⟨m', hm', h5⟩ := f.exists_omega (i.mem_omega_iff.2 hm₀)
+    have h6 : EE (G.chkEmb m') = j m₀ := (hEE m').trans (congrArg K.chkEmb h5.symm)
+    refine ⟨G.chkEmb m', G.chkEmb.mem_omega_iff.2 hm', (hdig y₀ m₀ _ hy₀ hm₀ (G.chkEmb.mem_omega_iff.2 hm') h6 h3).2 hyE, EE.eq_iff.1 ?_⟩
+    rw [EE.map_tvD, hEx, h6, h3, hEE, hy]; rfl
+
+end Transfer
+
+/-- **Transfer of a captured set.** Let `Q` and `M` be submodels of the countable model `U` with the same reals, such that `M` has all ordinals of `Q`. If `T` is a good tree of `Q`, and the
+ultrapower `ulT κ T` is mapped into a tree `S` of `M` that does not clash with itself, then each set of reals of `Q` that is captured by the lists of `T` belongs to `M`. -/
+theorem exists_eq_of_captured {Q M U : Type u} [L.Structure Q] [L.Structure M] [L.Structure U] [IsZF Q] [IsZF M] [IsZF U] [Countable U]
+    (i : EndEmb Q U) (f : EndEmb M U) (hR : i (Rl Q) = f (Rl M)) (hO : ∀ β : Q, IsOrd β → ∃ β' : M, f β' = i β) (h : AD Q) (hDC : DC Q)
+    {e : Fin 5 → ℕ} {κ T Ξ : Q} (hT : IsGT e κ T Ξ) {S κ₁ : M} (hS : IsTreeOn S κ₁) (hκ₁ : IsOrd κ₁) (hc : ¬ Clash (num (e 4)) S κ₁ S κ₁)
+    {F : U} (hF : IsFunc F (i (ulO κ)) (f κ₁)) (hFT : ∀ s t, opair s t ∈ i (ulT κ T) → opair s (cmp F t) ∈ f S)
+    {E : Q} (hE : E ⊆ Rl Q) (hcap : Cn Dg fun x => ∃ β, β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) : ∃ E' : M, f E' = i E := by
+  obtain ⟨c, φ, b₀, hC, hE'⟩ := h.exists_isCodeFn hDC hT hcap
+  obtain ⟨β', hβ'⟩ := hO _ (hC.rk.isOrd_app hT.ord hC.fn)
+  have hB : i (ptB Q) = f (ptB M) := i.map_ptB_eq f hR
+  have h₁ := hC.fam.nonempty
+  obtain ⟨p₁, hp₁, hp₁'⟩ := f.mem_map.1 (hB ▸ i.mem_iff.2 hC.mem)
+  have h₂ : ∃ b, b ∈ ptB M := ⟨p₁, hp₁⟩
+  have hM : i.mapF (famF (ptB Q) h₁) = f.mapF (famF (ptB M) h₂) := by
+    have h3 : i (famR (ptB Q)) = f (famR (ptB M)) := by rw [i.map_famR, f.map_famR, hB]
+    simp only [EndEmb.mapF, famF, ForcingNotion.mk.injEq]
+    exact ⟨hB, h3⟩
+  have hmem : ∀ y, y ∈ sep (Rl M) (fun y => ∃ q, q ∈ ptB M ∧ q ⊆ p₁ ∧ CodAt (num (e 4)) S κ₁ β' (ptB M) (famR (ptB M)) q y) ↔
+      y ∈ Rl M ∧ ∃ q, q ∈ ptB M ∧ q ⊆ p₁ ∧ CodAt (num (e 4)) S κ₁ β' (ptB M) (famR (ptB M)) q y := fun y => mem_sep
+  refine ⟨_, f.eq_of (x := sep (Rl M) fun y => ∃ q, q ∈ ptB M ∧ q ⊆ p₁ ∧ CodAt (num (e 4)) S κ₁ β' (ptB M) (famR (ptB M)) q y) fun u => ⟨fun hu => ?_, ?_⟩⟩
+  · obtain ⟨y₀, hy₀, rfl⟩ := i.mem_map.1 hu
+    obtain ⟨y, hy, hyy⟩ := f.mem_map.1 (hR ▸ i.mem_iff.2 (hE y₀ hy₀))
+    obtain ⟨K, hK⟩ := exists_generic (i.mapF (famF (ptB Q) h₁)) (p := i b₀) (i.mem_iff.2 hC.mem)
+    obtain ⟨G, hG, h3⟩ := mem_iff_exists_code i f hC hE' h hS hκ₁ hc hF hFT hβ' rfl hM K hK
+    obtain ⟨p, hp, h4⟩ := (exists_code_iff G).1 ((h3 y₀ y (hE y₀ hy₀) hyy.symm).2 hy₀)
+    obtain ⟨q, hq, h5, h6⟩ := G.dir hp ((hG p₁).2 (hp₁' ▸ hK))
+    exact ⟨y, (hmem y).2 ⟨hy, q, h5.1, (le_famR.1 h6).2.2, h4.mono (famF (ptB M) h₂).isPoset h5⟩, hyy⟩
+  · rintro ⟨y, hy, rfl⟩
+    obtain ⟨hy, q, hq, hqp, h3⟩ := (hmem y).1 hy
+    obtain ⟨y₀, hy₀, hyy⟩ := i.mem_map.1 (hR ▸ f.mem_iff.2 hy)
+    obtain ⟨K, hK⟩ := exists_generic (i.mapF (famF (ptB Q) h₁)) (p := f q) (by rw [hM]; exact f.mem_iff.2 hq)
+    have h4 : i b₀ ∈ K := by
+      refine K.up hK ?_
+      rw [hM, hp₁']
+      exact f.le_iff.2 (le_famR.2 ⟨hq, hp₁, hqp⟩)
+    obtain ⟨G, hG, h5⟩ := mem_iff_exists_code i f hC hE' h hS hκ₁ hc hF hFT hβ' rfl hM K h4
+    have h6 := (h5 y₀ y hy₀ hyy).1 ((exists_code_iff G).2 ⟨q, (hG q).2 hK, h3⟩)
+    rw [hyy]; exact i.mem_iff.2 h6
+
+/-- **Transfer of all sets of reals.** If the complement of the projection of the good tree `T` is not Suslin in `Q`, then each set of reals of `Q` belongs to `M`. -/
+theorem exists_eq_of_last {Q M U : Type u} [L.Structure Q] [L.Structure M] [L.Structure U] [IsZF Q] [IsZF M] [IsZF U] [Countable U]
+    (i : EndEmb Q U) (f : EndEmb M U) (hR : i (Rl Q) = f (Rl M)) (hO : ∀ β : Q, IsOrd β → ∃ β' : M, f β' = i β) (h : AD Q) (hDC : DC Q)
+    {e : Fin 5 → ℕ} {κ T : Q} (hT : IsGT e κ T (trS T κ)) (hL : Last κ T) {S κ₁ : M} (hS : IsTreeOn S κ₁) (hκ₁ : IsOrd κ₁) (hc : ¬ Clash (num (e 4)) S κ₁ S κ₁)
+    {F : U} (hF : IsFunc F (i (ulO κ)) (f κ₁)) (hFT : ∀ s t, opair s t ∈ i (ulT κ T) → opair s (cmp F t) ∈ f S)
+    {E : Q} (hE : E ⊆ Rl Q) : ∃ E' : M, f E' = i E :=
+  exists_eq_of_captured i f hR hO h hDC hT hS hκ₁ hc hF hFT hE ((captured_of_not_isSuslin h (hDC _) hT.reg hT.unc hT.tree hL.2 hE).mono fun x hx ⟨β, hβ, h1⟩ => by
+    have h2 : app (trS T κ) x = trL T κ x := app_lam hx
+    exact ⟨β, by rw [h2]; exact hβ, by rw [h2]; exact h1⟩)
+
+/-- **The sets of reals in an inner model that contains the ultrapower of the tree.** Let `T` be a good tree of `W` such that the complement of its projection is not Suslin. Each inner model with the
+same reals and the same ordinals that contains the ultrapower `ulT κ T` contains every set of reals of `W`. -/
+theorem EndEmb.exists_eq_of_last {W M : Type u} [L.Structure W] [L.Structure M] [IsZF W] [IsZF M] [Countable W] (f : EndEmb M W) (hR : f (Rl M) = Rl W)
+    (hO : ∀ β : W, IsOrd β → ∃ β' : M, f β' = β) (h : AD W) (hDC : DC W) {e : Fin 5 → ℕ} {κ T : W} (hT : IsGT e κ T (trS T κ)) (hL : Last κ T)
+    {S κ₁ : M} (hS : f S = ulT κ T) (hκ₁ : f κ₁ = ulO κ) {E : W} (hE : E ⊆ Rl W) : ∃ E' : M, f E' = E := by
+  have hO' := isOrd_ulO κ
+  have hκ' : IsOrd κ₁ := f.isOrd_iff.1 (hκ₁ ▸ hO')
+  have hF : ∀ x, x ∈ ulO κ → app (lam (ulO κ) fun x => x) x = x := fun x hx => app_lam hx
+  have hF' : IsFunc (lam (ulO κ) fun x => x) (ulO κ) (ulO κ) := (isFn_lam _).isFunc fun x hx => by rw [hF x hx]; exact hx
+  refine SetModel.exists_eq_of_last (EndEmb.id W) f hR.symm hO h hDC hT hL (S := S) (κ₁ := κ₁) (F := lam (ulO κ) fun x => x) ?_ hκ' ?_ (hκ₁ ▸ hF') (fun s t hst => ?_) hE
+  · rw [← f.isTreeOn_iff, hS, hκ₁]; exact isTreeOn_ulT hT.tree
+  · rw [← f.clash_iff (num_mem_omega _) (.of_ord hκ') (.of_ord hκ'), hS, hκ₁, f.map_num]; exact hT.not_clash_ulT h hDC
+  · have h1 : opair s t ∈ ulT κ T := hst
+    have h2 := (mem_FinSeq_dom (opair_mem_ulT.1 h1).1.2).2
+    have h3 : cmp (lam (ulO κ) fun x => x) t = t := (isFunc_cmp_of h2 hF').ext h2 fun i hi => by rw [app_cmp_of_isFunc h2 hi, hF _ (h2.app_mem hi)]
+    rw [h3, hS]; exact h1
 end SetModel
