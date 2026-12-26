@@ -13,6 +13,11 @@ A calculus for `Σ₁` definitions that are uniform in all models of ZF, on top 
 * `S1.and`, `S1.or`, `S1.ex` and `S1.ball`: the closure properties of `Σ₁` relations. Bounded quantifiers are moved into the `Δ₀` part by collection.
 * `S1T f`: one `Σ₁` formula defines the graph of `f`. `D1 P`: one `Σ₁` formula defines `P`, and one defines its negation.
 * `prove_s1` proves goals of the form `D1 P` and `S1T f`.
+* `S1T.recV`, `S1T.recT`: recursion on membership, and along the transitive closure, preserves the class.
+* `S1T.Sat`, `S1T.PDef`, `S1T.Lv`: satisfaction in a set, the definable subsets and the levels of the constructible hierarchy.
+* `S1.exists_rIn`: a `Σ₁` relation that is true in a transitive set is true in the universe.
+* `D0.rIn`: truth of a formula in a set is `Δ₀`, with the set as a parameter.
+* `P1` and `S2`: the classes of the relations given by one `Π₁`, and by one `Σ₂`, formula. `S2.eq_Vs`: the relation `v = V_γ`, for `γ` a limit ordinal, is in the second one.
 
 References: Jech, *Set Theory*, Chapter 12 and Section 13; Devlin, *Constructibility*, Chapter I.
 -/
@@ -592,5 +597,148 @@ theorem S1T.Lv (hf : S1T f) (hg : S1T g) : S1T fun A c => Lv (f A c) (g A c) := 
 macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.Lv ?_ ?_)
 
 end Terms
+
+/-! ### Truth in a set -/
+
+/-- A `Σ₁` relation that is true in a transitive set is true in the universe. The set need not be a model of ZF. -/
+theorem S1.exists_rIn {P : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (h : S1 P) : ∃ φ : L.BoundedFormula Empty n, IsSigma1 φ ∧ (∀ A c, P A c ↔ φ.Realize Empty.elim c) ∧
+    ∀ (A : ZModel.{u}) (N : A) (c : Fin n → A), IsTrans N → (∀ i, c i ∈ N) → RIn N φ c → P A c := by
+  obtain ⟨φ, hφ, h⟩ := h
+  exact ⟨φ, hφ, h, fun A N c hN hc h1 => (h A c).2 ((setEmb hN).realize_sigma1 hφ (fun i => ⟨c i, hc i⟩) ((rIn_iff φ fun i => ⟨c i, hc i⟩).1 h1))⟩
+
+/-- Truth of a formula in a set is given by one `Δ₀` formula in all models. -/
+theorem D0.rIn : ∀ {n : ℕ} (φ : L.BoundedFormula Empty n) {m : ℕ} {f : ∀ A : ZModel.{u}, (Fin m → A) → A} {t : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A}, Vr f → (∀ i, Vr (t i)) →
+    D0 fun A c => RIn (f A c) φ fun i => t i A c
+  | n, φ, m, f, t, hf, ht => by
+    have hv : ∀ {n m : ℕ} (s : L.Term (Empty ⊕ Fin n)) {t : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A}, (∀ i, Vr (t i)) → Vr fun A c => tv s fun i => t i A c := fun s t ht => by
+      cases s with
+      | var x =>
+        cases x with
+        | inl e => exact e.elim
+        | inr i => exact ht i
+      | func f _ => exact f.elim
+    induction φ generalizing m with
+    | falsum => exact ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩
+    | equal s s' => exact .eq (hv s ht) (hv s' ht)
+    | rel r ts =>
+      cases r
+      exact .mem (hv (ts 0) ht) (hv (ts 1) ht)
+    | imp φ ψ ih₁ ih₂ => exact .imp (ih₁ _ _ _ hf ht) (ih₂ _ _ _ hf ht)
+    | all φ ih =>
+      refine .ball (P := fun A c x => RIn (f A c) φ (Fin.snoc (fun i => t i A c) x)) hf ?_
+      refine (ih _ _ (Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A) (fun i A c => t i A (Fin.init c)) fun A c => c (Fin.last m)) hf.init
+        (Fin.lastCases (by simpa using ⟨Fin.last m, fun _ _ => rfl⟩) fun i => by simpa using (ht i).init)).congr fun A c => iff_of_eq (congrArg _ (funext fun i => ?_))
+      refine Fin.lastCases ?_ (fun i => ?_) i <;> simp
+
+/-! ### Π₁ and Σ₂ relations -/
+
+/-- One `Π₁` formula defines the predicate in all models. -/
+def P1 (P : ∀ A : ZModel.{u}, (Fin n → A) → Prop) : Prop :=
+  ∃ φ : L.BoundedFormula Empty n, IsPi1 φ ∧ ∀ (A : ZModel.{u}) (c : Fin n → A), P A c ↔ φ.Realize Empty.elim c
+
+/-- One `Σ₂` formula defines the predicate in all models. -/
+def S2 (P : ∀ A : ZModel.{u}, (Fin n → A) → Prop) : Prop :=
+  ∃ φ : L.BoundedFormula Empty n, IsSigma2 φ ∧ ∀ (A : ZModel.{u}) (c : Fin n → A), P A c ↔ φ.Realize Empty.elim c
+
+section Classes
+
+variable {P Q : ∀ A : ZModel.{u}, (Fin n → A) → Prop}
+
+theorem D0.p1 (h : D0 P) : P1 P := let ⟨φ, hφ, h⟩ := h; ⟨φ, .delta0 hφ, h⟩
+
+theorem P1.congr (h : P1 P) (h1 : ∀ A c, Q A c ↔ P A c) : P1 Q := let ⟨φ, hφ, h⟩ := h; ⟨φ, hφ, fun A c => (h1 A c).trans (h A c)⟩
+
+theorem P1.all {P : ∀ A : ZModel.{u}, (Fin n → A) → A → Prop} (h : P1 fun A (c : Fin (n + 1) → A) => P A (Fin.init c) (c (Fin.last n))) : P1 fun A c => ∀ x, P A c x := by
+  obtain ⟨φ, hφ, h⟩ := h
+  refine ⟨∀' φ, hφ.all, fun A c => ?_⟩
+  rw [BoundedFormula.realize_all]
+  exact forall_congr' fun x => by rw [← h]; simp
+
+theorem P1.s2 (h : P1 P) : S2 P := let ⟨φ, hφ, h⟩ := h; ⟨φ, .pi1 hφ, h⟩
+
+theorem S2.congr (h : S2 P) (h1 : ∀ A c, Q A c ↔ P A c) : S2 Q := let ⟨φ, hφ, h⟩ := h; ⟨φ, hφ, fun A c => (h1 A c).trans (h A c)⟩
+
+theorem S2.ex {P : ∀ A : ZModel.{u}, (Fin n → A) → A → Prop} (h : S2 fun A (c : Fin (n + 1) → A) => P A (Fin.init c) (c (Fin.last n))) : S2 fun A c => ∃ x, P A c x := by
+  obtain ⟨φ, hφ, h⟩ := h
+  refine ⟨∃' φ, hφ.ex, fun A c => ?_⟩
+  rw [BoundedFormula.realize_ex]
+  exact exists_congr fun x => by rw [← h]; simp
+
+theorem S2.up (h : S2 P) : UP P := let ⟨φ, _, h⟩ := h; ⟨φ, h⟩
+
+end Classes
+
+/-! ### Levels of the cumulative hierarchy -/
+
+/-- The bounded part of the definition of `v = V_γ`: `r` is the function `β ↦ V_β` on `γ`, as far as the set `z` tells. -/
+def VsSeq {V : Type u} [L.Structure V] [IsZF V] (γ v r z : V) : Prop :=
+  IsFunc r γ v ∧ (∀ x, x ∈ v → ∀ y, y ∈ x → y ∈ v) ∧ (∀ x, x ∈ v → ∃ β, β ∈ γ ∧ x ∈ app r β) ∧
+    (∀ β, β ∈ γ → ∀ y, y ∈ v → y ∈ app r β → ∃ δ, δ ∈ β ∧ ∀ x, x ∈ y → x ∈ app r δ) ∧
+    ∀ β, β ∈ γ → ∀ δ, δ ∈ β → (∀ x, x ∈ z → x ∈ app r δ) → z ∈ app r β
+
+theorem D0.vsSeq {f g h k : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) (hg : Vr g) (hh : Vr h) (hk : Vr k) : D0 fun A c => VsSeq (f A c) (g A c) (h A c) (k A c) := by
+  have v : ∀ {m : ℕ} (i : Fin m), Vr fun (A : ZModel.{u}) (c : Fin m → A) => c i := fun i => ⟨i, fun _ _ => rfl⟩
+  have hv : Vr fun (A : ZModel.{u}) (c : Fin (n + 1) → A) => c (Fin.last n) := v _
+  refine .and (.isFunc hh hf hg) (.and ?_ (.and ?_ (.and ?_ ?_)))
+  · exact .ball hg (.ball (v _) (.mem (v _) hg.init.init))
+  · exact .ball hg (.bex hf.init (.memApp hh.init.init (v _) (v (Fin.last n).castSucc)))
+  · exact .ball hf (.ball hg.init (.imp (.memApp hh.init.init (v (Fin.last n).castSucc) (v (Fin.last (n + 1)))) (.bex (v (Fin.last n).castSucc)
+      (.ball (v (Fin.last (n + 1)).castSucc) (.memApp hh.init.init.init.init (v (Fin.last (n + 2)).castSucc) (v (Fin.last (n + 3))))))))
+  · exact .ball hf (.ball (v _) (.imp (.ball hk.init.init (.memApp hh.init.init.init (v (Fin.last (n + 1)).castSucc) (v (Fin.last (n + 2))))) (.memApp hh.init.init (v (Fin.last n).castSucc) hk.init.init)))
+
+theorem eq_Vs_iff {V : Type u} [L.Structure V] [IsZF V] {γ v : V} (hγ : IsLim γ) : v = Vs γ ↔ ∃ r, ∀ z, VsSeq γ v r z := by
+  constructor
+  · rintro rfl
+    have hr : IsFunc (lam γ Vs) γ (Vs γ) := (isFn_lam γ).isFunc fun β hβ => by rw [app_lam hβ]; exact Vs_mem_Vs hγ hβ
+    refine ⟨lam γ Vs, fun z => ⟨hr, isTrans_Vs hγ.1, fun x hx => ?_, fun β hβ y _ hy => ?_, fun β hβ δ hδ h => ?_⟩⟩
+    · obtain ⟨β, hβ, h⟩ := mem_Vs'.1 hx
+      refine ⟨succ β, hγ.2.2 β hβ, ?_⟩
+      rw [app_lam (hγ.2.2 β hβ)]
+      exact mem_Vs'.2 ⟨β, mem_succ.2 (.inr rfl), h⟩
+    · rw [app_lam hβ] at hy
+      obtain ⟨δ, hδ, h⟩ := mem_Vs'.1 hy
+      exact ⟨δ, hδ, fun x hx => by rw [app_lam (hγ.1.trans hδ hβ)]; exact h x hx⟩
+    · rw [app_lam hβ]
+      exact mem_Vs'.2 ⟨δ, hδ, fun x hx => by have := h x hx; rwa [app_lam (hγ.1.trans hδ hβ)] at this⟩
+  · rintro ⟨r, h⟩
+    obtain ⟨h1, h2, h3, h4, -⟩ := h ∅
+    have h5 := fun z => (h z).2.2.2.2
+    have key : ∀ β, IsOrd β → β ∈ γ → app r β = Vs β := fun β hβ => by
+      refine IsOrd.induction (P := fun β => β ∈ γ → app r β = Vs β) (fun β _ ih hβ => SetModel.ext fun y => ?_) hβ
+      rw [mem_Vs']
+      constructor
+      · intro hy
+        obtain ⟨δ, hδ, h⟩ := h4 β hβ y (h2 _ (h1.app_mem hβ) y hy) hy
+        exact ⟨δ, hδ, by rw [← ih δ hδ (hγ.1.trans hδ hβ)]; exact h⟩
+      · rintro ⟨δ, hδ, h⟩
+        exact h5 y β hβ δ hδ (by rw [ih δ hδ (hγ.1.trans hδ hβ)]; exact h)
+    refine SetModel.ext fun x => ⟨fun hx => ?_, fun hx => ?_⟩
+    · obtain ⟨β, hβ, hx⟩ := h3 x hx
+      rw [key β (hγ.1.mem hβ) hβ] at hx
+      exact Vs_mono (hγ.1.mem hβ) hγ.1 (hγ.1.1 β hβ) x hx
+    · obtain ⟨β, hβ, hx⟩ := mem_Vs'.1 hx
+      have h6 := hγ.2.2 β hβ
+      refine h2 _ (h1.app_mem h6) x ?_
+      rw [key _ (hγ.1.mem h6) h6]
+      exact mem_Vs'.2 ⟨β, mem_succ.2 (.inr rfl), hx⟩
+
+theorem D0.isLim {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsLim (f A c) := by
+  have v : ∀ {m : ℕ} (i : Fin m), Vr fun (A : ZModel.{u}) (c : Fin m → A) => c i := fun i => ⟨i, fun _ _ => rfl⟩
+  refine (D0.and (.and (.ball (P := fun A c y => ∀ z, z ∈ y → z ∈ f A c) hf (.ball (v _) (.mem (v _) hf.init.init)))
+    (.ball (P := fun A c y => ∀ z, z ∈ y → ∀ w, w ∈ z → w ∈ y) hf (.ball (v _) (.ball (v _) (.mem (v _) (v (Fin.last n).castSucc.castSucc)))))) (.and
+    (.bex (P := fun A c β => β = β) hf (.eq (v _) (v _))) (.ball (P := fun A c β => ∃ σ, σ ∈ f A c ∧ σ = succ β) hf (.bex hf.init (.isSucc (v _) (v (Fin.last n).castSucc)))))).congr fun A c => ?_
+  refine and_congr Iff.rfl (and_congr (by simp) (forall₂_congr fun β _ => ⟨fun h => ⟨_, h, rfl⟩, ?_⟩))
+  rintro ⟨_, h, rfl⟩; exact h
+
+/-- One `Σ₂` formula defines the relation `v = V_γ` for limit ordinals `γ`. -/
+theorem S2.eq_Vs {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) (hg : Vr g) : S2 fun A c => IsLim (f A c) ∧ g A c = Vs (f A c) := by
+  refine S2.congr (P := fun A c => ∃ r, ∀ z, IsLim (f A c) ∧ VsSeq (f A c) (g A c) r z) (.ex (P1.s2 (.all (D0.p1 (.and (.isLim hf.init.init)
+    (.vsSeq hf.init.init hg.init.init ⟨(Fin.last n).castSucc, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))))) fun A c => ?_
+  constructor
+  · rintro ⟨h1, h2⟩
+    obtain ⟨r, hr⟩ := (eq_Vs_iff h1).1 h2
+    exact ⟨r, fun z => ⟨h1, hr z⟩⟩
+  · rintro ⟨r, hr⟩
+    exact ⟨(hr ∅).1, (eq_Vs_iff (hr ∅).1).2 ⟨r, fun z => (hr z).2⟩⟩
 
 end SetModel
