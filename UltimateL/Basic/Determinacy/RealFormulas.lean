@@ -17,6 +17,11 @@ reals. `φ.Real E c` is the truth of `φ` at the reals `c`.
 * `UR P`, `URT f`, `URN f`: one real formula defines, in all models of ZF, the relation `P` of reals, the graph of the function `f` with reals as values, or that of the function `f` with
   numbers as values. The tactic `prove_ur` proves such goals for terms and relations that are built from the operations on numbers and on codes of reals (`pr`, `encn`, `cf`, `jn`, `row`,
   recursion on the numbers, the least number with a property). `exists_real_cf` is the case of the relation `z = cf x y`.
+* `RF.real_endEmb`: the truth of real formulas is preserved by end embeddings that are onto the reals.
+* `RF.realV v w E φ c`: the form of `φ.Real E c` with all quantifiers bounded by `v` and `w` (`D0.realV`). It is `φ.Real E c` if `w = ω` and all reals are in `v` (`RF.realV_iff`), as for
+  `v = V_γ` (`RF.realV_Vs`).
+* `RF.tr φ`: the formula `φ` of set theory for the relation `jn x y ∈ E` between reals. If this relation is carried to membership by a map of the reals onto a transitive set `N`, then
+  `RF.tr φ` holds for `E` if and only if `φ` holds in `N` (`RF.real_tr`).
 -/
 
 @[expose] public section
@@ -772,5 +777,339 @@ theorem IsGood.of_UR {W : Type u} [L.Structure W] [IsZF W] {𝒟 : W → Prop} (
     rw [mem_sep hP, mem_sep]; exact and_congr_right fun hy => h2 ⟨W⟩ ∅ ![y] fun i => by fin_cases i; exact hy]
 
 end Uniform
+
+/-! ### Absoluteness -/
+
+namespace RF
+
+section EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U]
+
+/-- An end embedding that is onto the reals preserves the truth of real formulas. -/
+theorem real_endEmb (e : EndEmb W U) (he : ∀ y, y ∈ Rl U → ∃ x, y = e x) {E : W} : ∀ {n : ℕ} (φ : RF n) (c : Fin n → W), φ.Real (e E) (fun i => e (c i)) ↔ φ.Real E c
+  | _, falsum, _ => Iff.rfl
+  | _, mem _, _ => e.mem_iff
+  | _, jn _ _ _, _ => by simp only [Real, ← e.map_evn, ← e.map_odd, e.eq_iff]
+  | _, sec _ _ _, _ => by simp only [Real, sc, ← e.map_empty, ← e.map_app, ← e.map_row, e.eq_iff]
+  | _, val _ _ _, _ => by simp only [Real, ← e.map_empty, ← e.map_app, e.eq_iff]
+  | _, suc _ _, _ => by simp only [Real, ← e.map_empty, ← e.map_app, ← e.map_succ, e.eq_iff]
+  | _, imp φ ψ, c => imp_congr (real_endEmb e he φ c) (real_endEmb e he ψ c)
+  | _, all φ, c => by
+    have h : ∀ x : W, (Fin.snoc (fun i => e (c i)) (e x) : Fin _ → U) = fun i => e ((Fin.snoc c x : Fin _ → W) i) := fun x => funext fun i =>
+      Fin.lastCases (by simp) (fun i => by simp) i
+    constructor
+    · intro h1 x hx
+      have h2 := h1 (e x) (e.mem_Rl_iff.2 hx)
+      rw [h] at h2
+      exact (real_endEmb e he φ _).1 h2
+    · intro h1 y hy
+      obtain ⟨x, rfl⟩ := he y hy
+      rw [h]
+      exact (real_endEmb e he φ _).2 (h1 x (e.mem_Rl_iff.1 hy))
+
+end EndEmb
+
+section RealV
+
+variable {V : Type u} [L.Structure V] [IsZF V]
+
+/-- `D` is a function on `w` that satisfies the recursion clauses of the doubling function. -/
+def DblV (w D : V) : Prop :=
+  IsFunc D w w ∧ ∀ m, m ∈ w → ((∀ t, t ∉ m) → m = app D m) ∧
+    ∀ m', m' ∈ w → m' = succ m → ∀ a, a ∈ w → a = app D m → ∀ a', a' ∈ w → a' = succ a → ∀ b, b ∈ w → b = succ a' → b = app D m'
+
+/-- The bounded form of the relation that `y` and `z` are the even and the odd half of `x`. -/
+def JnV (v w x y z : V) : Prop :=
+  ∃ D, D ∈ v ∧ DblV w D ∧ ∀ k, k ∈ w → ∀ d, d ∈ w → d = app D k → (∀ a, a ∈ w → a = app y k → a = app x d) ∧
+    ∀ d', d' ∈ w → d' = succ d → ∀ a, a ∈ w → a = app z k → a = app x d'
+
+/-- The bounded form of the relation that `x` is the section of `y` whose number is the first digit of `z`. -/
+def SecV (v w x y z : V) : Prop :=
+  ∃ D, D ∈ v ∧ DblV w D ∧ ∀ o, o ∈ w → (∀ t, t ∉ o) → ∀ n, n ∈ w → n = app z o → ∀ m, m ∈ w → ∃ h, h ∈ v ∧ IsFunc h w w ∧
+    (∀ a, a ∈ w → a = app D m → a = app h o) ∧
+    (∀ r, r ∈ w → ∀ r', r' ∈ w → r' = succ r → ∀ a, a ∈ w → a = app h r → ∀ b, b ∈ w → b = app D a → ∀ b', b' ∈ w → b' = succ b → b' = app h r') ∧
+    ∀ a, a ∈ w → a = app h n → ∀ b, b ∈ w → b = app y a → b = app x m
+
+/-- The bounded form of truth of a real formula: the quantifiers range over the functions from `w` to `w` in `v`. -/
+def realV (v w E : V) : ∀ {n : ℕ}, RF n → (Fin n → V) → Prop
+  | _, falsum, _ => False
+  | _, mem i, c => c i ∈ E
+  | _, jn i j k, c => JnV v w (c i) (c j) (c k)
+  | _, sec i j k, c => SecV v w (c i) (c j) (c k)
+  | _, val i j k, c => ∀ o, o ∈ w → (∀ t, t ∉ o) → ∀ a, a ∈ w → a = app (c j) o → ∀ b, b ∈ w → b = app (c k) o → b = app (c i) a
+  | _, suc i j, c => ∀ o, o ∈ w → (∀ t, t ∉ o) → ∀ a, a ∈ w → a = app (c i) o → ∀ b, b ∈ w → b = app (c j) o → b = succ a
+  | _, imp φ ψ, c => realV v w E φ c → realV v w E ψ c
+  | _, all φ, c => ∀ y, y ∈ v → IsFunc y w w → realV v w E φ (Fin.snoc c y)
+
+omit [IsZF V] in
+/-- A bounded quantifier over an element that is given by a term. -/
+theorem forall_mem_eq {w t : V} {P : V → Prop} (ht : t ∈ w) : (∀ a, a ∈ w → a = t → P a) ↔ P t :=
+  ⟨fun h => h t ht rfl, by rintro h _ - rfl; exact h⟩
+
+theorem forall_empty {P : V → Prop} : (∀ o, o ∈ (omega : V) → (∀ t, t ∉ o) → P o) ↔ P ∅ :=
+  ⟨fun h => h ∅ empty_mem_omega notMem_empty, fun h o _ ho => by rwa [show o = ∅ from SetModel.ext fun t => iff_of_false (ho t) (notMem_empty t)]⟩
+
+theorem isFunc_dbl : IsFunc (lam omega fun k : V => dbl k) omega omega := (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact dbl_mem hk
+
+theorem dblV_iff {D : V} : DblV omega D ↔ D = lam omega fun k => dbl k := by
+  constructor
+  · rintro ⟨h1, h2⟩
+    refine h1.ext isFunc_dbl fun k hk => ?_
+    rw [app_lam hk]
+    refine omega_induction (P := fun k => app D k = dbl k) (by prove_def) ?_ (fun k hk ih => ?_) hk
+    · rw [dbl_empty]; exact ((h2 ∅ empty_mem_omega).1 notMem_empty).symm
+    · have h3 := h1.app_mem hk
+      have h4 := (h2 k hk).2 _ (succ_mem_omega hk) rfl _ h3 rfl _ (succ_mem_omega h3) rfl _ (succ_mem_omega (succ_mem_omega h3)) rfl
+      rw [← h4, ih, dbl_succ hk]
+  · rintro rfl
+    refine ⟨isFunc_dbl, fun m hm => ⟨fun h => ?_, ?_⟩⟩
+    · rw [show m = ∅ from SetModel.ext fun t => iff_of_false (h t) (notMem_empty t), app_lam empty_mem_omega, dbl_empty]
+    · rintro _ - rfl _ - rfl _ - rfl _ - rfl
+      rw [app_lam hm, app_lam (succ_mem_omega hm), dbl_succ hm]
+
+variable {v : V} (hv : ∀ y, y ∈ Rl V → y ∈ v) {x y z : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) (hz : z ∈ Rl V)
+include hv hx hy hz
+
+theorem jnV_iff : JnV v omega x y z ↔ evn x = y ∧ odd x = z := by
+  have h1 : JnV v omega x y z ↔ ∀ k, k ∈ (omega : V) → app y k = app x (dbl k) ∧ app z k = app x (succ (dbl k)) := by
+    unfold JnV
+    simp only [dblV_iff]
+    constructor
+    · rintro ⟨_, -, rfl, h⟩ k hk
+      have h2 := h k hk _ (dbl_mem hk) (app_lam (F := fun k => dbl k) hk).symm
+      exact ⟨h2.1 _ ((mem_Rl.1 hy).app_mem hk) rfl, h2.2 _ (succ_mem_omega (dbl_mem hk)) rfl _ ((mem_Rl.1 hz).app_mem hk) rfl⟩
+    · intro h
+      refine ⟨_, hv _ (mem_Rl.2 isFunc_dbl), rfl, fun k hk d _ hd => ?_⟩
+      rw [app_lam hk] at hd
+      subst hd
+      exact ⟨by rintro _ - rfl; exact (h k hk).1, by rintro _ - rfl _ - rfl; exact (h k hk).2⟩
+  rw [h1]
+  constructor
+  · intro h
+    exact ⟨Rl_ext (evn_mem hx) hy fun k hk => by rw [app_evn hk, (h k hk).1], Rl_ext (odd_mem hx) hz fun k hk => by rw [app_odd hk, (h k hk).2]⟩
+  · rintro ⟨rfl, rfl⟩ k hk
+    exact ⟨app_evn hk, app_odd hk⟩
+
+omit hy hz in
+theorem secV_iff (hy : y ∈ Rl V) (hz : z ∈ Rl V) : SecV v omega x y z ↔ x = sc y (app z ∅) := by
+  have hn := (mem_Rl.1 hz).app_mem empty_mem_omega
+  -- the positions of the digits `m` of the sections
+  have hq : ∀ m, m ∈ (omega : V) → ∀ r, r ∈ (omega : V) → natRec (dbl m) (fun _ a => succ (dbl a)) r ∈ (omega : V) ∧ succ (natRec (dbl m) (fun _ a => succ (dbl a)) r) = pr r m := by
+    intro m hm r hr
+    refine omega_induction (P := fun r => natRec (dbl m) (fun _ a => succ (dbl a)) r ∈ (omega : V) ∧ succ (natRec (dbl m) (fun _ a => succ (dbl a)) r) = pr r m) (by prove_def) ?_ (fun r hr ih => ?_) hr
+    · rw [natRec_empty (H := fun _ a => succ (dbl a)) (by prove_def), pr_empty]; exact ⟨dbl_mem hm, rfl⟩
+    · rw [natRec_succ (H := fun _ a => succ (dbl a)) (by prove_def) hr, pr_succ _ hr, ← ih.2, dbl_succ ih.1]
+      exact ⟨succ_mem_omega (dbl_mem ih.1), rfl⟩
+  have hq' : ∀ m, m ∈ (omega : V) → IsFunc (lam omega (natRec (dbl m) fun _ a => succ (dbl a))) omega omega := fun m hm =>
+    (isFn_lam _).isFunc fun r hr => by rw [app_lam hr]; exact (hq m hm r hr).1
+  have h1 : SecV v omega x y z ↔ ∀ m, m ∈ (omega : V) → app x m = app y (natRec (dbl m) (fun _ a => succ (dbl a)) (app z ∅)) := by
+    unfold SecV
+    simp only [dblV_iff]
+    constructor
+    · rintro ⟨_, -, rfl, h⟩ m hm
+      obtain ⟨g, -, hg, h2, h3, h4⟩ := h ∅ empty_mem_omega notMem_empty _ hn rfl m hm
+      have h5 : ∀ r, r ∈ (omega : V) → app g r = natRec (dbl m) (fun _ a => succ (dbl a)) r := fun r hr => by
+        refine omega_induction (P := fun r => app g r = natRec (dbl m) (fun _ a => succ (dbl a)) r) (by prove_def) ?_ (fun r hr ih => ?_) hr
+        · rw [natRec_empty (H := fun _ a => succ (dbl a)) (by prove_def)]
+          exact (h2 _ (dbl_mem hm) (app_lam (F := fun k => dbl k) hm).symm).symm
+        · rw [natRec_succ (H := fun _ a => succ (dbl a)) (by prove_def) hr, ← ih]
+          have h6 := hg.app_mem hr
+          exact (h3 r hr _ (succ_mem_omega hr) rfl _ h6 rfl _ (dbl_mem h6) (app_lam (F := fun k => dbl k) h6).symm _ (succ_mem_omega (dbl_mem h6)) rfl).symm
+      have h6 := h4 _ (hg.app_mem hn) rfl _ ((mem_Rl.1 hy).app_mem (hg.app_mem hn)) rfl
+      rw [← h6, h5 _ hn]
+    · intro h
+      refine ⟨_, hv _ (mem_Rl.2 isFunc_dbl), rfl, fun o _ ho n _ hn' m hm => ?_⟩
+      obtain rfl : o = ∅ := SetModel.ext fun t => iff_of_false (ho t) (notMem_empty t)
+      subst hn'
+      refine ⟨_, hv _ (mem_Rl.2 (hq' m hm)), hq' m hm, ?_, ?_, ?_⟩
+      · rintro _ - rfl
+        rw [app_lam hm, app_lam empty_mem_omega, natRec_empty (H := fun _ a => succ (dbl a)) (by prove_def)]
+      · rintro r hr _ - rfl a ha h2 b - h3 _ - rfl
+        rw [app_lam hr] at h2
+        rw [app_lam ha] at h3
+        rw [app_lam (succ_mem_omega hr), natRec_succ (H := fun _ a => succ (dbl a)) (by prove_def) hr, ← h2, h3]
+      · rintro a - h2 _ - rfl
+        rw [app_lam hn] at h2
+        rw [h2, h m hm]
+  rw [h1]
+  have h2 : ∀ m, m ∈ (omega : V) → app (sc y (app z ∅)) m = app y (natRec (dbl m) (fun _ a => succ (dbl a)) (app z ∅)) := fun m hm =>
+    app_sc hn hm (hq m hm _ hn).1 (hq m hm _ hn).2
+  constructor
+  · exact fun h => Rl_ext hx (sc_mem hy hn) fun k hk => by rw [h k hk, h2 k hk]
+  · intro h m hm; rw [← h2 m hm, ← h]
+
+omit hx hy hz in
+/-- **The bounded form of truth of a real formula is truth** if all reals are in `v`. -/
+theorem realV_iff {E : V} : ∀ {n : ℕ} (φ : RF n) {c : Fin n → V}, (∀ i, c i ∈ Rl V) → (φ.realV v omega E c ↔ φ.Real E c)
+  | _, falsum, _, _ => Iff.rfl
+  | _, mem _, _, _ => Iff.rfl
+  | _, jn i j k, _, hc => jnV_iff hv (hc i) (hc j) (hc k)
+  | _, sec i j k, _, hc => secV_iff hv (hc i) (hc j) (hc k)
+  | _, val i j k, c, hc => by
+    refine Iff.trans (forall_empty (P := fun o => ∀ a, a ∈ (omega : V) → a = app (c j) o → ∀ b, b ∈ (omega : V) → b = app (c k) o → b = app (c i) a)) ?_
+    exact (forall_mem_eq (P := fun a => ∀ b, b ∈ (omega : V) → b = app (c k) ∅ → b = app (c i) a) (tg_mem (hc j))).trans ((forall_mem_eq (P := fun b => b = _) (tg_mem (hc k))).trans eq_comm)
+  | _, suc i j, c, hc => by
+    refine Iff.trans (forall_empty (P := fun o => ∀ a, a ∈ (omega : V) → a = app (c i) o → ∀ b, b ∈ (omega : V) → b = app (c j) o → b = succ a)) ?_
+    exact (forall_mem_eq (P := fun a => ∀ b, b ∈ (omega : V) → b = app (c j) ∅ → b = succ a) (tg_mem (hc i))).trans (forall_mem_eq (P := fun b => b = _) (tg_mem (hc j)))
+  | _, imp φ ψ, _, hc => imp_congr (realV_iff φ hc) (realV_iff ψ hc)
+  | _, all φ, c, hc => by
+    have h : ∀ y, y ∈ Rl V → ∀ i, (Fin.snoc c y : Fin _ → V) i ∈ Rl V := fun y hy => Fin.lastCases (by simpa using hy) fun i => by simpa using hc i
+    exact ⟨fun h1 y hy => (realV_iff φ (h y hy)).1 (h1 y (hv y hy) (mem_Rl.1 hy)), fun h1 y _ hy => (realV_iff φ (h y (mem_Rl.2 hy))).2 (h1 y (mem_Rl.2 hy))⟩
+
+end RealV
+
+end RF
+
+section D0
+
+variable {n : ℕ} {f g h k l : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+/-- Proves goals `D0 P` for predicates with quantifiers that are bounded by variables, by matching their form without unfolding of definitions. -/
+macro "prove_d0r" : tactic => `(tactic| repeat' with_reducible first
+  | refine D0.isEmpty ?_
+  | refine D0.ball ?_ ?_
+  | refine D0.bex ?_ ?_
+  | refine D0.isFunc ?_ ?_ ?_
+  | refine D0.isSucc ?_ ?_
+  | refine D0.eqApp ?_ ?_ ?_
+  | refine D0.and ?_ ?_
+  | refine D0.imp ?_ ?_
+  | refine D0.eq ?_ ?_
+  | (show Vr _; with_unfolding_all exact ⟨_, fun _ _ => rfl⟩))
+
+theorem D0.dblV (hf : Vr f) (hg : Vr g) : D0 fun A c => RF.DblV (f A c) (g A c) := by
+  obtain ⟨i, hf⟩ := hf; obtain ⟨j, hg⟩ := hg
+  simp only [hf, hg, RF.DblV]
+  prove_d0r
+
+theorem D0.jnV (hf : Vr f) (hg : Vr g) (hh : Vr h) (hk : Vr k) (hl : Vr l) : D0 fun A c => RF.JnV (f A c) (g A c) (h A c) (k A c) (l A c) := by
+  obtain ⟨i₁, hf⟩ := hf; obtain ⟨i₂, hg⟩ := hg; obtain ⟨i₃, hh⟩ := hh; obtain ⟨i₄, hk⟩ := hk; obtain ⟨i₅, hl⟩ := hl
+  simp only [hf, hg, hh, hk, hl, RF.JnV]
+  refine .bex ⟨_, fun _ _ => rfl⟩ (.and (.dblV ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) ?_)
+  prove_d0r
+
+theorem D0.secV (hf : Vr f) (hg : Vr g) (hh : Vr h) (hk : Vr k) (hl : Vr l) : D0 fun A c => RF.SecV (f A c) (g A c) (h A c) (k A c) (l A c) := by
+  obtain ⟨i₁, hf⟩ := hf; obtain ⟨i₂, hg⟩ := hg; obtain ⟨i₃, hh⟩ := hh; obtain ⟨i₄, hk⟩ := hk; obtain ⟨i₅, hl⟩ := hl
+  simp only [hf, hg, hh, hk, hl, RF.SecV]
+  refine .bex ⟨_, fun _ _ => rfl⟩ (.and (.dblV ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) ?_)
+  prove_d0r
+
+/-- The bounded form of truth of a real formula is given by one `Δ₀` formula in all models. -/
+theorem D0.realV : ∀ {n : ℕ} (φ : RF n) {m : ℕ} {f g h : ∀ A : ZModel.{u}, (Fin m → A) → A} {t : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A}, Vr f → Vr g → Vr h → (∀ i, Vr (t i)) →
+    D0 fun A c => φ.realV (f A c) (g A c) (h A c) fun i => t i A c
+  | _, .falsum, _, _, _, _, _, _, _, _, _ => ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩
+  | _, .mem i, _, _, _, _, _, _, _, hh, ht => .mem (ht i) hh
+  | _, .jn i j k, _, _, _, _, _, hf, hg, _, ht => .jnV hf hg (ht i) (ht j) (ht k)
+  | _, .sec i j k, _, _, _, _, _, hf, hg, _, ht => .secV hf hg (ht i) (ht j) (ht k)
+  | _, .val i j k, _, _, _, _, _, _, hg, _, ht => by
+    obtain ⟨i₁, hg⟩ := hg; obtain ⟨i₂, h2⟩ := ht i; obtain ⟨i₃, h3⟩ := ht j; obtain ⟨i₄, h4⟩ := ht k
+    simp only [hg, h2, h3, h4, RF.realV]
+    prove_d0r
+  | _, .suc i j, _, _, _, _, _, _, hg, _, ht => by
+    obtain ⟨i₁, hg⟩ := hg; obtain ⟨i₂, h2⟩ := ht i; obtain ⟨i₃, h3⟩ := ht j
+    simp only [hg, h2, h3, RF.realV]
+    prove_d0r
+  | _, .imp φ ψ, _, _, _, _, _, hf, hg, hh, ht => (D0.realV φ hf hg hh ht).imp (D0.realV ψ hf hg hh ht)
+  | n, .all φ, m, f, g, h, t, hf, hg, hh, ht => by
+    refine D0.ball (P := fun A c y => IsFunc y (g A c) (g A c) → φ.realV (f A c) (g A c) (h A c) (Fin.snoc (fun i => t i A c) y)) hf
+      (.imp (.isFunc ⟨_, fun _ _ => rfl⟩ hg.init hg.init) ?_)
+    refine (D0.realV φ (t := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A) (fun i A c => t i A (Fin.init c)) fun _ c => c (Fin.last m)) hf.init hg.init hh.init
+      (Fin.lastCases (by simpa using ⟨_, fun _ _ => rfl⟩) fun i => by simpa using (ht i).init)).congr fun A c => iff_of_eq (congrArg _ (funext fun i => ?_))
+    refine Fin.lastCases ?_ (fun i => ?_) i <;> simp
+
+end D0
+
+/-- The bounded form at a limit level of the hierarchy is truth. -/
+theorem RF.realV_Vs {V : Type u} [L.Structure V] [IsZF V] {γ : V} (hγ : IsLim γ) (hω : (omega : V) ∈ γ) {E : V} {n : ℕ} (φ : RF n) {c : Fin n → V} (hc : ∀ i, c i ∈ Rl V) :
+    φ.realV (Vs γ) omega E c ↔ φ.Real E c :=
+  φ.realV_iff (fun _ hy => isTrans_mem_Vs hγ (mem_Rl.1 hy).1 (prod_mem_Vs hγ (ord_mem_Vs hγ hω) (ord_mem_Vs hγ hω))) hc
+
+/-! ### Set theory over a relation on the reals -/
+
+namespace RF
+
+/-- The index of a variable. -/
+def tix {n : ℕ} : L.Term (Empty ⊕ Fin n) → Fin n
+  | .var (.inr i) => i
+  | .var (.inl e) => e.elim
+  | .func f _ => nomatch f
+
+theorem tv_eq {V : Type u} [L.Structure V] {n : ℕ} : ∀ (t : L.Term (Empty ⊕ Fin n)) (c : Fin n → V), tv t c = c (tix t)
+  | .var (.inr _), _ => rfl
+  | .var (.inl e), _ => e.elim
+  | .func f _, _ => nomatch f
+
+/-- The pair of `x_i` and `x_j` is in `E`. -/
+def eps {n : ℕ} (i j : Fin n) : RF n := imp (all (imp (jn (Fin.last n) i.castSucc j.castSucc) (imp (mem (Fin.last n)) falsum))) falsum
+
+/-- The same `x` have the pair with `x_i` and the pair with `x_j` in `E`. -/
+def eqv {n : ℕ} (i j : Fin n) : RF n :=
+  all (imp (imp (imp (eps (Fin.last n) i.castSucc) (eps (Fin.last n) j.castSucc)) (imp (imp (eps (Fin.last n) j.castSucc) (eps (Fin.last n) i.castSucc)) falsum)) falsum)
+
+/-- The translation of formulas of set theory: the relation `jn x y ∈ E` in place of `x ∈ y`, and having the same elements for this relation in place of equality. -/
+def tr : ∀ {n : ℕ}, L.BoundedFormula Empty n → RF n
+  | _, .falsum => falsum
+  | _, .equal s t => eqv (tix s) (tix t)
+  | _, .rel .mem ts => eps (tix (ts 0)) (tix (ts 1))
+  | _, .imp φ ψ => imp (tr φ) (tr ψ)
+  | _, .all φ => all (tr φ)
+
+section Real
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {E : V}
+
+theorem real_eps {c : Fin n → V} (hc : ∀ i, c i ∈ Rl V) {i j : Fin n} : (eps i j).Real E c ↔ SetModel.jn (c i) (c j) ∈ E := by
+  have h : (eps i j).Real E c ↔ ∃ y, y ∈ Rl V ∧ (evn y = c i ∧ odd y = c j) ∧ y ∈ E := by
+    simp only [eps, Real, Fin.snoc_last, Fin.snoc_castSucc]
+    constructor
+    · intro h; by_contra h1; exact h fun y hy h2 h3 => h1 ⟨y, hy, h2, h3⟩
+    · rintro ⟨y, hy, h2, h3⟩ h; exact h y hy h2 h3
+  rw [h]
+  constructor
+  · rintro ⟨y, hy, ⟨h1, h2⟩, h3⟩; rwa [← h1, ← h2, jn_evn_odd hy]
+  · exact fun h => ⟨_, jn_mem (hc i) (hc j), ⟨evn_jn (hc i) (hc j), odd_jn (hc i) (hc j)⟩, h⟩
+
+theorem real_eqv {c : Fin n → V} (hc : ∀ i, c i ∈ Rl V) {i j : Fin n} : (eqv i j).Real E c ↔ ∀ y, y ∈ Rl V → (SetModel.jn y (c i) ∈ E ↔ SetModel.jn y (c j) ∈ E) := by
+  refine forall_congr' fun y => imp_congr_right fun hy => ?_
+  have h : ∀ i, (Fin.snoc c y : Fin (n + 1) → V) i ∈ Rl V := Fin.lastCases (by simpa using hy) fun i => by simpa using hc i
+  have h1 : ∀ i : Fin n, (eps (Fin.last n) i.castSucc).Real E (Fin.snoc c y) ↔ SetModel.jn y (c i) ∈ E := fun i => (real_eps h).trans (by simp)
+  simp only [Real, h1]
+  tauto
+
+/-- **Truth of a translated formula is truth in a transitive set** that is an image of the reals under a map that carries the relation `jn x y ∈ E` to membership. -/
+theorem real_tr {N : V} (hN : IsTrans N) {g : V → V} (hg : ∀ x, x ∈ Rl V → g x ∈ N) (hg' : ∀ y, y ∈ N → ∃ x, x ∈ Rl V ∧ g x = y)
+    (hE : ∀ x y, x ∈ Rl V → y ∈ Rl V → (SetModel.jn x y ∈ E ↔ g x ∈ g y)) : ∀ {n : ℕ} (φ : L.BoundedFormula Empty n) {c : Fin n → V}, (∀ i, c i ∈ Rl V) →
+    ((tr φ).Real E c ↔ RIn N φ fun i => g (c i))
+  | _, .falsum, _, _ => Iff.rfl
+  | _, .equal s t, c, hc => by
+    refine (real_eqv hc).trans (Iff.trans ?_ (show _ ↔ tv s (fun i => g (c i)) = tv t fun i => g (c i) by rw [tv_eq, tv_eq]))
+    constructor
+    · intro h
+      refine SetModel.ext fun z => ⟨fun hz => ?_, fun hz => ?_⟩
+      · obtain ⟨x, hx, rfl⟩ := hg' z (hN _ (hg _ (hc _)) z hz)
+        exact (hE x _ hx (hc _)).1 ((h x hx).1 ((hE x _ hx (hc _)).2 hz))
+      · obtain ⟨x, hx, rfl⟩ := hg' z (hN _ (hg _ (hc _)) z hz)
+        exact (hE x _ hx (hc _)).1 ((h x hx).2 ((hE x _ hx (hc _)).2 hz))
+    · intro h y hy
+      rw [hE y _ hy (hc _), hE y _ hy (hc _), h]
+  | _, .rel .mem ts, c, hc => by
+    refine (real_eps hc).trans ((hE _ _ (hc _) (hc _)).trans ?_)
+    change _ ↔ tv (ts 0) (fun i => g (c i)) ∈ tv (ts 1) fun i => g (c i)
+    rw [tv_eq, tv_eq]
+  | _, .imp φ ψ, _, hc => imp_congr (real_tr hN hg hg' hE φ hc) (real_tr hN hg hg' hE ψ hc)
+  | _, .all φ, c, hc => by
+    have h : ∀ y, y ∈ Rl V → ((tr φ).Real E (Fin.snoc c y) ↔ RIn N φ (Fin.snoc (fun i => g (c i)) (g y))) := fun y hy =>
+      (real_tr hN hg hg' hE φ (Fin.lastCases (by simpa using hy) fun i => by simpa using hc i)).trans (iff_of_eq (congrArg _ (funext fun i =>
+        Fin.lastCases (by simp) (fun i => by simp) i)))
+    constructor
+    · intro h1 z hz
+      obtain ⟨x, hx, rfl⟩ := hg' z hz
+      exact (h x hx).1 (h1 x hx)
+    · exact fun h1 y hy => (h y hy).2 (h1 _ (hg y hy))
+
+end Real
+
+end RF
 
 end SetModel
