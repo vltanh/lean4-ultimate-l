@@ -1,6 +1,7 @@
 module
 
-public import UltimateL.Basic.Determinacy.RepresentedOrdinals
+public import UltimateL.Basic.Determinacy.ExistsPartitionCardinals
+public import UltimateL.Basic.Determinacy.NotExists
 public import UltimateL.Basic.Determinacy.MeasureCoding
 
 /-!
@@ -20,6 +21,10 @@ the digits of `z`, as codes of pairs of numbers.
   real (`AD.exists_ranks`).
 * `AD.not_forall_clsP`: there is no assignment of sets `σ(d)` with sets `G` to the reals `d` that depends only on the degree of `d` and has every ultrafilter in `σ(d)` on a cone. Otherwise the
   elements of `κ` of the runs define a tower of ultrafilters, by the cone filter, that is countably complete and has a descending sequence of represented ordinals.
+* `IsHomTr l ρ S ν`: `S` is a homogeneous tree on `ω × ρ`, by the total system `ν` of ultrafilters that are closed under intersections of fewer than `l` sets. `AD.exists_isHomTr`: the operator
+  `nexR D` gives such a tree for every system with values in an image of the reals.
+* `AD.exists_isHomTr_compl`, `AD.exists_isHomTr_proj`: the complement of the projection of a tree on `ω × κ`, and the projection itself, are projections of homogeneous trees on ordinals below `Θ`.
+  `AD.exists_isHomTr_of_isNormed`: both statements for the normed ordinals of a good class.
 
 ## References
 
@@ -742,5 +747,108 @@ theorem AD.exists_sys_of_tree {θ : V} (h : AD V) (hdc : DC V) (hθ : IsTheta θ
     refine h1 (h.exists_clsP hθ hκ hω hl hκl (hdc _) hT (hE d hd) (fun U => ?_) hx h2)
     rw [mem_repl]
     exact exists_congr fun e => and_congr_right fun he => by rw [app_lam he, eq_comm]
+
+/-! ### Homogeneous trees -/
+
+/-- `S` is a homogeneous tree on `ω × ρ`: the total system `ν` with support `ρ` consists of ultrafilters that are closed under intersections of fewer than `l` sets and contain the sections of `S`,
+and it defines the projection of `S`. -/
+structure IsHomTr (l ρ S ν : V) : Prop where
+  tree : IsTreeOn S ρ
+  sys : IsSys ρ ν
+  total : dom ν = FinSeq omega
+  large : ∀ s, s ∈ FinSeq (omega : V) → secT ρ S s ∈ app ν s
+  complete : ∀ s, s ∈ FinSeq (omega : V) → ∀ I F, SizeLt I l → (∀ i, i ∈ I → app F i ∈ app ν s) → sep (FinSeq ρ) (fun a => ∀ i, i ∈ I → a ∈ app F i) ∈ app ν s
+  proj_eq : proj S ρ = SS ν
+
+section Homogeneous
+
+variable {θ l U Z D ν μ Y : V}
+
+/-- Every ordinal below `l` is below the ordinal that is represented by the constant function with this value. -/
+theorem IsUlp.subset_jO (h : IsUlp Z l U) : l ⊆ jO Z l U := fun α hα => by
+  have hc : ∀ {α}, α ∈ l → lam Z (fun _ => α) ∈ funcs Z l := fun hα => mem_funcs.2 ((isFn_lam _).isFunc fun u hu => by rwa [app_lam hu])
+  have h1 : α ∈ l → α ⊆ ur Z l U (lam Z fun _ => α) := IsOrd.induction (P := fun α => α ∈ l → α ⊆ ur Z l U (lam Z fun _ => α)) (fun α _ ih hα β hβ => by
+    have hβl := h.ord.trans hβ hα
+    have h2 : ur Z l U (lam Z fun _ => β) ∈ ur Z l U (lam Z fun _ => α) := (h.ur_mem_iff (hc hβl) (hc hα)).2 (h.ult.sep_of h.ult.top_mem (by prove_def) fun u hu => by
+      rwa [app_lam hu, app_lam hu])
+    exact (h.ord.mem hβl).mem_of_subset_of_mem (h.isOrd_ur (hc hα)) (ih β hβ hβl) h2) (h.ord.mem hα) (by prove_def)
+  exact (h.ord.mem hα).mem_of_subset_of_mem h.isOrd_jO (h1 hα) (h.ur_mem_jO (hc hα))
+
+/-- **Homogeneous trees for complements of projections.** Let the system `ν` with support `κ` have its values in a set of ultrafilters that is an image of the reals, and let `D` be a tree of pairs
+of finite sequences. The set of the reals `x` for which there is no `y` in the set of `ν` with `(x, y)` in the closed relation of `D` is the projection of a homogeneous tree on an ordinal below `Θ`,
+with ultrafilters that are closed under intersections of `μ` sets, for any `μ < Θ`. -/
+theorem AD.exists_isHomTr (h : AD V) (hdc : DC V) (hθ : IsTheta θ) (hκ : κ ∈ θ) (hω : omega ⊆ κ) (hν : IsSys κ ν) (hY : IsImR Y) (hνY : ∀ u, u ∈ dom ν → app ν u ∈ Y)
+    (hYU : ∀ U, U ∈ Y → IsUltOn (FinSeq κ) U) (hD : IsPairTree D) (hμ : μ ∈ θ) :
+    ∃ l ρ S ν', (l ∈ θ ∧ μ ∈ l ∧ ρ ∈ θ ∧ omega ⊆ ρ) ∧ IsHomTr l ρ S ν' ∧ SS ν' = nexR D (SS ν) := by
+  obtain ⟨l, hl, hm, hpc, -⟩ := h.exists_isPC hθ (hθ.isOrd.union_mem hκ hμ)
+  have hκO := hθ.isOrd.mem hκ
+  have hlO := hpc.smallCard.isOrd
+  have hκl : κ ∈ l := hκO.mem_of_subset_of_mem hlO (fun z hz => mem_union.2 (.inl hz)) hm
+  have hμl : μ ∈ l := (hθ.isOrd.mem hμ).mem_of_subset_of_mem hlO (fun z hz => mem_union.2 (.inr hz)) hm
+  have hN := h.nexHyp hdc hpc hν hω hκl hνY
+  have hul : ∀ U, U ∈ Y → IsUlp (FinSeq κ) l U := fun U hU => h.isUlp (hYU U hU) hlO (hdc _)
+  have h0 : (∅ : V) ∈ l := hlO.trans empty_mem_omega hpc.2.1
+  refine ⟨l, jS (FinSeq κ) l Y, ms κ l (jS (FinSeq κ) l Y) D ν, nex κ l (jS (FinSeq κ) l Y) D ν, ⟨hl, hμl, jS_mem_theta hθ hY (h.isImR_funcs_FinSeq hθ hκ hl ⟨_, h0⟩) hul, fun z hz => ?_⟩, ?_, ?_⟩
+  · obtain ⟨U, hU⟩ := hY.nonempty
+    exact mem_jS.2 ⟨U, hU, (hul U hU).subset_jO z (hlO.trans hz hpc.2.1)⟩
+  · exact ⟨hN.isTreeOn_ms, hN.isSys, dom_nex, fun s hs => hN.ms_mem hs, fun s hs I F hI hF => hN.complete hs hI (by prove_def) hF, by
+      rw [h.proj_ms hdc hθ hκ hN hD, h.SS_nex hdc hθ hκ hN hD]⟩
+  · exact h.SS_nex hdc hθ hκ hN hD
+
+theorem isPairTree_fdT : IsPairTree (fdT (V := V)) := fun s w hsw k hk => by
+  obtain ⟨hw, rfl⟩ := opair_mem_fdT.1 hsw
+  exact opair_mem_fdT.2 ⟨(rst_mem_FinSeq hw (mem_succ.2 (.inl hk))).1, (fds_rst_seq hw ((isOrd_of_mem_omega (mem_FinSeq_dom hw).1).1 k hk)).symm⟩
+
+/-- **The complement of the projection of a tree on `ω × κ` is the projection of a homogeneous tree** on an ordinal below `Θ`, under AD and dependent choice, if the ultrafilters on `FinSeq κ` form an
+image of the reals. The ultrafilters are closed under intersections of `μ` sets, for any given `μ < Θ`. -/
+theorem AD.exists_isHomTr_compl (h : AD V) (hdc : DC V) (hθ : IsTheta θ) (hκ : κ ∈ θ) (hω : omega ⊆ κ) (hI : IsImR (Ults (FinSeq κ))) (hT : IsTreeOn T κ) (hμ : μ ∈ θ) :
+    ∃ l ρ S ν, (l ∈ θ ∧ μ ∈ l ∧ ρ ∈ θ ∧ omega ⊆ ρ) ∧ IsHomTr l ρ S ν ∧ SS ν = Rl V \ proj T κ := by
+  obtain ⟨ν, hν, h1⟩ := h.exists_sys_of_tree hdc hθ hκ hω hI hT
+  obtain ⟨l, ρ, S, ν', h2, h3, h4⟩ := h.exists_isHomTr hdc hθ hκ hω hν hI (fun u hu => mem_Ults.2 (hν.ult u hu).1) (fun U hU => mem_Ults.1 hU) isPairTree_fdT hμ
+  refine ⟨l, ρ, S, ν', h2, h3, h4.trans (SetModel.ext fun x => ?_)⟩
+  rw [mem_nexR, mem_sdiff, h1]
+  refine and_congr_right fun hx => not_congr (exists_congr fun z => and_congr_right fun hz => ?_)
+  exact forall_mem_fdT_iff hx (mem_SS.1 hz).1
+
+/-- **The projection of a tree on `ω × κ` is the projection of a homogeneous tree** on an ordinal below `Θ`, under the same hypotheses. -/
+theorem AD.exists_isHomTr_proj (h : AD V) (hdc : DC V) (hθ : IsTheta θ) (hκ : κ ∈ θ) (hω : omega ⊆ κ) (hI : IsImR (Ults (FinSeq κ))) (hT : IsTreeOn T κ) (hμ : μ ∈ θ) :
+    ∃ l ρ S ν, (l ∈ θ ∧ μ ∈ l ∧ ρ ∈ θ ∧ omega ⊆ ρ) ∧ IsHomTr l ρ S ν ∧ SS ν = proj T κ := by
+  obtain ⟨l₀, ρ, S₀, ν, ⟨-, -, hρ, hρω⟩, hh, h1⟩ := h.exists_isHomTr_compl hdc hθ hκ hω hI hT hμ
+  have hm : ∀ {s u : V}, opair s u ∈ sep (prod (FinSeq omega) (FinSeq omega)) (fun p => pfst p = psnd p) ↔ (s ∈ FinSeq (omega : V) ∧ u ∈ FinSeq (omega : V)) ∧ s = u := fun {s u} => by
+    rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+  obtain ⟨l, ρ', S, ν', h2, h3, h4⟩ := h.exists_isHomTr (Y := repl (FinSeq omega) (app ν)) (D := sep (prod (FinSeq omega) (FinSeq omega)) fun p => pfst p = psnd p) hdc hθ hρ hρω hh.sys
+    (isImR_omega.FinSeq.image (F := app ν) (fun s hs => (mem_repl).2 ⟨s, hs, rfl⟩) fun U hU => by
+      obtain ⟨s, hs, rfl⟩ := (mem_repl).1 hU
+      exact ⟨s, hs, rfl⟩)
+    (fun u hu => (mem_repl).2 ⟨u, hh.total ▸ hu, rfl⟩) (fun U hU => by
+      obtain ⟨s, hs, rfl⟩ := (mem_repl).1 hU
+      exact (hh.sys.ult s (hh.total.symm ▸ hs)).1) (fun s u hsu k hk => by
+      obtain ⟨⟨h5, -⟩, rfl⟩ := hm.1 hsu
+      have h6 := (rst_mem_FinSeq h5 (mem_succ.2 (.inl hk))).1
+      exact hm.2 ⟨⟨h6, h6⟩, rfl⟩) hμ
+  refine ⟨l, ρ', S, ν', h2, h3, h4.trans (SetModel.ext fun x => ?_)⟩
+  rw [mem_nexR, h1]
+  constructor
+  · rintro ⟨hx, h5⟩
+    by_contra h6
+    exact h5 ⟨x, mem_sdiff.2 ⟨hx, h6⟩, fun m hm' => hm.2 ⟨⟨(mem_Rl.1 hx).rst_mem_FinSeq hm', (mem_Rl.1 hx).rst_mem_FinSeq hm'⟩, rfl⟩⟩
+  · intro hx
+    refine ⟨mem_Rl.2 (mem_proj.1 hx).1, fun ⟨y, hy, h5⟩ => ?_⟩
+    obtain ⟨hy, h6⟩ := mem_sdiff.1 hy
+    refine h6 ?_
+    rwa [← (mem_proj.1 hx).1.eq_of_rst (mem_Rl.1 hy) fun m hm' => (hm.1 (h5 m hm')).2]
+
+variable {𝒟 : V → Prop}
+
+/-- **Homogeneous trees for projections of trees on normed ordinals.** Let `𝒟` be a good class and `κ` a `𝒟`-normed ordinal. Under AD and dependent choice, the projection of a tree on `ω × κ` and its
+complement are projections of homogeneous trees on ordinals below `Θ`, with ultrafilters that are closed under intersections of `μ` sets, for any given `μ < Θ`. -/
+theorem AD.exists_isHomTr_of_isNormed (h : AD V) (hdc : DC V) (h𝒟 : IsGood 𝒟) (hκ : IsNormed 𝒟 κ) (hθ : IsTheta θ) (hT : IsTreeOn T κ) (hμ : μ ∈ θ) :
+    (∃ l ρ S ν, (l ∈ θ ∧ μ ∈ l ∧ ρ ∈ θ ∧ omega ⊆ ρ) ∧ IsHomTr l ρ S ν ∧ SS ν = proj T κ) ∧
+      ∃ l ρ S ν, (l ∈ θ ∧ μ ∈ l ∧ ρ ∈ θ ∧ omega ⊆ ρ) ∧ IsHomTr l ρ S ν ∧ SS ν = Rl V \ proj T κ :=
+  have hκθ := hθ.mem_of_isImR hκ.isOrd hκ.isImR
+  have hI := h.isImR_ult_FinSeq h𝒟 hκ
+  ⟨h.exists_isHomTr_proj hdc hθ hκθ hκ.1 hI hT hμ, h.exists_isHomTr_compl hdc hθ hκθ hκ.1 hI hT hμ⟩
+
+end Homogeneous
 
 end SetModel
