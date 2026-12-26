@@ -1,7 +1,6 @@
 module
 
-public import UltimateL.Basic.Determinacy.RealCodes
-public import UltimateL.Basic.SetTheory.UniformTerms
+public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
 
 /-!
 # The coding lemma
@@ -13,6 +12,7 @@ Universal sets of reals relative to two predicates, the recursion theorem, and t
 * `recursion`: the recursion theorem. For each `d` there is a code `e` with `Uc A C e = Uc A C (cf d e)`, the same for all `A` and `C`.
 * `fib X π β`, `abv X π β`: the reals of `X` at which `π` has the value `β`, and the reals outside `X` or with a value above `β`. `cds l π e`: the set of the `β ∈ l` for which the set with the
   code `e` relative to `fib X π β` and `abv X π β` is not empty.
+* `exists_code_of_cdet`: the coding lemma for an abstract family of predicates. It needs the determinacy of one game only, with the payoff `cdPay`.
 
 One formula defines each of these operations in all models of ZF. An end embedding between models of ZF with the same reals preserves them (`EndEmb.map_Un`, `EndEmb.map_Uc`, `EndEmb.map_cds`).
 
@@ -244,6 +244,118 @@ theorem cds_subset (l π e : V) : cds l π e ⊆ l := fun _ h => ((mem_sep).1 h)
 
 end Defs
 
+/-! ### The abstract coding lemma -/
+
+section Abstract
+
+variable {V : Type u} [L.Structure V] [IsZF V]
+
+/-- The code `e` is good: for all `i ∈ I`, the set with the code `e` relative to `A_i` and `C_i` is a subset of `B_i`. -/
+def CdG (I A C B e : V) : Prop := e ∈ Rl V ∧ ∀ i, i ∈ I → Uc (app A i) (app C i) e ⊆ app B i
+
+@[defn] protected theorem DP.cdG {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
+    DP fun c => CdG (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.CdG; prove_def
+
+/-- The code `e` fails at `i ∈ J`: the set with the code `e` relative to `A_i` and `C_i` does not meet `T_i`. -/
+def CdF (J A C T e i : V) : Prop := i ∈ J ∧ ∀ p, p ∈ Uc (app A i) (app C i) e → p ∉ app T i
+
+@[defn] protected theorem DP.cdF {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DP fun c => CdF (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.CdF; prove_def
+
+/-- The payoff of the coding game. The first player has to play a good code. If the code of the second player is good as well, it has to fail at some `i` that is not above a failure of the
+code of the first player, in the order `R`. -/
+noncomputable def cdPay (I J R A C B T : V) : V := sep (Rl V) fun w =>
+  CdG I A C B (evn w) ∧ (CdG I A C B (odd w) → ∃ i, CdF J A C T (odd w) i ∧ ∀ j, CdF J A C T (evn w) j → opair j i ∉ R)
+
+@[defn] protected theorem DT.cdPay {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) : DT fun c => cdPay (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.cdPay; prove_def
+
+variable {I J R A C B T : V}
+
+theorem cdPay_subset (I J R A C B T : V) : cdPay I J R A C B T ⊆ Rl V := fun _ h => ((mem_sep).1 h).1
+
+theorem jn_mem_cdPay {x y : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) : jn x y ∈ cdPay I J R A C B T ↔
+    CdG I A C B x ∧ (CdG I A C B y → ∃ i, CdF J A C T y i ∧ ∀ j, CdF J A C T x j → opair j i ∉ R) := by
+  rw [cdPay, mem_sep, and_iff_right (jn_mem hx hy), evn_jn hx hy, odd_jn hx hy]
+
+/-- **The abstract coding lemma.** The sets `A_i`, `C_i`, `B_i` and `T_i` are given for the `i` in a set `I` with a well-founded total relation `R`, and `J ⊆ I`. If the coding game is
+determined, there is a code `e` such that for all `i ∈ I` the set with the code `e` relative to `A_i` and `C_i` is a subset of `B_i`, and for all `i ∈ J` it meets `T_i`. -/
+theorem exists_code_of_cdet (hdet : CDet (cdPay I J R A C B T)) (hJ : J ⊆ I) (hA : ∀ i, i ∈ I → app A i ⊆ Rl V)
+    (tri : ∀ i, i ∈ I → ∀ j, j ∈ I → opair i j ∈ R ∨ i = j ∨ opair j i ∈ R) (wf : ∀ S, S ⊆ I → (∃ i, i ∈ S) → ∃ i, i ∈ S ∧ ∀ j, j ∈ S → opair j i ∉ R)
+    (H1 : ∀ i j z, i ∈ I → j ∈ I → z ∈ app A i → z ∈ app C j → opair j i ∈ R ∨ Rl V ⊆ app B j)
+    (H2 : ∀ i j z, i ∈ J → j ∈ J → z ∈ app A i → opair j i ∈ R → z ∈ app C j)
+    (H3 : ∀ i, i ∈ J → ∃ x p, x ∈ app A i ∧ p ∈ app T i ∧ p ∈ Rl V ∧ ∀ j, j ∈ I → x ∈ app A j → p ∈ app B j) :
+    ∃ e, e ∈ Rl V ∧ (∀ i, i ∈ I → Uc (app A i) (app C i) e ⊆ app B i) ∧ ∀ i, i ∈ J → ∃ p, p ∈ Uc (app A i) (app C i) e ∧ p ∈ app T i := by
+  by_contra hcon
+  -- a good code has a least failure
+  have hfail : ∀ e, CdG I A C B e → ∃ i, CdF J A C T e i ∧ ∀ j, CdF J A C T e j → opair j i ∉ R := fun e he => by
+    have hm : ∀ i, i ∈ sep I (fun i => CdF J A C T e i) ↔ i ∈ I ∧ CdF J A C T e i := fun i => mem_sep
+    obtain ⟨i, hi, h1⟩ := wf (sep I fun i => CdF J A C T e i) (fun i hi => ((hm i).1 hi).1) (by
+      by_contra h
+      refine hcon ⟨e, he.1, he.2, fun i hi => ?_⟩
+      by_contra h1
+      exact h ⟨i, (hm i).2 ⟨hJ i hi, hi, fun p hp hpT => h1 ⟨p, hp, hpT⟩⟩⟩)
+    exact ⟨i, ((hm i).1 hi).2, fun j hj => h1 j ((hm j).2 ⟨hJ j hj.1, hj⟩)⟩
+  rcases hdet with ⟨d, hd, -, h⟩ | ⟨d, hd, -, h⟩
+  · -- the first player wins: the union of its codes, with one more point
+    have hg : ∀ y, y ∈ Rl V → CdG I A C B (cf d y) := fun y hy => ((jn_mem_cdPay (cf_mem hd hy) hy).1 (h y hy)).1
+    have he₁ : mk (num 0) d ∈ Rl V := mk_mem (num_mem_omega 0) hd
+    have hG₁ : CdG I A C B (mk (num 0) d) := ⟨he₁, fun i hi p hp => by
+      obtain ⟨y, hy, h1⟩ := (mem_Uc_mk_zero hd).1 hp
+      exact (hg y hy).2 i hi p h1⟩
+    obtain ⟨i₀, hi₀, hleast⟩ := hfail _ hG₁
+    have hF₀ : ∀ y, y ∈ Rl V → CdF J A C T (cf d y) i₀ := fun y hy => ⟨hi₀.1, fun p hp => hi₀.2 p ((mem_Uc_mk_zero hd).2 ⟨y, hy, hp⟩)⟩
+    obtain ⟨x, p, hx, hpT, hp, hpB⟩ := H3 i₀ hi₀.1
+    have hxR := hA i₀ (hJ i₀ hi₀.1) x hx
+    have hy : mk (num 3) (jn x (jn p (mk (num 0) d))) ∈ Rl V := mk_mem (num_mem_omega 3) (jn_mem hxR (jn_mem hp he₁))
+    have hU : ∀ {A C q : V}, q ∈ Uc A C (mk (num 3) (jn x (jn p (mk (num 0) d)))) ↔ (x ∈ A ∧ q = p) ∨ q ∈ Uc A C (mk (num 0) d) := mem_Uc_mk_three hxR hp he₁
+    generalize mk (num 3) (jn x (jn p (mk (num 0) d))) = y at hy hU
+    have hGy : CdG I A C B y := ⟨hy, fun j hj q hq => by
+      rcases hU.1 hq with ⟨h1, rfl⟩ | h1
+      · exact hpB j hj h1
+      · exact hG₁.2 j hj q h1⟩
+    obtain ⟨i, hi, h1⟩ := ((jn_mem_cdPay (cf_mem hd hy) hy).1 (h y hy)).2 hGy
+    have h2 : CdF J A C T (mk (num 0) d) i := ⟨hi.1, fun q hq => hi.2 q (hU.2 (.inr hq))⟩
+    rcases tri i₀ (hJ _ hi₀.1) i (hJ _ hi.1) with h3 | rfl | h3
+    · exact h1 i₀ (hF₀ y hy) h3
+    · exact hi.2 p (hU.2 (.inl ⟨hx, rfl⟩)) hpT
+    · exact hleast i h2 h3
+  · -- the second player wins: a code that refers to itself
+    have h2 : ∀ x, CdG I A C B x → CdG I A C B (cf d x) ∧ ∀ i, CdF J A C T (cf d x) i → ∃ j, CdF J A C T x j ∧ opair j i ∈ R := fun x hx => by
+      have h1 := mt (jn_mem_cdPay hx.1 (cf_mem hd hx.1)).2 (h x hx.1)
+      rw [and_iff_right hx, Classical.not_imp] at h1
+      refine ⟨h1.1, fun i hi => ?_⟩
+      by_contra h3
+      exact h1.2 ⟨i, hi, fun j hj hji => h3 ⟨j, hj, hji⟩⟩
+    have he : mk (num 1) d ∈ Rl V := mk_mem (num_mem_omega 1) hd
+    have hU : ∀ {A C q : V}, q ∈ Uc A C (mk (num 1) d) ↔ ∃ z, z ∈ A ∧ q ∈ Uc A C (cf d (mk (num 2) (jn (mk (num 1) d) z))) := mem_Uc_mk_one hd
+    generalize mk (num 1) d = e at he hU
+    have hh : ∀ {z}, z ∈ Rl V → mk (num 2) (jn e z) ∈ Rl V := fun hz => mk_mem (num_mem_omega 2) (jn_mem he hz)
+    have hUh : ∀ {A C q z : V}, z ∈ Rl V → (q ∈ Uc A C (mk (num 2) (jn e z)) ↔ z ∈ C ∧ q ∈ Uc A C e) := fun hz => mem_Uc_mk_two he hz
+    have hG : CdG I A C B e := by
+      by_contra hne
+      have hm : ∀ i, i ∈ sep I (fun i => ¬ Uc (app A i) (app C i) e ⊆ app B i) ↔ i ∈ I ∧ ¬ Uc (app A i) (app C i) e ⊆ app B i := fun i => mem_sep
+      obtain ⟨i₀, hi₀, hleast⟩ := wf (sep I fun i => ¬ Uc (app A i) (app C i) e ⊆ app B i) (fun i hi => ((hm i).1 hi).1) (by
+        by_contra h3
+        exact hne ⟨he, fun i hi => by_contra fun h4 => h3 ⟨i, (hm i).2 ⟨hi, h4⟩⟩⟩)
+      obtain ⟨hi₀I, h3⟩ := (hm i₀).1 hi₀
+      refine h3 fun q hq => ?_
+      obtain ⟨z, hz, hq⟩ := hU.1 hq
+      have hzR := hA i₀ hi₀I z hz
+      refine (h2 _ ⟨hh hzR, fun j hj p hp => ?_⟩).1.2 i₀ hi₀I q hq
+      obtain ⟨hzC, hp⟩ := (hUh hzR).1 hp
+      rcases H1 i₀ j z hi₀I hj hz hzC with h4 | h4
+      · by_contra h5
+        exact hleast j ((hm j).2 ⟨hj, fun h6 => h5 (h6 p hp)⟩) h4
+      · exact h4 p (Uc_subset _ _ _ p hp)
+    obtain ⟨i₀, hi₀, hleast⟩ := hfail e hG
+    obtain ⟨z, p, hz, -⟩ := H3 i₀ hi₀.1
+    have hzR := hA i₀ (hJ _ hi₀.1) z hz
+    obtain ⟨j, hj, hji⟩ := (h2 _ ⟨hh hzR, fun j hj p hp => hG.2 j hj p ((hUh hzR).1 hp).2⟩).2 i₀ ⟨hi₀.1, fun q hq => hi₀.2 q (hU.2 ⟨z, hz, hq⟩)⟩
+    exact hleast j ⟨hj.1, fun q hq => hj.2 q ((hUh hzR).2 ⟨H2 i₀ j z hi₀.1 hj.1 hz hji, hq⟩)⟩ hji
+
+end Abstract
+
 /-! ### Uniform definitions -/
 
 section Uniform
@@ -260,6 +372,15 @@ variable {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
 @[defnu] protected theorem UT.Un (hf : UT f) (hg : UT g) : UT fun A c => Un (f A c) (g A c) := by unfold SetModel.Un; prove_up
 
 @[defnu] protected theorem UT.Uc (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => Uc (f A c) (g A c) (h A c) := by unfold SetModel.Uc; prove_up
+
+@[defnu] protected theorem UP.cdG {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => CdG (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.CdG; prove_up
+
+@[defnu] protected theorem UP.cdF {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅)
+    (h₆ : UT f₆) : UP fun A c => CdF (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.CdF; prove_up
+
+@[defnu] protected theorem UT.cdPay {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅)
+    (h₆ : UT f₆) (h₇ : UT f₇) : UT fun A c => cdPay (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) (f₇ A c) := by unfold SetModel.cdPay; prove_up
 
 @[defnu] protected theorem UT.fib (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => fib (f A c) (g A c) (h A c) := by unfold SetModel.fib; prove_up
 
