@@ -8,9 +8,9 @@ public import UltimateL.Basic.Suslin.SmallTrees
 Let `S : SuslinTop V` be a largest class of Suslin sets, `δ = S.δ`, and let `R` be a tree on `ω × δ`.
 
 * `tsc_lsc`: the semiscale `tsc T l` of a tree is a scale: its norms are lower semicontinuous.
-* `scT R δ`: the tree of the sequences `⟨α⟩ ⌢ t`, where `t` is a sequence of elements of `α` in the tree `R`. If `δ` is regular and uncountable, it has the same projection as `R` (`proj_scT`),
-  because a branch of `R` is bounded below `δ`. The first value of the leftmost branch of `scT R δ` over `x` is the least `α` such that `x` is in the projection of the part of `R` below `α`.
-* `SuslinTop.exists_scale`: the scale of `scT R δ` on the projection of `R` has relations `x ≤ₘ y`, `x <ₘ y` that are Suslin, uniformly in `m`. Each relation is a union of length `δ` of the
+* `treeSc R δ`: the tree of the sequences `⟨α⟩ ⌢ t`, where `t` is a sequence of elements of `α` in the tree `R`. If `δ` is regular and uncountable, it has the same projection as `R` (`proj_treeSc`),
+  because a branch of `R` is bounded below `δ`. The first value of the leftmost branch of `treeSc R δ` over `x` is the least `α` such that `x` is in the projection of the part of `R` below `α`.
+* `SuslinTop.exists_scale`: the scale of `treeSc R δ` on the projection of `R` has relations `x ≤ₘ y`, `x <ₘ y` that are Suslin, uniformly in `m`. Each relation is a union of length `δ` of the
   corresponding relations for the parts of the tree below `γ < δ` (`tsc_le_iff_exists`), and these are Suslin and co-Suslin.
 
 ## References
@@ -84,17 +84,17 @@ theorem tsc_lsc {T l s x m : V} (hl : IsOrd l) (hm : m ∈ (omega : V)) (hs : Is
 section ScT
 
 /-- The tree of the sequences `⟨α⟩ ⌢ t`, `t` a sequence of elements of `α` in the tree `R`. -/
-noncomputable def scT (R δ : V) : V := iniTree δ fun k s t => (∀ i, i ∈ k → app t (succ i) ∈ app t ∅) ∧ opair (rst s k) (lam k fun i => app t (succ i)) ∈ R
+noncomputable def treeSc (R δ : V) : V := iniTree δ fun k s t => (∀ i, i ∈ k → app t (succ i) ∈ app t ∅) ∧ opair (rst s k) (lam k fun i => app t (succ i)) ∈ R
 
-@[defn] protected theorem DT.scT {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => scT (f c) (g c) := by unfold SetModel.scT; prove_def
+@[defn] protected theorem DT.treeSc {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => treeSc (f c) (g c) := by unfold SetModel.treeSc; prove_def
 
 variable {R δ γ m x y : V}
 
-theorem isTreeOn_scT : IsTreeOn (scT R δ) δ := isTreeOn_iniTree (by prove_def)
+theorem isTreeOn_treeSc : IsTreeOn (treeSc R δ) δ := isTreeOn_iniTree (by prove_def)
 
-theorem mem_proj_scT : x ∈ proj (scT R δ) δ ↔ IsFunc x omega omega ∧ ∃ b, IsFunc b omega δ ∧ (∀ i, i ∈ (omega : V) → app b (succ i) ∈ app b ∅) ∧
+theorem mem_proj_treeSc : x ∈ proj (treeSc R δ) δ ↔ IsFunc x omega omega ∧ ∃ b, IsFunc b omega δ ∧ (∀ i, i ∈ (omega : V) → app b (succ i) ∈ app b ∅) ∧
     ∀ k, k ∈ (omega : V) → opair (rst x k) (lam k fun i => app b (succ i)) ∈ R := by
-  rw [scT, mem_proj_iniTree_iff (by prove_def)]
+  rw [treeSc, mem_proj_iniTree_iff (by prove_def)]
   refine and_congr_right fun hx => exists_congr fun b => and_congr_right fun hb => ?_
   have h0 : ∀ {k : V}, k ∈ (omega : V) → ∅ ∈ succ k := fun hk => empty_mem_succ hk
   have h1 : ∀ {k : V}, k ∈ (omega : V) → ∀ {j}, j ∈ succ k → app (rst b (succ k)) j = app b j := fun hk j hj => hb.app_rst (mem_omega_subset (succ_mem_omega hk)) hj
@@ -116,8 +116,8 @@ theorem mem_proj_scT : x ∈ proj (scT R δ) δ ↔ IsFunc x omega omega ∧ ∃
     · rw [rst_rst fun z hz => mem_succ.2 (.inl hz), h3 hk]; exact h5 k hk
 
 /-- **The tree with bounds has the same projection**, for a regular uncountable `δ`. -/
-theorem proj_scT (hδ : IsReg δ) (hω : omega ∈ δ) : proj (scT R δ) δ = proj R δ := SetModel.ext fun x => by
-  rw [mem_proj_scT, mem_proj]
+theorem proj_treeSc (hδ : IsReg δ) (hω : omega ∈ δ) : proj (treeSc R δ) δ = proj R δ := SetModel.ext fun x => by
+  rw [mem_proj_treeSc, mem_proj]
   refine and_congr_right fun hx => ⟨?_, ?_⟩
   · rintro ⟨b, hb, -, h1⟩
     have h2 : IsFunc (lam omega fun i => app b (succ i)) omega δ := (isFn_lam _).isFunc fun i hi => by rw [app_lam hi]; exact hb.app_mem (succ_mem_omega hi)
@@ -143,10 +143,10 @@ theorem proj_scT (hδ : IsReg δ) (hω : omega ∈ δ) : proj (scT R δ) δ = pr
       exact h1 k hk
 
 /-- The values of a branch of the tree with bounds are at most the first value. -/
-theorem branch_scT_subset {b i : V} (hδ : IsOrd δ) (hb : IsBranch (scT R δ) δ x b) (hi : i ∈ (omega : V)) : app b i ⊆ app b ∅ := by
+theorem branch_treeSc_subset {b i : V} (hδ : IsOrd δ) (hb : IsBranch (treeSc R δ) δ x b) (hi : i ∈ (omega : V)) : app b i ⊆ app b ∅ := by
   have h1 := succ_mem_omega hi
   have h2 := hb.2 _ (succ_mem_omega h1)
-  rw [scT, mem_iniTree (by prove_def)] at h2
+  rw [treeSc, mem_iniTree (by prove_def)] at h2
   obtain ⟨m, hm, s, t, -, ht, h3, h4⟩ := h2
   obtain ⟨rfl, rfl⟩ := opair_inj.1 h3
   have h5 := mem_omega_subset (succ_mem_omega h1)
@@ -159,19 +159,19 @@ theorem branch_scT_subset {b i : V} (hδ : IsOrd δ) (hb : IsBranch (scT R δ) �
   exact (hδ.mem (hb.1.app_mem empty_mem_omega)).1 _ h7
 
 /-- A real is in the projection of the part of the tree below `γ` if and only if the first value of its leftmost branch is in `γ`, and then the leftmost branches are the same. -/
-theorem mem_proj_trT_scT (hδ : IsOrd δ) (hγ : γ ∈ δ) : (x ∈ proj (trT (scT R δ) γ) γ ↔ x ∈ proj (scT R δ) δ ∧ app (lmb (scT R δ) δ x) ∅ ∈ γ) ∧
-    (x ∈ proj (trT (scT R δ) γ) γ → lmb (trT (scT R δ) γ) γ x = lmb (scT R δ) δ x) := by
+theorem mem_proj_trT_treeSc (hδ : IsOrd δ) (hγ : γ ∈ δ) : (x ∈ proj (trT (treeSc R δ) γ) γ ↔ x ∈ proj (treeSc R δ) δ ∧ app (lmb (treeSc R δ) δ x) ∅ ∈ γ) ∧
+    (x ∈ proj (trT (treeSc R δ) γ) γ → lmb (trT (treeSc R δ) γ) γ x = lmb (treeSc R δ) δ x) := by
   have hγo := hδ.mem hγ
   have hγs := hδ.1 _ hγ
-  have hT : IsTreeOn (scT R δ) δ := isTreeOn_scT
-  have h1 : ∀ {b}, IsBranch (trT (scT R δ) γ) γ x b → IsBranch (scT R δ) δ x b := fun hb =>
+  have hT : IsTreeOn (treeSc R δ) δ := isTreeOn_treeSc
+  have h1 : ∀ {b}, IsBranch (trT (treeSc R δ) γ) γ x b → IsBranch (treeSc R δ) δ x b := fun hb =>
     ⟨hb.1.isFn.isFunc fun i hi => hγs _ (hb.1.app_mem hi), fun k hk => (opair_mem_trT.1 (hb.2 k hk)).1⟩
-  have h2 : ∀ {b}, IsBranch (scT R δ) δ x b → app b ∅ ∈ γ → IsBranch (trT (scT R δ) γ) γ x b := fun hb h0 => by
-    have h3 : IsFunc _ omega γ := hb.1.isFn.isFunc fun i hi => (hδ.mem (hb.1.app_mem hi)).mem_of_subset_of_mem hγo (branch_scT_subset hδ hb hi) h0
+  have h2 : ∀ {b}, IsBranch (treeSc R δ) δ x b → app b ∅ ∈ γ → IsBranch (trT (treeSc R δ) γ) γ x b := fun hb h0 => by
+    have h3 : IsFunc _ omega γ := hb.1.isFn.isFunc fun i hi => (hδ.mem (hb.1.app_mem hi)).mem_of_subset_of_mem hγo (branch_treeSc_subset hδ hb hi) h0
     exact ⟨h3, fun k hk => opair_mem_trT.2 ⟨hb.2 k hk, mem_FinSeq.2 ⟨k, hk, h3.rst (mem_omega_subset hk)⟩⟩⟩
-  have h3 : x ∈ proj (trT (scT R δ) γ) γ → x ∈ proj (scT R δ) δ ∧ app (lmb (scT R δ) δ x) ∅ ∈ γ := fun hx => by
+  have h3 : x ∈ proj (trT (treeSc R δ) γ) γ → x ∈ proj (treeSc R δ) δ ∧ app (lmb (treeSc R δ) δ x) ∅ ∈ γ := fun hx => by
     obtain ⟨hxω, b, hb⟩ := mem_proj.1 hx
-    have hx' : x ∈ proj (scT R δ) δ := mem_proj.2 ⟨hxω, _, h1 hb⟩
+    have hx' : x ∈ proj (treeSc R δ) δ := mem_proj.2 ⟨hxω, _, h1 hb⟩
     have hL := isLeftmost_lmb hδ hx'
     exact ⟨hx', (hδ.mem (hL.1.1.app_mem empty_mem_omega)).mem_of_subset_of_mem hγo (hL.2 b (h1 hb) ∅ empty_mem_omega (by rw [rst_empty, rst_empty])) (hb.1.app_mem empty_mem_omega)⟩
   refine ⟨⟨h3, fun ⟨hx, h0⟩ => mem_proj.2 ⟨(mem_proj.1 hx).1, _, h2 (isLeftmost_lmb hδ hx).1 h0⟩⟩, fun hx => ?_⟩
@@ -180,23 +180,23 @@ theorem mem_proj_trT_scT (hδ : IsOrd δ) (hγ : γ ∈ δ) : (x ∈ proj (trT (
   exact (IsLeftmost.eq_lmb ⟨h2 hL.1 h0, fun y' hy' n hn h => hL.2 y' (h1 hy') n hn h⟩).symm
 
 /-- The scale of the part of the tree below `γ` is ordered as the scale of the tree. -/
-theorem tsc_trT_scT_iff (hδ : IsOrd δ) (hγ : γ ∈ δ) (hm : m ∈ (omega : V)) (hx : x ∈ proj (trT (scT R δ) γ) γ) (hy : y ∈ proj (trT (scT R δ) γ) γ) :
-    app (app (tsc (trT (scT R δ) γ) γ) m) x ∈ app (app (tsc (trT (scT R δ) γ) γ) m) y ↔ app (app (tsc (scT R δ) δ) m) x ∈ app (app (tsc (scT R δ) δ) m) y := by
-  have h1 := fun z => mem_proj_trT_scT (R := R) (x := z) hδ hγ
+theorem tsc_trT_treeSc_iff (hδ : IsOrd δ) (hγ : γ ∈ δ) (hm : m ∈ (omega : V)) (hx : x ∈ proj (trT (treeSc R δ) γ) γ) (hy : y ∈ proj (trT (treeSc R δ) γ) γ) :
+    app (app (tsc (trT (treeSc R δ) γ) γ) m) x ∈ app (app (tsc (trT (treeSc R δ) γ) γ) m) y ↔ app (app (tsc (treeSc R δ) δ) m) x ∈ app (app (tsc (treeSc R δ) δ) m) y := by
+  have h1 := fun z => mem_proj_trT_treeSc (R := R) (x := z) hδ hγ
   rw [tsc_mem_iff (hδ.mem hγ) hm hx hy, tsc_mem_iff hδ hm ((h1 x).1.1 hx).1 ((h1 y).1.1 hy).1, (h1 x).2 hx, (h1 y).2 hy]
 
 /-- A real over which the leftmost branch starts below `γ` is before a real over which it does not. -/
-theorem tsc_mem_of_notMem (hδ : IsOrd δ) (hγ : γ ∈ δ) (hm : m ∈ (omega : V)) (hx : x ∈ proj (trT (scT R δ) γ) γ) (hy : y ∈ proj (scT R δ) δ)
-    (hy' : y ∉ proj (trT (scT R δ) γ) γ) : app (app (tsc (scT R δ) δ) m) x ∈ app (app (tsc (scT R δ) δ) m) y := by
-  obtain ⟨hx', h1⟩ := (mem_proj_trT_scT hδ hγ).1.1 hx
-  have h2 : app (lmb (scT R δ) δ y) ∅ ∉ γ := fun h => hy' ((mem_proj_trT_scT hδ hγ).1.2 ⟨hy, h⟩)
+theorem tsc_mem_of_notMem (hδ : IsOrd δ) (hγ : γ ∈ δ) (hm : m ∈ (omega : V)) (hx : x ∈ proj (trT (treeSc R δ) γ) γ) (hy : y ∈ proj (treeSc R δ) δ)
+    (hy' : y ∉ proj (trT (treeSc R δ) γ) γ) : app (app (tsc (treeSc R δ) δ) m) x ∈ app (app (tsc (treeSc R δ) δ) m) y := by
+  obtain ⟨hx', h1⟩ := (mem_proj_trT_treeSc hδ hγ).1.1 hx
+  have h2 : app (lmb (treeSc R δ) δ y) ∅ ∉ γ := fun h => hy' ((mem_proj_trT_treeSc hδ hγ).1.2 ⟨hy, h⟩)
   have h3 := hδ.mem ((isLeftmost_lmb hδ hy).1.1.app_mem empty_mem_omega)
   rw [tsc_mem_iff hδ hm hx' hy]
   exact ⟨∅, empty_mem_succ hm, by rw [rst_empty, rst_empty], (h3.not_mem_iff (hδ.mem hγ)).1 h2 _ h1⟩
 
 /-- Two reals in the projection are in the projection of the part of the tree below some `γ`. -/
-theorem exists_mem_proj_trT (hδ : IsLim δ) (hx : x ∈ proj (scT R δ) δ) (hy : y ∈ proj (scT R δ) δ) :
-    ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (scT R δ) γ) γ ∧ y ∈ proj (trT (scT R δ) γ) γ := by
+theorem exists_mem_proj_trT (hδ : IsLim δ) (hx : x ∈ proj (treeSc R δ) δ) (hy : y ∈ proj (treeSc R δ) δ) :
+    ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (treeSc R δ) γ) γ ∧ y ∈ proj (trT (treeSc R δ) γ) γ := by
   have h1 := (isLeftmost_lmb hδ.1 hx).1.1.app_mem empty_mem_omega
   have h2 := (isLeftmost_lmb hδ.1 hy).1.1.app_mem empty_mem_omega
   have key : ∀ {a b : V}, a ∈ δ → b ∈ δ → ∃ γ, γ ∈ δ ∧ a ∈ γ ∧ b ∈ γ := fun {a b} ha hb => by
@@ -205,47 +205,47 @@ theorem exists_mem_proj_trT (hδ : IsLim δ) (hx : x ∈ proj (scT R δ) δ) (hy
     · exact ⟨_, hδ.2.2 b hb, mem_succ.2 (.inl h), mem_succ.2 (.inr rfl)⟩
     · exact ⟨_, hδ.2.2 a ha, mem_succ.2 (.inr rfl), ((hδ.1.mem hb).mem_succ_iff (hδ.1.mem ha)).2 h⟩
   obtain ⟨γ, hγ, h3, h4⟩ := key h1 h2
-  exact ⟨γ, hγ, (mem_proj_trT_scT hδ.1 hγ).1.2 ⟨hx, h3⟩, (mem_proj_trT_scT hδ.1 hγ).1.2 ⟨hy, h4⟩⟩
+  exact ⟨γ, hγ, (mem_proj_trT_treeSc hδ.1 hγ).1.2 ⟨hx, h3⟩, (mem_proj_trT_treeSc hδ.1 hγ).1.2 ⟨hy, h4⟩⟩
 
 /-- **The strict relation of the scale is the union of the relations for the parts of the tree.** -/
 theorem tsc_lt_iff_exists (hδ : IsLim δ) (hm : m ∈ (omega : V)) :
-    x ∈ proj (scT R δ) δ ∧ (y ∉ proj (scT R δ) δ ∨ app (app (tsc (scT R δ) δ) m) x ∈ app (app (tsc (scT R δ) δ) m) y) ↔
-      ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (scT R δ) γ) γ ∧ (y ∉ proj (trT (scT R δ) γ) γ ∨ app (app (tsc (trT (scT R δ) γ) γ) m) x ∈ app (app (tsc (trT (scT R δ) γ) γ) m) y) := by
+    x ∈ proj (treeSc R δ) δ ∧ (y ∉ proj (treeSc R δ) δ ∨ app (app (tsc (treeSc R δ) δ) m) x ∈ app (app (tsc (treeSc R δ) δ) m) y) ↔
+      ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (treeSc R δ) γ) γ ∧ (y ∉ proj (trT (treeSc R δ) γ) γ ∨ app (app (tsc (trT (treeSc R δ) γ) γ) m) x ∈ app (app (tsc (trT (treeSc R δ) γ) γ) m) y) := by
   constructor
   · rintro ⟨hx, h⟩
-    by_cases hy : y ∈ proj (scT R δ) δ
+    by_cases hy : y ∈ proj (treeSc R δ) δ
     · obtain ⟨γ, hγ, hx', hy'⟩ := exists_mem_proj_trT hδ hx hy
-      exact ⟨γ, hγ, hx', .inr ((tsc_trT_scT_iff hδ.1 hγ hm hx' hy').2 (h.resolve_left fun h1 => h1 hy))⟩
+      exact ⟨γ, hγ, hx', .inr ((tsc_trT_treeSc_iff hδ.1 hγ hm hx' hy').2 (h.resolve_left fun h1 => h1 hy))⟩
     · obtain ⟨γ, hγ, hx', -⟩ := exists_mem_proj_trT hδ hx hx
-      exact ⟨γ, hγ, hx', .inl fun h1 => hy ((mem_proj_trT_scT hδ.1 hγ).1.1 h1).1⟩
+      exact ⟨γ, hγ, hx', .inl fun h1 => hy ((mem_proj_trT_treeSc hδ.1 hγ).1.1 h1).1⟩
   · rintro ⟨γ, hγ, hx, h⟩
-    refine ⟨((mem_proj_trT_scT hδ.1 hγ).1.1 hx).1, ?_⟩
-    by_cases hy : y ∈ proj (scT R δ) δ
-    · by_cases hy' : y ∈ proj (trT (scT R δ) γ) γ
-      · exact .inr ((tsc_trT_scT_iff hδ.1 hγ hm hx hy').1 (h.resolve_left fun h1 => h1 hy'))
+    refine ⟨((mem_proj_trT_treeSc hδ.1 hγ).1.1 hx).1, ?_⟩
+    by_cases hy : y ∈ proj (treeSc R δ) δ
+    · by_cases hy' : y ∈ proj (trT (treeSc R δ) γ) γ
+      · exact .inr ((tsc_trT_treeSc_iff hδ.1 hγ hm hx hy').1 (h.resolve_left fun h1 => h1 hy'))
       · exact .inr (tsc_mem_of_notMem hδ.1 hγ hm hx hy hy')
     · exact .inl hy
 
 /-- **The relation of the scale is the union of the relations for the parts of the tree.** -/
 theorem tsc_le_iff_exists (hδ : IsLim δ) (hm : m ∈ (omega : V)) :
-    x ∈ proj (scT R δ) δ ∧ (y ∉ proj (scT R δ) δ ∨ app (app (tsc (scT R δ) δ) m) x ⊆ app (app (tsc (scT R δ) δ) m) y) ↔
-      ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (scT R δ) γ) γ ∧ (y ∉ proj (trT (scT R δ) γ) γ ∨ app (app (tsc (trT (scT R δ) γ) γ) m) x ⊆ app (app (tsc (trT (scT R δ) γ) γ) m) y) := by
-  have key : ∀ {γ}, γ ∈ δ → x ∈ proj (trT (scT R δ) γ) γ → y ∈ proj (trT (scT R δ) γ) γ →
-      (app (app (tsc (trT (scT R δ) γ) γ) m) x ⊆ app (app (tsc (trT (scT R δ) γ) γ) m) y ↔ app (app (tsc (scT R δ) δ) m) x ⊆ app (app (tsc (scT R δ) δ) m) y) := fun {γ} hγ hx hy => by
+    x ∈ proj (treeSc R δ) δ ∧ (y ∉ proj (treeSc R δ) δ ∨ app (app (tsc (treeSc R δ) δ) m) x ⊆ app (app (tsc (treeSc R δ) δ) m) y) ↔
+      ∃ γ, γ ∈ δ ∧ x ∈ proj (trT (treeSc R δ) γ) γ ∧ (y ∉ proj (trT (treeSc R δ) γ) γ ∨ app (app (tsc (trT (treeSc R δ) γ) γ) m) x ⊆ app (app (tsc (trT (treeSc R δ) γ) γ) m) y) := by
+  have key : ∀ {γ}, γ ∈ δ → x ∈ proj (trT (treeSc R δ) γ) γ → y ∈ proj (trT (treeSc R δ) γ) γ →
+      (app (app (tsc (trT (treeSc R δ) γ) γ) m) x ⊆ app (app (tsc (trT (treeSc R δ) γ) γ) m) y ↔ app (app (tsc (treeSc R δ) δ) m) x ⊆ app (app (tsc (treeSc R δ) δ) m) y) := fun {γ} hγ hx hy => by
     have hγo := hδ.1.mem hγ
-    rw [← (isOrd_tsc hγo hm hy).not_mem_iff (isOrd_tsc hγo hm hx), tsc_trT_scT_iff hδ.1 hγ hm hy hx,
-      (isOrd_tsc hδ.1 hm ((mem_proj_trT_scT hδ.1 hγ).1.1 hy).1).not_mem_iff (isOrd_tsc hδ.1 hm ((mem_proj_trT_scT hδ.1 hγ).1.1 hx).1)]
+    rw [← (isOrd_tsc hγo hm hy).not_mem_iff (isOrd_tsc hγo hm hx), tsc_trT_treeSc_iff hδ.1 hγ hm hy hx,
+      (isOrd_tsc hδ.1 hm ((mem_proj_trT_treeSc hδ.1 hγ).1.1 hy).1).not_mem_iff (isOrd_tsc hδ.1 hm ((mem_proj_trT_treeSc hδ.1 hγ).1.1 hx).1)]
   constructor
   · rintro ⟨hx, h⟩
-    by_cases hy : y ∈ proj (scT R δ) δ
+    by_cases hy : y ∈ proj (treeSc R δ) δ
     · obtain ⟨γ, hγ, hx', hy'⟩ := exists_mem_proj_trT hδ hx hy
       exact ⟨γ, hγ, hx', .inr ((key hγ hx' hy').2 (h.resolve_left fun h1 => h1 hy))⟩
     · obtain ⟨γ, hγ, hx', -⟩ := exists_mem_proj_trT hδ hx hx
-      exact ⟨γ, hγ, hx', .inl fun h1 => hy ((mem_proj_trT_scT hδ.1 hγ).1.1 h1).1⟩
+      exact ⟨γ, hγ, hx', .inl fun h1 => hy ((mem_proj_trT_treeSc hδ.1 hγ).1.1 h1).1⟩
   · rintro ⟨γ, hγ, hx, h⟩
-    refine ⟨((mem_proj_trT_scT hδ.1 hγ).1.1 hx).1, ?_⟩
-    by_cases hy : y ∈ proj (scT R δ) δ
-    · by_cases hy' : y ∈ proj (trT (scT R δ) γ) γ
+    refine ⟨((mem_proj_trT_treeSc hδ.1 hγ).1.1 hx).1, ?_⟩
+    by_cases hy : y ∈ proj (treeSc R δ) δ
+    · by_cases hy' : y ∈ proj (trT (treeSc R δ) γ) γ
       · exact .inr ((key hγ hx hy').1 (h.resolve_left fun h1 => h1 hy'))
       · exact .inr ((isOrd_tsc hδ.1 hm hy).1 _ (tsc_mem_of_notMem hδ.1 hγ hm hx hy hy'))
     · exact .inl hy
@@ -267,24 +267,24 @@ theorem exists_scale {R : V} : ∃ T, IsTreeOn T S.δ ∧ proj T S.δ = proj R S
   have hΛ := S.isSdPtCl
   have hΓ := S.ptCl
   have hδ := S.reg.1
-  have hT : IsTreeOn (scT R S.δ) S.δ := isTreeOn_scT
+  have hT : IsTreeOn (treeSc R S.δ) S.δ := isTreeOn_treeSc
   have h1 : ∀ {P : V → V → Prop}, (DP fun c : Fin 2 → V => P (c 0) (c 1)) → (∀ m, m ∈ (omega : V) → InP (susC V) (P m)) → InP (susC V) fun w => P (tg w) (odd w) := fun {P} hP h => by
     have hP' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => P (f c) (g c) := fun hf hg => hP.subst (t := ![_, _]) fun i => by fin_cases i <;> assumption
     refine (S.ex_sus (I := omega) (P := fun m w => tg w = m ∧ P m (odd w)) (leC_of_subset (hδ.1.1 _ S.unc)) fun m hm =>
       hΓ.and (hΓ.relN (R := fun k => k = m) (hΓ.inN_tg hΓ.inR_id)) (hΓ.comp (h m hm) (hΓ.inR_odd hΓ.inR_id))).congr fun w hw => ?_
     exact ⟨fun h => ⟨_, tg_mem hw, rfl, h⟩, fun ⟨m, _, h2, h3⟩ => h2 ▸ h3⟩
-  refine ⟨scT R S.δ, hT, proj_scT S.reg S.unc, ?_, ?_, fun γ hγ => ?_⟩
-  · refine h1 (P := fun m w => evn w ∈ proj (scT R S.δ) S.δ ∧ (odd w ∉ proj (scT R S.δ) S.δ ∨ app (app (tsc (scT R S.δ) S.δ) m) (evn w) ⊆ app (app (tsc (scT R S.δ) S.δ) m) (odd w)))
+  refine ⟨treeSc R S.δ, hT, proj_treeSc S.reg S.unc, ?_, ?_, fun γ hγ => ?_⟩
+  · refine h1 (P := fun m w => evn w ∈ proj (treeSc R S.δ) S.δ ∧ (odd w ∉ proj (treeSc R S.δ) S.δ ∨ app (app (tsc (treeSc R S.δ) S.δ) m) (evn w) ⊆ app (app (tsc (treeSc R S.δ) S.δ) m) (odd w)))
       (by prove_def) fun m hm => ?_
-    exact (S.ex_sus (P := fun γ w => evn w ∈ proj (trT (scT R S.δ) γ) γ ∧ (odd w ∉ proj (trT (scT R S.δ) γ) γ ∨
-      app (app (tsc (trT (scT R S.δ) γ) γ) m) (evn w) ⊆ app (app (tsc (trT (scT R S.δ) γ) γ) m) (odd w))) (.refl _) fun γ hγ =>
+    exact (S.ex_sus (P := fun γ w => evn w ∈ proj (trT (treeSc R S.δ) γ) γ ∧ (odd w ∉ proj (trT (treeSc R S.δ) γ) γ ∨
+      app (app (tsc (trT (treeSc R S.δ) γ) γ) m) (evn w) ⊆ app (app (tsc (trT (treeSc R S.δ) γ) γ) m) (odd w))) (.refl _) fun γ hγ =>
         (S.inP_tsc_le hγ (isTreeOn_trT hT) hm).sus).congr fun w _ => tsc_le_iff_exists hδ hm
-  · refine h1 (P := fun m w => evn w ∈ proj (scT R S.δ) S.δ ∧ (odd w ∉ proj (scT R S.δ) S.δ ∨ app (app (tsc (scT R S.δ) S.δ) m) (evn w) ∈ app (app (tsc (scT R S.δ) S.δ) m) (odd w)))
+  · refine h1 (P := fun m w => evn w ∈ proj (treeSc R S.δ) S.δ ∧ (odd w ∉ proj (treeSc R S.δ) S.δ ∨ app (app (tsc (treeSc R S.δ) S.δ) m) (evn w) ∈ app (app (tsc (treeSc R S.δ) S.δ) m) (odd w)))
       (by prove_def) fun m hm => ?_
-    exact (S.ex_sus (P := fun γ w => evn w ∈ proj (trT (scT R S.δ) γ) γ ∧ (odd w ∉ proj (trT (scT R S.δ) γ) γ ∨
-      app (app (tsc (trT (scT R S.δ) γ) γ) m) (evn w) ∈ app (app (tsc (trT (scT R S.δ) γ) γ) m) (odd w))) (.refl _) fun γ hγ =>
+    exact (S.ex_sus (P := fun γ w => evn w ∈ proj (trT (treeSc R S.δ) γ) γ ∧ (odd w ∉ proj (trT (treeSc R S.δ) γ) γ ∨
+      app (app (tsc (trT (treeSc R S.δ) γ) γ) m) (evn w) ∈ app (app (tsc (trT (treeSc R S.δ) γ) γ) m) (odd w))) (.refl _) fun γ hγ =>
         (S.inP_tsc_lt hγ (isTreeOn_trT hT) hm).sus).congr fun w _ => tsc_lt_iff_exists hδ hm
-  · exact (S.inP_proj hγ (isTreeOn_trT hT)).congr fun x _ => (mem_proj_trT_scT hδ.1 hγ).1.symm
+  · exact (S.inP_proj hγ (isTreeOn_trT hT)).congr fun x _ => (mem_proj_trT_treeSc hδ.1 hγ).1.symm
 
 end SuslinTop
 
