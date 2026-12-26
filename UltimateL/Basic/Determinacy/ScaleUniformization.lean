@@ -7,9 +7,16 @@ public import UltimateL.Basic.UniversallyBaire.SuslinSets
 /-!
 # Uniformization by scales
 
-A set `C` of reals codes a sequence of relations `a ≤_n b` (`ScLe C n a b`): the real `⟨n, a, b⟩ = mk n (jn a b)` is in `C`. `ScaleOn C E` says that these relations are prewellorders of `E` that
-form a scale. In every model of ZF with dependent choice for the reals, the set `UnS C` of the reals `jn y z` in `E` for which `z` is minimal in the order of the scale uniformizes `E`
-(`ScaleOn.unif`).
+A set `C` of reals codes a sequence of relations `a ≤_m b` (`ScLe C m a b`): the real `⟨m, a, b⟩ = mk m (jn a b)` is in `C`. `ScaleOn C E` says that these relations are prewellorders of `E` that
+form a scale. Everything holds in every model of ZF.
+
+* `ScaleOn.unif`: with dependent choice for the reals, the set `UnS C` of the reals `jn y z` in `E` for which `z` is minimal in the order of the section at `y` uniformizes `E`. The order
+  compares `z'` and `z` at the first number `m` where they differ for `≤_m` or in the digit `m`.
+* `exists_real_unS`: one real formula defines `UnS C` from `C` in all models of ZF.
+* `IsRealClass 𝒞`: the class `𝒞` of sets of reals contains the open sets and is closed under complements, intersections, continuous preimages and quantifiers over the reals. Such a class is
+  closed under real formulas (`IsRealClass.real_comp`, `IsRealClass.real_sc`, `IsRealClass.real`, `IsRealClass.ext_mem`).
+* `IsGood.isRealClass`, `IsGood.real`: good classes are closed under real formulas. `IsRealClass.isGood`: with dependent choice for the reals, such a class is good if each member has a scale
+  with a code in the class.
 
 ## References
 
@@ -488,5 +495,106 @@ theorem exists_real_unS : ∃ θ : RF 1, ∀ (A : ZModel.{u}) (C : A), UnS C = s
   exact ⟨fun h i _ hi => h i hi, fun h i hi => h i (mem_omega_subset hm i hi) hi⟩
 
 end Uniform
+
+/-! ### Good classes -/
+
+section Good
+
+variable {W : Type u} [L.Structure W] [IsZF W] {𝒞 : W → Prop} {C E O : W}
+
+/-- An open set has a code: a real that is nonzero at the numbers of the initial segments all of whose extensions are in the set. -/
+theorem IsOpenR.exists_code (hO : IsOpenR O) : ∃ r, r ∈ Rl W ∧ ∀ y, y ∈ Rl W → (y ∈ O ↔ ∃ m, m ∈ (omega : W) ∧ app r (encn y m) ≠ ∅) := by
+  obtain ⟨r, hr, h⟩ := exists_fn_of_unique
+    (R := fun k j => ((∃ y, y ∈ O ∧ ∃ m, m ∈ (omega : W) ∧ encn y m = k ∧ ∀ w, w ∈ Rl W → rst w m = rst y m → w ∈ O) ∧ j = succ ∅) ∨
+      (¬ (∃ y, y ∈ O ∧ ∃ m, m ∈ (omega : W) ∧ encn y m = k ∧ ∀ w, w ∈ Rl W → rst w m = rst y m → w ∈ O) ∧ j = ∅)) (omega : W)
+    (fun k _ => (em _).elim (fun h => ⟨succ ∅, .inl ⟨h, rfl⟩⟩) fun h => ⟨∅, .inr ⟨h, rfl⟩⟩)
+    (by rintro k _ j j' (⟨h, rfl⟩ | ⟨h, rfl⟩) (⟨h', rfl⟩ | ⟨h', rfl⟩) <;> first | rfl | exact (h h').elim | exact (h' h).elim)
+  refine ⟨r, mem_Rl.2 (hr.isFunc fun k hk => ?_), fun y hy => ⟨fun hyO => ?_, fun ⟨m, hm, h1⟩ => ?_⟩⟩
+  · rcases h k hk with ⟨-, h1⟩ | ⟨-, h1⟩ <;> rw [h1]
+    exacts [succ_mem_omega empty_mem_omega, empty_mem_omega]
+  · obtain ⟨m, hm, h1⟩ := hO.2 y hyO
+    refine ⟨m, hm, ?_⟩
+    rcases h _ (encn_mem hy hm) with ⟨-, h2⟩ | ⟨h2, -⟩
+    · rw [h2]; exact succ_ne_empty _
+    · exact (h2 ⟨y, hyO, m, hm, rfl, h1⟩).elim
+  · rcases h _ (encn_mem hy hm) with ⟨⟨y', hy', m', hm', h2, h3⟩, -⟩ | ⟨-, h2⟩
+    · obtain ⟨rfl, h4⟩ := encn_inj (hO.1 _ hy') hy hm' hm h2
+      exact h3 y hy h4.symm
+    · exact (h1 h2).elim
+
+/-- A good class contains the open sets. -/
+theorem IsGood.isRealClass (h : IsGood 𝒞) : IsRealClass 𝒞 where
+  opn O hO := by
+    obtain ⟨r, hr, h1⟩ := hO.exists_code
+    have h2 := h.of_UR (P := fun A w => ∃ m, m ∈ (omega : A) ∧ app (evn w) (encn (odd w) m) ≠ ∅) (by simp only [ne_eq]; prove_ur)
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h.pre _ _ h2 (isCts_jn_right hr))
+    rw [mem_pre, mem_sep]
+    constructor
+    · rintro ⟨hv, -, h3⟩
+      rw [app_lam hv, evn_jn hr hv, odd_jn hr hv] at h3
+      exact (h1 v hv).2 h3
+    · intro hv
+      have hv' := hO.1 v hv
+      refine ⟨hv', ?_⟩
+      rw [app_lam hv', evn_jn hr hv', odd_jn hr hv']
+      exact ⟨jn_mem hr hv', (h1 v hv').1 hv⟩
+  compl := h.compl
+  inter := h.inter
+  pre := h.pre
+  ex := h.ex
+
+/-- A good class is closed under real formulas. -/
+theorem IsGood.real (h : IsGood 𝒞) (hE : 𝒞 E) (φ : RF 1) : 𝒞 (sep (Rl W) fun y => φ.Real E ![y]) := h.isRealClass.real hE φ
+
+namespace IsRealClass
+
+variable (h𝒞 : IsRealClass 𝒞)
+include h𝒞
+
+/-- The minimal set of a scale is in the class if the code of the scale is. -/
+theorem unS (hC : 𝒞 C) : 𝒞 (UnS C) := by
+  obtain ⟨θ, h⟩ := exists_real_unS.{u}
+  rw [h ⟨W⟩ C]; exact h𝒞.real hC θ
+
+/-- A set with a scale whose code is in the class has a uniformization in the class. -/
+theorem exists_unif (hdc : DCon (Rl W)) (hC : 𝒞 C) (h : ScaleOn C E) :
+    ∃ F, 𝒞 F ∧ F ⊆ E ∧ ∀ y, y ∈ Rl W → (∃ z, z ∈ Rl W ∧ jn y z ∈ E) → ∃! z, z ∈ Rl W ∧ jn y z ∈ F :=
+  ⟨UnS C, h𝒞.unS hC, h.unif hdc⟩
+
+/-- **A class with scales is good.** If the class contains the open sets, is closed under the operations of real formulas, and every member has a scale with a code in the class, then it is good. -/
+theorem isGood (hdc : DCon (Rl W)) (hsub : ∀ E, 𝒞 E → E ⊆ Rl W) (hs : ∀ E, 𝒞 E → ∃ C, 𝒞 C ∧ ScaleOn C E) : IsGood 𝒞 where
+  sub := hsub
+  arith φ _ := h𝒞.real (h𝒞.opn _ isOpenR_empty) φ
+  compl := h𝒞.compl
+  inter := h𝒞.inter
+  pre := h𝒞.pre
+  ex := h𝒞.ex
+  unif E hE := let ⟨_, hC, h⟩ := hs E hE; h𝒞.exists_unif hdc hC h
+
+end IsRealClass
+
+/-- The Suslin and co-Suslin sets form a class that is closed under real formulas if the quantifiers over the reals preserve it. -/
+theorem isRealClass_SCS (h : ∀ E : W, SCS E → SCS (sep (Rl W) fun y => ∃ z, z ∈ Rl W ∧ jn y z ∈ E)) : IsRealClass (SCS (V := W)) where
+  opn _ hO := hO.scs
+  compl _ hE := hE.compl
+  inter _ _ hE hF := hE.inter hF
+  pre _ _ hE hf := hE.pre hf
+  ex := h
+
+end Good
+
+/-- An end embedding between models of ZF that is onto the reals preserves the minimal set of a scale. -/
+theorem EndEmb.map_unS {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) (he : ∀ y, y ∈ Rl U → ∃ x, y = e x) (C : W) :
+    e (UnS C) = UnS (e C) := by
+  obtain ⟨θ, h⟩ := exists_real_unS.{u}
+  have h1 : ∀ x : W, e x ∈ e (UnS C) ↔ e x ∈ UnS (e C) := fun x => by
+    rw [e.mem_iff, h ⟨W⟩ C, h ⟨U⟩ (e C), mem_sep, mem_sep, e.mem_Rl_iff, ← RF.real_endEmb e he θ ![x]]
+    refine and_congr_right fun _ => iff_of_eq (congrArg _ (funext fun i => ?_))
+    fin_cases i; rfl
+  refine SetModel.ext fun v => ⟨fun hv => ?_, fun hv => ?_⟩
+  · obtain ⟨x, rfl⟩ := e.exists_eq' _ _ hv
+    exact (h1 x).1 hv
+  · obtain ⟨x, rfl⟩ := he v (unS_subset v hv)
+    exact (h1 x).2 hv
 
 end SetModel
