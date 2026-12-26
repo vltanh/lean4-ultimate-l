@@ -58,7 +58,7 @@ theorem rst_mem_FinSeq_of_subset (hq : q ∈ FinSeq D) (hk : k ∈ (omega : V)) 
   exact ⟨mem_FinSeq.2 ⟨k, hk, h⟩, h.dom_eq⟩
 
 /-- A finite sequence that is contained in another one is an initial segment of it. -/
-theorem rst_eq_of_subset (hp : p ∈ FinSeq D) (hq : q ∈ FinSeq D) (h : p ⊆ q) : rst q (dom p) = p := by
+theorem rst_dom_of_subset (hp : p ∈ FinSeq D) (hq : q ∈ FinSeq D) (h : p ⊆ q) : rst q (dom p) = p := by
   have hp' := (mem_FinSeq_dom hp).2
   have hq' := (mem_FinSeq_dom hq).2
   refine (hq'.rst (dom_subset h)).ext hp' fun i hi => ?_
@@ -91,7 +91,7 @@ theorem FinSeq_induction_above {P : V → Prop} (hp : p ∈ FinSeq D) (h0 : P p)
   have h2 : ∀ k, k ∈ (omega : V) → dom p ⊆ k → k ⊆ dom q → P (rst q k) := fun k hk => by
     refine omega_induction (P := fun k => dom p ⊆ k → k ⊆ dom q → P (rst q k)) (by prove_def) (fun h _ => ?_) (fun k hk ih h h' => ?_) hk
     · have h3 : dom p = ∅ := eq_empty_iff.2 fun z hz => notMem_empty z (h z hz)
-      have h4 := rst_eq_of_subset hp hq hpq
+      have h4 := rst_dom_of_subset hp hq hpq
       rw [h3] at h4; rw [h4]; exact h0
     · rcases (isOrd_of_mem_omega hdp).subset_iff (isOrd_of_mem_omega (succ_mem_omega hk)) |>.1 h with h3 | h3
       · have h4 : dom p ⊆ k := ((isOrd_of_mem_omega hdp).mem_succ_iff (isOrd_of_mem_omega hk)).1 h3
@@ -99,11 +99,11 @@ theorem FinSeq_induction_above {P : V → Prop} (hp : p ∈ FinSeq D) (h0 : P p)
         have hk' : k ⊆ dom q := fun z hz => h' z (mem_succ.2 (.inl hz))
         rw [← snoc_rst_of_mem hq hkq]
         refine h1 _ _ (rst_mem_FinSeq_of_subset hq hk hk').1 ?_ (hq'.app_mem hkq) (ih h4 hk')
-        rw [← rst_eq_of_subset hp hq hpq]
+        rw [← rst_dom_of_subset hp hq hpq]
         intro z hz
         obtain ⟨h5, x, hx, h6⟩ := mem_rst_iff.1 hz
         exact mem_rst_iff.2 ⟨h5, x, h4 x hx, h6⟩
-      · rw [← h3, rst_eq_of_subset hp hq hpq]; exact h0
+      · rw [← h3, rst_dom_of_subset hp hq hpq]; exact h0
   have h3 := h2 _ hdq (dom_subset hpq) (Subset.refl _)
   rwa [hq'.rst_self] at h3
 
@@ -158,7 +158,7 @@ theorem isPoset_prk (h0 : ∃ A, A ∈ μ) : IsPoset (prkP D μ) (prkR D μ) := 
     obtain ⟨hdq, hq'⟩ := mem_FinSeq_dom hq.1
     by_cases hiq : i ∈ dom q
     · have h7 : rst p i = rst q i := by
-        rw [← rst_eq_of_subset hq.1 hp.1 h1, rst_rst ((isOrd_of_mem_omega hdq).1 i hiq)]
+        rw [← rst_dom_of_subset hq.1 hp.1 h1, rst_rst ((isOrd_of_mem_omega hdq).1 i hiq)]
       rw [h7, ← (hp'.opair_mem_iff hi).1 (h1 _ (hq'.opair_app_mem hiq))]
       exact h5 i hiq hir
     · exact h6 _ (rst_mem_FinSeq_of_subset hp.1 (isOrd_omega.trans hi hdp) ((isOrd_of_mem_omega hdp).1 i hi)).1 _ (h2 i hi hiq)
@@ -342,12 +342,12 @@ theorem prk_decide (hp : p ∈ FinSeq D) (hΦ : IsFunc Φ (FinSeq D) μ) (h : �
       refine FinSeq_induction_above (P := fun r => r ⊆ q → r ∉ prkZ D μ (prkS D μ χ v)) hp (fun _ => hpZ) (fun s d hs hps hd ih hsq => ?_) hr hpr
       obtain ⟨hds, hs'⟩ := mem_FinSeq_dom hs
       have hsq' : s ⊆ q := fun z hz => hsq z (subset_snoc s d z hz)
-      have h3 := rst_eq_of_subset (snoc_mem_FinSeq hs hd) hq hsq
+      have h3 := rst_dom_of_subset (snoc_mem_FinSeq hs hd) hq hsq
       have h4 : dom s ∈ dom q := dom_subset hsq _ (by rw [dom_snoc hs hd]; simp)
       have h5 : app q (dom s) = d := by
         rw [← app_snoc_last hs' hd, ← h3, (mem_FinSeq_dom hq).2.app_rst (dom_subset hsq) (by rw [dom_snoc hs hd]; simp)]
       have h6 := h1 _ h4 fun h7 => mem_irrefl _ (dom_subset hps _ h7)
-      rw [h5, rst_eq_of_subset hs hq hsq'] at h6
+      rw [h5, rst_dom_of_subset hs hq hsq'] at h6
       exact hχ s hs d (h s hs hps d h6) (ih hsq')
     exact h2 q hq hpq (Subset.refl _) (subset_prkZ (prkS_subset χ v) _ (mem_prkS.2 ⟨Ψ, hf⟩))
   have hm : ∀ s, s ∈ FinSeq D → ∀ d, d ∈ app (prkD D μ φ v) s → (s ∉ prkZ D μ (prkS D μ φ v) → snoc s d ∉ prkZ D μ (prkS D μ φ v)) ∧
@@ -470,7 +470,7 @@ theorem rst_eq (h : opair p Φ ∈ G) (h' : opair q Ψ ∈ G) (hp : k ⊆ dom p)
   obtain ⟨r, Χ, -, -, rfl⟩ := mem_prod.1 h1.1
   obtain ⟨⟨hr, -⟩, ⟨hp', -⟩, h1, -⟩ := le_prkR.1 h1
   obtain ⟨-, ⟨hq', -⟩, h2, -⟩ := le_prkR.1 h2
-  rw [← rst_eq_of_subset hp' hr h1, ← rst_eq_of_subset hq' hr h2, rst_rst hp, rst_rst hq]
+  rw [← rst_dom_of_subset hp' hr h1, ← rst_dom_of_subset hq' hr h2, rst_rst hp, rst_rst hq]
 
 /-- Every natural number is in the domain of the finite sequence of a condition in the generic filter. -/
 theorem exists_dom (G : Generic (prikry hμ)) (hk : k ∈ (omega : V)) : ∃ q Ψ, opair q Ψ ∈ G ∧ k ∈ dom q := by
