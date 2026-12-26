@@ -5,6 +5,7 @@ public import UltimateL.Basic.Determinacy.DependentChoice
 public import UltimateL.Basic.Determinacy.MeasureCoding
 public import UltimateL.Basic.Determinacy.ScaleUniformization
 public import UltimateL.Basic.OrdinalDefinability.BasisDefs
+public import UltimateL.Basic.OrdinalDefinability.BasisUB
 public import UltimateL.Basic.OrdinalDefinability.HODL
 public import UltimateL.Basic.OrdinalDefinability.MeasuresAboveTheta
 public import UltimateL.Basic.UniversallyBaire.SuslinSets
@@ -14,11 +15,9 @@ public import UltimateL.External.Woodin.Sealing
 /-!
 # `V = Ultimate-L` implies that the universally Baire sets are not sealed
 
-The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed`), from two statements:
-
-* `ReflectionTheorem`: if `A` is universally Baire, then `L(A, ℝ)` has a class of Suslin sets of reals that is closed under real formulas and uniformization and reflects the real formulas that hold for
-  some set of reals.
-* `BasisTheorem`: in a countable model of AD and DC every such class has the basis property `BasisUB`.
+The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed`), from the statement `ReflectionTheorem`: if `A` is universally Baire, then `L(A, ℝ)`
+has a class of Suslin sets of reals that is closed under real formulas and uniformization and reflects the real formulas that hold for some set of reals. By `basisUB` every such class in a countable model of
+AD and DC has the basis property `BasisUB`.
 
 ## The argument
 
@@ -311,7 +310,7 @@ open SetModel
 
 universe u
 
-/-! ### The reflection theorem and the basis theorem -/
+/-! ### The reflection theorem -/
 
 /-- **The reflection theorem for `L(A, ℝ)`.** Let `V` be a countable model of ZFC with arbitrarily large Woodin cardinals in which every set of reals of `L(ℝ, Γ^∞)` is universally Baire, and let `A` be
 universally Baire. Then `L(A, ℝ)` has a class of Suslin sets of reals that is closed under the operations of real formulas and has uniformizations, and that contains a set for which a real formula holds at
@@ -319,10 +318,6 @@ a real if there is any such set of reals. -/
 def ReflectionTheorem : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V], ManyWoodin V → Sealed V → ∀ A : V, IsUB A →
     ∃ 𝒟 : classSub (InL (opair A (Rl V))) → Prop, IsGood 𝒟 ∧ ReflectsGood 𝒟 ∧ ∀ E, 𝒟 E → IsSuslin E
-
-/-- **The basis theorem.** In a countable model of ZF with AD and DC, a class of Suslin sets of reals that is good and reflects real formulas has the basis property. -/
-def BasisTheorem : Prop :=
-  ∀ (W : Type u) [L.Structure W] [Countable W] [IsZF W], AD W → DC W → ∀ 𝒟 : W → Prop, IsGood 𝒟 → ReflectsGood 𝒟 → (∀ E, 𝒟 E → IsSuslin E) → BasisUB 𝒟
 
 section Main
 
@@ -342,8 +337,8 @@ theorem ad_of_sealed (hW : ManyWoodin V) (hS : Sealed V) (hA : IsUB A) : AD (cla
 
 end Main
 
-/-- **If `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`**, from the reflection theorem for `L(A, ℝ)` and the basis theorem. -/
-theorem notSealed (hrefl : ReflectionTheorem.{u}) (hbasis : BasisTheorem.{u}) : NotSealed.{u} := by
+/-- **If `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`**, from the reflection theorem for `L(A, ℝ)`. -/
+theorem notSealed (hrefl : ReflectionTheorem.{u}) : NotSealed.{u} := by
   intro V _ _ _ hU hS
   have hW := hU.manyWoodin
   obtain ⟨σ, hσ, h1⟩ := exists_reflected.{u}
@@ -363,7 +358,7 @@ theorem notSealed (hrefl : ReflectionTheorem.{u}) (hbasis : BasisTheorem.{u}) : 
   have h9 : γ ⊆ θ := fun α hα => by
     obtain ⟨κ, hκ, hακ, D, hD⟩ := h4 α hα
     exact SetModel.coe_mem_coe.1 (InL.isModMeas_subset_theta hW hA.1 (fun B hB h => isUB_of_inL hS hA hB h) hθ (hγ.1.mem hκ) hD _ (SetModel.coe_mem_coe.2 hακ))
-  obtain ⟨E, hE, h10, h11⟩ := (hbasis _ (ad_of_sealed hW hS hA) (InL.dc hA.1) 𝒟 h𝒟 h6 h7).exists_real_hod h𝒟 codedFormula.{u} hx h8 hγ hω hθ h9
+  obtain ⟨E, hE, h10, h11⟩ := (basisUB (ad_of_sealed hW hS hA) (InL.dc hA.1) h𝒟 h6 h7).exists_real_hod h𝒟 codedFormula.{u} hx h8 hγ hω hθ h9
   exact h5 E hE h10 h11
 
 end UltimateL.Woodin
