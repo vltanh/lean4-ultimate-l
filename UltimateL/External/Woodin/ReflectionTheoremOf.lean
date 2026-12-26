@@ -15,9 +15,10 @@ class of the reflection theorem for `W` is the class of the sets of reals that a
 * `isGood_SCS`: in a model of AD and dependent choice for the reals, this class is good if its members have uniformizations in it (`UnifSCS`).
 * `TheoremR`: if `W` has a good tree for the largest Suslin cardinal, then the class reflects the real formulas that hold for some set of reals of `W`.
 * `reflectionTheorem_of`: the reflection theorem follows from `TheoremR` and from a good tree and uniformizations in `W`.
-* `TheoremB1`: a model `W` of AD and DC has a largest class of Suslin sets if it is a submodel of a model of AD and DC with the same reals and ordinals in which every set of reals of `W` is Suslin
-  and co-Suslin. `TheoremI1`: a largest class of Suslin sets gives a good tree for the largest Suslin cardinal.
-* `reflectionTheorem_of_suslinTop`: the reflection theorem follows from `TheoremR`, `TheoremB1` and `TheoremI1`. The larger model is given by `IsUB.exists_larger`.
+* `TheoremB1`: a model `W` of AD and DC in which some set of reals is not Suslin has a largest class of Suslin sets, if it is a submodel of a model of AD and DC with the same reals and ordinals in
+  which every set of reals of `W` is Suslin and co-Suslin. `TheoremI1`: a largest class of Suslin sets gives a good tree for the largest Suslin cardinal.
+* `reflectionTheorem_of_suslinTop`: the reflection theorem follows from `TheoremR`, `TheoremB1` and `TheoremI1`. The larger model is given by
+  `IsUB.exists_larger`, and the set that is not Suslin by `AD.exists_not_isSuslin`.
 
 ## References
 
@@ -58,10 +59,10 @@ def TheoremR : Prop := ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V] 
   AD (classSub (InL (opair A (Rl V)))) → (∃ (e : Fin 5 → ℕ) (κ T Ξ : classSub (InL (opair A (Rl V)))), IsGT e κ T Ξ ∧ Last κ T) →
   ReflectsGood (SCS (V := classSub (InL (opair A (Rl V)))))
 
-/-- **The largest class of Suslin sets.** A model of AD and DC has a largest class of Suslin sets, if it is a submodel of a model of AD and DC with the same reals and ordinals in which all its sets of
-reals are Suslin and co-Suslin. -/
+/-- **The largest class of Suslin sets.** A model of AD and DC in which some set of reals is not Suslin has a largest class of Suslin sets, if it is a submodel of a model of AD and DC with the same
+reals and ordinals in which all its sets of reals are Suslin and co-Suslin. -/
 def TheoremB1 : Prop := ∀ (W W' : Type u) [L.Structure W] [L.Structure W'] [IsZF W] [IsZF W'] [Countable W] [Countable W'] (e : EndEmb W W'), AD W → DC W → e.IsLarger →
-  Nonempty (SuslinTop W)
+  (∃ E : W, E ⊆ Rl W ∧ ¬ IsSuslin E) → Nonempty (SuslinTop W)
 
 /-- **The good tree.** In a model of AD and DC with a largest class of Suslin sets there is a good tree for the largest Suslin cardinal. -/
 def TheoremI1 : Prop := ∀ (W : Type u) [L.Structure W] [IsZF W] [Countable W], AD W → DC W → SuslinTop W → ∃ (e : Fin 5 → ℕ) (κ T Ξ : W), IsGT e κ T Ξ ∧ Last κ T
@@ -89,7 +90,8 @@ theorem reflectionTheorem_of (hR : TheoremR.{u})
 theorem nonempty_suslinTop (hB : TheoremB1.{u}) {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {A : V} (hW : ManyWoodin V) (hS : Sealed V) (hA : IsUB A) :
     Nonempty (SuslinTop (classSub (InL (opair A (Rl V))))) := by
   obtain ⟨B, -, h, h1⟩ := hA.exists_larger hW fun E hE hER => (hS E).2 ⟨hE, hER⟩
-  exact hB _ _ _ (ad_of_sealed hW hS hA) (InL.dc hA.1) h1
+  have had := ad_of_sealed hW hS hA
+  exact hB _ _ _ had (InL.dc hA.1) h1 (had.exists_not_isSuslin (A := InL.set A) fun E _ => InL.isODR hA.1 E)
 
 /-- **The reflection theorem** for `L(A, ℝ)`, from the largest class of Suslin sets, the good tree, and reflection for models with a good tree. -/
 theorem reflectionTheorem_of_suslinTop (hR : TheoremR.{u}) (hB : TheoremB1.{u}) (hT : TheoremI1.{u}) : ReflectionTheorem.{u} :=
