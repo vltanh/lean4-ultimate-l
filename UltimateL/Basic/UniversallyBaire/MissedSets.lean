@@ -186,7 +186,11 @@ end NameSpace
 
 open NameSpace
 
-variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {T α ρ x : V}
+variable {V : Type u} [L.Structure V]
+
+section ZF
+
+variable [IsZF V] {n : ℕ} {T α ρ x : V}
 
 /-- The countable subsets of `V_{ρ+1}` that are missed by the tree `T` on `ω × α`. -/
 noncomputable def missP (T α ρ : V) : V :=
@@ -201,5 +205,146 @@ theorem mem_missP : x ∈ missP T α ρ ↔ x ⊆ Vs (succ ρ) ∧ x ≼ᶜ omeg
 /-- One formula defines the set of the missed sets in all models of ZF. -/
 @[defnu] protected theorem UT.missP {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) (hh : UT h) :
     UT fun A c => missP (f A c) (g A c) (h A c) := by unfold SetModel.missP; prove_up
+
+/-! ### Finite sets of conditions -/
+
+/-- Below each condition some `r` is below elements of all dense sets that belong to a given finite set, and these elements can be found in a finite set. -/
+theorem exists_le_dns {P R X a p : V} (hP : IsPoset P R) (ha : a ∈ fins X) (hp : p ∈ P) :
+    ∃ r, Le P R r p ∧ ∃ c, c ∈ fins P ∧ ∀ D, D ∈ a → Dns P R D → ∃ d, d ∈ D ∧ d ∈ c ∧ Le P R r d := by
+  refine fins_induction (P := fun a => ∃ r, Le P R r p ∧ ∃ c, c ∈ fins P ∧ ∀ D, D ∈ a → Dns P R D → ∃ d, d ∈ D ∧ d ∈ c ∧ Le P R r d)
+    ⟨p, hP.refl hp, ∅, empty_mem_fins P, fun D hD => (notMem_empty D hD).elim⟩ (fun a D _ _ ⟨r, hr, c, hc, ih⟩ => ?_) ha
+  by_cases hD : Dns P R D
+  · obtain ⟨q, hq, hqr⟩ := hD.2 r hr.1
+    refine ⟨q, hP.trans hqr hr, c ∪ upair q q, insert_mem_fins hc hqr.1, fun E hE hEd => ?_⟩
+    rcases mem_union.1 hE with hE | hE
+    · obtain ⟨d, h1, h2, h3⟩ := ih E hE hEd
+      exact ⟨d, h1, mem_union.2 (.inl h2), hP.trans hqr h3⟩
+    · rw [mem_upair, or_self] at hE
+      exact ⟨q, hE ▸ hq, by simp, hP.refl hqr.1⟩
+  · refine ⟨r, hr, c, hc, fun E hE hEd => ?_⟩
+    rcases mem_union.1 hE with hE | hE
+    · exact ih E hE hEd
+    · rw [mem_upair, or_self] at hE
+      exact (hD (hE ▸ hEd)).elim
+
+/-- The values of a function on the finite subsets of a finite set are contained in a finite set. -/
+theorem exists_fins_bound {X F a : V} (hF : IsFunc F (fins X) (fins X)) (ha : a ∈ fins X) :
+    ∃ b, b ∈ fins X ∧ ∀ t, t ∈ fins a → app F t ⊆ b := by
+  obtain ⟨b, hb, h⟩ : ∃ b, b ∈ fins X ∧ ∀ t, t ∈ power a → t ∈ fins X → app F t ⊆ b := by
+    refine fins_induction (P := fun c => ∃ b, b ∈ fins X ∧ ∀ t, t ∈ c → t ∈ fins X → app F t ⊆ b)
+      ⟨∅, empty_mem_fins X, fun t ht => (notMem_empty t ht).elim⟩ (fun c t _ _ ⟨b, hb, ih⟩ => ?_) (power_mem_fins ha)
+    by_cases ht : t ∈ fins X
+    · refine ⟨b ∪ app F t, union_mem_fins hb (hF.app_mem ht), fun w hw hwX z hz => ?_⟩
+      rcases mem_union.1 hw with hw | hw
+      · exact mem_union.2 (.inl (ih w hw hwX z hz))
+      · rw [mem_upair, or_self] at hw
+        exact mem_union.2 (.inr (hw ▸ hz))
+    · refine ⟨b, hb, fun w hw hwX => ?_⟩
+      rcases mem_union.1 hw with hw | hw
+      · exact ih w hw hwX
+      · rw [mem_upair, or_self] at hw
+        exact (ht (hw ▸ hwX)).elim
+  exact ⟨b, hb, fun t ht => h t (mem_power.2 (fins_subset ht)) (fins_mono (fins_subset ha) t ht)⟩
+
+theorem omega_subset_of_isLim {ρ : V} (hρ : IsLim ρ) : omega ⊆ ρ := fun n hn => by
+  refine omega_induction (P := fun n => n ∈ ρ) (by prove_def) ?_ (fun n _ ih => hρ.2.2 n ih) hn
+  obtain ⟨β, hβ⟩ := hρ.2.1
+  exact isOrd_empty.mem_of_subset_of_mem hρ.1 (fun z hz => (notMem_empty z hz).elim) hβ
+
+/-- A coherent name for a real on a poset in `V_ρ` belongs to `V_{ρ+1}`. -/
+theorem NameSpace.Coh.mem_Vs {P R τ : V} (hτ : Coh P R τ) (hρ : IsLim ρ) (hP : P ∈ Vs ρ) : τ ∈ Vs (succ ρ) := by
+  have hω : ∀ k, k ∈ (omega : V) → k ∈ Vs ρ := fun k hk => ord_mem_Vs hρ (omega_subset_of_isLim hρ k hk)
+  rw [Vs_succ hρ.1, mem_power]
+  intro z hz
+  obtain ⟨q, w, hq, hw, rfl⟩ := mem_prod.1 (hτ.1 z hz)
+  obtain ⟨k, m, hk, hm, rfl⟩ := mem_prod.1 hw
+  exact opair_mem_Vs hρ (isTrans_Vs hρ.1 _ hP q hq) (opair_mem_Vs hρ (hω k hk) (hω m hm))
+
+/-! ### The tree of the reals of small extensions outside the projection -/
+
+/-- A node: the ordinal `ρ`, the poset `(P, R)`, the name `τ`, a finite set `a` and a condition `s`. -/
+noncomputable def nd (ρ P R τ a s : V) : V := opair (opair ρ (opair P (opair R τ))) (opair a s)
+
+@[defn] protected theorem DT.nd {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DT fun c => nd (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.nd; prove_def
+
+theorem nd_inj {ρ P R τ a s ρ' P' R' τ' a' s' : V} (h : nd ρ P R τ a s = nd ρ' P' R' τ' a' s') :
+    ρ = ρ' ∧ P = P' ∧ R = R' ∧ τ = τ' ∧ a = a' ∧ s = s' := by
+  simp only [nd, opair_inj] at h
+  obtain ⟨⟨h1, h2, h3, h4⟩, h5, h6⟩ := h
+  exact ⟨h1, h2, h3, h4, h5, h6⟩
+
+/-- The finite set `a ⊆ V_{ρ+1}` contains the poset, the name of a real and the condition `s`, which forces that the real is not in `p[T]`. -/
+def MNode (T α I ρ P R τ a s : V) : Prop := ρ ∈ I ∧ IsPoset P R ∧ (P ∈ a ∧ P ∈ Vs ρ) ∧ (R ∈ a ∧ R ∈ Vs ρ) ∧ τ ∈ a ∧ Coh P R τ ∧ a ∈ fins (Vs (succ ρ)) ∧
+  s ∈ a ∧ AvP P R τ T α s
+
+@[defn] protected theorem DP.mNode {f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ f₉ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) (h₈ : DT f₈) (h₉ : DT f₉) : DP fun c => MNode (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) (f₈ c) (f₉ c) := by
+  unfold SetModel.MNode; prove_def
+
+/-- One step: the finite set grows and becomes closed under one more application of `F`, and the condition gets below elements of the dense sets that belong to the finite set. -/
+def MStep (F P R a s a' s' : V) : Prop := a ⊆ a' ∧ Le P R s' s ∧ (∀ t, t ∈ fins a → app F t ⊆ a') ∧
+  ∀ D, D ∈ a → Dns P R D → ∃ d, d ∈ D ∧ d ∈ a' ∧ Le P R s' d
+
+@[defn] protected theorem DP.mStep {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) : DP fun c => MStep (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.MStep; prove_def
+
+/-- The condition on a node of the tree, with the digit `m` at `k`. -/
+def MLoc (T α I k m z : V) : Prop := ∃ ρ P R τ a s, z = nd ρ P R τ a s ∧ MNode T α I ρ P R τ a s ∧ Dec P R τ k m s
+
+@[defn] protected theorem DP.mLoc {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DP fun c => MLoc (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.MLoc; prove_def
+
+/-- The condition on two successive nodes, for a function `Φ` that gives an operation on finite sets for each `ρ`. -/
+def MStp (Φ z z' : V) : Prop := ∃ ρ P R τ a s a' s', z = nd ρ P R τ a s ∧ z' = nd ρ P R τ a' s' ∧ MStep (app Φ ρ) P R a s a' s'
+
+@[defn] protected theorem DP.mStp {f₁ f₂ f₃ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) : DP fun c => MStp (f₁ c) (f₂ c) (f₃ c) := by
+  unfold SetModel.MStp; prove_def
+
+/-- The step from one node to the next one in a generic extension: conditions of the filter can be chosen as required. -/
+theorem exists_mStep {ℙ : ForcingNotion V} (G : Generic ℙ) {I F τ a s q : V} (hρ : IsLim ρ) (hF : IsFunc F (fins (Vs (succ ρ))) (fins (Vs (succ ρ))))
+    (h : MNode T α I ρ ℙ.P ℙ.R τ a s) (hs : s ∈ G) (hq : q ∈ G) :
+    ∃ a' s', MNode T α I ρ ℙ.P ℙ.R τ a' s' ∧ s' ∈ G ∧ Le ℙ.P ℙ.R s' q ∧ MStep F ℙ.P ℙ.R a s a' s' := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7, h8, h9⟩ := h
+  have hPV : ℙ.P ⊆ Vs (succ ρ) := fun z hz => Vs_mono hρ.1 hρ.1.succ (fun w hw => mem_succ.2 (.inl hw)) z (isTrans_Vs hρ.1 _ h3.2 z hz)
+  obtain ⟨q₁, hq₁, h10, h11⟩ := G.dir hs hq
+  obtain ⟨r, hr, hrq, c, hc, h12⟩ := G.meets_below (D := fun r => ∃ c, c ∈ fins ℙ.P ∧ ∀ D, D ∈ a → Dns ℙ.P ℙ.R D → ∃ d, d ∈ D ∧ d ∈ c ∧ Le ℙ.P ℙ.R r d) (by prove_def) hq₁
+    fun p hp => exists_le_dns ℙ.isPoset h7 hp.1
+  obtain ⟨b, hb, h13⟩ := exists_fins_bound hF h7
+  have hrs := ℙ.isPoset.trans hrq h10
+  have hsub : a ⊆ ((a ∪ b) ∪ c) ∪ upair r r := fun z hz => by simp [hz]
+  refine ⟨((a ∪ b) ∪ c) ∪ upair r r, r, ⟨h1, h2, ⟨hsub _ h3.1, h3.2⟩, ⟨hsub _ h4.1, h4.2⟩, hsub _ h5, h6,
+    insert_mem_fins (union_mem_fins (union_mem_fins h7 hb) (fins_mono hPV c hc)) (hPV r (G.mem_P hr)), by simp, h9.mono ℙ.isPoset hrs⟩, hr, ℙ.isPoset.trans hrq h11,
+    hsub, hrs, fun t ht z hz => by simp [h13 t ht z hz], fun D hD hDd => ?_⟩
+  obtain ⟨d, h14, h15, h16⟩ := h12 D hD hDd
+  exact ⟨d, h14, by simp [h15], h16⟩
+
+/-- A real of a generic extension is the interpretation of a coherent name. -/
+theorem NameSpace.exists_coh_rdn [Countable V] {ℙ : ForcingNotion V} (G : Generic ℙ) {y : G.Ext} (hy : IsFunc y omega omega) :
+    ∃ τ, Coh ℙ.P ℙ.R τ ∧ rdn (G.chkEmb τ) G.gen = y ∧ ∀ k m, k ∈ (omega : V) → app y (G.chkEmb k) = G.chkEmb m → ∃ q, q ∈ G ∧ opair q (opair k m) ∈ τ := by
+  obtain ⟨τ, hτ, hτy⟩ := exists_coh G hy
+  let i := G.chkEmb
+  have hg : ∀ q, i q ∈ G.gen ↔ q ∈ G := fun q => G.chk_mem_gen
+  refine ⟨τ, hτ, SetModel.ext fun z => ⟨fun hz => ?_, fun hz => ?_⟩, hτy⟩
+  · obtain ⟨k, m, hk, hm, rfl⟩ := mem_prod.1 ((mem_sep).1 hz).1
+    obtain ⟨-, q, hq, h1⟩ := opair_mem_rdn.1 hz
+    obtain ⟨k, hk', rfl⟩ := i.exists_omega hk
+    obtain ⟨m, hm', rfl⟩ := i.exists_omega hm
+    obtain ⟨q, w, h2, rfl, h3⟩ := i.opair_mem.1 h1
+    rw [← i.map_opair, i.eq_iff] at h3
+    subst h3
+    obtain ⟨m', hm', h4⟩ := i.exists_omega (hy.app_mem hk)
+    obtain ⟨q', hq', h5⟩ := hτy k m' hk' h4
+    obtain ⟨r, -, h6, h7⟩ := G.dir ((hg q).1 hq) hq'
+    rw [hτ.2 r q q' k m m' h6 h7 h2 h5, ← h4]
+    exact hy.opair_app_mem hk
+  · obtain ⟨k, m, hk, hm, rfl⟩ := mem_prod.1 (hy.1 z hz)
+    have h1 := (hy.opair_mem_iff hk).1 hz
+    obtain ⟨k, hk', rfl⟩ := i.exists_omega hk
+    obtain ⟨m, hm', rfl⟩ := i.exists_omega hm
+    obtain ⟨q, hq, h2⟩ := hτy k m hk' h1.symm
+    exact opair_mem_rdn.2 ⟨⟨hk, hm⟩, i q, (hg q).2 hq, by rw [← i.map_opair, ← i.map_opair, i.mem_iff]; exact h2⟩
+
+end ZF
 
 end SetModel
