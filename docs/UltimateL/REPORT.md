@@ -5,11 +5,10 @@ made against the arXiv LaTeX source of that version. Section, result and equatio
 
 Status of the formalization:
 
-- **Proved without assumptions:** Theorem 2.1, the main technical theorem, for both stationary towers, with all the lemmas of Section 2; Theorem 3.2 (Feng, Magidor and
-  Woodin); Lemma 3.3; the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]`; Theorem 3.4, Tower Sealing, for both towers (for the full tower from a supercompact cardinal alone); and Theorem 3.7, with
-  the existence of the filter `H` of its proof, which the paper asserts, and Woodin's Weak Sealing Theorem, which it cites.
-- **Conditional:** Corollaries 3.8 and 3.9, that is, the failure of the Ultimate-L Conjecture. They assume Remark 4.4 of Woodin's notes, which is stated there without
-  proof (Section 2).
+- **Proved:** Theorem 2.1, the main technical theorem, for both stationary towers, with all the lemmas of Section 2; Theorem 3.2 (Feng, Magidor and
+  Woodin); Lemma 3.3; the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]`; Theorem 3.4, Tower Sealing, for both towers (for the full tower from a supercompact cardinal alone); Theorem 3.7, with
+  the existence of the filter `H` of its proof, which the paper asserts; and Corollaries 3.8 and 3.9, the second with a consistency hypothesis. No result of the literature is a hypothesis. The proofs of the cited results are in the library, among them
+  the Weak Sealing Theorem and Remark 4.4 of Woodin's notes, which are stated there without proof (Section 2).
 - **Statements.** Three statements of the paper are corrected: Theorem 3.2, whose second clause is garbled, the theory in the sentence before Theorem 3.4, and Corollary 3.9, which needs a
   consistency hypothesis (Sections 3 and 4).
 - **Checks.** The build has no `sorry` outside the Challenge, and there is no project `axiom`. [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every declaration of the library depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
@@ -31,7 +30,7 @@ Status of the formalization:
 | Redundant hypotheses | the proper class of Woodin cardinals in Theorem 3.4, for the full tower; the genericity property in Corollary 3.9 |
 | Use of cited results | Steel's corollary covers one of the two towers (E14); the other uses are correct |
 
-None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or, granting the assumed result, the corollaries as corrected.
+None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or the corollaries as corrected.
 
 ## 2. Results from prior work and how the paper uses them
 
@@ -43,16 +42,8 @@ None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or, granting
 | The closure points of size less than `κ` of some function are good models | Lemma 2.8 | Larson, *The stationary tower*, Theorem 2.5.17 | [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | Woodin's, as the paper gives it, with Magidor's reflection in place of the embedding of the universe (Section 7) |
 | Universally Baire sets of `V[J]` belong to `j(Γ^∞)`, for the countable tower | Theorem 3.4 | [Steel, Corollary 4.6](../../UltimateL/External/Steel/README.md) | [`UltimateL.Steel.corollary4_6`](../../UltimateL/External/Steel/GenericEmbedding.lean#L30) | Steel's comparison of measures of `V` with their images in `M`, with countable completeness of sequences of measures in place of homogeneity systems and their trees |
 | `V[J]` and `V[H]` have the same reals and universally Baire sets, for some `H` on `Col(ω, <δ)` | Theorem 3.7 | [Larson, Theorem 6.2](../../UltimateL/External/Larson/README.md), for the reals; none for the universally Baire sets | [`UltimateL.Larson.agreement`](../../UltimateL/External/Larson/Agreement.lean#L29) | For the reals, Larson's construction, with other arguments for the restriction of the tower and for the absorption of small extensions. For the universally Baire sets, the formalization's own, with countably many measures of `V` and a form of the Martin–Solovay tree |
-| The Weak Sealing Theorem | Theorem 3.7 | [Woodin, Theorem 4.9(2)](../../UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L56) | The formalization's own, from Theorem 3.4 for the countable tower: a least counterexample to the equality in `V`, the property of Baire in the spaces of filters on the collapses below `δ`, and a stationary set of countable sets over which a filter is generic. The equality passes from `V` to `V[J]` by elementarity and Tower Sealing, and to `V[H]` because the two extensions have the same reals and universally Baire sets |
-
-### Assumed
-
-The result is a proposition named after its source and a hypothesis of every statement that uses it. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) compares the Lean statement with the
-source and lists what a proof needs.
-
-| Result | Where the paper uses it | Source | Hypothesis | Why it is assumed |
-| --- | --- | --- | --- | --- |
-| Under `V = Ultimate-L`, `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` | Corollary 3.8 | [Woodin, Remark 4.4](../../UltimateL/External/Woodin/README.md), stated without proof | [`Woodin.NotSealed`](../../palomar/UltimateL/Challenge.lean#L791) | A layer not done; Goldberg and Hathaway prove the main point |
+| The Weak Sealing Theorem | Theorem 3.7 | [Woodin, Theorem 4.9(2)](../../UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L57) | The formalization's own, from Theorem 3.4 for the countable tower: a least counterexample to the equality in `V`, the property of Baire in the spaces of filters on the collapses below `δ`, and a stationary set of countable sets over which a filter is generic. The equality passes from `V` to `V[J]` by elementarity and Tower Sealing, and to `V[H]` because the two extensions have the same reals and universally Baire sets |
+| Under `V = Ultimate-L`, `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` | Corollary 3.8 | [Woodin, Remark 4.4](../../UltimateL/External/Woodin/README.md), stated without proof | [[`UltimateL.Woodin.notSealed`](../../UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78)] | The outline is that of Goldberg and Hathaway: under the axiom each real would be coded by a universally Baire set, by a basis theorem in `L(A, ℝ)`. The reflection to Suslin co-Suslin sets behind the basis theorem is proved for these models under determinacy, with an argument of the formalization's own at several places ([outline](../../UltimateL/External/Woodin/README.md)) |
 
 ### Standard facts used without citation
 
@@ -156,7 +147,7 @@ The sentence says that ZFC with a proper class of Woodin cardinals proves Tower 
 ### E13. Lines 952 to 956, from `V` to `M`
 
 Theorem 2.1 applies to a formula that holds in `M`, and the paper verifies `□^{ω₁} φ` in `V`. The elementarity of `j` fills the step. The paper also uses `ℝ^M = ℝ^{V[J]}` without an argument or a reference. This is a theorem about the
-towers (Woodin's notes, Theorems 4.10 and 4.11). The first inclusion does not need it if the formula `φ` does not have `ℝ` as a parameter, but the proof of Theorem 3.7 does. In Lean: [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L29).
+towers (Woodin's notes, Theorems 4.10 and 4.11). The first inclusion does not need it if the formula `φ` does not have `ℝ` as a parameter, but the proof of Theorem 3.7 does. In Lean: [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L30).
 
 ### E14. Line 960, the second inclusion
 
@@ -211,14 +202,14 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 
 | Where | Missing hypothesis | Without it | In the formalization |
 | --- | --- | --- | --- |
-| Lines 933 to 935 | a supercompact cardinal | E12 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L46) has it, as Theorem 3.4 does |
+| Lines 933 to 935 | a supercompact cardinal | E12 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L47) has it, as Theorem 3.4 does |
 | Corollary 3.9 | ZFC with an extendible cardinal is consistent | the conjecture is true | the hypothesis `hcon` of [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L80) |
 
 ## 5. Redundant hypotheses
 
 | Result | Hypothesis that is not needed | Lean |
 | --- | --- | --- |
-| Theorem 3.4, full tower | the proper class of Woodin cardinals | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) omits it; [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L46), for both towers, keeps it |
+| Theorem 3.4, full tower | the proper class of Woodin cardinals | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) omits it; [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L47), for both towers, keeps it |
 | Theorem 3.4, the inclusion `j(Γ^∞) ⊆ Γ^∞` | the proper class of Woodin cardinals (the paper says so, Remark 3.5) | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52) omits it |
 | Corollary 3.9 | the `δ`-genericity property of `N` | [`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L772) contains it, as Woodin's definition does; [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) omits it |
 | Lemma 2.8 | `A` is an antichain; predense is enough | [`UltimateL.Frame.capturing`](../../UltimateL/Section2/Capturing.lean#L268) is stated for predense sets |
@@ -229,7 +220,7 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 **The setting.**
 
 - *Models.* Every theorem is about an arbitrary model `V` of first-order ZFC ([`SetModel.IsZFC`](../../palomar/UltimateL/Challenge.lean#L113)), well-founded or not. All notions of set theory are defined inside `V`. Theorems that mention generic filters take `V` countable, so that generic
-  filters exist. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A sentence that is true in all countable models of ZFC is a consequence of the theory ([`SetModel.models_of_countable`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L108)), so it is a theorem of ZFC, by the completeness theorem.
+  filters exist, and so do Theorem 3.7, Corollary 3.8 and the main step of Corollary 3.9, whose proofs use them. By an elementary submodel these hold for every `V`. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A sentence that is true in all countable models of ZFC is a consequence of the theory ([`SetModel.models_of_countable`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L108)), so it is a theorem of ZFC, by the completeness theorem.
 - *Generic extensions.* `V[J]` is any model `W` with an embedding of `V` that is the least transitive model of ZFC containing `V` and `J` ([`SetModel.IsGenExt`](../../palomar/UltimateL/Challenge.lean#L507)). [`SetModel.exists_isGenExt`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L204) and [`SetModel.IsGenExt.exists_equiv_of`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L211) give existence and
   uniqueness.
 - *The generic ultrapower.* `M` is the range of a map `π` that sends each function of `V` with domain in `J` to the point that represents it in `V[J]` ([`SetModel.IsUltMap`](../../palomar/UltimateL/Challenge.lean#L614)). Theorem 2.1 includes the existence and the uniqueness of `π`.
@@ -247,20 +238,21 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 - Woodin cardinals are defined by elementary embeddings `V_θ → N` between sets ([`SetModel.IsWoodin`](../../palomar/UltimateL/Challenge.lean#L534)). The docstring explains why this is equivalent to the definition by embeddings of the universe.
 - `ℝ` is `ω^ω`. Universally Baire sets are those of Definition 3.1, with all topological spaces of `V`.
 - `L(ℝ, Γ^∞)` and `HOD^{L(A, ℝ)}` are defined inside `V`, by satisfaction in sets.
-- In `V = Ultimate-L` the clause on `Σ₂` sentences is a schema over the sentences of the language. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) says what this means for the assumed result.
-- An inner model is a class that is definable with parameters. In the Ultimate-L Conjecture, "ZFC with an extendible cardinal proves" is truth in all countable models of the theory ([`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L772)).
+- In `V = Ultimate-L` the clause on `Σ₂` sentences is a schema over the sentences of the language. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) says what this means for Remark 4.4.
+- An inner model is a class that is definable with parameters. In the Ultimate-L Conjecture, "ZFC with an extendible cardinal proves" is truth in all countable models of the theory ([`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L772)). The formula that defines the inner model may depend on the model, and the clause of `V = Ultimate-L` on `Σ₂` sentences is a schema.
+  Both make the formal conjecture weaker than Definition 5.2 of Woodin's notes, so its failure implies the failure of that conjecture. The weaker version in Remark 6.47 of the notes, without a weak extender model, is not covered.
 
 **Statements that differ from the printed ones.**
 
 - Theorem 3.2: the second clause as in E11.
 - Theorem 3.4: `j(Γ^∞)` is the value of `π` at a constant function.
 - Theorem 3.7: `Γ^∞` is computed in `V`, and the filter `J` is not mentioned (E16).
-- Corollary 3.8 has Remark 4.4 as a hypothesis, and Corollary 3.9 also the consistency hypothesis (E17).
+- Corollary 3.9 has the consistency hypothesis (E17).
 
 **Models.** ZFC as defined here has a countable model ([`SetModel.exists_countable_isZFC`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L101)), obtained from Mathlib's type of sets.
 
 **Hypotheses without an instance.** The project does not contain a model of ZFC with a supercompact, extendible or Woodin cardinal. Lean's logic has the strength of ZFC with inaccessible cardinals, so it does not prove that there is such a model, unless it is inconsistent.
-The theorems about these cardinals therefore say something only if such models exist, as in the paper. In the same way, the conditional theorems say something only if the assumed result is true.
+The theorems about these cardinals therefore say something only if such models exist, as in the paper.
 
 ## 7. Departures from the paper's proofs
 
@@ -285,7 +277,7 @@ nothing in the mathematics forces the choice. The docstring of the declaration, 
 | Theorem 3.4, first inclusion | The `Π₂` formula has `ℝ` as a parameter, and `ℝ^M = ℝ^{V[J]}` | The formula has no such parameter: [`SetModel.exists_pi2_isUB`](../../UltimateL/Basic/UniversallyBaire/Pi2.lean#L140) | C: the paper's step is sound once `ℝ^M = ℝ^{V[J]}` is proved | E13 |
 | Theorem 3.4, second inclusion for the full tower | Steel's Corollary 4.6 | `M` contains every set of reals of `V[J]`, and Theorem 2.1 for a second `Π₂` formula shows that such a set is universally Baire in `M`: [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | R: Steel states and proves the corollary for the countable tower only | E14 |
 | Theorem 3.7, the filter `H` | Asserted, without an argument | Larson's construction of `H`, and for the universally Baire sets the measures of `V` that define them: [`UltimateL.Larson.agreement`](../../UltimateL/External/Larson/Agreement.lean#L29) | R | E16 |
-| Theorem 3.7 | `ℝ^M = ℝ^{V[J]}`, without an argument | Proved by the argument of Theorem 2.1, with a self-generic model: [`UltimateL.exists_π_eq_of_subset`](../../UltimateL/Section3/Closure.lean#L119), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L29) | R | E13 |
+| Theorem 3.7 | `ℝ^M = ℝ^{V[J]}`, without an argument | Proved by the argument of Theorem 2.1, with a self-generic model: [`UltimateL.exists_π_eq_of_subset`](../../UltimateL/Section3/Closure.lean#L119), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L30) | R | E13 |
 
 Some choices of form do not change an argument:
 
@@ -300,7 +292,7 @@ Some choices of form do not change an argument:
 
 Generated by [`scripts/Audit.lean`](../../scripts/Audit.lean). Results that are not in the table of Section 2 are the paper's.
 
-| Result | Lean | Assumed result used |
+| Result | Lean | Hypothesis from the literature |
 | --- | --- | --- |
 | Theorem 2.1 | [`UltimateL.theorem2_1`](../../UltimateL/Section2/Theorem2_1.lean#L43) | none |
 | Lemma 2.6 | [`UltimateL.Frame.projection`](../../UltimateL/Section2/Frame.lean#L233) | none |
@@ -317,12 +309,12 @@ Generated by [`scripts/Audit.lean`](../../scripts/Audit.lean). Results that are 
 | Lemma 3.3 | [`SetModel.IsUB.chkEmb`](../../UltimateL/Basic/UniversallyBaire/Preservation.lean#L52) | none |
 | Theorem 3.4, first inclusion | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52) | none |
 | Theorem 3.4, full tower | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | none |
-| Theorem 3.4 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L46) | none |
-| The Weak Sealing Theorem | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L56) | none |
-| Theorem 3.7 | [`UltimateL.theorem3_7`](../../UltimateL/Section3/Sealing2.lean#L64) | none |
-| Corollary 3.8 | [`UltimateL.corollary3_8`](../../UltimateL/Section3/Sealing2.lean#L91) | Remark 4.4 |
-| Corollary 3.9, the main step: no weak extender model satisfies `V = Ultimate-L` | [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) | the same |
-| Corollary 3.9 | [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L80) | the same |
+| Theorem 3.4 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L47) | none |
+| The Weak Sealing Theorem | [`UltimateL.weakSealing`](../../UltimateL/Section3/Sealing2.lean#L57) | none |
+| Theorem 3.7 | [`UltimateL.theorem3_7`](../../UltimateL/Section3/Sealing2.lean#L65) | none |
+| Corollary 3.8 | [`UltimateL.corollary3_8`](../../UltimateL/Section3/Sealing2.lean#L92) | none |
+| Corollary 3.9, the main step: no weak extender model satisfies `V = Ultimate-L` | [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) | none |
+| Corollary 3.9 | [`UltimateL.corollary3_9`](../../UltimateL/Section3/Conjecture.lean#L80) | none |
 
 [`scripts/route_check.py`](../../scripts/route_check.py) checks that every proof uses the results that the paper's proof cites, except for the differences recorded with their reasons in [`docs/UltimateL/route_differences.tsv`](route_differences.tsv).
 
@@ -330,7 +322,7 @@ Generated by [`scripts/Audit.lean`](../../scripts/Audit.lean). Results that are 
 
 - **The consequences at line 242.** The paper cites Moore's Conjecture 5.1, and gives no statement of Magidor's conjecture and no argument for either (E1).
 - **The statement of lines 984 and 985** that `L(ℝ, Γ^∞)` satisfies the axiom of choice under `V = Ultimate-L`, and the well-order in the footnote. The paper quotes them from Woodin's notes. Its proof uses the consequence `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`,
-  which is the assumption [`UltimateL.Woodin.NotSealed`](../../palomar/UltimateL/Challenge.lean#L791).
+  which is proved without the axiom of choice in `L(ℝ, Γ^∞)` ([[`UltimateL.Woodin.notSealed`](../../UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78)]).
 - **The sentence of lines 933 to 935**, that ZFC with a proper class of Woodin cardinals proves Tower Sealing. The supercompact cardinal is missing (E12), and Theorem 3.4 is the statement with it.
 - **The consequences of `V = Ultimate-L` at line 980**: the continuum hypothesis, `V = HOD`, and the Ultrapower Axiom. They give context and are not used.
 - **Claims about novelty and about the inner model program** in the introduction and in the text around the main results.
@@ -358,7 +350,7 @@ universally Baire sets in the extension by a stationary tower.
   consequences of the axiom for `L(A, ℝ)`.
 - **Claims in the other direction.** *In search of Ultimate-L* describes a manuscript in preparation, whose goal is that if `κ` is huge, the core of the conjecture holds in `V_{κ+1}`: there is a model of `V = Ultimate-L` that is a weak extender model for the
   supercompactness of some cardinal. Woodin calls it a work in progress; no published proof was found. McCallum, [arXiv:1812.03837](https://arxiv.org/abs/1812.03837) (preprint), Theorem 5.4, claims such a model for every supercompact cardinal, from large cardinals
-  that are not known to be consistent, and with a definition of Ultimate-L of its own. Both conflict with the main step of Corollary 3.9, which is conditional here, unless their large cardinals are inconsistent or, in the second case, the two definitions of Ultimate-L differ.
+  that are not known to be consistent, and with a definition of Ultimate-L of its own. Both conflict with the main step of Corollary 3.9 unless their large cardinals are inconsistent or, in the second case, the two definitions of Ultimate-L differ.
 - **Large cardinals against the conjecture.** Aguilera, Bagaria and Lücke, [*Large cardinals, structural reflection, and the HOD Conjecture*](https://arxiv.org/abs/2411.11568) (preprint), show that if ZFC with an exacting cardinal above an
   extendible cardinal is consistent, then Woodin's HOD Conjecture and the Ultimate-L Conjecture are false. The paper claims the second conclusion from the consistency of an extendible cardinal, a weaker assumption.
   Aguilera, Bagaria, Goldberg and Lücke, [*Large cardinals beyond HOD*](https://arxiv.org/abs/2509.10254) (preprint), bound the strength of exacting cardinals.
@@ -418,7 +410,7 @@ Found while reading and proving, and checked on paper only, except where a Lean 
 
 ### The formalization
 
-- **The assumed result.** The known proof of Remark 4.4 needs determinacy in `L(A, ℝ)`, scales and the `Σ²₁` basis theorem. For these models the basis theorem comes from `Σ₁`-reflection to Suslin co-Suslin sets, whose proof is written only in handwritten lecture notes that leave several steps as exercises ([details](../../UltimateL/External/Woodin/README.md)). A complete proof of this reflection in `L(A, ℝ)`, for `A` universally Baire, or an argument that avoids it, is the first thing needed.
+- **Reflection to Suslin co-Suslin sets.** The formalization proves it for the models `L(A, ℝ)` with `A` universally Baire. The general theorem, for models of AD⁺ (Steel and Trang), is open as a formalization.
 - **For other projects.** [`UltimateL/Basic/`](../../UltimateL/Basic) holds a library for models of ZF and ZFC that does not depend on the paper:
   - definability of predicates and terms, with tactics that prove it;
   - ordinals, cardinals, recursion, reflection, normal measures, and supercompact, Woodin and extendible cardinals;

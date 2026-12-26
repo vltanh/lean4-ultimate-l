@@ -4,13 +4,14 @@ public import UltimateL.Section3.Sealing
 public import UltimateL.External.Steel.GenericEmbedding
 public import UltimateL.External.Larson.Agreement
 public import UltimateL.Basic.SetTheory.WoodinLimit
+public import UltimateL.External.Woodin.ReflectionTheoremProof
 public import UltimateL.External.Woodin.WeakSealing
 
 /-!
 # Sealing in the universe
 
 Section 3 of the paper. With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of
-reals of `L(ℝ, Γ^∞)` (`theorem3_7`).
+reals of `L(ℝ, Γ^∞)` (`theorem3_7`). So there is no supercompact cardinal if `V = Ultimate-L` (`corollary3_8`).
 -/
 
 @[expose] public section
@@ -86,9 +87,9 @@ theorem theorem3_7 (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := b
   rw [h2, h3, ← Woodin.sealed_iff] at h1
   exact (up_j_iff Woodin.UP.sealed (J.uf (.countable hl)) ![]).1 h1
 
-/-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. Woodin's Remark 4.4, which the paper cites, is a
-hypothesis. -/
-theorem corollary3_8 (hNS : Woodin.NotSealed.{u}) (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
-  hNS V hU (theorem3_7 hδ hU.manyWoodin)
+/-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The proof is that of the paper, from Theorem 3.7 and
+Woodin's Remark 4.4 (`Woodin.notSealed`). -/
+theorem corollary3_8 (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
+  Woodin.notSealed V hU (theorem3_7 hδ hU.manyWoodin)
 
 end UltimateL

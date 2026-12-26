@@ -42,12 +42,6 @@ natural numbers of `V`, not of Lean.
   satisfies `V = Ultimate-L`.
 * `corollary3_9`: the paper's Corollary 3.9. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. The paper omits the
   hypothesis of consistency, without which the conjecture is true for a trivial reason.
-
-**Assumed result.** `corollary3_8`, `not_isUltimateL_of_weakExtender` and `corollary3_9` are conditional: a result of the literature that their proofs use, and that is not proved
-here, is a hypothesis. The other theorems have no such hypothesis.
-
-* `Woodin.NotSealed`: W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic* (2019), Remark 4.4, stated there without proof. Used from
-  `corollary3_8` on.
 -/
 
 @[expose] public section
@@ -767,32 +761,16 @@ open SetModel
 
 /-- **Woodin's Ultimate-L Conjecture**: the theory ZFC with an extendible cardinal proves that there are a cardinal `δ` and an inner
 model `N` that is a weak extender model for the supercompactness of `δ`, satisfies `V = Ultimate-L` and has the `δ`-genericity
-property. Provability is expressed by truth in all countable models of the theory. The formula that defines `N` may depend on the model, which makes the
-conjecture weaker, and its failure stronger, than with one formula for all models. -/
+property. Provability is expressed by truth in all countable models of the theory. The formula that defines `N` may depend on the model, and the
+clause of `IsUltimateL` on `Σ₂` sentences ranges over the sentences of the language only, not over the nonstandard sentences of a model. Both
+make the conjecture weaker, and its failure stronger, than the formulation in Woodin's notes. -/
 def UltimateLConjecture : Prop :=
   ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V], (∃ κ : V, IsExtendible κ) →
     ∃ (N : V → Prop) (δ : V) (h : IsWeakExtenderModel N δ),
       (haveI := h.zfc; IsUltimateL (classSub N)) ∧ HasGenericity N δ
 
 end
-
 end UltimateL
-
-namespace UltimateL.Woodin
-
-section
-
-open SetModel
-
-/-- **Woodin, Remark 4.4** (`woodin:wellorder`): if `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`. The reflection clause
-of `IsUltimateL` is a schema over the sentences of the language. It follows from the formulation inside the theory, so this statement is at
-least as strong as the one for that formulation. Goldberg and Hathaway (arXiv:2505.01393, Lemmas 9.3 and 9.4) derive the main point, that each real is ordinal
-definable in `L(A, ℝ)` for some universally Baire `A`, from one instance of the clause, for a standard sentence. This is a hypothesis of the theorems that use it. -/
-def NotSealed : Prop :=
-  ∀ (V : Type u) [L.Structure V] [Countable V] [IsZFC V], IsUltimateL V → ¬ Sealed V
-
-end
-end UltimateL.Woodin
 
 /-! ### Theorems -/
 
@@ -842,22 +820,19 @@ theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : 
 theorem theorem3_7 {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
   sorry
 
-/-- **Corollary 3.8**, conditional on Woodin's Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (hNS : Woodin.NotSealed.{u})
-    {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
+/-- **Corollary 3.8.** If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := by
   sorry
 
-/-- The main step of Corollary 3.9, conditional on Woodin's Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (hNS : Woodin.NotSealed.{u})
-    {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
+theorem not_isUltimateL_of_weakExtender {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) := by
   sorry
 
-/-- **Corollary 3.9**, conditional on Woodin's Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (hNS : Woodin.NotSealed.{u})
-    (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
+/-- **Corollary 3.9.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by
   sorry
 

@@ -60,23 +60,20 @@ theorem theorem3_4 {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {δ P : 
 theorem theorem3_7 {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V} (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V :=
   UltimateL.theorem3_7 hδ hW
 
-/-- **Corollary 3.8**, conditional on Woodin's Remark 4.4. If `V = Ultimate-L`, there is no supercompact cardinal. -/
-theorem corollary3_8 (hNS : Woodin.NotSealed.{u})
-    {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ :=
-  UltimateL.corollary3_8 hNS hU
+/-- **Corollary 3.8.** If `V = Ultimate-L`, there is no supercompact cardinal. -/
+theorem corollary3_8 {V : Type u} [L.Structure V] [Countable V] [IsZFC V] (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ :=
+  UltimateL.corollary3_8 hU
 
-/-- The main step of Corollary 3.9, conditional on Woodin's Remark 4.4. A weak extender model `N` for the supercompactness of `δ` does not satisfy
+/-- The main step of Corollary 3.9. A weak extender model `N` for the supercompactness of `δ` does not satisfy
 `V = Ultimate-L`. -/
-theorem not_isUltimateL_of_weakExtender (hNS : Woodin.NotSealed.{u})
-    {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
+theorem not_isUltimateL_of_weakExtender {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {N : V → Prop} {δ : V} (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) :=
-  UltimateL.not_isUltimateL_of_weakExtender hNS h
+  UltimateL.not_isUltimateL_of_weakExtender h
 
-/-- **Corollary 3.9**, conditional on Woodin's Remark 4.4. If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
-theorem corollary3_9 (hNS : Woodin.NotSealed.{u})
-    (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
+/-- **Corollary 3.9.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails. -/
+theorem corollary3_9 (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} :=
-  UltimateL.corollary3_9 hNS hcon
+  UltimateL.corollary3_9 hcon
 
 end UltimateLChallenge

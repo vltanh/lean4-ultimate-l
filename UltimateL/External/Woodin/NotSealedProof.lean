@@ -15,7 +15,7 @@ public import UltimateL.External.Woodin.Sealing
 /-!
 # `V = Ultimate-L` implies that the universally Baire sets are not sealed
 
-The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed`), from the statement `ReflectionTheorem`: if `A` is universally Baire, then `L(A, ℝ)`
+The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed_of_reflectionTheorem`), from the reflection theorem (`ReflectionTheorem`): if `A` is universally Baire, then `L(A, ℝ)`
 has a class of Suslin sets of reals that is closed under real formulas and uniformization and reflects the real formulas that hold for some set of reals. By `basisUB` every such class in a countable model of
 AD and DC has the basis property `BasisUB`.
 
@@ -338,7 +338,7 @@ theorem ad_of_sealed (hW : ManyWoodin V) (hS : Sealed V) (hA : IsUB A) : AD (cla
 end Main
 
 /-- **If `V = Ultimate-L`, then `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)`**, from the reflection theorem for `L(A, ℝ)`. -/
-theorem notSealed (hrefl : ReflectionTheorem.{u}) : NotSealed.{u} := by
+theorem notSealed_of_reflectionTheorem (hrefl : ReflectionTheorem.{u}) : NotSealed.{u} := by
   intro V _ _ _ hU hS
   have hW := hU.manyWoodin
   obtain ⟨σ, hσ, h1⟩ := exists_reflected.{u}

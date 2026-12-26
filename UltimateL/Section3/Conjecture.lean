@@ -63,26 +63,25 @@ theorem IsWeakExtenderModel.isSupercompact (h : IsWeakExtenderModel N δ) :
 variable [Countable V]
 
 /-- **Corollary 3.9** (`cor:conjecture-fails`), the main step: no weak extender model for the supercompactness of a cardinal satisfies
-`V = Ultimate-L`. It needs no consistency hypothesis. The hypothesis `hNS`, Woodin's Remark 4.4, is that of Corollary 3.8. -/
-theorem not_isUltimateL_of_weakExtender (hNS : Woodin.NotSealed.{u}) (h : IsWeakExtenderModel N δ) :
+`V = Ultimate-L`. It needs no consistency hypothesis. -/
+theorem not_isUltimateL_of_weakExtender (h : IsWeakExtenderModel N δ) :
     haveI := h.zfc
     ¬ IsUltimateL (classSub N) := by
   have := h.zfc
   have : Countable (classSub N) := inferInstanceAs (Countable {x // N x})
-  exact fun hU => corollary3_8 hNS hU ⟨_, h.isSupercompact⟩
+  exact fun hU => corollary3_8 hU ⟨_, h.isSupercompact⟩
 
 omit [L.Structure V] [IsZFC V] [Countable V] in
 /-- **Corollary 3.9** (`cor:conjecture-fails`). If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture
-fails. The hypothesis `hNS`, Woodin's Remark 4.4, is that of Corollary 3.8.
+fails.
 
 The consistency of the theory is expressed by a countable model. The paper does not state this hypothesis: an inconsistent theory proves
 the conclusion of the conjecture. -/
-theorem corollary3_9 (hNS : Woodin.NotSealed.{u})
-    (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
+theorem corollary3_9 (hcon : ∃ (W : Type u) (_ : L.Structure W) (_ : Countable W) (_ : IsZFC W), ∃ κ : W, IsExtendible κ) :
     ¬ UltimateLConjecture.{u} := by
   obtain ⟨W, _, _, _, hκ⟩ := hcon
   intro hC
   obtain ⟨N, δ, h, hU, -⟩ := hC W hκ
-  exact not_isUltimateL_of_weakExtender hNS h hU
+  exact not_isUltimateL_of_weakExtender h hU
 
 end UltimateL

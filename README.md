@@ -8,9 +8,10 @@ Woodin's axiom `V = Ultimate-L` is a candidate for an axiom that settles the que
 close to it. The paper claims that the axiom is incompatible with a supercompact cardinal, and so that the conjecture fails. It deduces this from *Tower Sealing*: the elementary embedding given by a stationary tower at a supercompact
 cardinal `δ` sends the set `Γ^∞` of the universally Baire sets of reals to the set of the universally Baire sets of the generic extension.
 
-**What is proved, and what is conditional.** The new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1), is proved in Lean, from the large cardinals that the paper assumes and with no unproved result of the literature as a hypothesis. In the same sense Tower Sealing (Theorem 3.4) is proved for both stationary towers, and the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7) from a supercompact cardinal and a proper class of Woodin cardinals, with Woodin's Weak Sealing Theorem, which the paper cites for it.
-**The failure of the conjecture is conditional** on one result of Woodin that his notes state without proof, and that is not proved here: the remark that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
-So the formalization does not establish that the conjecture fails. The last corollary also needs the consistency of ZFC with an extendible cardinal.
+**What is proved.** Every numbered result of the paper that its argument uses is proved in Lean, some in corrected form, and no result of the literature is a hypothesis: the new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1); Tower Sealing for both stationary towers (Theorem 3.4); the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7), from a supercompact cardinal and a proper class of Woodin cardinals; and the corollaries on `V = Ultimate-L`.
+The cited results are proved too. Two of them are stated without proof in Woodin's notes: the Weak Sealing Theorem, and the remark that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
+
+**What the last corollary says.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture, as defined here, fails. The consistency hypothesis is needed and the paper omits it. Lean checks the proofs, not that the definitions express the notions of Woodin's notes. The [report](docs/UltimateL/REPORT.md), Section 6, compares the two, and no person has reviewed them.
 
 ## Status
 
@@ -24,8 +25,9 @@ So the formalization does not establish that the conjecture fails. The last coro
 | The filter `H` in the proof of Theorem 3.7, which the paper asserts | proved |
 | Woodin's Weak Sealing Theorem, which the paper cites | proved, by an argument of the formalization's own |
 | Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | proved, from a supercompact cardinal and a proper class of Woodin cardinals, as in the paper |
-| Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | conditional on Woodin's Remark 4.4 |
-| Corollary 3.9, the Ultimate-L Conjecture fails | conditional on the same remark, with a consistency hypothesis that the paper omits |
+| Woodin's Remark 4.4, which the paper cites | proved |
+| Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | proved |
+| Corollary 3.9, the Ultimate-L Conjecture fails | proved, with a consistency hypothesis that the paper omits |
 | Consequences for conjectures of Magidor and Moore (line 242) | not formalized: the paper gives no argument |
 
 ## Main results
@@ -41,22 +43,25 @@ So the formalization does not establish that the conjecture fails. The last coro
 | Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L834) | Tower Sealing for both towers |
 | Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L842) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` |
 | The filter `H` | [`UltimateL.Larson.agreement`](UltimateL/External/Larson/Agreement.lean#L29) | If `δ` is a Woodin limit of Woodin cardinals and there is a proper class of Woodin cardinals, the extension by the countable tower at `δ` has the same reals and the same universally Baire sets as some extension by `Col(ω, <δ)` |
-| Weak Sealing | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L56) | The equality of Theorem 3.7 also holds in the extensions of `V` by `Col(ω, <δ)`, for a supercompact cardinal `δ` and a proper class of Woodin cardinals |
-| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L846) | If `V = Ultimate-L`, there is no supercompact cardinal (conditional) |
-| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L852) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` (conditional) |
-| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L859) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails (conditional) |
+| Weak Sealing | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L57) | The equality of Theorem 3.7 also holds in the extensions of `V` by `Col(ω, <δ)`, for a supercompact cardinal `δ` and a proper class of Woodin cardinals |
+| Woodin, Remark 4.4 | [[`UltimateL.Woodin.notSealed`](UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78)] | If `V = Ultimate-L`, some set of reals of `L(ℝ, Γ^∞)` is not universally Baire |
+| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L846) | If `V = Ultimate-L`, there is no supercompact cardinal |
+| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L852) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` |
+| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L859) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails |
 
 The Challenge also states that generic extensions exist and are unique (★ [`UltimateLChallenge.exists_genExt`](palomar/UltimateL/Challenge.lean#L804), [`UltimateLChallenge.genExt_unique`](palomar/UltimateL/Challenge.lean#L809)), which ties its definition of `V[J]` to the usual one.
 
-## The assumed result
+## The cited results
 
-It is a hypothesis in the statement of every theorem that uses it, never an axiom.
-
-| Hypothesis | Source | Used by |
+| Result | Source | Lean |
 | --- | --- | --- |
-| [`UltimateL.Woodin.NotSealed`](palomar/UltimateL/Challenge.lean#L791) | [Woodin, notes of 2019, Remark 4.4](UltimateL/External/Woodin/README.md), stated there without proof | 3.8, 3.9 |
+| Universally Baire sets and trees | Feng, Magidor and Woodin | [[`SetModel.isUB_iff_isCompl`](UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440)] |
+| Corollary 4.6 on derived models, in the form that the paper uses | [Steel](UltimateL/External/Steel/README.md) | [[`UltimateL.Steel.corollary4_6`](UltimateL/External/Steel/GenericEmbedding.lean#L30)] |
+| `V[J]` agrees with an extension by a Levy collapse | [Larson](UltimateL/External/Larson/README.md), for the reals | [[`UltimateL.Larson.agreement`](UltimateL/External/Larson/Agreement.lean#L29)] |
+| Weak Sealing | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [[`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L57)] |
+| Remark 4.4 | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [[`UltimateL.Woodin.notSealed`](UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78)] |
 
-The known proof uses determinacy in models `L(A, ℝ)`, and a reflection theorem about them whose proof is written only in lecture notes ([details](UltimateL/External/Woodin/README.md)). The other results that the proofs cite are proved: the characterization of universally Baire sets by trees (Theorem 3.2), the good models of Lemma 2.8, [Steel's Corollary 4.6](UltimateL/External/Steel/README.md) in the form that the paper uses, the [agreement of `V[J]` with an extension by a Levy collapse](UltimateL/External/Larson/README.md), which the paper asserts, and the [Weak Sealing Theorem](UltimateL/External/Woodin/README.md).
+The proof of Remark 4.4 is the largest part of the library. It proves determinacy in the models `L(A, ℝ)` for universally Baire `A`, develops Suslin sets under determinacy, and shows a reflection theorem whose proof in the literature is written only in lecture notes ([outline](UltimateL/External/Woodin/README.md)).
 
 ## What the audit found
 
@@ -98,7 +103,7 @@ The files for the [Palomar](https://palomar-registry.org) registry are in [`palo
 
 | Directory | Contents |
 | --- | --- |
-| [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZF, and of ZFC where choice is used: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets |
+| [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZF, and of ZFC where choice is used: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets, determinacy, Suslin sets of reals |
 | [`UltimateL/External/`](UltimateL/External) | the cited results, by source |
 | [`UltimateL/Section2/`](UltimateL/Section2), [`UltimateL/Section3/`](UltimateL/Section3) | the paper |
 | [`palomar/UltimateL/`](palomar/UltimateL) | the Challenge, the Solution and their configuration |

@@ -9,10 +9,10 @@
 | --- | --- | --- | --- |
 | Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`UltimateL.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L720) | definition |
 | Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`UltimateL.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L772) | definition |
-| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](Sealing.lean#L24), proved in [`UltimateL.weakSealing`](../../Section3/Sealing2.lean#L56) | proved |
-| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](../../../palomar/UltimateL/Challenge.lean#L791) | assumed |
+| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`UltimateL.Woodin.WeakSealing`](Sealing.lean#L24), proved in [`UltimateL.weakSealing`](../../Section3/Sealing2.lean#L57) | proved |
+| Remark 4.4, with Theorem 2.7 | Corollary 3.8 | [`UltimateL.Woodin.NotSealed`](Sealing.lean), proved in [[`UltimateL.Woodin.notSealed`](ReflectionTheoremProof.lean#L78)] | proved |
 
-The notes state both results without proof. Remark 4.4 is a proposition and a hypothesis of every theorem that uses it.
+The notes state both results without proof.
 
 ## The Lean statements and the source
 
@@ -53,16 +53,30 @@ and in step 6, for the universally Baire sets of `V[J]` and `V[H]`.
 **The equality in `V[H]`** ([`UltimateL.Woodin.weakSealing_of_towerSealing`](WeakSealing.lean#L516)). By elementarity the equality holds in `M`, and by Tower Sealing in `V[J]`, since the two have the same ordinals and the same reals. Every condition of `Col(ω, <δ)` belongs to
 a generic filter `H` such that `V[H]` has the reals and the universally Baire sets of some `V[J]`. So no condition forces that the equality fails.
 
-## What a proof of Remark 4.4 needs
+## The proof of Remark 4.4
 
-Theorem 2.7(1) of the notes: under `V = Ultimate-L` each real is ordinal definable in `L(A, ℝ)` for some universally Baire set `A`. Goldberg and Hathaway give a proof ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9). For the
-set `A` that the axiom gives, it uses the following facts about `L(A, ℝ)`.
+The proof is in [`NotSealedProof.lean`](NotSealedProof.lean), [`ReflectionTheoremProof.lean`](ReflectionTheoremProof.lean) and the modules below. Its outline is that of Goldberg and Hathaway ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9), who derive the
+main point from the `Σ²₁` basis theorem in `L(A, ℝ)`, for a universally Baire set `A`. The basis theorem needs a reflection of `Σ₁` statements to Suslin co-Suslin sets, for which the literature gives only lecture notes with several steps left as exercises (references below).
+The formalization proves this reflection for the models `L(A, ℝ)`, from determinacy, with an argument of its own at several places.
 
-- Determinacy, which follows from a proper class of Woodin cardinals by theorems of Martin, Steel and Woodin.
-- Homogeneous trees whose measures are ordinal definable. They come from the coding lemma and strong partition cardinals.
-- The `Σ²₁` basis theorem. Steel proves it for derived models ([*The derived model theorem*](https://math.berkeley.edu/~steel/papers/dm.pdf), Section 7), and nothing says that `L(A, ℝ)` is one. In general it follows from `Σ₁`-reflection to Suslin co-Suslin sets under AD⁺
-  ([Steel and Trang](https://math.berkeley.edu/~steel/papers/AD+reflection.pdf), Theorem 1). AD_ℝ fails in `L(A, ℝ)`, so there is a largest Suslin cardinal. For
-  this case Steel and Trang cite notes of Steel (*An optimal consistency strength lower bound for AD_ℝ*, 2008) and of Zhu (*The Derived Model Theorem II*, 2010) that are not published. A proof is in
-  [M. Zeman's handwritten notes](https://web.archive.org/web/2015/http://wwwmath.uni-muenster.de/logik/Personen/rds/notes_by_zeman_1.pdf) of Steel's lectures in Münster in July 2010 (pages A6 to A8, A15 to A21 and A29 to A32), with several steps left as exercises.
+Let `V = Ultimate-L`, and suppose that every set of reals of `L(ℝ, Γ^∞)` is universally Baire.
 
-The rest is an argument with the property of Baire: no well-order of the reals is universally Baire.
+1. **A real that no universally Baire set codes.** Otherwise `L(ℝ, Γ^∞)` would have a definable choice function for nonempty sets of reals, and so a set without the property of Baire ([[`UltimateL.Woodin.exists_uncoded`](UncodedReal.lean#L141)]). One `Σ₂` sentence says that there is such a real in some `V_γ`, `γ` a limit of ordinals with measures
+   ([`UltimateL.Woodin.exists_reflected`]).
+2. **Reflection.** By the axiom this sentence is true in the model `HOD` of `L(A, ℝ)` for some universally Baire `A`. Let `x` be the real that it gives. All sets of reals of `L(A, ℝ)` are universally Baire, so the axiom of determinacy holds there ([[`UltimateL.Woodin.ad_of_sealed`](NotSealedProof.lean#L330)]). `HOD` has no measures above `Θ`
+   ([[`SetModel.InL.isModMeas_subset_theta`](../../Basic/OrdinalDefinability/MeasuresAboveTheta.lean#L344)]), so `γ ≤ Θ`.
+3. **The basis theorem** ([[`SetModel.basisUB`](../../Basic/OrdinalDefinability/BasisUB.lean#L242)]). Since `x` is ordinal definable in `L(A, ℝ)`, it is coded by some set of reals of `L(A, ℝ)`. By 4 it is coded by a set that is Suslin and co-Suslin. Under determinacy such a set is the projection of a homogeneous tree, whose measures are ordinal definable by a theorem of Kunen
+   ([[`SetModel.AD.kunen`](../../Basic/Determinacy/KunenMeasures.lean#L282)]). So the set may be taken ordinal definable and universally Baire in `HOD` for the spaces in `V_Θ`, and in `HOD` it still codes `x`. This contradicts 1.
+4. **The reflection theorem** ([[`UltimateL.Woodin.ReflectionTheorem`](NotSealedProof.lean#L318)]): a real formula that holds in `L(A, ℝ)` for some set of reals holds for a set that is Suslin and co-Suslin there.
+
+The proof of 4 has three parts.
+
+- **The largest Suslin cardinal** ([[`SetModel.AD.nonempty_suslinTop`](../../Basic/Suslin/LargestSuslin.lean#L922)]). Every universally Baire set carries a semiscale with universally Baire relations ([[`SetModel.IsUB.exists_semiscale`](../../Basic/UniversallyBaire/Semiscales.lean#L374)]), so `L(A, ℝ)` is a submodel of a model `L(B, ℝ)` of determinacy in which all its sets of reals are Suslin ([[`SetModel.IsUB.exists_larger`](../../Basic/Suslin/LargerModel.lean#L187)]). In `L(A, ℝ)` some set of
+  reals is not Suslin. The comparison of the two models, with codes for sets of reals by well-founded trees of ordinals, shows that `L(A, ℝ)` has a largest Suslin cardinal `κ`, which is regular, and a tree `T` on `ω × κ` whose projection is a complete Suslin set.
+- **A good tree** ([[`SetModel.SuslinTop.exists_isGT`](../../Basic/Suslin/GoodTree.lean#L310)]): a scale on the complete set whose relations are coded in the set itself, with a list of the traces of the types over `T` on the countable sets of reals.
+- **The hull argument** ([[`SetModel.reflectsGood_SCS`](../../Basic/Reflection/Setting.lean#L458)]). By determinacy some Prikry extension of `L(A, ℝ)` has an inner model `N` of ZFC that contains the good tree and its ultrapower by the cone measure, with infinitely many Woodin cardinals whose supremum is `ω₁` of `L(A, ℝ)`, and whose symmetric collapse has the reals of `L(A, ℝ)`
+  ([[`SetModel.AD.exists_woodinModel`](../../Basic/HODWoodin/WoodinModel.lean#L354)], [[`SetModel.WoodinModel.exists_symmetric`](../../Basic/Reflection/SymmetricExtension.lean#L203)]). If the reflection fails, some condition forces this over `N`. The projection of `T` misses reals of small generic extensions of `N`, because its complement is not Suslin in `L(A, ℝ)`; so the countable sets that show this form a stationary set
+  ([[`SetModel.WoodinModel.exists_isStat_missP`](../../Basic/Reflection/StationaryMissedSets.lean#L134)]). A hull `M̄` of such a set, for which the stationary tower captures the reals, contains a real of the image of `T` that is not in the projection of the collapsed tree `T̄`. In `M̄` the initial segment of the scale at this real is a set `C` that is not in the collapsed model `L(Ā, ℝ̄)`, and all sets of reals of
+  the collapsed model are continuous preimages of `C`, because two models of determinacy with the tree `T̄` and the same reals cannot both have sets that the other lacks ([[`SetModel.no_divergence`](../../Basic/Suslin/NoDivergence.lean#L274)]). So the counterexample reflects to a section of the projection of `T`, which is Suslin and co-Suslin.
+
+The axiom of choice is not used in the proofs inside `L(A, ℝ)`, only dependent choice, which `L(A, ℝ)` inherits from `V`.
