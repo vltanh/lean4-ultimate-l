@@ -30,61 +30,23 @@ variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-! ### The sections of a real -/
 
-/-- The `n`-th section of the real `z`: the even half of the real that remains after `n` times the odd half is taken. -/
-noncomputable def sc (z n : V) : V := evn (natRec z (fun _ r => odd r) n)
+/-- The `n`-th section of the real `z`: the row `n` of `z`. -/
+noncomputable def sc (z n : V) : V := row n z
 
 @[defn] protected theorem DT.sc {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => sc (f c) (g c) := by unfold SetModel.sc; prove_def
 
-theorem iterOdd_empty (z : V) : natRec z (fun _ r => odd r) ∅ = z := natRec_empty (by prove_def)
+theorem sc_mem {z n : V} (hz : z ∈ Rl V) (hn : n ∈ (omega : V)) : sc z n ∈ Rl V := row_mem hz hn
 
-theorem iterOdd_succ (z : V) {n : V} (hn : n ∈ (omega : V)) : natRec z (fun _ r => odd r) (succ n) = odd (natRec z (fun _ r => odd r) n) :=
-  natRec_succ (H := fun _ r => odd r) (by prove_def) hn
+theorem sc_empty (z : V) : sc z ∅ = evn z := row_empty z
 
-theorem iterOdd_mem {z n : V} (hz : z ∈ Rl V) (hn : n ∈ (omega : V)) : natRec z (fun _ r => odd r) n ∈ Rl V :=
-  omega_induction (P := fun n => natRec z (fun _ r => odd r) n ∈ Rl V) (by prove_def) (by rwa [iterOdd_empty])
-    (fun n hn ih => by rw [iterOdd_succ z hn]; exact odd_mem ih) hn
-
-theorem sc_mem {z n : V} (hz : z ∈ Rl V) (hn : n ∈ (omega : V)) : sc z n ∈ Rl V := evn_mem (iterOdd_mem hz hn)
-
-theorem sc_empty (z : V) : sc z ∅ = evn z := by rw [sc, iterOdd_empty]
-
-theorem sc_succ {z n : V} (hn : n ∈ (omega : V)) : sc z (succ n) = sc (odd z) n := by
-  have h : natRec z (fun _ r => odd r) (succ n) = natRec (odd z) (fun _ r => odd r) n :=
-    omega_induction (P := fun n => natRec z (fun _ r => odd r) (succ n) = natRec (odd z) (fun _ r => odd r) n) (by prove_def)
-      (by rw [iterOdd_succ z empty_mem_omega, iterOdd_empty, iterOdd_empty])
-      (fun n hn ih => by rw [iterOdd_succ z (succ_mem_omega hn), ih, iterOdd_succ _ hn]) hn
-  rw [sc, h, sc]
+theorem sc_succ {z n : V} (hn : n ∈ (omega : V)) : sc z (succ n) = sc (odd z) n := row_succ z hn
 
 /-- The digit `k` of the `n`-th section of `z` is the digit `j` of `z` with `j + 1 = 2^n (2k + 1)`. -/
-theorem app_sc {n k : V} (hn : n ∈ (omega : V)) (hk : k ∈ (omega : V)) :
-    ∀ {z j : V}, j ∈ (omega : V) → succ j = pr n k → app (sc z n) k = app z j := by
-  refine fun {z j} hj h => omega_induction (P := fun n => ∀ z j, j ∈ (omega : V) → succ j = pr n k → app (sc z n) k = app z j) (by prove_def)
-    (fun z j _ h => ?_) (fun n hn ih z j hj h => ?_) hn z j hj h
-  · rw [pr_empty] at h
-    rw [sc_empty, app_evn hk, succ_inj h]
-  · rw [pr_succ k hn] at h
-    obtain ⟨i, hi, h1⟩ := (omega_cases (pr_mem hn hk)).resolve_left (pr_ne hn hk)
-    rw [h1, dbl_succ hi] at h
-    rw [sc_succ hn, ih _ i hi h1.symm, app_odd hi, succ_inj h]
+theorem app_sc {n k : V} (hn : n ∈ (omega : V)) (hk : k ∈ (omega : V)) {z j : V} (hj : j ∈ (omega : V)) (h : succ j = pr n k) :
+    app (sc z n) k = app z j := app_row hn hk hj h
 
 /-- **Every sequence of reals is the sequence of the sections of one real.** -/
-theorem exists_sc {F : V} (hF : IsFunc F omega (Rl V)) : ∃ z, z ∈ Rl V ∧ ∀ n, n ∈ (omega : V) → sc z n = app F n := by
-  obtain ⟨z, hz, h⟩ := exists_fn_of_unique (R := fun j y => ∃ n, n ∈ (omega : V) ∧ ∃ k, k ∈ (omega : V) ∧ succ j = pr n k ∧ y = app (app F n) k) (omega : V)
-    (fun j hj => by
-      obtain ⟨n, k, hn, hk, h⟩ := exists_pr (succ_mem_omega hj) (succ_ne_empty j)
-      exact ⟨_, n, hn, k, hk, h, rfl⟩)
-    (fun j _ y y' => by
-      rintro ⟨n, hn, k, hk, h, rfl⟩ ⟨n', hn', k', hk', h', rfl⟩
-      obtain ⟨rfl, rfl⟩ := pr_inj hn hk hn' hk' (h.symm.trans h')
-      rfl) (by prove_def)
-  have hzR : z ∈ Rl V := mem_Rl.2 (hz.isFunc fun j hj => by
-    obtain ⟨n, hn, k, hk, -, h1⟩ := h j hj
-    rw [h1]; exact (mem_Rl.1 (hF.app_mem hn)).app_mem hk)
-  refine ⟨z, hzR, fun n hn => Rl_ext (sc_mem hzR hn) (hF.app_mem hn) fun k hk => ?_⟩
-  obtain ⟨j, hj, h1⟩ := (omega_cases (pr_mem hn hk)).resolve_left (pr_ne hn hk)
-  obtain ⟨n', hn', k', hk', h2, h3⟩ := h j hj
-  obtain ⟨rfl, rfl⟩ := pr_inj hn hk hn' hk' (h1.trans h2)
-  rw [app_sc hn hk hj h1.symm, h3]
+theorem exists_sc {F : V} (hF : IsFunc F omega (Rl V)) : ∃ z, z ∈ Rl V ∧ ∀ n, n ∈ (omega : V) → sc z n = app F n := exists_row hF
 
 /-- A definable sequence of reals is the sequence of the sections of one real. -/
 theorem exists_sc_of {F : V → V} (h : ∀ n, n ∈ (omega : V) → F n ∈ Rl V) (hF : DT fun c : Fin 1 → V => F (c 0) := by prove_def) :
