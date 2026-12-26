@@ -2,7 +2,7 @@ module
 
 public import UltimateL.Basic.Determinacy.ConeMeasure
 public import UltimateL.Basic.Determinacy.FlipSets
-public import UltimateL.Basic.Determinacy.GoodClasses
+public import UltimateL.Basic.Determinacy.ScaleUniformization
 public import UltimateL.Basic.Determinacy.Systems
 public import UltimateL.Basic.Determinacy.Theta
 public import UltimateL.Basic.SetTheory.FinSeqOrder
@@ -376,6 +376,14 @@ def IsNormed (𝒟 : V → Prop) (κ : V) : Prop := omega ⊆ κ ∧ ∃ π, IsN
 theorem IsNormed.isOrd (h : IsNormed 𝒟 κ) : IsOrd κ := let ⟨_, _, h, _⟩ := h; h.1
 
 theorem IsNormed.isImR (h : IsNormed 𝒟 κ) : IsImR κ := let ⟨_, _, h, _⟩ := h; h.isImR
+
+/-- A set that one real formula defines from a set of a good class is in the class. -/
+theorem IsGood.sep_UR (h𝒟 : IsGood 𝒟) (hE : 𝒟 E) {P : ∀ A : ZModel.{u}, A → A → Prop} (h : UR fun A E (c : Fin 1 → A) => P A E (c 0))
+    (hP : DP fun c : Fin 1 → V => P ⟨V⟩ E (c 0) := by prove_def) : 𝒟 (sep (Rl V) (P ⟨V⟩ E)) := by
+  obtain ⟨φ, h1⟩ := h
+  rw [show sep (Rl V) (P ⟨V⟩ E) = sep (Rl V) fun y => φ.Real E ![y] from SetModel.ext fun y => by
+    rw [mem_sep hP, mem_sep]; exact and_congr_right fun hy => h1 ⟨V⟩ E ![y] fun i => by fin_cases i; exact hy]
+  exact h𝒟.real hE φ
 
 /-- **The relation `π(d) ∈ cds κ π y` in terms of derivations.** -/
 theorem mem_cds_iff_drvE (hπ : IsNm (Rl V) π κ) (hE : E = sep (Rl V) fun w => app π (evn w) ∈ app π (odd w)) (hd : d ∈ Rl V) (hy : y ∈ Rl V) :
