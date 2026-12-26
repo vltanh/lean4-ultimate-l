@@ -10,9 +10,12 @@ comparable under AD (`AD.wLe_total`).
 
 * `rd A c`: the set of reals with the code `c` relative to `A`. Every set below `A` has a code (`WLe.exists_rd`).
 * `jmp A`: the jump of `A`, a set of reals that is not below `A` (`not_wLe_jmp`).
+* `exists_flip_of_contr`, `AD.exists_flip_of_descending`: the argument of Martin and Monk. A sequence of sets of reals in which no set is below the next one gives a flip set.
+* `IsWadgeWo V`: the Wadge order is a prewellorder of the sets of reals of `V`. Then `wr A` is the rank of `A`, an ordinal (`IsWadgeWo.mem_wr`, `IsWadgeWo.wr_subset_iff`), and the jump
+  has a larger rank (`IsWadgeWo.wr_mem_jmp`).
 
-One formula defines each of these notions in all models of ZF, and an end embedding between models of ZF with the same reals preserves them (`EndEmb.wLe_iff`, `EndEmb.map_rd`,
-`EndEmb.map_jmp`).
+One formula defines each of these notions in all models of ZF. An end embedding between models of ZF with the same reals preserves the Wadge order, `rd` and `jmp` (`EndEmb.wLe_iff`,
+`EndEmb.map_rd`, `EndEmb.map_jmp`).
 
 ## References
 
@@ -253,6 +256,128 @@ theorem AD.exists_flip_of_descending (h : AD V) (hA : ∀ n, n ∈ (omega : V) �
   · rw [app_lam hn]
     exact ⟨(h1 n hn).1, fun y hy => by rw [app_lam hy]; exact (h1 n hn).2 y hy⟩
 
+/-! ### Wadge ranks -/
+
+/-- If a nonempty set `D` of sets of reals has no least element in the Wadge order, AD and dependent choice for the reals give a sequence in which no set is below the next one. -/
+theorem AD.exists_descending (h : AD V) (hdc : DCon (Rl V)) {D : V} (hD : D ⊆ power (Rl V)) (h0 : ∃ A, A ∈ D) (hmin : ∀ A, A ∈ D → ∃ B, B ∈ D ∧ ¬ WLe A B) :
+    ∃ F : V, (∀ n, n ∈ (omega : V) → app F n ⊆ Rl V) ∧ ∀ n, n ∈ (omega : V) → ¬ WLe (app F n) (app F (succ n)) := by
+  obtain ⟨A, hA⟩ := h0
+  have hsub : ∀ {B}, B ∈ D → B ⊆ Rl V := fun hB => mem_power.1 (hD _ hB)
+  -- the members of `D` below `A` are given by their codes
+  have hm : ∀ c, c ∈ sep (Rl V) (fun c => rd A c ∈ D ∧ WLe (rd A c) A) ↔ c ∈ Rl V ∧ rd A c ∈ D ∧ WLe (rd A c) A := fun c => mem_sep
+  obtain ⟨c, hc, -, hcA⟩ := (WLe.refl (hsub hA)).exists_rd
+  obtain ⟨f, hf, -, h1⟩ := (hdc.sub (S' := sep (Rl V) fun c => rd A c ∈ D ∧ WLe (rd A c) A) fun c hc => ((hm c).1 hc).1).exists_seq
+    (R := fun c c' => ¬ WLe (rd A c) (rd A c')) ((hm c).2 ⟨hc, by rwa [← hcA], by rw [← hcA]; exact .refl (hsub hA)⟩) (fun c hc => by
+      obtain ⟨-, h2, h3⟩ := (hm c).1 hc
+      obtain ⟨B, hB, h4⟩ := hmin _ h2
+      have h5 := ((h.wLe_total (hsub h2) (hsub hB)).resolve_left h4).trans h3
+      obtain ⟨c', hc', -, rfl⟩ := h5.exists_rd
+      exact ⟨c', (hm c').2 ⟨hc', hB, h5⟩, h4⟩) (by prove_def)
+  refine ⟨lam omega fun n => rd A (app f n), fun n hn => by rw [app_lam hn]; exact rd_subset _ _, fun n hn => ?_⟩
+  rw [app_lam hn, app_lam (succ_mem_omega hn)]
+  exact h1 n hn
+
+/-- The Wadge order is a prewellorder of the sets of reals: any two sets are comparable, and every nonempty set of sets of reals has a least element. -/
+def IsWadgeWo (V : Type u) [L.Structure V] [IsZF V] : Prop :=
+  (∀ A B : V, A ⊆ Rl V → B ⊆ Rl V → WLe A B ∨ WLe B A) ∧ ∀ D : V, D ⊆ power (Rl V) → (∃ A, A ∈ D) → ∃ A, A ∈ D ∧ ∀ B, B ∈ D → WLe A B
+
+/-- The function `c` sends each set of reals `A` to the set of its values at the sets `B` that are strictly below `A`. -/
+def IsWrOn (c : V) : Prop := IsFn c (power (Rl V)) ∧ ∀ A, A ∈ power (Rl V) → app c A = repl (sep (power (Rl V)) fun B => ¬ WLe A B) fun B => app c B
+
+@[defn] protected theorem DP.isWrOn {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsWrOn (f c) := by unfold SetModel.IsWrOn; prove_def
+
+/-- The Wadge rank of the set of reals `A`. -/
+noncomputable def wr (A : V) : V := lst fun α => ∃ c, IsWrOn c ∧ α = app c A
+
+@[defn] protected theorem DT.wr {f : (Fin n → V) → V} (hf : DT f) : DT fun c => wr (f c) := by unfold SetModel.wr; prove_def
+
+theorem isOrd_wr (A : V) : IsOrd (wr A) := isOrd_lst _
+
+theorem IsWrOn.mem_iff {c z : V} (hc : IsWrOn c) (hA : A ⊆ Rl V) : z ∈ app c A ↔ ∃ B, B ⊆ Rl V ∧ ¬ WLe A B ∧ z = app c B := by
+  rw [hc.2 A (mem_power.2 hA), mem_repl]
+  simp only [mem_sep (P := fun B => ¬ WLe A B), mem_power, and_assoc]
+
+namespace IsWadgeWo
+
+variable (h : IsWadgeWo V)
+
+include h
+
+/-- Induction along the Wadge order. -/
+theorem induction {P : V → Prop} (hs : ∀ A, A ⊆ Rl V → (∀ B, B ⊆ Rl V → ¬ WLe A B → P B) → P A) (hA : A ⊆ Rl V)
+    (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : P A := by
+  by_contra hcon
+  have hm : ∀ B, B ∈ sep (power (Rl V)) (fun B => ¬ P B) ↔ B ∈ power (Rl V) ∧ ¬ P B := fun B => mem_sep hP.not
+  obtain ⟨B, hB, h1⟩ := h.2 _ (fun B hB => ((hm B).1 hB).1) ⟨A, (hm A).2 ⟨mem_power.2 hA, hcon⟩⟩
+  obtain ⟨hB, h2⟩ := (hm B).1 hB
+  exact h2 (hs B (mem_power.1 hB) fun D hD hBD => by_contra fun h3 => hBD (h1 D ((hm D).2 ⟨mem_power.2 hD, h3⟩)))
+
+theorem exists_isWrOn : ∃ c : V, IsWrOn c := by
+  obtain ⟨c, hc⟩ := exists_collapse (S := power (Rl V)) (R := fun B A => ¬ WLe A B) (by prove_def) fun D hD h0 => by
+    obtain ⟨A, hA, h1⟩ := h.2 D hD h0
+    exact ⟨A, hA, fun B hB => not_not.2 (h1 B hB)⟩
+  refine ⟨lam (power (Rl V)) fun A => app c A, isFn_lam _, fun A hA => SetModel.ext fun z => ?_⟩
+  rw [app_lam hA, hc A hA, mem_repl]
+  refine exists_congr fun B => ?_
+  rw [mem_sep, and_assoc]
+  exact and_congr_right fun hB => and_congr_right fun _ => by rw [app_lam hB]
+
+theorem isWrOn_unique {c c' : V} (hc : IsWrOn c) (hc' : IsWrOn c') (hA : A ⊆ Rl V) : app c A = app c' A :=
+  h.induction (P := fun A => app c A = app c' A) (fun A hA ih => SetModel.ext fun z => by
+    rw [hc.mem_iff hA, hc'.mem_iff hA]
+    exact exists_congr fun B => and_congr_right fun hB => and_congr_right fun hAB => by rw [ih B hB hAB]) hA
+
+theorem isOrd_of_isWrOn {c : V} (hc : IsWrOn c) (hA : A ⊆ Rl V) : IsOrd (app c A) :=
+  h.induction (P := fun A => IsOrd (app c A)) (fun A hA ih => ⟨fun y hy z hz => by
+    obtain ⟨B, hB, hAB, rfl⟩ := (hc.mem_iff hA).1 hy
+    obtain ⟨D, hD, hBD, rfl⟩ := (hc.mem_iff hB).1 hz
+    exact (hc.mem_iff hA).2 ⟨D, hD, fun h1 => hAB (h1.trans ((h.1 B D hB hD).resolve_left hBD)), rfl⟩, fun y hy => by
+    obtain ⟨B, hB, hAB, rfl⟩ := (hc.mem_iff hA).1 hy
+    exact (ih B hB hAB).1⟩) hA
+
+theorem wr_eq {c : V} (hc : IsWrOn c) (hA : A ⊆ Rl V) : wr A = app c A := by
+  obtain ⟨-, ⟨c', hc', h1⟩, -⟩ := lst_spec (P := fun α => ∃ c, IsWrOn c ∧ α = app c A) (h.isOrd_of_isWrOn hc hA) ⟨c, hc, rfl⟩
+  exact h1.trans (h.isWrOn_unique hc' hc hA)
+
+/-- **The Wadge rank of `A` is the set of the ranks of the sets strictly below `A`.** -/
+theorem mem_wr {z : V} (hA : A ⊆ Rl V) : z ∈ wr A ↔ ∃ B, B ⊆ Rl V ∧ ¬ WLe A B ∧ z = wr B := by
+  obtain ⟨c, hc⟩ := h.exists_isWrOn
+  rw [h.wr_eq hc hA, hc.mem_iff hA]
+  exact exists_congr fun B => and_congr_right fun hB => and_congr_right fun _ => by rw [h.wr_eq hc hB]
+
+/-- **The Wadge ranks determine the Wadge order.** -/
+theorem wr_subset_iff (hA : A ⊆ Rl V) (hB : B ⊆ Rl V) : wr A ⊆ wr B ↔ WLe A B := by
+  constructor
+  · intro h1
+    by_contra h2
+    exact mem_irrefl _ (h1 _ ((h.mem_wr hA).2 ⟨B, hB, h2, rfl⟩))
+  · intro h1 z hz
+    obtain ⟨D, hD, h2, rfl⟩ := (h.mem_wr hA).1 hz
+    exact (h.mem_wr hB).2 ⟨D, hD, fun h3 => h2 (h1.trans h3), rfl⟩
+
+theorem wr_mem_iff (hA : A ⊆ Rl V) (hB : B ⊆ Rl V) : wr A ∈ wr B ↔ ¬ WLe B A := by
+  rw [← h.wr_subset_iff hB hA, ← (isOrd_wr A).not_mem_iff (isOrd_wr B), not_not]
+
+theorem wr_eq_iff (hA : A ⊆ Rl V) (hB : B ⊆ Rl V) : wr A = wr B ↔ WLe A B ∧ WLe B A := by
+  rw [← h.wr_subset_iff hA hB, ← h.wr_subset_iff hB hA]
+  exact ⟨fun h1 => by rw [h1]; exact ⟨Subset.refl _, Subset.refl _⟩, fun h1 => Subset.antisymm h1.1 h1.2⟩
+
+theorem wr_compl (hA : A ⊆ Rl V) : wr (Rl V \ A) = wr A :=
+  (h.wr_eq_iff (fun _ hx => (mem_sdiff.1 hx).1) hA).2 ⟨compl_wLe_self A, wLe_compl_self hA⟩
+
+/-- The jump has a larger rank. -/
+theorem wr_mem_jmp (hA : A ⊆ Rl V) : wr A ∈ wr (jmp A) := (h.wr_mem_iff hA (jmp_subset A)).2 (not_wLe_jmp A)
+
+/-- The ordinals below a Wadge rank are Wadge ranks. -/
+theorem exists_wr_eq {α : V} (hA : A ⊆ Rl V) (hα : α ∈ wr A) : ∃ B, B ⊆ Rl V ∧ α = wr B :=
+  let ⟨B, hB, _, h1⟩ := (h.mem_wr hA).1 hα; ⟨B, hB, h1⟩
+
+/-- A set of smaller rank has a code relative to `A`. -/
+theorem exists_rd_of_wr_subset (hA : A ⊆ Rl V) (hB : B ⊆ Rl V) (h1 : wr B ⊆ wr A) : ∃ c, c ∈ Rl V ∧ B = rd A c :=
+  let ⟨c, hc, _, h2⟩ := ((h.wr_subset_iff hB hA).1 h1).exists_rd; ⟨c, hc, h2⟩
+
+end IsWadgeWo
+
 end ZF
 
 /-! ### Uniform definitions -/
@@ -266,6 +391,10 @@ variable {f g : ∀ A : ZModel.{u}, (Fin n → A) → A}
 @[defnu] protected theorem UT.rd (hf : UT f) (hg : UT g) : UT fun A c => rd (f A c) (g A c) := by unfold SetModel.rd; prove_up
 
 @[defnu] protected theorem UT.jmp (hf : UT f) : UT fun A c => jmp (f A c) := by unfold SetModel.jmp; prove_up
+
+@[defnu] protected theorem UP.isWrOn (hf : UT f) : UP fun A c => IsWrOn (f A c) := by unfold SetModel.IsWrOn; prove_up
+
+@[defnu] protected theorem UT.wr (hf : UT f) : UT fun A c => wr (f A c) := by unfold SetModel.wr; prove_up
 
 end Uniform
 
