@@ -440,4 +440,53 @@ end IsRealClass
 
 end Open
 
+/-! ### The minimal set of a scale is given by a real formula -/
+
+section Uniform
+
+variable {n : ℕ}
+
+section UP
+
+variable {f g h k l : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UP.scLe (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) : UP fun A c => ScLe (f A c) (g A c) (h A c) (k A c) := by unfold SetModel.ScLe; prove_up
+
+@[defnu] protected theorem UP.convR (hf : UT f) (hg : UT g) : UP fun A c => ConvR (f A c) (g A c) := by unfold SetModel.ConvR; prove_up
+
+@[defnu] protected theorem UP.scaleOn (hf : UT f) (hg : UT g) : UP fun A c => ScaleOn (f A c) (g A c) :=
+  UP.congr (by prove_up) fun _ _ => scaleOn_iff
+
+@[defnu] protected theorem UP.scEq (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) (hl : UT l) : UP fun A c => ScEq (f A c) (g A c) (h A c) (k A c) (l A c) := by
+  unfold SetModel.ScEq; prove_up
+
+@[defnu] protected theorem UP.scLtAt (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) (hl : UT l) : UP fun A c => ScLtAt (f A c) (g A c) (h A c) (k A c) (l A c) := by
+  unfold SetModel.ScLtAt; prove_up
+
+@[defnu] protected theorem UP.scLt (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) : UP fun A c => ScLt (f A c) (g A c) (h A c) (k A c) := by unfold SetModel.ScLt; prove_up
+
+@[defnu] protected theorem UT.unS (hf : UT f) : UT fun A c => UnS (f A c) := by unfold SetModel.UnS; prove_up
+
+end UP
+
+theorem UR.scLe {f g h : ∀ A : ZModel.{u}, A → (Fin n → A) → A} (hf : URN f) (hg : URT g) (hh : URT h) : UR fun A E c => ScLe E (f A E c) (g A E c) (h A E c) :=
+  UR.mem (.mk hf (.jn hg hh))
+
+macro_rules | `(tactic| ur_step) => `(tactic| with_reducible refine UR.scLe ?_ ?_ ?_)
+
+/-- **One real formula defines the minimal set of a scale from its code in all models of ZF.** -/
+theorem exists_real_unS : ∃ θ : RF 1, ∀ (A : ZModel.{u}) (C : A), UnS C = sep (Rl A) fun v => θ.Real C ![v] := by
+  have h : UR fun A E (c : Fin 1 → A) => ScLe E ∅ (c 0) (c 0) ∧ ∀ z', z' ∈ Rl A → ScLe E ∅ (jn (evn (c 0)) z') (jn (evn (c 0)) z') →
+      ¬ ∃ m, m ∈ (omega : A) ∧ (∀ i, i ∈ (omega : A) → i ∈ m → (ScLe E i (jn (evn (c 0)) z') (jn (evn (c 0)) (odd (c 0))) ∧ ScLe E i (jn (evn (c 0)) (odd (c 0))) (jn (evn (c 0)) z')) ∧
+        app z' i = app (odd (c 0)) i) ∧ ScLe E m (jn (evn (c 0)) z') (jn (evn (c 0)) (odd (c 0))) ∧
+        (ScLe E m (jn (evn (c 0)) (odd (c 0))) (jn (evn (c 0)) z') → app z' m ∈ app (odd (c 0)) m) := by prove_ur
+  obtain ⟨θ, h⟩ := h
+  refine ⟨θ, fun A C => SetModel.ext fun v => ?_⟩
+  rw [UnS, mem_sep, mem_sep]
+  refine and_congr_right fun hv => (Iff.trans ?_ (h A C ![v] fun i => by fin_cases i; exact hv))
+  refine and_congr_right fun _ => forall_congr' fun z' => imp_congr_right fun _ => imp_congr_right fun _ => not_congr (exists_congr fun m => and_congr_right fun hm => and_congr_left fun _ => ?_)
+  exact ⟨fun h i _ hi => h i hi, fun h i hi => h i (mem_omega_subset hm i hi) hi⟩
+
+end Uniform
+
 end SetModel
