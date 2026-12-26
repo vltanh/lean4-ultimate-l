@@ -502,4 +502,116 @@ theorem isSuslin_isPrkBr {D μ p θ : V} (hμ : IsUltOn D μ) (hc : CtblCompl D 
       simp only [pfst_opair, psnd_opair]
       exact (h6 i k a k₁ a₁ hi h7 h7').2
 
+/-! ### Statements forced by a finite sequence -/
+
+section Star
+
+variable [Countable V] {D μ p q r k Φ : V} (hμ : IsUltOn D μ) {m : ℕ} {φ : L.BoundedFormula Empty n} {ψ : L.BoundedFormula Empty m} {v : Fin n → V} {w : Fin m → V}
+
+/-- Two statements forced by conditions with the finite sequence `q` are true together in a generic extension. -/
+theorem exists_generic_star (hΦ : IsFunc Φ (FinSeq D) μ) (h : q ∈ prkS D μ φ v) (h' : q ∈ prkS D μ ψ w) :
+    ∃ H : Generic (prikry hμ), opair q Φ ∈ H ∧ (φ.Realize Empty.elim fun i => H.val (v i)) ∧ ψ.Realize Empty.elim fun i => H.val (w i) := by
+  obtain ⟨Ψ, h1⟩ := mem_prkS.1 h
+  obtain ⟨Ψ', h2⟩ := mem_prkS.1 h'
+  obtain ⟨hq, hΨ⟩ := opair_mem_prkP.1 h1.mem
+  obtain ⟨-, hΨ'⟩ := opair_mem_prkP.1 h2.mem
+  have h3 := isFunc_prkI hμ hΨ hΨ'
+  obtain ⟨H, hH⟩ := exists_generic (prikry hμ) (opair_mem_prkP.2 ⟨hq, isFunc_prkI hμ hΦ h3⟩)
+  have h4 := H.up hH (le_prkI hμ hq hΦ h3).2
+  exact ⟨H, H.up hH (le_prkI hμ hq hΦ h3).1, (H.realize_iff φ v).2 ⟨_, H.up h4 (le_prkI hμ hq hΨ hΨ').1, h1⟩, (H.realize_iff ψ w).2 ⟨_, H.up h4 (le_prkI hμ hq hΨ hΨ').2, h2⟩⟩
+
+include hμ in
+theorem prkS_mono (h : q ∈ prkS D μ φ v) (h' : ∀ H : Generic (prikry hμ), (φ.Realize Empty.elim fun i => H.val (v i)) → ψ.Realize Empty.elim fun i => H.val (w i)) :
+    q ∈ prkS D μ ψ w := by
+  obtain ⟨Ψ, h1⟩ := mem_prkS.1 h
+  obtain ⟨h2, h3⟩ := (forces_iff (ℙ := prikry hμ)).1 h1
+  exact mem_prkS.2 ⟨Ψ, (forces_iff (ℙ := prikry hμ)).2 ⟨h2, fun H hH => h' H (h3 H hH)⟩⟩
+
+omit [Countable V] in
+/-- Let `r` be an initial segment of the generic sequence such that a condition `(r, Ψ)` forces `φ(v)`. If a condition `(p, Φ)` in the filter, with `p` contained in `r`, has `Φ` below
+`Φ_{φ,v}` at the extensions of `r`, then `φ(v)` is true in the extension. -/
+theorem realize_of_mem_prkS (H : Generic (prikry hμ)) (h : opair p Φ ∈ H) (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) (hr : rst (prkSeq H.gen) (H.chkEmb k) = H.chkEmb r)
+    (hS : r ∈ prkS D μ φ v) (hF : ∀ s, s ∈ FinSeq D → r ⊆ s → app Φ s ⊆ app (prkD D μ φ v) s) : φ.Realize Empty.elim fun i => H.val (v i) := by
+  have hΦ := (Prikry.mem_FinSeq_of_mem h).2
+  have h1 := Prikry.mem_of_segment h hk hpk hr hΦ fun s _ => .inl (Subset.refl _)
+  refine (H.realize_iff φ v).2 ⟨_, h1, (prk_decide hμ φ v (Prikry.mem_FinSeq_of_mem h1).1 hΦ hF).resolve_right fun h2 => ?_⟩
+  exact prkS_disjoint hμ φ v r hS (mem_prkS.2 ⟨Φ, h2⟩)
+
+end Star
+
+/-- A branch given by functions on finite sequences is a branch of the tree in some generic extension. -/
+theorem IsPrkBr.exists_generic [Countable V] {D μ p θ τ y k a Φ₀ : V} (hμ : IsUltOn D μ) (hc : CtblCompl D μ) (hDC : DC V) (hp : p ∈ FinSeq D) (hΦ₀ : IsFunc Φ₀ (FinSeq D) μ)
+    (hy : y ∈ Rl V) (hT : ∀ H : Generic (prikry hμ), opair p Φ₀ ∈ H → IsTreeOn (H.val τ) (H.chkEmb θ)) (h : IsPrkBr D μ p θ τ y k a) :
+    ∃ H : Generic (prikry hμ), opair p Φ₀ ∈ H ∧ H.chkEmb y ∈ proj (H.val τ) (H.chkEmb θ) := by
+  obtain ⟨hk, ha, hA, hC⟩ := h
+  rw [mem_Rl] at hy
+  obtain ⟨Φ₁, hΦ₁, h1⟩ := exists_prkTr_seq hμ hp hDC hc (K := fun n => app k n) (E := fun n => prkA D μ τ (rst y (succ n)) (app a n)) fun n hn =>
+    ⟨(hk n hn).1, (hk n hn).2.1, hA n hn⟩
+  obtain ⟨Φ₂, hΦ₂, h2⟩ := exists_prkTr_seq hμ hp hDC hc (K := fun n => app k (succ n))
+    (E := fun n => sep (FinSeq D) fun q => app (app a n) (rst q (app k n)) ⊆ app (app a (succ n)) q) fun n hn =>
+      ⟨(hk _ (succ_mem_omega hn)).1, (hk _ (succ_mem_omega hn)).2.1, hC n hn⟩
+  -- the functions that decide whether the initial segments are in the tree
+  obtain ⟨F, hF, hFd⟩ : ∃ F : V → V → V, (∀ n s, F n s = prkD D μ elF ![chk (opair (rst y (succ n)) (app (app a n) (rst s (app k n)))), τ]) ∧ DT fun c : Fin 2 → V => F (c 0) (c 1) :=
+    ⟨_, fun _ _ => rfl, DT.prkD (.const _) (.const _) elF (v := fun i c => (![chk (opair (rst y (succ (c 0))) (app (app a (c 0)) (rst (c 1) (app k (c 0))))), τ] : Fin 2 → V) i) fun i => by
+      fin_cases i
+      · change DT fun c : Fin 2 → V => chk (opair (rst y (succ (c 0))) (app (app a (c 0)) (rst (c 1) (app k (c 0))))); prove_def
+      · exact .const _⟩
+  have hF' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DT fun c => F (f c) (g c) := fun hf hg => hFd.subst (t := ![_, _]) fun i => by fin_cases i <;> assumption
+  have hΦ₃ : IsFunc (lam (FinSeq D) fun s => sep D fun d => ∀ n, n ∈ (omega : V) → d ∈ app (F n s) s) (FinSeq D) μ := (isFn_lam _).isFunc fun s hs => by
+    rw [app_lam hs]
+    exact hc.inter hμ (.refl _) (F := fun n => app (F n s) s) fun n _ => by rw [hF]; exact (isFunc_prkD hμ _ _).app_mem hs
+  have h12 := isFunc_prkI hμ hΦ₁ hΦ₂
+  have h03 := isFunc_prkI hμ hΦ₀ hΦ₃
+  have hΦ := isFunc_prkI hμ h03 h12
+  obtain ⟨H, hH⟩ := SetModel.exists_generic (prikry hμ) (opair_mem_prkP.2 ⟨hp, hΦ⟩)
+  have hH0 := H.up (H.up hH (le_prkI hμ hp h03 h12).1) (le_prkI hμ hp hΦ₀ hΦ₃).1
+  refine ⟨H, hH0, ?_⟩
+  -- the finite sequences that the functions give along the generic sequence
+  let T : H.Ext → H.Ext := fun n => app (app (H.chkEmb a) n) (rst (prkSeq H.gen) (app (H.chkEmb k) n))
+  have key : ∀ n, n ∈ (omega : V) → ∃ t t', T (H.chkEmb n) = H.chkEmb t ∧ T (H.chkEmb (succ n)) = H.chkEmb t' ∧ t ∈ FinSeq θ ∧ t' ∈ FinSeq θ ∧ dom t = succ n ∧ t ⊆ t' ∧
+      H.chkEmb (opair (rst y (succ n)) t) ∈ H.val τ := by
+    intro n hn
+    have hn' := succ_mem_omega hn
+    obtain ⟨q, Ψ, hq, hle, hkq, h3⟩ := Prikry.exists_segment hH (hk _ hn').1
+    obtain ⟨⟨hqD, -⟩, -, hpq, ht, -⟩ := le_prkR.1 hle
+    have hkq' : app k n ⊆ dom q := fun z hz => hkq z ((hk n hn).2.2 z hz)
+    have h4 := Prikry.rst_seq hq hkq'
+    have ht' : ∀ {Ψ}, (∀ s, s ∈ FinSeq D → app (prkI D (prkI D Φ₀ _) (prkI D Φ₁ Φ₂)) s ⊆ app Ψ s) → PrkTr p Ψ q := fun h => PrkTr.mono ht hqD h
+    have h5 := h1 q hqD hpq (ht' fun s hs z hz => by
+      rw [app_prkI hs] at hz; have := (mem_inter.1 hz).2; rw [app_prkI hs] at this; exact (mem_inter.1 this).1) n hn hkq'
+    have h6 := h2 q hqD hpq (ht' fun s hs z hz => by
+      rw [app_prkI hs] at hz; have := (mem_inter.1 hz).2; rw [app_prkI hs] at this; exact (mem_inter.1 this).2) n hn hkq
+    obtain ⟨hr, hrd⟩ := rst_mem_FinSeq_of_subset hqD (hk n hn).1 hkq'
+    obtain ⟨-, h7, h8⟩ := mem_prkA.1 h5
+    have h9 := ((mem_sep).1 h6).2
+    rw [rst_rst (hk n hn).2.2] at h9
+    have h10 : dom (rst y (succ n)) = succ n := (hy.rst (mem_omega_subset hn')).dom_eq
+    refine ⟨app (app a n) (rst q (app k n)), app (app a (succ n)) (rst q (app k (succ n))), ?_, ?_, (ha n hn).app_mem hr,
+      (ha _ hn').app_mem (rst_mem_FinSeq_of_subset hqD (hk _ hn').1 hkq).1, h7.trans h10, h9, ?_⟩
+    · change app (app _ _) (rst _ (app _ _)) = _
+      rw [← H.chkEmb.map_app k n, h4, ← H.chkEmb.map_app, ← H.chkEmb.map_app]
+    · change app (app _ _) (rst _ (app _ _)) = _
+      rw [← H.chkEmb.map_app k (succ n), h3, ← H.chkEmb.map_app, ← H.chkEmb.map_app]
+    · refine realize_elF.1 (realize_of_mem_prkS hμ H hH (hk n hn).1 (hk n hn).2.1 h4 h8 fun s hs hrs z hz => ?_)
+      rw [app_prkI hs, app_prkI hs] at hz
+      have h11 := (mem_inter.1 (mem_inter.1 hz).1).2
+      rw [app_lam hs] at h11
+      have h12 := ((mem_sep).1 h11).2 n hn
+      rwa [hF, ← hrd, rst_dom_of_subset hr hs hrs] at h12
+  have hTd : ∀ n, n ∈ (omega : V) → app (lam omega T) (H.chkEmb n) = T (H.chkEmb n) := fun n hn => app_lam (H.chkEmb.mem_omega_iff.2 hn)
+  obtain ⟨b, hb, h3, -⟩ := exists_glue (c := lam omega T) (Y := H.chkEmb θ) fun i hi => by
+    obtain ⟨n, hn, rfl⟩ := H.chkEmb.exists_omega hi
+    obtain ⟨t, t', h4, h5, h6, h7, h8, h9, -⟩ := key n hn
+    obtain ⟨s, s', h4', -, -, -, h8', -⟩ := key _ (succ_mem_omega hn)
+    obtain rfl := H.chkEmb.inj (h5.symm.trans h4')
+    rw [← H.chkEmb.map_succ, hTd n hn, hTd _ (succ_mem_omega hn), h4, h5, ← H.chkEmb.map_dom, ← H.chkEmb.map_dom, h8, h8', ← H.chkEmb.map_rst]
+    refine ⟨H.chkEmb.mem_omega_iff.2 (succ_mem_omega hn), H.chkEmb.isFunc_iff.2 (h8 ▸ (mem_FinSeq_dom h6).2), H.chkEmb.map_succ _, ?_⟩
+    rw [← h8, rst_dom_of_subset h6 h7 h9]
+  refine (hT H hH0).mem_proj_of_succ (by rw [← H.chkEmb.map_omega]; exact H.chkEmb.isFunc_iff.2 hy) hb fun i hi => ?_
+  obtain ⟨n, hn, rfl⟩ := H.chkEmb.exists_omega hi
+  obtain ⟨t, -, h4, -, -, -, h8, -, h10⟩ := key n hn
+  have h11 := h3 _ hi
+  rw [hTd n hn, h4, ← H.chkEmb.map_dom, h8] at h11
+  rwa [← H.chkEmb.map_succ, ← H.chkEmb.map_rst, ← h11, ← H.chkEmb.map_opair]
+
 end SetModel
