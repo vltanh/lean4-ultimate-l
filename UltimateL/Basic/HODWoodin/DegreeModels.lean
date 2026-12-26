@@ -3,6 +3,7 @@ module
 public import UltimateL.Basic.Determinacy.ConeMeasure
 public import UltimateL.Basic.Determinacy.FlipSets
 public import UltimateL.Basic.OrdinalDefinability.HOD
+public import UltimateL.Basic.SetTheory.InnerMeasures
 
 /-!
 # Degrees of ordinal definability and their models
@@ -16,6 +17,12 @@ Fix a set `Y` in a model `V` of ZF. The real `z` is computed from the real `x` w
   (`HY_dgr`), its reals are `Rd Y d` (`coe_Rl_HY`), and `relT (HY Y d)`, `relP (HY Y d)` turn its notions into notions of `V`.
 * For a finite sequence `p` of degrees, `HM (opair Y p)` is the model `K_p`. If `p = q ⌢ d`, then `K_p ⊆ H_d` for a cone (`cn_K_sub_H`).
 * `ordC z m`: the ordinals with a code `z`. Every countable ordinal has a code (`exists_ordC`).
+* Under AD a set that injects into the reals and into an ordinal is countable (`AD.countable_of_leC_ord`), `ω₁` is regular (`AD.isReg_omega1`) and inaccessible in the models of the
+  hereditarily ordinal definable sets (`AD.isInacc_omega1`), and the reals of `H_d` are countable (`AD.countable_Rd`).
+* `ThD Y d` is the ordinal `Θ_d`, the cardinal successor of the set of the reals in `H_d` (`smallCard_sR`, `coe_mem_ThD`). Under AD it is countable (`AD.ThD_mem_omega1`), and each
+  countable ordinal is below `Θ_d` for a cone (`cn_mem_ThD`).
+* `srj Y d α` maps the reals of `H_d` onto the nonempty ordinal `α ∈ Θ_d` (`srj_mem`, `srj_surj`). The sequence of these functions belongs to `H_d` (`HY.srjD`), and it is defined
+  from `Y` and `d` without the choice of a real.
 
 ## References
 
@@ -283,6 +290,19 @@ theorem coe_Rl_classSub {N : V → Prop} [IsZF (classSub N)] (htr : ∀ x y, N x
   · rintro ⟨hz, h⟩
     exact SetModel.coe_mem_coe.2 ((h1 ⟨z, h⟩).1 hz)
 
+/-- The power set of a transitive model of ZF consists of the subsets that belong to the model. -/
+theorem coe_power_classSub {N : V → Prop} [IsZF (classSub N)] (htr : ∀ x y, N x → y ∈ x → N y) (a : classSub N)
+    (hN : DP fun c : Fin 1 → V => N (c 0) := by prove_def) : ((power a : classSub N) : V) = sep (power (a : V)) N := SetModel.ext fun x => by
+  have hco : ∀ {x y : classSub N}, (x : V) ∈ (y : V) ↔ x ∈ y := SetModel.coe_mem_coe
+  have key : ∀ x : classSub N, (x : V) ∈ ((power a : classSub N) : V) ↔ (x : V) ⊆ (a : V) := fun x =>
+    (hco.trans mem_power).trans ((classEmb htr).subset_iff (x := x) (y := a)).symm
+  rw [mem_sep hN, mem_power]
+  constructor
+  · intro hx
+    have h := htr _ _ (power a).2 hx
+    exact ⟨(key ⟨x, h⟩).1 hx, h⟩
+  · exact fun ⟨hx, h⟩ => (key ⟨x, h⟩).2 hx
+
 theorem HM.coe_Rl (P : V) : ((Rl (HM P) : HM P) : V) = sep (Rl V) (HD P) := coe_Rl_classSub fun _ _ h hy => h.mem hy
 
 theorem HY.mem (h : HY Y d z) (hu : a ∈ z) : HY Y d a := by
@@ -458,5 +478,339 @@ theorem exists_ordC {β : V} (hβ : IsOrd β) (h : β ≼ᶜ omega) : ∃ z, z �
       obtain ⟨γ, hγ, rfl⟩ := hF.1 h6
       rw [h4 γ hγ]; exact (hR hγ hα).1 h7⟩
   exact ⟨z, hzR, fun α hα => ⟨app i α, hi.app_mem hα, by rw [ordC, ← h5, h4 α hα]⟩⟩
+
+/-! ### Countability under AD -/
+
+section Countable
+
+variable {P S α β κ : V}
+
+/-- A set of ordinal definable sets injects into an ordinal. -/
+theorem exists_leC_ord_of_isOD (h : ∀ x, x ∈ S → IsOD P x) : ∃ α, IsOrd α ∧ S ≼ᶜ α := by
+  obtain ⟨α, f, hα, hf, hr, -⟩ := exists_enum_of_pick S (G := fun x => pick P fun z => z ∈ x) fun x hx h0 => by
+    obtain ⟨y, hy⟩ := nonempty_iff.1 h0
+    exact (pick_spec (P := P) (𝒜 := fun z => z ∈ x) ⟨y, h y (hx y hy), hy⟩).1
+  refine ⟨α, hα, leC_of_surj_ord hα (F := app f) fun y hy => ?_⟩
+  rw [← hr, mem_ran] at hy
+  obtain ⟨ξ, hξ⟩ := hy
+  have h1 := (opair_mem_prod.1 (hf.1 _ hξ)).1
+  exact ⟨ξ, h1, ((hf.opair_mem_iff h1).1 hξ).symm⟩
+
+/-- A set that injects into an ordinal is in bijection with an ordinal. -/
+theorem exists_ord_of_leC_ord (hα : IsOrd α) (h : S ≼ᶜ α) : ∃ β, IsOrd β ∧ S ≼ᶜ β ∧ β ≼ᶜ S := by
+  obtain ⟨i, hi, hinj⟩ := h
+  have hA : ∀ a, a ∈ repl S (app i) → IsOrd a := fun a ha => by
+    obtain ⟨x, hx, rfl⟩ := (mem_repl).1 ha
+    exact hα.mem (hi.app_mem hx)
+  have hm : ∀ {x}, x ∈ S → app i x ∈ repl S (app i) := fun hx => mem_repl_of_mem hx
+  have h1 : ∀ x y, x ∈ S → y ∈ S → col (repl S (app i)) (app i x) = col (repl S (app i)) (app i y) → x = y := fun x y hx hy h =>
+    hinj x y hx hy ((isExt_of_isOrd hA).col_inj (hm hx) (hm hy) h)
+  refine ⟨col (repl S (app i)) (repl S (app i)), isOrd_otp hA, leC_of (F := fun x => col (repl S (app i)) (app i x)) (fun x hx => col_mem_col (hm hx) (hm hx)) h1,
+    leC_of_bij (F := fun x => col (repl S (app i)) (app i x)) (fun b hb => ?_) h1⟩
+  obtain ⟨y, hy, -, rfl⟩ := mem_col.1 hb
+  obtain ⟨x, hx, rfl⟩ := (mem_repl).1 hy
+  exact ⟨x, hx, rfl⟩
+
+/-- **Under AD a set that injects into the reals and into an ordinal is countable.** -/
+theorem AD.countable_of_leC_ord (h : AD V) (hS : S ≼ᶜ Rl V) (hα : IsOrd α) (hSα : S ≼ᶜ α) : S ≼ᶜ omega := by
+  obtain ⟨κ, hκ⟩ := exists_omega1 (V := V)
+  obtain ⟨β, hβ, h1, h2⟩ := exists_ord_of_leC_ord hα hSα
+  rcases hβ.mem_or_subset hκ.1 with h3 | h3
+  · exact h1.trans ((hκ.2 β).1 h3).2
+  · exact (h.not_omega1_leC hκ ((leC_of_subset h3).trans (h2.trans hS))).elim
+
+/-- **The first uncountable ordinal is regular** under AD. -/
+theorem AD.isReg_omega1 (h : AD V) (hκ : IsOmega1 κ) : IsReg κ := by
+  refine ⟨⟨hκ.1, ⟨_, (hκ.2 omega).2 ⟨isOrd_omega, .refl _⟩⟩, fun β hβ => ?_⟩, fun α hα f hf => ?_⟩
+  · obtain ⟨h1, h2⟩ := (hκ.2 β).1 hβ
+    exact (hκ.2 _).2 ⟨h1.succ, succ_leC_omega h2⟩
+  · obtain ⟨-, i, hi, hinj⟩ := (hκ.2 α).1 hα
+    have hf' : ∀ ξ, ξ ∈ α → IsOrd (app f ξ) := fun ξ hξ => hκ.1.mem (hf.app_mem hξ)
+    obtain ⟨g, -, h1⟩ := h.exists_seq (P := fun k z => ∀ ξ, ξ ∈ α → app i ξ = k → ∀ γ, γ ∈ app f ξ → ∃ m, m ∈ (omega : V) ∧ ordC z m = γ) fun k _ => by
+      by_cases h1 : ∃ ξ, ξ ∈ α ∧ app i ξ = k
+      · obtain ⟨ξ, hξ, rfl⟩ := h1
+        obtain ⟨z, hz, h1⟩ := exists_ordC (hf' ξ hξ) ((hκ.2 _).1 (hf.app_mem hξ)).2
+        exact ⟨z, hz, fun ξ' hξ' h2 => by rwa [hinj _ _ hξ' hξ h2]⟩
+      · exact ⟨_, cstR_mem empty_mem_omega, fun ξ hξ h2 => (h1 ⟨ξ, hξ, h2⟩).elim⟩
+    obtain ⟨p, -, hp⟩ := exists_enum_pairs (V := V)
+    have hm : ∀ {z}, z ∈ bigU α (app f) ↔ ∃ ξ, ξ ∈ α ∧ z ∈ app f ξ := fun {z} => mem_bigU
+    have hO : IsOrd (bigU α (app f)) := isOrd_sUnion fun β hβ => by
+      obtain ⟨ξ, hξ, rfl⟩ := (mem_repl).1 hβ
+      exact hf' ξ hξ
+    have h2 : bigU α (app f) ≼ᶜ omega := leC_of_surj_ord isOrd_omega (F := fun k => ordC (app g (pfst (app p k))) (psnd (app p k))) fun γ hγ => by
+      obtain ⟨ξ, hξ, h2⟩ := hm.1 hγ
+      obtain ⟨m, hm, h3⟩ := h1 _ (hi.app_mem hξ) ξ hξ rfl γ h2
+      obtain ⟨k, hk, h4⟩ := hp _ (opair_mem_prod.2 ⟨hi.app_mem hξ, hm⟩)
+      exact ⟨k, hk, by rw [h4, pfst_opair, psnd_opair, h3]⟩
+    exact ⟨succ (bigU α (app f)), (hκ.2 _).2 ⟨hO.succ, succ_leC_omega h2⟩, fun ξ hξ => ((hf' ξ hξ).mem_succ_iff hO).2 fun z hz => hm.2 ⟨ξ, hξ, hz⟩⟩
+
+/-- The set of numbers `s` as a real: the digit `k` is `0` if `k ∈ s` and `1` if not. -/
+theorem power_omega_leC_Rl : power (omega : V) ≼ᶜ Rl V := by
+  classical
+  have h1 : ∀ s k : V, k ∈ (omega : V) → app (lam omega fun k => if k ∈ s then (∅ : V) else succ ∅) k = if k ∈ s then (∅ : V) else succ ∅ := fun s k hk => app_lam hk
+  have h2 : ∀ s t, s ⊆ (omega : V) → (lam omega fun k => if k ∈ s then (∅ : V) else succ ∅) = (lam omega fun k => if k ∈ t then (∅ : V) else succ ∅) → s ⊆ t := fun s t hs h k hk => by
+    have h3 := h1 s k (hs k hk)
+    rw [h, h1 t k (hs k hk), ite_eq_left hk] at h3
+    by_contra h4
+    rw [ite_eq_right h4] at h3
+    exact succ_ne_empty _ h3
+  refine leC_of (F := fun s => lam omega fun k => if k ∈ s then (∅ : V) else succ ∅) (fun s _ => mem_Rl.2 ((isFn_lam _).isFunc fun k hk => ?_))
+    fun s t hs ht h => Subset.antisymm (h2 s t (mem_power.1 hs) h) (h2 t s (mem_power.1 ht) h.symm)
+  rw [h1 s k hk]
+  split
+  exacts [empty_mem_omega, succ_mem_omega empty_mem_omega]
+
+/-- **A countable set has only countably many hereditarily ordinal definable subsets**, under AD. -/
+theorem AD.countable_HD_power (h : AD V) (hα : α ≼ᶜ omega) (P : V) : sep (power α) (HD P) ≼ᶜ omega := by
+  obtain ⟨β, hβ, h1⟩ := exists_leC_ord_of_isOD (P := P) (S := sep (power α) (HD P)) fun x hx => ((mem_sep).1 hx).2.isOD
+  exact h.countable_of_leC_ord ((leC_of_subset fun x hx => ((mem_sep).1 hx).1).trans ((power_leC hα).trans power_omega_leC_Rl)) hβ h1
+
+/-- No set maps onto its power set. -/
+theorem not_power_leC (x : V) : ¬ power x ≼ᶜ x := by
+  rintro ⟨f, hf, hinj⟩
+  have h1 : ∀ z, z ∈ sep x (fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ↔ z ∈ x ∧ ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s := fun z => mem_sep
+  have h2 : sep x (fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ∈ power x := mem_power.2 fun z hz => ((h1 z).1 hz).1
+  by_cases h3 : app f (sep x fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s) ∈ sep x fun z => ∃ s, s ∈ power x ∧ app f s = z ∧ z ∉ s
+  · obtain ⟨-, s, hs, h4, h5⟩ := (h1 _).1 h3
+    rw [hinj _ _ hs h2 h4] at h5
+    exact h5 h3
+  · exact h3 ((h1 _).2 ⟨hf.app_mem h2, _, h2, rfl, h3⟩)
+
+/-- **The first uncountable ordinal is inaccessible in the hereditarily ordinal definable sets**, under AD. -/
+theorem AD.isInacc_omega1 (h : AD V) (hκ : IsOmega1 κ) (P : V) : IsInacc (⟨κ, .ord hκ.1⟩ : HM P) := by
+  have hco : ∀ {x y : HM P}, (x : V) ∈ (y : V) ↔ x ∈ y := SetModel.coe_mem_coe
+  have hr := h.isReg_omega1 hκ
+  have hω : (omega : V) ∈ κ := (hκ.2 omega).2 ⟨isOrd_omega, .refl _⟩
+  refine ⟨⟨((HM.emb P).isLim_iff (x := ⟨κ, .ord hκ.1⟩)).1 hr.1, fun α hα f hf => ?_⟩, ?_, fun α hα => ?_⟩
+  · have hf' : IsFunc (HM.emb P f) (HM.emb P α) (HM.emb P ⟨κ, .ord hκ.1⟩) := (HM.emb P).isFunc_iff.2 hf
+    obtain ⟨β, hβ, h1⟩ := hr.2 α (hco.2 hα) f hf'
+    exact ⟨⟨β, .ord (hκ.1.mem hβ)⟩, hco.1 hβ, fun ξ hξ => (HM.emb P).mem_iff.1 (by rw [EndEmb.map_app]; exact h1 ξ (hco.2 hξ))⟩
+  · refine (HM.emb P).mem_iff.1 ?_
+    rw [EndEmb.map_omega]; exact hω
+  · obtain ⟨c, hc, h1, h2⟩ := exists_card (power α)
+    rcases ((HM.emb P).isOrd_iff.2 hc.1).mem_or_subset hκ.1 with h3 | h3
+    · exact ⟨c, hco.1 h3, h1⟩
+    · have h4 : ((power α : HM P) : V) ⊆ sep (power (α : V)) (HD P) := by
+        rw [coe_power_classSub fun _ _ h hy => HD.mem h hy]; exact Subset.refl _
+      have h5 : κ ≼ᶜ omega := (leC_of_subset h3).trans (((HM.emb P).leC h2).trans ((leC_of_subset h4).trans (h.countable_HD_power ((hκ.2 _).1 (hco.2 hα)).2 P)))
+      exact (mem_irrefl κ ((hκ.2 κ).2 ⟨hκ.1, h5⟩)).elim
+
+/-- **The reals of `H_d` are countable** under AD. -/
+theorem AD.countable_Rd (h : AD V) (Y d : V) : Rd Y d ≼ᶜ omega := by
+  obtain ⟨P, h1⟩ := exists_HY_eq Y d
+  obtain ⟨α, hα, h2⟩ := exists_leC_ord_of_isOD (P := P) (S := Rd Y d) fun x hx => HD.isOD (h1 ▸ (mem_Rd.1 hx).2)
+  exact h.countable_of_leC_ord (leC_of_subset (Rd_subset Y d)) hα h2
+
+theorem AD.isInacc_omega1_HY (h : AD V) (hκ : IsOmega1 κ) (Y d : V) : IsInacc (⟨κ, .ord Y d hκ.1⟩ : classSub (HY Y d)) := by
+  obtain ⟨P, h1⟩ := exists_HY_eq Y d
+  have key : ∀ (N : V → Prop) (_ : IsZF (classSub N)) (_ : N = HD P) (h2 : N κ), IsInacc (⟨κ, h2⟩ : classSub N) := by
+    rintro N _ rfl h2
+    exact h.isInacc_omega1 hκ P
+  exact key _ inferInstance h1 _
+
+end Countable
+
+/-! ### The cardinal successor of the reals of the model -/
+
+/-- The set of the ordinals that inject into the reals. -/
+noncomputable def sR (V : Type u) [L.Structure V] [IsZF V] : V := lst fun θ => ∀ α, α ∈ θ ↔ IsOrd α ∧ α ≼ᶜ Rl V
+
+@[defn] protected theorem DT.sR : DT fun _ : Fin n → V => sR V := by unfold SetModel.sR; prove_def
+
+@[defnu] protected theorem UT.sR : UT fun A (_ : Fin n → A) => sR A := by unfold SetModel.sR; prove_up
+
+theorem mem_sR {α : V} : α ∈ sR V ↔ IsOrd α ∧ α ≼ᶜ Rl V := by
+  obtain ⟨κ, hκ, h⟩ := exists_hartogs (Rl V)
+  exact (lst_spec (P := fun θ => ∀ α, α ∈ θ ↔ IsOrd α ∧ α ≼ᶜ Rl V) hκ.1 h).2.1 α
+
+theorem isOrd_sR : IsOrd (sR V) := isOrd_lst _
+
+theorem omega_leC_Rl : (omega : V) ≼ᶜ Rl V := leC_of (F := cstR) (fun _ hk => cstR_mem hk) fun a b _ _ h => by
+  rw [← app_cstR (n := a) empty_mem_omega, h, app_cstR empty_mem_omega]
+
+/-- In a model of ZFC the cardinal successor of the set of the reals is an uncountable regular cardinal. -/
+theorem smallCard_sR {W : Type u} [L.Structure W] [IsZFC W] : SmallCard (sR W) := by
+  obtain ⟨μ, hμ, h⟩ := exists_succCard (V := W) omega_leC_Rl
+  rwa [show sR W = μ from ext fun α => mem_sR.trans (h α).symm]
+
+/-- The cardinal successor of the set of the reals is below each inaccessible cardinal. -/
+theorem IsInacc.sR_mem {κ : V} (hκ : IsInacc κ) : sR V ∈ κ := by
+  have h1 : SizeLt (Rl V) κ := .mono (leC_of_subset (y := SetModel.power (prod omega omega)) fun x hx => mem_power.2 (mem_Rl.1 hx).1)
+    (hκ.power (hκ.smallCard.prod hκ.smallCard.omega_lt hκ.smallCard.omega_lt))
+  obtain ⟨c, hc, h1⟩ := h1
+  obtain ⟨e, he, h2⟩ := hκ.2.2 c hc
+  refine (isOrd_sR.mem_or_subset hκ.1.1.1).resolve_right fun h3 => ?_
+  exact not_power_leC c (h2.trans ((mem_sR.1 (h3 e he)).2.trans h1))
+
+section Theta
+
+variable {Y d α β κ x y : V}
+
+/-- The ordinal `Θ_d`: the cardinal successor of the set of the reals in the model `H_d`. -/
+noncomputable def ThD (Y d : V) : V := relT (HY Y d) (fun A (_ : Fin 0 → A) => sR A) ![]
+
+@[defn] protected theorem DT.ThD {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => ThD (f c) (g c) :=
+  .relT_HY .sR hf hg fun i => i.elim0
+
+@[defnu] protected theorem UT.ThD {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) : UT fun A c => ThD (f A c) (g A c) :=
+  .relT_HY .sR hf hg fun i => i.elim0
+
+theorem ThD_eq (Y d : V) : ThD Y d = (sR (classSub (HY Y d)) : classSub (HY Y d)) := relT_of fun i => i.elim0
+
+theorem isOrd_ThD (Y d : V) : IsOrd (ThD Y d) := by rw [ThD_eq]; exact (HY.emb Y d).isOrd_iff.2 isOrd_sR
+
+theorem HY.ThD (Y d : V) : HY Y d (ThD Y d) := .ord Y d (isOrd_ThD Y d)
+
+theorem coe_mem_ThD (α : classSub (HY Y d)) : (α : V) ∈ ThD Y d ↔ IsOrd α ∧ α ≼ᶜ Rl (classSub (HY Y d)) := by
+  rw [ThD_eq, SetModel.coe_mem_coe, mem_sR]
+
+/-- **`Θ_d` is countable** under AD. -/
+theorem AD.ThD_mem_omega1 (h : AD V) (hκ : IsOmega1 κ) (Y d : V) : ThD Y d ∈ κ := by
+  rw [ThD_eq]
+  exact SetModel.coe_mem_coe.2 (h.isInacc_omega1_HY hκ Y d).sR_mem
+
+/-- **Every countable ordinal is below `Θ_d`** for a cone. -/
+theorem cn_mem_ThD (hβ : IsOrd β) (hβω : β ≼ᶜ omega) (Y : V) : Cn (DY Y) fun x => β ∈ ThD Y (dgr Y x) := by
+  obtain ⟨z, hz, h⟩ := exists_ordC hβ hβω
+  refine ⟨z, hz, fun x hx hzx => ?_⟩
+  have hβH := HY.ord Y (dgr Y x) hβ
+  refine (coe_mem_ThD ⟨β, hβH⟩).2 ⟨((HY.emb Y _).isOrd_iff (x := ⟨β, hβH⟩)).1 hβ, LeC.trans ?_ omega_leC_Rl⟩
+  -- the function that the code gives
+  have h1 : ∀ m, m ∈ sep (omega : V) (fun m => ordC z m ∈ β) ↔ m ∈ (omega : V) ∧ ordC z m ∈ β := fun m => mem_sep
+  have h2 : HY Y (dgr Y x) (lam (sep omega fun m => ordC z m ∈ β) (ordC z)) := by
+    refine .of_subset hx (IsOD.op₂ (F := fun _ z β => lam (sep omega fun m => ordC z m ∈ β) (ordC z)) (by prove_up) hzx (.ord hβ)) fun u hu => ?_
+    obtain ⟨m, hm, rfl⟩ := (mem_lam).1 hu
+    obtain ⟨h2, h3⟩ := (h1 m).1 hm
+    rw [HY_dgr hx]
+    exact (HD.ord (isOrd_of_mem_omega h2)).opair (HD.ord (hβ.mem h3))
+  refine leC_of_surj_ord isOrd_omega (F := app ⟨_, h2⟩) fun α hα => ?_
+  obtain ⟨m, hm, h3⟩ := h α (SetModel.coe_mem_coe.2 hα)
+  obtain ⟨m', hm', rfl⟩ := (HY.emb Y (dgr Y x)).exists_omega hm
+  refine ⟨m', hm', (HY.emb Y (dgr Y x)).eq_iff.1 ?_⟩
+  rw [EndEmb.map_app]
+  exact (app_lam ((h1 _).2 ⟨hm, h3 ▸ SetModel.coe_mem_coe.2 hα⟩)).trans h3
+
+/-! ### A definable sequence of surjections -/
+
+/-- `g` is a function from `a` onto `b`. -/
+def IsOnto (g a b : V) : Prop := IsFunc g a b ∧ ∀ y, y ∈ b → ∃ x, x ∈ a ∧ app g x = y
+
+@[defn] protected theorem DP.isOnto {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DP fun c => IsOnto (f c) (g c) (h c) := by
+  unfold SetModel.IsOnto; prove_def
+
+@[defnu] protected theorem UP.isOnto {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) (hh : UT h) :
+    UP fun A c => IsOnto (f A c) (g A c) (h A c) := by unfold SetModel.IsOnto; prove_up
+
+/-- A nonempty set that injects into `a` is an image of `a`. -/
+theorem exists_isOnto_of_leC {a b : V} (h : b ≼ᶜ a) (h0 : b ≠ ∅) : ∃ g, IsOnto g a b := by
+  obtain ⟨i, hi, hinj⟩ := h
+  obtain ⟨b₀, hb₀⟩ := nonempty_iff.1 h0
+  obtain ⟨g, hg, h1⟩ := exists_fn_of_unique (R := fun x y => (y ∈ b ∧ app i y = x) ∨ (¬ ∃ y, y ∈ b ∧ app i y = x) ∧ y = b₀) a (fun x _ => by
+    by_cases h : ∃ y, y ∈ b ∧ app i y = x
+    · obtain ⟨y, h⟩ := h; exact ⟨y, .inl h⟩
+    · exact ⟨b₀, .inr ⟨h, rfl⟩⟩) fun x _ y z hy hz => by
+      rcases hy with hy | ⟨hy, rfl⟩ <;> rcases hz with hz | ⟨hz, rfl⟩
+      exacts [hinj _ _ hy.1 hz.1 (hy.2.trans hz.2.symm), (hz ⟨_, hy⟩).elim, (hy ⟨_, hz⟩).elim, rfl]
+  refine ⟨g, hg.isFunc fun x hx => ?_, fun y hy => ⟨app i y, hi.app_mem hy, ?_⟩⟩
+  · rcases h1 x hx with h2 | ⟨-, h2⟩
+    · exact h2.1
+    · rwa [h2]
+  · rcases h1 _ (hi.app_mem hy) with h2 | ⟨h2, -⟩
+    · exact hinj _ _ h2.1 hy h2.2
+    · exact (h2 ⟨y, hy, rfl⟩).elim
+
+open Classical in
+/-- The value at the ordinal `α` and the real `y` of the sequence of surjections of the model `H_d`: the first half of `y` is an element `b` of `d`, and the value is the one at the
+second half of `y` of the first function in `H_d` from `ℝ_d` onto `α`, in the order of the definitions from `Y` and `b`. -/
+noncomputable def srj (Y d α y : V) : V :=
+  if evn y ∈ d ∧ α ≠ ∅ then app (pick (opair Y (evn y)) fun g => HY Y d g ∧ IsOnto g (Rd Y d) α) (odd y) else ∅
+
+open Classical in
+@[defn] protected theorem DT.srj {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) :
+    DT fun c => srj (f c) (g c) (h c) (k c) := by unfold SetModel.srj; prove_def
+
+open Classical in
+@[defnu] protected theorem UT.srj {f g h k : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) :
+    UT fun A c => srj (f A c) (g A c) (h A c) (k A c) := by unfold SetModel.srj; prove_up
+
+theorem Rd_jn (hd : d ∈ 𝔻 Y) (hx : x ∈ Rd Y d) (hy : y ∈ Rd Y d) : jn x y ∈ Rd Y d := by
+  obtain ⟨z, hz, -, rfl⟩ := exists_mem_of_mem_𝔻 hd
+  rw [mem_Rd_dgr hz] at hx hy ⊢
+  exact ⟨jn_mem hx.1 hy.1, hx.2.jn hy.2⟩
+
+theorem Rd_odd (hd : d ∈ 𝔻 Y) (hx : x ∈ Rd Y d) : odd x ∈ Rd Y d := by
+  obtain ⟨z, hz, -, rfl⟩ := exists_mem_of_mem_𝔻 hd
+  rw [mem_Rd_dgr hz] at hx ⊢
+  exact ⟨odd_mem hx.1, hx.2.odd⟩
+
+theorem srj_pick (hd : d ∈ 𝔻 Y) (hα : α ∈ ThD Y d) (h0 : α ≠ ∅) (hx : x ∈ d) :
+    IsOnto (pick (opair Y x) fun g => HY Y d g ∧ IsOnto g (Rd Y d) α) (Rd Y d) α := by
+  have h1 := HY.ord Y d ((isOrd_ThD Y d).mem hα)
+  have h2 : (⟨α, h1⟩ : classSub (HY Y d)) ≠ ∅ := fun h3 => h0 (by
+    have h4 := (HY.emb Y d).map_empty
+    rw [← h3] at h4; exact h4)
+  obtain ⟨g, hg, hg'⟩ := exists_isOnto_of_leC ((coe_mem_ThD ⟨α, h1⟩).1 hα).2 h2
+  have h3 : IsOnto (g : V) (Rd Y d) α := by
+    have h4 : IsFunc (HY.emb Y d g) (HY.emb Y d (Rl _)) (HY.emb Y d ⟨α, h1⟩) := (HY.emb Y d).isFunc_iff.2 hg
+    refine ⟨by rw [← coe_Rl_HY]; exact h4, fun β hβ => ?_⟩
+    obtain ⟨z, hz, h5⟩ := hg' ⟨β, h1.mem hβ⟩ (SetModel.coe_mem_coe.1 hβ)
+    refine ⟨z, by rw [← coe_Rl_HY]; exact SetModel.coe_mem_coe.2 hz, ?_⟩
+    have h6 := (HY.emb Y d).map_app g z
+    rw [h5] at h6; exact h6.symm
+  exact (pick_spec (P := opair Y x) (𝒜 := fun g => HY Y d g ∧ IsOnto g (Rd Y d) α) ⟨g, HD.isOD (HY_eq hd hx ▸ g.2), g.2, h3⟩).1.2
+
+/-- The values of `srj` at `α` are elements of `α`. -/
+theorem srj_mem (hd : d ∈ 𝔻 Y) (hα : α ∈ ThD Y d) (h0 : α ≠ ∅) (hy : y ∈ Rd Y d) : srj Y d α y ∈ α := by
+  classical
+  unfold srj
+  split
+  case isTrue h => exact (srj_pick hd hα h0 h.1).1.app_mem (Rd_odd hd hy)
+  case isFalse h =>
+    have h1 := (isOrd_ThD Y d).mem hα
+    exact (isOrd_empty.mem_or_subset h1).resolve_right fun h2 => h0 (eq_empty_iff.2 fun z hz => notMem_empty z (h2 z hz))
+
+/-- **Every nonempty ordinal below `Θ_d` is the image of the reals of `H_d` under `srj`.** -/
+theorem srj_surj (hd : d ∈ 𝔻 Y) (hα : α ∈ ThD Y d) (hβ : β ∈ α) : ∃ y, y ∈ Rd Y d ∧ srj Y d α y = β := by
+  classical
+  have h0 : α ≠ ∅ := nonempty_iff.2 ⟨β, hβ⟩
+  obtain ⟨x, hx, hxd, -⟩ := exists_mem_of_mem_𝔻 hd
+  obtain ⟨z, hz, h1⟩ := (srj_pick hd hα h0 hxd).2 β hβ
+  have hz' := Rd_subset Y d z hz
+  refine ⟨jn x z, Rd_jn hd (subset_Rd hd x hxd) hz, ?_⟩
+  rw [srj, evn_jn hx hz', odd_jn hx hz', ite_eq_left ⟨hxd, h0⟩, h1]
+
+/-- The sequence of the surjections as a function on `Θ_d × ℝ_d`. -/
+noncomputable def srjD (Y d : V) : V := lam (prod (ThD Y d) (Rd Y d)) fun p => srj Y d (pfst p) (psnd p)
+
+@[defn] protected theorem DT.srjD {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => srjD (f c) (g c) := by
+  unfold SetModel.srjD; prove_def
+
+@[defnu] protected theorem UT.srjD {f g : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) : UT fun A c => srjD (f A c) (g A c) := by
+  unfold SetModel.srjD; prove_up
+
+theorem app_srjD (hα : α ∈ ThD Y d) (hy : y ∈ Rd Y d) : app (srjD Y d) (opair α y) = srj Y d α y := by
+  rw [srjD, app_lam (opair_mem_prod.2 ⟨hα, hy⟩), pfst_opair, psnd_opair]
+
+theorem HY.opair {a b : V} (ha : HY Y d a) (hb : HY Y d b) : HY Y d (opair a b) := by
+  obtain ⟨P, h1⟩ := exists_HY_eq Y d
+  rw [h1] at ha hb ⊢
+  exact HD.opair ha hb
+
+/-- **The sequence of the surjections belongs to `H_d`.** -/
+theorem HY.srjD (hd : d ∈ 𝔻 Y) : HY Y d (srjD Y d) := by
+  obtain ⟨x, hx, -, rfl⟩ := exists_mem_of_mem_𝔻 hd
+  refine .of_subset hx (IsOD.op₂ (F := fun _ Y d => SetModel.srjD Y d) (by prove_up) (DY.base Y x) (isOD_dgr Y x)) fun u hu => ?_
+  obtain ⟨p, hp, rfl⟩ := (mem_lam).1 hu
+  obtain ⟨α, y, hα, hy, rfl⟩ := mem_prod.1 hp
+  have h1 := (isOrd_ThD Y _).mem hα
+  have hy' := (mem_Rd.1 hy).2
+  rw [pfst_opair, psnd_opair]
+  refine ((HY.ord Y _ h1).opair hy').opair (HY.ord Y _ ?_)
+  by_cases h0 : α = ∅
+  · classical
+    rw [srj, ite_eq_right fun h => h.2 h0]; exact isOrd_empty
+  · exact h1.mem (srj_mem hd hα h0 hy)
+
+end Theta
 
 end SetModel
