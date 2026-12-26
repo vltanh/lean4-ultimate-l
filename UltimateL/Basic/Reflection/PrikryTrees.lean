@@ -1,0 +1,312 @@
+module
+
+public import UltimateL.Basic.Forcing.Prikry
+public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
+public import UltimateL.Basic.Determinacy.Theta
+public import UltimateL.Basic.UniversallyBaire.SuslinSets
+
+/-!
+# Trees in Prikry extensions
+
+Let `μ` be an ultrafilter on a set `D` in a model of ZF, and let `p` be a finite sequence of elements of `D`.
+
+* `DC.exists_seq`: countable choice follows from dependent choice.
+* `prkN D μ p k`: the iterated ultrafilter on the finite sequences. A set `E` is in it if almost all extensions of `p` of length `k` are in `E`, where the elements are chosen one after the other
+  and "almost all" refers to `μ` at each step. It is an ultrafilter (`isUltOn_prkN`), and it is countably complete if `μ` is (`ctblCompl_prkN`).
+* `prkN_lift`: a relation that passes to almost all one-step extensions passes to almost all longer sequences.
+* `exists_prkTr_seq`: for countably many sets in these ultrafilters there is one function `Φ` as in a condition of the Prikry forcing, such that the sequences below the condition `(p, Φ)` are in all
+  the sets.
+
+## References
+
+* K. Prikry, *Changing measurable into accessible cardinals*, Dissertationes Mathematicae 68 (1970).
+* W. H. Woodin, *Suitable extender models I*, Journal of Mathematical Logic 10 (2010).
+-/
+
+@[expose] public section
+
+open FirstOrder FirstOrder.Language
+
+namespace SetModel
+
+universe u
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
+
+/-! ### Countable choice and ultrafilters -/
+
+section Choice
+
+variable {S X U k l : V}
+
+/-- **Countable choice** follows from dependent choice. -/
+theorem DC.exists_seq (hDC : DC V) {P : V → V → Prop} (h : ∀ n, n ∈ (omega : V) → ∃ x, x ∈ S ∧ P n x)
+    (hd : DP fun c : Fin 2 → V => P (c 0) (c 1) := by prove_def) : ∃ f, IsFunc f omega S ∧ ∀ n, n ∈ (omega : V) → P n (app f n) := by
+  have hd' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => P (f c) (g c) := fun hf hg => DP.comp₂ hd hf hg
+  have hm : ∀ n x, opair n x ∈ sep (prod omega S) (fun z => P (pfst z) (psnd z)) ↔ (n ∈ (omega : V) ∧ x ∈ S) ∧ P n x := fun n x => by
+    rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+  obtain ⟨x₀, hx₀, h0⟩ := h ∅ empty_mem_omega
+  obtain ⟨f, hf, hf0, hf1⟩ := (hDC (sep (prod omega S) fun z => P (pfst z) (psnd z))).exists_seq (R := fun y z => pfst z = succ (pfst y))
+    ((hm _ _).2 ⟨⟨empty_mem_omega, hx₀⟩, h0⟩) fun z hz => by
+      obtain ⟨n, x, hn, -, rfl⟩ := mem_prod.1 ((mem_sep).1 hz).1
+      obtain ⟨y, hy, h1⟩ := h _ (succ_mem_omega hn)
+      exact ⟨opair (succ n) y, (hm _ _).2 ⟨⟨succ_mem_omega hn, hy⟩, h1⟩, by rw [pfst_opair, pfst_opair]⟩
+  have h2 : ∀ n, n ∈ (omega : V) → pfst (app f n) = n := fun n hn => by
+    refine omega_induction (P := fun n => pfst (app f n) = n) (by prove_def) (by rw [hf0, pfst_opair]) (fun n hn ih => ?_) hn
+    rw [hf1 n hn, ih]
+  have h3 : ∀ n, n ∈ (omega : V) → psnd (app f n) ∈ S ∧ P n (psnd (app f n)) := fun n hn => by
+    have h4 := hf.app_mem hn
+    obtain ⟨i, x, -, -, h5⟩ := mem_prod.1 ((mem_sep).1 h4).1
+    have h6 := h2 n hn
+    rw [h5, pfst_opair] at h6
+    rw [h5, h6, hm] at h4
+    rw [h5, psnd_opair]
+    exact ⟨h4.1.2, h4.2⟩
+  exact ⟨lam omega fun n => psnd (app f n), (isFn_lam _).isFunc fun n hn => by rw [app_lam hn]; exact (h3 n hn).1, fun n hn => by rw [app_lam hn]; exact (h3 n hn).2⟩
+
+/-- Induction on the natural numbers from `l` on. -/
+theorem omega_induction_above {P : V → Prop} (hl : l ∈ (omega : V)) (h0 : P l) (h1 : ∀ k, k ∈ (omega : V) → l ⊆ k → P k → P (succ k)) (hk : k ∈ (omega : V)) (hlk : l ⊆ k)
+    (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : P k := by
+  have hP' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DP fun c => P (f c) := fun hf => DP.comp₁ hP hf
+  have hO := isOrd_of_mem_omega hl
+  refine omega_induction (P := fun k => l ⊆ k → P k) (by prove_def) (fun h => ?_) (fun k hk ih h => ?_) hk hlk
+  · rwa [← show l = ∅ from eq_empty_iff.2 fun z hz => notMem_empty z (h z hz)]
+  · rcases (hO.subset_iff (isOrd_of_mem_omega (succ_mem_omega hk))).1 h with h2 | h2
+    · have h3 := (hO.mem_succ_iff (isOrd_of_mem_omega hk)).1 h2
+      exact h1 k hk h3 (ih h3)
+    · exact h2 ▸ h0
+
+/-- A set in an ultrafilter that is given by a condition: a weaker condition gives a set in the ultrafilter. -/
+theorem IsUltOn.ae_mono (hU : IsUltOn X U) {P Q : V → Prop} (h : sep X P ∈ U) (hPQ : ∀ x, x ∈ X → P x → Q x) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def)
+    (hQ : DP fun c : Fin 1 → V => Q (c 0) := by prove_def) : sep X Q ∈ U :=
+  hU.up _ _ h (fun x hx => by obtain ⟨h1, h2⟩ := (mem_sep hP).1 hx; exact (mem_sep hQ).2 ⟨h1, hPQ x h1 h2⟩) fun x hx => ((mem_sep hQ).1 hx).1
+
+theorem IsUltOn.ae_and (hU : IsUltOn X U) {P Q R : V → Prop} (h : sep X P ∈ U) (h' : sep X Q ∈ U) (hPQ : ∀ x, x ∈ X → P x → Q x → R x)
+    (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) (hQ : DP fun c : Fin 1 → V => Q (c 0) := by prove_def) (hR : DP fun c : Fin 1 → V => R (c 0) := by prove_def) :
+    sep X R ∈ U :=
+  hU.up _ _ (hU.inter _ _ h h') (fun x hx => by
+    obtain ⟨h1, h2⟩ := mem_inter.1 hx
+    exact (mem_sep hR).2 ⟨((mem_sep hP).1 h1).1, hPQ x ((mem_sep hP).1 h1).1 ((mem_sep hP).1 h1).2 ((mem_sep hQ).1 h2).2⟩) fun x hx => ((mem_sep hR).1 hx).1
+
+theorem IsUltOn.ae_mem (hU : IsUltOn X U) {E : V} (h : E ∈ U) : sep X (fun x => x ∈ E) ∈ U := by
+  rwa [show sep X (fun x => x ∈ E) = E from SetModel.ext fun x => by rw [mem_sep]; exact and_iff_right_of_imp (hU.sub E h x)]
+
+theorem IsUltOn.ae_not (hU : IsUltOn X U) {P : V → Prop} (h : sep X P ∉ U) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : sep X (fun x => ¬ P x) ∈ U := by
+  have h1 := (hU.dich (sep X P) fun x hx => ((mem_sep hP).1 hx).1).resolve_left h
+  rwa [show X \ sep X P = sep X fun x => ¬ P x from SetModel.ext fun x => by
+    rw [mem_sdiff, mem_sep hP, mem_sep hP.not]; exact and_congr_right fun hx => not_congr (and_iff_right hx)] at h1
+
+theorem IsUltOn.ae_exists (hU : IsUltOn X U) {P : V → Prop} (h : sep X P ∈ U) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : ∃ x, x ∈ X ∧ P x := by
+  obtain ⟨x, hx⟩ := hU.nonempty h
+  exact ⟨x, (mem_sep hP).1 hx⟩
+
+end Choice
+
+/-! ### The iterated ultrafilters -/
+
+/-- The finite sequences such that almost all one-step extensions are in `E`. -/
+noncomputable def prkB (D μ E : V) : V := sep (FinSeq D) fun q => sep D (fun d => snoc q d ∈ E) ∈ μ
+
+@[defn] protected theorem DT.prkB {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => prkB (f c) (g c) (h c) := by
+  unfold SetModel.prkB; prove_def
+
+open Classical in
+/-- The iterated ultrafilter: for `k ≥ dom p` the sets that contain almost all extensions of `p` of length `k`, one element after the other. For `k ≤ dom p` it is the principal ultrafilter
+of `p`. -/
+noncomputable def prkN (D μ p k : V) : V :=
+  natRec (sep (power (FinSeq D)) fun E => p ∈ E) (fun j N => if j ∈ dom p then N else sep (power (FinSeq D)) fun E => prkB D μ E ∈ N) k
+
+@[defn] protected theorem DT.prkN {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) : DT fun c => prkN (f c) (g c) (h c) (k c) := by
+  classical
+  unfold SetModel.prkN
+  exact DT.natRec (by prove_def) (.ite (by prove_def) (by prove_def) (by prove_def)) hk
+
+section Iterated
+
+variable {D μ p q k m E : V}
+
+theorem prkN_dom (hp : p ∈ FinSeq D) : prkN D μ p (dom p) = sep (power (FinSeq D)) fun E => p ∈ E := by
+  classical
+  have hH : DT fun c : Fin 2 → V => if c 0 ∈ dom p then c 1 else sep (power (FinSeq D)) fun E => prkB D μ E ∈ c 1 := .ite (by prove_def) (by prove_def) (by prove_def)
+  have hO := isOrd_of_mem_omega (mem_FinSeq_dom hp).1
+  refine omega_induction (P := fun k => k ⊆ dom p → prkN D μ p k = sep (power (FinSeq D)) fun E => p ∈ E) (by prove_def) (fun _ => natRec_empty hH) (fun k hk ih h => ?_)
+    (mem_FinSeq_dom hp).1 (Subset.refl _)
+  have h1 := h k (by simp)
+  exact (natRec_succ hH hk).trans ((ite_eq_left h1).trans (ih (hO.1 k h1)))
+
+theorem mem_prkN_dom (hp : p ∈ FinSeq D) : E ∈ prkN D μ p (dom p) ↔ E ⊆ FinSeq D ∧ p ∈ E := by rw [prkN_dom hp, mem_sep, mem_power]
+
+theorem mem_prkN_succ (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) : E ∈ prkN D μ p (succ k) ↔ E ⊆ FinSeq D ∧ prkB D μ E ∈ prkN D μ p k := by
+  classical
+  have hH : DT fun c : Fin 2 → V => if c 0 ∈ dom p then c 1 else sep (power (FinSeq D)) fun E => prkB D μ E ∈ c 1 := .ite (by prove_def) (by prove_def) (by prove_def)
+  have h1 : prkN D μ p (succ k) = sep (power (FinSeq D)) fun E => prkB D μ E ∈ prkN D μ p k :=
+    (natRec_succ hH hk).trans (ite_eq_right fun h => mem_irrefl _ (hpk k h))
+  rw [h1, mem_sep, mem_power]
+
+theorem mem_prkB : q ∈ prkB D μ E ↔ q ∈ FinSeq D ∧ sep D (fun d => snoc q d ∈ E) ∈ μ := mem_sep
+
+variable (hμ : IsUltOn D μ) (hp : p ∈ FinSeq D)
+
+include hμ hp
+
+/-- The iterated ultrafilters are ultrafilters. -/
+theorem isUltOn_prkN (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) : IsUltOn (FinSeq D) (prkN D μ p k) := by
+  refine omega_induction_above (P := fun k => IsUltOn (FinSeq D) (prkN D μ p k)) (mem_FinSeq_dom hp).1 ?_ (fun k hk hpk ih => ?_) hk hpk
+  · constructor
+    · exact fun Z hZ => ((mem_prkN_dom hp).1 hZ).1
+    · exact fun Z Z' hZ h h' => (mem_prkN_dom hp).2 ⟨h', h _ ((mem_prkN_dom hp).1 hZ).2⟩
+    · exact fun Z Z' hZ hZ' => (mem_prkN_dom hp).2 ⟨fun z hz => ((mem_prkN_dom hp).1 hZ).1 z (mem_inter.1 hz).1,
+        mem_inter.2 ⟨((mem_prkN_dom hp).1 hZ).2, ((mem_prkN_dom hp).1 hZ').2⟩⟩
+    · intro Z hZ
+      by_cases h : p ∈ Z
+      · exact .inl ((mem_prkN_dom hp).2 ⟨hZ, h⟩)
+      · exact .inr ((mem_prkN_dom hp).2 ⟨fun z hz => (mem_sdiff.1 hz).1, mem_sdiff.2 ⟨hp, h⟩⟩)
+    · exact fun h => notMem_empty _ ((mem_prkN_dom hp).1 h).2
+  · have hs := fun {E : V} => mem_prkN_succ (D := D) (μ := μ) (E := E) hk hpk
+    have hB : ∀ E, prkB D μ E ⊆ FinSeq D := fun E q hq => (mem_prkB.1 hq).1
+    constructor
+    · exact fun Z hZ => (hs.1 hZ).1
+    · exact fun Z Z' hZ h h' => hs.2 ⟨h', ih.up _ _ (hs.1 hZ).2 (fun q hq => mem_prkB.2 ⟨(mem_prkB.1 hq).1, sep_mem_mono hμ (mem_prkB.1 hq).2 fun d _ hd => h _ hd⟩) (hB _)⟩
+    · exact fun Z Z' hZ hZ' => hs.2 ⟨fun z hz => (hs.1 hZ).1 z (mem_inter.1 hz).1, ih.up _ _ (ih.inter _ _ (hs.1 hZ).2 (hs.1 hZ').2) (fun q hq => by
+        obtain ⟨h1, h2⟩ := mem_inter.1 hq
+        exact mem_prkB.2 ⟨(mem_prkB.1 h1).1, hμ.ae_and (mem_prkB.1 h1).2 (mem_prkB.1 h2).2 fun d _ hd hd' => mem_inter.2 ⟨hd, hd'⟩⟩) (hB _)⟩
+    · intro Z hZ
+      rcases ih.dich _ (hB Z) with h | h
+      · exact .inl (hs.2 ⟨hZ, h⟩)
+      · refine .inr (hs.2 ⟨fun z hz => (mem_sdiff.1 hz).1, ih.up _ _ h (fun q hq => ?_) (hB _)⟩)
+        obtain ⟨h1, h2⟩ := mem_sdiff.1 hq
+        exact mem_prkB.2 ⟨h1, hμ.ae_mono (hμ.ae_not fun h3 => h2 (mem_prkB.2 ⟨h1, h3⟩)) fun d hd h3 => mem_sdiff.2 ⟨snoc_mem_FinSeq h1 hd, h3⟩⟩
+    · have h0 : prkB D μ ∅ = ∅ := eq_empty_iff.2 fun q hq => by
+        obtain ⟨d, -, hd⟩ := hμ.ae_exists (mem_prkB.1 hq).2
+        exact notMem_empty _ hd
+      exact fun h => ih.ne (h0 ▸ (hs.1 h).2)
+
+/-- Almost all sequences for the iterated ultrafilter with index `k` are extensions of `p` of length `k`. -/
+theorem prkN_above (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) : sep (FinSeq D) (fun q => p ⊆ q ∧ dom q = k) ∈ prkN D μ p k := by
+  refine omega_induction_above (P := fun k => sep (FinSeq D) (fun q => p ⊆ q ∧ dom q = k) ∈ prkN D μ p k) (mem_FinSeq_dom hp).1 ?_ (fun k hk hpk ih => ?_) hk hpk
+  · exact (mem_prkN_dom hp).2 ⟨fun q hq => ((mem_sep).1 hq).1, (mem_sep).2 ⟨hp, Subset.refl _, rfl⟩⟩
+  · refine (mem_prkN_succ hk hpk).2 ⟨fun q hq => ((mem_sep).1 hq).1, (isUltOn_prkN hμ hp hk hpk).up _ _ ih (fun q hq => ?_) fun q hq => (mem_prkB.1 hq).1⟩
+    obtain ⟨h1, h2, h3⟩ := (mem_sep).1 hq
+    refine mem_prkB.2 ⟨h1, hμ.up _ _ hμ.top_mem (fun d hd => (mem_sep).2 ⟨hd, (mem_sep).2 ⟨snoc_mem_FinSeq h1 hd, fun z hz => subset_snoc q d z (h2 z hz), ?_⟩⟩)
+      fun d hd => ((mem_sep).1 hd).1⟩
+    rw [dom_snoc h1 hd, h3]
+
+/-- The iterated ultrafilters are countably complete if `μ` is. -/
+theorem ctblCompl_prkN (hc : CtblCompl D μ) (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) : CtblCompl (FinSeq D) (prkN D μ p k) := by
+  refine omega_induction_above (P := fun k => CtblCompl (FinSeq D) (prkN D μ p k)) (mem_FinSeq_dom hp).1 ?_ (fun k hk hpk ih => ?_) hk hpk
+  · exact fun B hB => (mem_prkN_dom hp).2 ⟨fun q hq => ((mem_sep).1 hq).1, (mem_sep).2 ⟨hp, fun i hi => ((mem_prkN_dom hp).1 (hB i hi)).2⟩⟩
+  · intro B hB
+    have h1 := ih (lam omega fun i => prkB D μ (app B i)) fun i hi => by rw [app_lam hi]; exact ((mem_prkN_succ hk hpk).1 (hB i hi)).2
+    refine (mem_prkN_succ hk hpk).2 ⟨fun q hq => ((mem_sep).1 hq).1, (isUltOn_prkN hμ hp hk hpk).up _ _ h1 (fun q hq => ?_) fun q hq => (mem_prkB.1 hq).1⟩
+    obtain ⟨h2, h3⟩ := (mem_sep).1 hq
+    have h4 := hc (lam omega fun i => sep D fun d => snoc q d ∈ app B i) fun i hi => by
+      have h5 := h3 i hi
+      rw [app_lam hi] at h5 ⊢; exact (mem_prkB.1 h5).2
+    refine mem_prkB.2 ⟨h2, hμ.up _ _ h4 (fun d hd => ?_) fun d hd => ((mem_sep).1 hd).1⟩
+    obtain ⟨h5, h6⟩ := (mem_sep).1 hd
+    refine (mem_sep).2 ⟨h5, (mem_sep).2 ⟨snoc_mem_FinSeq h2 h5, fun i hi => ?_⟩⟩
+    have h7 := h6 i hi
+    rw [app_lam hi] at h7
+    exact ((mem_sep).1 h7).2
+
+/-- Let `R(r, q)` be a relation that passes from `q` to almost all one-step extensions of `q`. If `R(q, q)` for almost all `q` of length `k`, then `R(q ↾ k, q)` for almost all `q` of
+length `m ≥ k`. -/
+theorem prkN_lift {R : V → V → Prop} (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) (hm : m ∈ (omega : V)) (hkm : k ⊆ m) (h : sep (FinSeq D) (fun q => R q q) ∈ prkN D μ p k)
+    (hR : ∀ r q, q ∈ FinSeq D → R r q → sep D (fun d => R r (snoc q d)) ∈ μ) (hd : DP fun c : Fin 2 → V => R (c 0) (c 1) := by prove_def) :
+    sep (FinSeq D) (fun q => R (rst q k) q) ∈ prkN D μ p m := by
+  have hd' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => R (f c) (g c) := fun hf hg => DP.comp₂ hd hf hg
+  refine omega_induction_above (P := fun m => sep (FinSeq D) (fun q => R (rst q k) q) ∈ prkN D μ p m) hk ?_ (fun m hm hkm ih => ?_) hm hkm
+  · refine (isUltOn_prkN hμ hp hk hpk).ae_and h (prkN_above hμ hp hk hpk) fun q hq h1 h2 => ?_
+    rwa [← h2.2, (mem_FinSeq_dom hq).2.rst_self]
+  · have hpm : dom p ⊆ m := fun z hz => hkm z (hpk z hz)
+    refine (mem_prkN_succ hm hpm).2 ⟨fun q hq => ((mem_sep).1 hq).1, (isUltOn_prkN hμ hp hm hpm).up _ _ ((isUltOn_prkN hμ hp hm hpm).inter _ _ ih (prkN_above hμ hp hm hpm))
+      (fun q hq => ?_) fun q hq => (mem_prkB.1 hq).1⟩
+    obtain ⟨h1, h2⟩ := mem_inter.1 hq
+    obtain ⟨h3, h4⟩ := (mem_sep).1 h1
+    refine mem_prkB.2 ⟨h3, hμ.ae_mono (hR _ _ h3 h4) fun d hd h5 => (mem_sep).2 ⟨snoc_mem_FinSeq h3 hd, ?_⟩⟩
+    rwa [rst_snoc_of_subset h3 hd (((mem_sep).1 h2).2.2 ▸ hkm)]
+
+/-- Restriction to a shorter length. -/
+theorem prkN_rst (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) (hm : m ∈ (omega : V)) (hkm : k ⊆ m) (hE : E ∈ prkN D μ p k) :
+    sep (FinSeq D) (fun q => rst q k ∈ E) ∈ prkN D μ p m :=
+  prkN_lift hμ hp hk hpk hm hkm (R := fun r _ => r ∈ E) ((isUltOn_prkN hμ hp hk hpk).ae_mem hE)
+    fun _ _ _ h => hμ.up _ _ hμ.top_mem (fun _ hd => (mem_sep).2 ⟨hd, h⟩) fun _ hd => ((mem_sep).1 hd).1
+
+end Iterated
+
+/-! ### Sets for almost all branches -/
+
+/-- The elements of the finite sequence `q` after those of `p` are in the sets that `Φ` gives. -/
+def PrkTr (p Φ q : V) : Prop := ∀ i, i ∈ dom q → i ∉ dom p → app q i ∈ app Φ (rst q i)
+
+@[defn] protected theorem DP.prkTr {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DP fun c => PrkTr (f c) (g c) (h c) := by
+  unfold PrkTr; prove_def
+
+section Branches
+
+variable {D μ p q k Φ Ψ E : V}
+
+/-- A finite sequence contained in `q` is contained in each longer initial segment of `q`. -/
+theorem subset_rst (hp : p ∈ FinSeq D) (hq : q ∈ FinSeq D) (hpq : p ⊆ q) (hpk : dom p ⊆ k) : p ⊆ SetModel.rst q k := by
+  rw [← rst_dom_of_subset hp hq hpq]
+  exact fun z hz => by
+    obtain ⟨h, x, hx, h'⟩ := mem_rst_iff.1 hz
+    exact mem_rst_iff.2 ⟨h, x, hpk x hx, h'⟩
+
+theorem PrkTr.rst (h : PrkTr p Φ q) (hq : q ∈ FinSeq D) (hk : k ∈ (omega : V)) (hkq : k ⊆ dom q) : PrkTr p Φ (rst q k) := fun i hi hip => by
+  rw [(rst_mem_FinSeq_of_subset hq hk hkq).2] at hi
+  rw [(mem_FinSeq_dom hq).2.app_rst hkq hi, rst_rst ((isOrd_of_mem_omega hk).1 i hi)]
+  exact h i (hkq i hi) hip
+
+theorem PrkTr.mono (h : PrkTr p Φ q) (hq : q ∈ FinSeq D) (hΦ : ∀ s, s ∈ FinSeq D → app Φ s ⊆ app Ψ s) : PrkTr p Ψ q := fun i hi hip =>
+  hΦ _ (rst_mem_FinSeq_of_subset hq (isOrd_omega.trans hi (mem_FinSeq_dom hq).1) ((isOrd_of_mem_omega (mem_FinSeq_dom hq).1).1 i hi)).1 _ (h i hi hip)
+
+variable (hμ : IsUltOn D μ) (hp : p ∈ FinSeq D)
+
+include hμ hp
+
+/-- A set in an iterated ultrafilter contains all sequences whose elements are in the sets that some function gives. -/
+theorem exists_prkTr (hk : k ∈ (omega : V)) (hpk : dom p ⊆ k) (hE : E ∈ prkN D μ p k) :
+    ∃ Φ, IsFunc Φ (FinSeq D) μ ∧ ∀ q, q ∈ FinSeq D → p ⊆ q → dom q = k → PrkTr p Φ q → q ∈ E := by
+  refine omega_induction_above (P := fun k => ∀ E, E ∈ prkN D μ p k → ∃ Φ, IsFunc Φ (FinSeq D) μ ∧ ∀ q, q ∈ FinSeq D → p ⊆ q → dom q = k → PrkTr p Φ q → q ∈ E)
+    (mem_FinSeq_dom hp).1 (fun E hE => ?_) (fun k hk hpk ih E hE => ?_) hk hpk (by prove_def) E hE
+  · refine ⟨lam (FinSeq D) fun _ => D, (isFn_lam _).isFunc fun s hs => by rw [app_lam (F := fun _ => D) hs]; exact hμ.top_mem, fun q hq hpq hd _ => ?_⟩
+    have h1 := rst_dom_of_subset hp hq hpq
+    rw [← hd, (mem_FinSeq_dom hq).2.rst_self] at h1
+    exact h1 ▸ ((mem_prkN_dom hp).1 hE).2
+  · obtain ⟨Φ, hΦ, h1⟩ := ih _ ((mem_prkN_succ hk hpk).1 hE).2
+    have h2 : IsFunc (lam (FinSeq D) fun q => sep D fun d => q ∈ prkB D μ E → snoc q d ∈ E) (FinSeq D) μ := (isFn_lam _).isFunc fun q hq => by
+      rw [app_lam hq]
+      by_cases h : q ∈ prkB D μ E
+      · exact hμ.ae_mono (mem_prkB.1 h).2 fun d _ hd _ => hd
+      · exact hμ.up _ _ hμ.top_mem (fun d hd => (mem_sep).2 ⟨hd, fun h' => (h h').elim⟩) fun d hd => ((mem_sep).1 hd).1
+    refine ⟨_, isFunc_prkI hμ hΦ h2, fun q hq hpq hd ht => ?_⟩
+    have hkq : k ∈ dom q := by rw [hd]; simp
+    have hkq' : k ⊆ dom q := (isOrd_of_mem_omega (mem_FinSeq_dom hq).1).1 k hkq
+    obtain ⟨h3, h4⟩ := rst_mem_FinSeq_of_subset hq hk hkq'
+    have h5 : p ⊆ SetModel.rst q k := subset_rst hp hq hpq hpk
+    have h6 := h1 _ h3 h5 h4 ((ht.rst hq hk hkq').mono h3 fun s hs z hz => by rw [app_prkI hs] at hz; exact (mem_inter.1 hz).1)
+    have h7 := ht k hkq fun h => mem_irrefl _ (hpk k h)
+    rw [app_prkI h3, app_lam h3] at h7
+    have h8 := ((mem_sep).1 (mem_inter.1 h7).2).2 h6
+    rwa [snoc_rst_of_mem hq hkq, ← hd, (mem_FinSeq_dom hq).2.rst_self] at h8
+
+/-- **Sets for almost all branches.** For a sequence of sets `E(n)` in the iterated ultrafilters with index `K(n)` there is one function `Φ` such that the restrictions to `K(n)` of all sequences
+whose elements are in the sets that `Φ` gives are in `E(n)`. -/
+theorem exists_prkTr_seq (hDC : DC V) (hc : CtblCompl D μ) {K E : V → V} (h : ∀ n, n ∈ (omega : V) → K n ∈ (omega : V) ∧ dom p ⊆ K n ∧ E n ∈ prkN D μ p (K n))
+    (hK : DT fun c : Fin 1 → V => K (c 0) := by prove_def) (hE : DT fun c : Fin 1 → V => E (c 0) := by prove_def) :
+    ∃ Φ, IsFunc Φ (FinSeq D) μ ∧ ∀ q, q ∈ FinSeq D → p ⊆ q → PrkTr p Φ q → ∀ n, n ∈ (omega : V) → K n ⊆ dom q → rst q (K n) ∈ E n := by
+  have hK' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => K (f c) := fun hf => hK.subst (t := fun _ => _) fun _ => hf
+  have hE' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => E (f c) := fun hf => hE.subst (t := fun _ => _) fun _ => hf
+  obtain ⟨f, hf, h1⟩ := hDC.exists_seq (S := funcs (FinSeq D) μ) (P := fun n Φ => ∀ q, q ∈ FinSeq D → p ⊆ q → dom q = K n → PrkTr p Φ q → q ∈ E n) fun n hn => by
+    obtain ⟨h1, h2, h3⟩ := h n hn
+    obtain ⟨Φ, hΦ, h4⟩ := exists_prkTr hμ hp h1 h2 h3
+    exact ⟨Φ, mem_funcs.2 hΦ, h4⟩
+  refine ⟨prkF D omega fun n => app f n, isFunc_prkF hμ hc (.refl _) fun n hn => mem_funcs.1 (hf.app_mem hn), fun q hq hpq ht n hn hnq => ?_⟩
+  obtain ⟨h2, h3, -⟩ := h n hn
+  obtain ⟨h4, h5⟩ := rst_mem_FinSeq_of_subset hq h2 hnq
+  exact h1 n hn _ h4 (subset_rst hp hq hpq h3) h5 ((ht.rst hq h2 hnq).mono h4 fun s hs => app_prkF_subset (F := fun n => app f n) hn hs)
+
+end Branches
+
+end SetModel
