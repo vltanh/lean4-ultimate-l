@@ -1,0 +1,340 @@
+module
+
+public import UltimateL.Basic.Determinacy.RealCodes
+public import UltimateL.Basic.SetTheory.UniformTerms
+
+/-!
+# The coding lemma
+
+Universal sets of reals relative to two predicates, the recursion theorem, and the coding lemma of Moschovakis, in models of ZF.
+
+* `Uc A C e`: the set of reals with the code `e` relative to the sets of reals `A` and `C`, which are used positively. It is a section of the least fixed point `Un A C` of clauses for the
+  operations that the coding lemma needs (`mem_Un`, `mem_Uc_mk_zero` to `mem_Uc_mk_four`).
+* `recursion`: the recursion theorem. For each `d` there is a code `e` with `Uc A C e = Uc A C (cf d e)`, the same for all `A` and `C`.
+* `fib X π β`, `abv X π β`: the reals of `X` at which `π` has the value `β`, and the reals outside `X` or with a value above `β`. `cds l π e`: the set of the `β ∈ l` for which the set with the
+  code `e` relative to `fib X π β` and `abv X π β` is not empty.
+
+One formula defines each of these operations in all models of ZF. An end embedding between models of ZF with the same reals preserves them (`EndEmb.map_Un`, `EndEmb.map_Uc`, `EndEmb.map_cds`).
+
+## References
+
+* P. Koellner, W. H. Woodin, *Large cardinals from determinacy*, Section 3.
+* Y. N. Moschovakis, *Descriptive set theory*, 7D.
+-/
+
+@[expose] public section
+
+open FirstOrder FirstOrder.Language
+
+namespace SetModel
+
+universe u v
+
+variable {n : ℕ}
+
+@[defnu] protected theorem UT.num : ∀ k : ℕ, UT fun (A : ZModel.{u}) (_ : Fin n → A) => (num k : A)
+  | 0 => UT.empty
+  | k + 1 => (UT.num k).succ
+
+/-! ### Universal sets -/
+
+section Defs
+
+variable {V : Type u} [L.Structure V] [IsZF V]
+
+/-- The clauses for the statement that `p` is in the set with the code `e`; a premise "`q` is in the set with the code `c`" is written `jn c q ∈ X`. -/
+def StC (A C X e p : V) : Prop :=
+  (tg e = num 0 ∧ ∃ y, y ∈ Rl V ∧ jn (cf (odd e) y) p ∈ X) ∨
+    (tg e = num 1 ∧ ∃ z, z ∈ A ∧ jn (cf (odd e) (mk (num 2) (jn e z))) p ∈ X) ∨
+      (tg e = num 2 ∧ odd (odd e) ∈ C ∧ jn (evn (odd e)) p ∈ X) ∨
+        (tg e = num 3 ∧ ((evn (odd e) ∈ A ∧ p = evn (odd (odd e))) ∨ jn (odd (odd (odd e))) p ∈ X)) ∨
+          (tg e = num 4 ∧ jn (cf (odd e) e) p ∈ X)
+
+@[defn] protected theorem DP.stC {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
+    DP fun c => StC (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.StC; prove_def
+
+/-- One step of the inductive definition of the universal sets. -/
+noncomputable def St (A C X : V) : V := sep (Rl V) fun w => StC A C X (evn w) (odd w)
+
+@[defn] protected theorem DT.St {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => St (f c) (g c) (h c) := by
+  unfold SetModel.St; prove_def
+
+/-- The stage `n` of the inductive definition of the universal sets. -/
+noncomputable def Us (A C n : V) : V := natRec ∅ (fun _ X => St A C X) n
+
+@[defn] protected theorem DT.Us {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => Us (f c) (g c) (h c) := by
+  unfold SetModel.Us; prove_def
+
+/-- The least fixed point of the clauses `StC A C`. -/
+noncomputable def Un (A C : V) : V := sep (Rl V) fun w => ∃ n, n ∈ (omega : V) ∧ w ∈ Us A C n
+
+@[defn] protected theorem DT.Un {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => Un (f c) (g c) := by unfold SetModel.Un; prove_def
+
+/-- The set of reals with the code `e`, relative to the sets of reals `A` and `C`. -/
+noncomputable def Uc (A C e : V) : V := sep (Rl V) fun p => jn e p ∈ Un A C
+
+@[defn] protected theorem DT.Uc {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => Uc (f c) (g c) (h c) := by
+  unfold SetModel.Uc; prove_def
+
+variable {A A' C C' X Y e p q w x y z d : V}
+
+theorem StC.mono (hA : A ⊆ A') (hC : C ⊆ C') (hX : X ⊆ Y) (h : StC A C X e p) : StC A' C' Y e p := by
+  rcases h with ⟨h, y, hy, h1⟩ | ⟨h, z, hz, h1⟩ | ⟨h, h1, h2⟩ | ⟨h, ⟨h1, h2⟩ | h1⟩ | ⟨h, h1⟩
+  · exact .inl ⟨h, y, hy, hX _ h1⟩
+  · exact .inr (.inl ⟨h, z, hA z hz, hX _ h1⟩)
+  · exact .inr (.inr (.inl ⟨h, hC _ h1, hX _ h2⟩))
+  · exact .inr (.inr (.inr (.inl ⟨h, .inl ⟨hA _ h1, h2⟩⟩)))
+  · exact .inr (.inr (.inr (.inl ⟨h, .inr (hX _ h1)⟩)))
+  · exact .inr (.inr (.inr (.inr ⟨h, hX _ h1⟩)))
+
+theorem mem_St : w ∈ St A C X ↔ w ∈ Rl V ∧ StC A C X (evn w) (odd w) := mem_sep
+
+theorem St_mono (hA : A ⊆ A') (hC : C ⊆ C') (hX : X ⊆ Y) : St A C X ⊆ St A' C' Y := fun _ hw =>
+  mem_St.2 ⟨(mem_St.1 hw).1, (mem_St.1 hw).2.mono hA hC hX⟩
+
+theorem Us_empty (A C : V) : Us A C ∅ = ∅ := natRec_empty (by prove_def)
+
+theorem Us_succ (A C : V) {n : V} (hn : n ∈ (omega : V)) : Us A C (succ n) = St A C (Us A C n) := natRec_succ (H := fun _ X => St A C X) (by prove_def) hn
+
+theorem mem_Un' : w ∈ Un A C ↔ ∃ n, n ∈ (omega : V) ∧ w ∈ Us A C n := by
+  rw [Un, mem_sep]
+  refine and_iff_right_of_imp fun ⟨n, hn, h⟩ => ?_
+  rcases omega_cases hn with rfl | ⟨m, hm, rfl⟩
+  · rw [Us_empty] at h; exact (notMem_empty _ h).elim
+  · rw [Us_succ A C hm] at h; exact (mem_St.1 h).1
+
+theorem Us_subset_Un {n : V} (hn : n ∈ (omega : V)) : Us A C n ⊆ Un A C := fun _ hw => mem_Un'.2 ⟨n, hn, hw⟩
+
+/-- `Un A C` is a fixed point of the clauses. -/
+theorem mem_Un : w ∈ Un A C ↔ w ∈ St A C (Un A C) := by
+  constructor
+  · intro h
+    obtain ⟨n, hn, h⟩ := mem_Un'.1 h
+    rcases omega_cases hn with rfl | ⟨m, hm, rfl⟩
+    · rw [Us_empty] at h; exact (notMem_empty _ h).elim
+    · rw [Us_succ A C hm] at h
+      exact St_mono (Subset.refl _) (Subset.refl _) (Us_subset_Un hm) _ h
+  · intro h
+    obtain ⟨hw, h⟩ := mem_St.1 h
+    have key : (∃ n, n ∈ (omega : V) ∧ StC A C (Us A C n) (evn w) (odd w)) → w ∈ Un A C := fun ⟨n, hn, h⟩ =>
+      mem_Un'.2 ⟨succ n, succ_mem_omega hn, by rw [Us_succ A C hn]; exact mem_St.2 ⟨hw, h⟩⟩
+    refine key ?_
+    rcases h with ⟨h, y, hy, h1⟩ | ⟨h, z, hz, h1⟩ | ⟨h, h1, h2⟩ | ⟨h, ⟨h1, h2⟩ | h1⟩ | ⟨h, h1⟩
+    · obtain ⟨n, hn, h1⟩ := mem_Un'.1 h1
+      exact ⟨n, hn, .inl ⟨h, y, hy, h1⟩⟩
+    · obtain ⟨n, hn, h1⟩ := mem_Un'.1 h1
+      exact ⟨n, hn, .inr (.inl ⟨h, z, hz, h1⟩)⟩
+    · obtain ⟨n, hn, h2⟩ := mem_Un'.1 h2
+      exact ⟨n, hn, .inr (.inr (.inl ⟨h, h1, h2⟩))⟩
+    · exact ⟨∅, empty_mem_omega, .inr (.inr (.inr (.inl ⟨h, .inl ⟨h1, h2⟩⟩)))⟩
+    · obtain ⟨n, hn, h1⟩ := mem_Un'.1 h1
+      exact ⟨n, hn, .inr (.inr (.inr (.inl ⟨h, .inr h1⟩)))⟩
+    · obtain ⟨n, hn, h1⟩ := mem_Un'.1 h1
+      exact ⟨n, hn, .inr (.inr (.inr (.inr ⟨h, h1⟩)))⟩
+
+/-- `Un A C` is the least set that is closed under the clauses. -/
+theorem Un_subset (h : St A C X ⊆ X) : Un A C ⊆ X := fun w hw => by
+  obtain ⟨n, hn, hw⟩ := mem_Un'.1 hw
+  refine omega_induction (P := fun n => Us A C n ⊆ X) (by prove_def) (by rw [Us_empty]; exact fun z hz => (notMem_empty z hz).elim) (fun n hn ih => ?_) hn w hw
+  rw [Us_succ A C hn]
+  exact Subset.trans (St_mono (Subset.refl _) (Subset.refl _) ih) h
+
+theorem mem_Uc : p ∈ Uc A C e ↔ p ∈ Rl V ∧ jn e p ∈ Un A C := mem_sep
+
+theorem Uc_subset (A C e : V) : Uc A C e ⊆ Rl V := fun _ h => (mem_Uc.1 h).1
+
+/-- The predicates are used positively. -/
+theorem Uc_mono (hA : A ⊆ A') (hC : C ⊆ C') : Uc A C e ⊆ Uc A' C' e := fun _ hp =>
+  mem_Uc.2 ⟨(mem_Uc.1 hp).1, Un_subset (fun _ hw => mem_Un.2 (St_mono hA hC (Subset.refl _) _ hw)) _ (mem_Uc.1 hp).2⟩
+
+theorem mem_Uc_iff (he : e ∈ Rl V) (hp : p ∈ Rl V) : p ∈ Uc A C e ↔ StC A C (Un A C) e p := by
+  rw [mem_Uc, and_iff_right hp, mem_Un, mem_St, and_iff_right (jn_mem he hp), evn_jn he hp, odd_jn he hp]
+
+theorem jn_mem_Un (hp : p ∈ Rl V) : jn e p ∈ Un A C ↔ p ∈ Uc A C e := by rw [mem_Uc, and_iff_right hp]
+
+theorem num_eq_iff {i j : ℕ} : (num i : V) = num j ↔ i = j := ⟨num_inj, fun h => h ▸ rfl⟩
+
+/-- The set with the code `mk 0 d` is the union of the sets with the codes `cf d y`, for all reals `y`. -/
+theorem mem_Uc_mk_zero (hd : d ∈ Rl V) : p ∈ Uc A C (mk (num 0) d) ↔ ∃ y, y ∈ Rl V ∧ p ∈ Uc A C (cf d y) := by
+  by_cases hp : p ∈ Rl V
+  · have h0 := num_mem_omega (V := V) 0
+    rw [mem_Uc_iff (mk_mem h0 hd) hp, StC, tg_mk h0 hd, odd_mk h0 hd]
+    simp [num_eq_iff, jn_mem_Un hp]
+  · exact ⟨fun h => (hp (Uc_subset _ _ _ _ h)).elim, fun ⟨_, _, h⟩ => (hp (Uc_subset _ _ _ _ h)).elim⟩
+
+/-- The set with the code `e = mk 1 d` is the union of the sets with the codes `cf d (mk 2 (jn e z))`, for `z` in the first predicate. -/
+theorem mem_Uc_mk_one (hd : d ∈ Rl V) : p ∈ Uc A C (mk (num 1) d) ↔ ∃ z, z ∈ A ∧ p ∈ Uc A C (cf d (mk (num 2) (jn (mk (num 1) d) z))) := by
+  by_cases hp : p ∈ Rl V
+  · have h0 := num_mem_omega (V := V) 1
+    rw [mem_Uc_iff (mk_mem h0 hd) hp, StC, tg_mk h0 hd, odd_mk h0 hd]
+    simp [num_eq_iff, jn_mem_Un hp]
+  · exact ⟨fun h => (hp (Uc_subset _ _ _ _ h)).elim, fun ⟨_, _, h⟩ => (hp (Uc_subset _ _ _ _ h)).elim⟩
+
+/-- The set with the code `mk 2 (jn e z)` is the set with the code `e` if `z` is in the second predicate, and empty if not. -/
+theorem mem_Uc_mk_two (he : e ∈ Rl V) (hz : z ∈ Rl V) : p ∈ Uc A C (mk (num 2) (jn e z)) ↔ z ∈ C ∧ p ∈ Uc A C e := by
+  by_cases hp : p ∈ Rl V
+  · have h0 := num_mem_omega (V := V) 2
+    have hd := jn_mem he hz
+    rw [mem_Uc_iff (mk_mem h0 hd) hp, StC, tg_mk h0 hd, odd_mk h0 hd, evn_jn he hz, odd_jn he hz]
+    simp [num_eq_iff, jn_mem_Un hp]
+  · exact ⟨fun h => (hp (Uc_subset _ _ _ _ h)).elim, fun ⟨_, h⟩ => (hp (Uc_subset _ _ _ _ h)).elim⟩
+
+/-- The set with the code `mk 3 (jn x (jn q e))` is the set with the code `e`, with the point `q` added if `x` is in the first predicate. -/
+theorem mem_Uc_mk_three (hx : x ∈ Rl V) (hq : q ∈ Rl V) (he : e ∈ Rl V) :
+    p ∈ Uc A C (mk (num 3) (jn x (jn q e))) ↔ (x ∈ A ∧ p = q) ∨ p ∈ Uc A C e := by
+  by_cases hp : p ∈ Rl V
+  · have h0 := num_mem_omega (V := V) 3
+    have hd := jn_mem hx (jn_mem hq he)
+    rw [mem_Uc_iff (mk_mem h0 hd) hp, StC, tg_mk h0 hd, odd_mk h0 hd, evn_jn hx (jn_mem hq he), odd_jn hx (jn_mem hq he), evn_jn hq he, odd_jn hq he]
+    simp [num_eq_iff, jn_mem_Un hp]
+  · refine ⟨fun h => (hp (Uc_subset _ _ _ _ h)).elim, ?_⟩
+    rintro (⟨-, rfl⟩ | h)
+    · exact (hp hq).elim
+    · exact (hp (Uc_subset _ _ _ _ h)).elim
+
+/-- The set with the code `e = mk 4 d` is the set with the code `cf d e`. -/
+theorem mem_Uc_mk_four (hd : d ∈ Rl V) : p ∈ Uc A C (mk (num 4) d) ↔ p ∈ Uc A C (cf d (mk (num 4) d)) := by
+  by_cases hp : p ∈ Rl V
+  · have h0 := num_mem_omega (V := V) 4
+    rw [mem_Uc_iff (mk_mem h0 hd) hp, StC, tg_mk h0 hd, odd_mk h0 hd]
+    simp [num_eq_iff, jn_mem_Un hp]
+  · exact ⟨fun h => (hp (Uc_subset _ _ _ _ h)).elim, fun h => (hp (Uc_subset _ _ _ _ h)).elim⟩
+
+/-- **The recursion theorem.** The code does not depend on the predicates. -/
+theorem recursion (hd : d ∈ Rl V) : ∃ e, e ∈ Rl V ∧ ∀ A C : V, Uc A C e = Uc A C (cf d e) :=
+  ⟨mk (num 4) d, mk_mem (num_mem_omega 4) hd, fun _ _ => SetModel.ext fun _ => mem_Uc_mk_four hd⟩
+
+/-! ### The sections of a function with ordinal values -/
+
+/-- The section of the function `π` on `X` at the value `β`. -/
+noncomputable def fib (X π β : V) : V := sep X fun x => app π x = β
+
+@[defn] protected theorem DT.fib {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => fib (f c) (g c) (h c) := by
+  unfold SetModel.fib; prove_def
+
+/-- The set of the reals outside `X` and of the reals at which the function `π` on `X` has a value above `β`. -/
+noncomputable def abv (X π β : V) : V := sep (Rl V) fun x => x ∉ X ∨ β ∈ app π x
+
+@[defn] protected theorem DT.abv {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => abv (f c) (g c) (h c) := by
+  unfold SetModel.abv; prove_def
+
+/-- The subset of `l` with the code `e`, for a function `π` from a set of reals onto `l`: the set of the `β ∈ l` at which the sections with the code `e` are not empty. -/
+noncomputable def cds (l π e : V) : V := sep l fun β => ∃ p, p ∈ Uc (fib (dom π) π β) (abv (dom π) π β) e
+
+@[defn] protected theorem DT.cds {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => cds (f c) (g c) (h c) := by
+  unfold SetModel.cds; prove_def
+
+variable {l π β : V}
+
+theorem mem_fib : x ∈ fib X π β ↔ x ∈ X ∧ app π x = β := mem_sep
+
+theorem mem_abv : x ∈ abv X π β ↔ x ∈ Rl V ∧ (x ∉ X ∨ β ∈ app π x) := mem_sep
+
+theorem mem_abv_of_mem (hX : X ⊆ Rl V) (hx : x ∈ X) : x ∈ abv X π β ↔ β ∈ app π x := by
+  rw [mem_abv, and_iff_right (hX x hx), or_iff_right (not_not.2 hx)]
+
+theorem fib_subset (X π β : V) : fib X π β ⊆ X := fun _ hx => (mem_fib.1 hx).1
+
+theorem abv_subset (X π β : V) : abv X π β ⊆ Rl V := fun _ hx => (mem_abv.1 hx).1
+
+theorem mem_cds (hπ : IsFunc π X l) : β ∈ cds l π e ↔ β ∈ l ∧ ∃ p, p ∈ Uc (fib X π β) (abv X π β) e := by
+  rw [cds, mem_sep, hπ.dom_eq]
+
+theorem cds_subset (l π e : V) : cds l π e ⊆ l := fun _ h => ((mem_sep).1 h).1
+
+end Defs
+
+/-! ### Uniform definitions -/
+
+section Uniform
+
+variable {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UP.stC {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => StC (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.StC; prove_up
+
+@[defnu] protected theorem UT.St (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => St (f A c) (g A c) (h A c) := by unfold SetModel.St; prove_up
+
+@[defnu] protected theorem UT.Us (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => Us (f A c) (g A c) (h A c) := by unfold SetModel.Us; prove_up
+
+@[defnu] protected theorem UT.Un (hf : UT f) (hg : UT g) : UT fun A c => Un (f A c) (g A c) := by unfold SetModel.Un; prove_up
+
+@[defnu] protected theorem UT.Uc (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => Uc (f A c) (g A c) (h A c) := by unfold SetModel.Uc; prove_up
+
+@[defnu] protected theorem UT.fib (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => fib (f A c) (g A c) (h A c) := by unfold SetModel.fib; prove_up
+
+@[defnu] protected theorem UT.abv (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => abv (f A c) (g A c) (h A c) := by unfold SetModel.abv; prove_up
+
+@[defnu] protected theorem UT.cds (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => cds (f A c) (g A c) (h A c) := by unfold SetModel.cds; prove_up
+
+end Uniform
+
+/-! ### Absoluteness -/
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+@[simp] theorem map_num : ∀ k : ℕ, e (num k) = num k
+  | 0 => e.map_empty
+  | k + 1 => (e.map_succ _).trans (congrArg succ (map_num k))
+
+variable (hR : e (Rl W) = Rl U)
+
+include hR
+
+/-- The clauses are absolute between models with the same reals. -/
+theorem stC_iff {A C X d p : W} (hA : A ⊆ Rl W) (hd : d ∈ Rl W) (hp : p ∈ Rl W) : StC (e A) (e C) (e X) (e d) (e p) ↔ StC A C X d p := by
+  have hod := odd_mem hd
+  have h1 : ∀ {c q : W}, c ∈ Rl W → q ∈ Rl W → (jn (e c) (e q) ∈ e X ↔ jn c q ∈ X) := fun hc hq => by rw [← e.map_jn hc hq, e.mem_iff]
+  have h2 : ∀ k : ℕ, tg (e d) = num k ↔ tg d = num k := fun k => by rw [← e.map_tg, ← e.map_num k, e.eq_iff]
+  unfold StC
+  refine or_congr (and_congr (h2 _) ?_) (or_congr (and_congr (h2 _) ?_) (or_congr (and_congr (h2 _) (and_congr ?_ ?_)) (or_congr (and_congr (h2 _) (or_congr ?_ ?_))
+    (and_congr (h2 _) ?_))))
+  · rw [← hR, e.exists_mem (P := fun y => jn (cf (odd (e d)) y) (e p) ∈ e X)]
+    refine exists_congr fun y => and_congr_right fun hy => ?_
+    rw [← e.map_odd, ← e.map_cf, h1 (cf_mem hod hy) hp]
+  · rw [e.exists_mem (P := fun z => jn (cf (odd (e d)) (SetModel.mk (num 2) (jn (e d) z))) (e p) ∈ e X)]
+    refine exists_congr fun z => and_congr_right fun hz => ?_
+    have h3 := jn_mem hd (hA z hz)
+    rw [← e.map_jn hd (hA z hz), ← e.map_num 2, ← e.map_mk (num_mem_omega 2) h3, ← e.map_odd, ← e.map_cf, h1 (cf_mem hod (mk_mem (num_mem_omega 2) h3)) hp]
+  · rw [← e.map_odd, ← e.map_odd, e.mem_iff]
+  · rw [← e.map_odd, ← e.map_evn, h1 (evn_mem hod) hp]
+  · rw [← e.map_odd, ← e.map_evn, ← e.map_odd, ← e.map_evn, e.mem_iff, e.eq_iff]
+  · rw [← e.map_odd, ← e.map_odd, ← e.map_odd, h1 (odd_mem (odd_mem hod)) hp]
+  · rw [← e.map_odd, ← e.map_cf, h1 (cf_mem hod hd) hp]
+
+theorem map_St {A : W} (C X : W) (hA : A ⊆ Rl W) : e (St A C X) = St (e A) (e C) (e X) := by
+  rw [St, e.map_sep (P' := fun w => StC (e A) (e C) (e X) (evn w) (odd w)) fun w hw => by rw [← e.map_evn, ← e.map_odd, e.stC_iff hR hA (evn_mem hw) (odd_mem hw)], hR]
+  rfl
+
+theorem map_Us {A : W} (C n : W) (hA : A ⊆ Rl W) : e (Us A C n) = Us (e A) (e C) (e n) := by
+  rw [Us, e.map_natRec (H' := fun _ X => St (e A) (e C) X) fun _ X => e.map_St hR C X hA, e.map_empty]; rfl
+
+/-- **The universal sets are absolute** between models of ZF with the same reals. -/
+theorem map_Un {A : W} (C : W) (hA : A ⊆ Rl W) : e (Un A C) = Un (e A) (e C) := by
+  rw [Un, e.map_sep (P' := fun w => ∃ n, n ∈ (omega : U) ∧ w ∈ Us (e A) (e C) n) fun w _ => ?_, hR]
+  · rfl
+  · rw [← e.map_omega, e.exists_mem (P := fun n => e w ∈ Us (e A) (e C) n)]
+    exact exists_congr fun n => and_congr_right fun _ => by rw [← e.map_Us hR C n hA, e.mem_iff]
+
+theorem map_Uc {A d : W} (C : W) (hA : A ⊆ Rl W) (hd : d ∈ Rl W) : e (Uc A C d) = Uc (e A) (e C) (e d) := by
+  rw [Uc, e.map_sep (P' := fun p => jn (e d) p ∈ Un (e A) (e C)) fun p hp => by rw [← e.map_Un hR C hA, ← e.map_jn hd hp, e.mem_iff], hR]
+  rfl
+
+omit hR in
+@[simp] theorem map_fib (X π β : W) : e (fib X π β) = fib (e X) (e π) (e β) :=
+  e.map_sep (P' := fun x => app (e π) x = e β) fun x _ => by rw [← e.map_app, e.eq_iff]
+
+theorem map_abv (X π β : W) : e (abv X π β) = abv (e X) (e π) (e β) := by
+  rw [abv, e.map_sep (P' := fun x => x ∉ e X ∨ e β ∈ app (e π) x) fun x _ => by rw [← e.map_app, e.mem_iff, e.mem_iff], hR]; rfl
+
+/-- **The coded subsets of an ordinal are absolute** between models of ZF with the same reals. -/
+theorem map_cds {l π d : W} (hπ : dom π ⊆ Rl W) (hd : d ∈ Rl W) : e (cds l π d) = cds (e l) (e π) (e d) := by
+  refine e.map_sep (P' := fun β => ∃ p, p ∈ Uc (fib (dom (e π)) (e π) β) (abv (dom (e π)) (e π) β) (e d)) fun β _ => ?_
+  rw [← e.map_dom, ← e.map_fib, ← e.map_abv hR, ← e.map_Uc hR _ (Subset.trans (fib_subset _ _ _) hπ) hd]
+  exact ⟨fun ⟨p, hp⟩ => let ⟨w, hw, _⟩ := e.mem_map.1 hp; ⟨w, hw⟩, fun ⟨p, hp⟩ => ⟨e p, e.mem_iff.2 hp⟩⟩
+
+end EndEmb
+
+end SetModel
