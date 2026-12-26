@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Determinacy.CodingComplexity
 public import UltimateL.Basic.Determinacy.KunenMeasures
 public import UltimateL.Basic.Suslin.PointedFunctions
 
@@ -15,6 +16,8 @@ onto the ordinal `α`. Let `γ` be a function from the reals to an ordinal that 
   function `y ↦` the rank of `k` in `f(cf c y)` (`bndF`), and every function below `γ` has a code (`AD.exists_bndC`).
 * `bndR f`: the order of the codes, by comparison on a cone.
 * `AD.exists_isNm_bndC`: under AD, the length of `bndR f` is the rank of `γ`.
+* `IsSdPtCl.bndR_mem`: a pointclass that is closed under complements and contains the graph of `f` contains `bndC f` and `bndR f`. This uses that the degree is given by a set in every such
+  pointclass (`IsSdPtCl.inP_dg`), because the list of the closure of a real is a real.
 
 ## References
 
@@ -49,7 +52,7 @@ noncomputable def omRk (u k : V) : V := lst fun β => ∃ g α, IsOmNm u g α �
 
 /-- The initial segment below `k` in the relation `u` is embedded by a real `h` into the initial segment below `m` in the relation `v`. -/
 def OmCmp (u k v m : V) : Prop := ∃ h, h ∈ Rl V ∧ (∀ i, i ∈ (omega : V) → ¬ OmLe u k i → ¬ OmLe v m (app h i)) ∧
-  ∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → ¬ OmLe u k i → ¬ OmLe u k j → (OmLe u i j ↔ OmLe v (app h i) (app h j))
+  ∀ i, i ∈ (omega : V) → ∀ j, j ∈ (omega : V) → ¬ OmLe u k i → ¬ OmLe u k j → (OmLe u i j ↔ OmLe v (app h i) (app h j))
 
 @[defn] protected theorem DP.omCmp {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) : DP fun c => OmCmp (f c) (g c) (h c) (k c) := by
   unfold SetModel.OmCmp; prove_def
@@ -78,7 +81,7 @@ theorem omCmp_iff (h : IsOmNm u g α) (h' : IsOmNm v g' α') (hk : k ∈ (omega 
         have hjk := (h.1.isOrd_app hk).trans hz hik
         have h3 := ih _ (hiβ ▸ hz) j hj rfl hjk
         have h4 : app g' (app e j) ∈ app g' (app e i) := by
-          rw [← h'.not_omLe_iff (he'.app_mem hj) (he'.app_mem hi), ← h2 i j hi hj hik' ((h.not_omLe_iff hj hk).2 hjk), h.not_omLe_iff hj hi]; exact hz
+          rw [← h'.not_omLe_iff (he'.app_mem hj) (he'.app_mem hi), ← h2 i hi j hj hik' ((h.not_omLe_iff hj hk).2 hjk), h.not_omLe_iff hj hi]; exact hz
         exact (h.1.isOrd_app hj).mem_of_subset_of_mem (h'.1.isOrd_app (he'.app_mem hi)) h3 h4) (h.1.isOrd_app hi) (by prove_def) i hi rfl hik
     intro z hz
     obtain ⟨i, hi, rfl⟩ := h.1.2.2 z (h.1.1.trans hz (h.1.2.1.app_mem hk))
@@ -94,7 +97,7 @@ theorem omCmp_iff (h : IsOmNm u g α) (h' : IsOmNm v g' α') (hk : k ∈ (omega 
       obtain ⟨j, hj, h3⟩ := h2 i hi
       rw [app_lam hi]
       exact (lst_spec (P := fun j => j ∈ (omega : V) ∧ (app g i ∈ app g k → app g' j = app g i)) (isOrd_of_mem_omega hj) ⟨hj, h3⟩).2.1
-    refine ⟨e, mem_Rl.2 ((isFn_lam _).isFunc fun i hi => (he i hi).1), fun i hi hik => ?_, fun i j hi hj hik hjk => ?_⟩
+    refine ⟨e, mem_Rl.2 ((isFn_lam _).isFunc fun i hi => (he i hi).1), fun i hi hik => ?_, fun i hi j hj hik hjk => ?_⟩
     · rw [h.not_omLe_iff hi hk] at hik
       rw [h'.not_omLe_iff (he i hi).1 hm, (he i hi).2 hik]
       exact h1 _ hik
@@ -277,5 +280,94 @@ theorem AD.exists_isNm_bndC (h : AD V) (hc : IsUltRk l c) :
       · exact (mem_irrefl _ (h3 _ ((hc.mem_iff hF).2 ⟨_, hF', h6, rfl⟩))).elim
 
 end Length
+
+/-! ### The complexity of the prewellorder -/
+
+section Complexity
+
+variable {Γ f s x y : V}
+
+/-- The rows of `s` are the members of the list `tvD y` of the closure of the real `y`. -/
+def TvS (y s : V) : Prop := (∀ j, j ∈ (omega : V) → ¬ IsTri j → row j s = y) ∧ ∀ a, a ∈ (omega : V) → ∀ m, m ∈ (omega : V) → ∀ i, i ∈ (omega : V) →
+  (a = ∅ → row (pr a (pr m i)) s = evn (row m s)) ∧ (a = succ ∅ → row (pr a (pr m i)) s = odd (row m s)) ∧
+  (a = succ (succ ∅) → row (pr a (pr m i)) s = jn (row m s) (row i s)) ∧ (a ≠ ∅ → a ≠ succ ∅ → a ≠ succ (succ ∅) → row (pr a (pr m i)) s = cf (row m s) (row i s))
+
+theorem tvS_iff : TvS y s ↔ ∀ t, t ∈ (omega : V) → row t s = tvD y t := by
+  have key : ∀ {a u w b : V}, ((a = ∅ → b = evn u) ∧ (a = succ ∅ → b = odd u) ∧ (a = succ (succ ∅) → b = jn u w) ∧ (a ≠ ∅ → a ≠ succ ∅ → a ≠ succ (succ ∅) → b = cf u w)) ↔ b = opnD a u w := by
+    intro a u w b
+    have h1 : succ (∅ : V) ≠ ∅ := succ_ne_empty _
+    have h2 : succ (succ (∅ : V)) ≠ ∅ := succ_ne_empty _
+    have h3 : succ (succ (∅ : V)) ≠ succ ∅ := fun h => h1 (succ_inj h)
+    by_cases h4 : a = ∅
+    · subst h4; rw [opnD_zero]; exact ⟨fun h => h.1 rfl, fun h => ⟨fun _ => h, fun h5 => (h1 h5.symm).elim, fun h5 => (h2 h5.symm).elim, fun h5 => (h5 rfl).elim⟩⟩
+    by_cases h5 : a = succ ∅
+    · subst h5; rw [opnD_one]; exact ⟨fun h => h.2.1 rfl, fun h => ⟨fun h5 => (h1 h5).elim, fun _ => h, fun h5 => (h3 h5.symm).elim, fun _ h5 => (h5 rfl).elim⟩⟩
+    by_cases h6 : a = succ (succ ∅)
+    · subst h6; rw [opnD_two]; exact ⟨fun h => h.2.2.1 rfl, fun h => ⟨fun h5 => (h2 h5).elim, fun h5 => (h3 h5).elim, fun _ => h, fun _ _ h5 => (h5 rfl).elim⟩⟩
+    · rw [opnD, ite_eq_right h4, ite_eq_right h5, ite_eq_right h6]
+      exact ⟨fun h => h.2.2.2 h4 h5 h6, fun h => ⟨fun h7 => (h4 h7).elim, fun h7 => (h5 h7).elim, fun h7 => (h6 h7).elim, fun _ _ _ => h⟩⟩
+  constructor
+  · rintro ⟨h1, h2⟩ t ht
+    exact tvD_induction (P := fun t => row t s = tvD y t) (fun t ht h => by rw [h1 t ht h, tvD_of_not y h])
+      (fun j m i hj hm hi h3 h4 => by rw [key.1 (h2 j hj m hm i hi), tvD_pr y hj hm hi, h3, h4]) ht
+  · intro h
+    refine ⟨fun j hj h1 => by rw [h j hj, tvD_of_not y h1], fun a ha m hm i hi => key.2 ?_⟩
+    rw [h _ (pr_mem ha (pr_mem hm hi)), tvD_pr y ha hm hi, h m hm, h i hi]
+
+/-- The degree in terms of real quantifiers. -/
+theorem dg_iff_exists_tvS (hy : y ∈ Rl V) : Dg x y ↔ ∃ s, s ∈ Rl V ∧ TvS y s ∧ ∃ t, t ∈ (omega : V) ∧ x = row t s := by
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨s, hs, h⟩ := exists_row (f := lam omega (tvD y)) ((isFn_lam _).isFunc fun t ht => by rw [app_lam ht]; exact tvD_mem hy ht)
+    have h1 : ∀ t, t ∈ (omega : V) → row t s = tvD y t := fun t ht => by rw [h t ht, app_lam ht]
+    exact ⟨s, hs, tvS_iff.2 h1, t, ht, (h1 t ht).symm⟩
+  · rintro ⟨s, -, h, t, ht, rfl⟩
+    exact ⟨t, ht, tvS_iff.1 h t ht⟩
+
+/-- **The degree is given by a set in every pointclass that is closed under complements.** -/
+theorem IsSdPtCl.inP_dg (hΓ : IsSdPtCl Γ) {x y : V → V} (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => Dg (x v) (y v) := by
+  have h1 : InN Γ fun _ => succ (∅ : V) := hΓ.inN_const (succ_mem_omega empty_mem_omega)
+  have h2 : InN Γ fun _ => succ (succ (∅ : V)) := hΓ.inN_const (succ_mem_omega (succ_mem_omega empty_mem_omega))
+  have h3 : ∀ {z : V → V}, InN Γ z → InP Γ fun v => IsTri (z v) := fun hz => hΓ.relN (R := IsTri) hz
+  have h4 : InP Γ fun v => ∃ s, s ∈ Rl V ∧ TvS (y v) s ∧ ∃ t, t ∈ (omega : V) ∧ x v = row t s := by unfold TvS; prove_inp
+  exact h4.congr fun v hv => dg_iff_exists_tvS (hy.mem hv)
+
+macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.inP_dg (by assumption) ?_ ?_)
+
+/-- A pointclass that is closed under complements is closed under quantifiers over cones. -/
+theorem IsSdPtCl.inP_cn (hΓ : IsSdPtCl Γ) {P : V → V → Prop} (h : InP Γ fun w => P (evn w) (odd w)) : InP Γ fun v => Cn Dg (P v) := by
+  unfold Cn
+  have h1 : InP Γ fun w => P (evn (evn w)) (odd w) := (hΓ.comp_ct h (t := fun w => jn (evn (evn w)) (odd w)) (CtT.jn (CtT.evn (CtT.evn CtT.id)) (CtT.odd CtT.id))).congr fun w hw => by
+    rw [evn_jn (evn_mem (evn_mem hw)) (odd_mem hw), odd_jn (evn_mem (evn_mem hw)) (odd_mem hw)]
+  refine hΓ.ex' (hΓ.all' (hΓ.imp ?_ h1))
+  prove_inp
+
+theorem IsSdPtCl.inP_isPt (hΓ : IsSdPtCl Γ) {x : V → V} (hx : InR Γ x) : InP Γ fun v => IsPt (x v) := by
+  refine InP.congr (P := fun v => ∀ w, w ∈ Rl V → Dg (jn (x v) w) (cf (x v) w)) ?_ fun v hv => and_iff_right (hx.mem hv)
+  prove_inp
+
+theorem IsSdPtCl.inP_omCmp (hΓ : IsSdPtCl Γ) {x k y m : V → V} (hx : InR Γ x) (hk : InN Γ k) (hy : InR Γ y) (hm : InN Γ m) : InP Γ fun v => OmCmp (x v) (k v) (y v) (m v) := by
+  unfold OmCmp OmLe; prove_inp
+
+/-- **The bounding lemma: the complexity.** A pointclass that is closed under complements and contains the graph of `f` contains the set `bndC f` of the codes and their prewellorder `bndR f`. -/
+theorem IsSdPtCl.bndR_mem (hΓ : IsSdPtCl Γ) (hf : InR Γ (app f)) : bndC f ∈ Γ ∧ bndR f ∈ Γ := by
+  have h1 : InP Γ fun v => v ∈ bndC f := by
+    refine InP.congr (P := fun v => IsPt (odd v) ∧ ∀ a, a ∈ Rl V → ∀ b, b ∈ Rl V → Dg (cf (odd v) a) (cf (odd v) b) → Dg (cf (odd v) b) (cf (odd v) a) →
+      OmCmp (app f (cf (odd v) a)) (tg v) (app f (cf (odd v) b)) (tg v)) ?_ fun v hv => ?_
+    · refine hΓ.and (hΓ.inP_isPt ?_) (hΓ.all' (hΓ.all' (hΓ.imp ?_ (hΓ.imp ?_ (hΓ.inP_omCmp ?_ ?_ ?_ ?_))))) <;> prove_inp
+    · rw [mem_bndC, and_iff_right hv]
+      refine and_congr_right fun _ => ⟨fun h a ha b hb => h _ _ (cf_mem_rg ha) (cf_mem_rg hb), fun h x y hx hy => ?_⟩
+      obtain ⟨a, ha, rfl⟩ := mem_rg.1 hx
+      obtain ⟨b, hb, rfl⟩ := mem_rg.1 hy
+      exact h a ha b hb
+  have h2 := h1.mem hΓ.toIsPtCl bndC_subset
+  refine ⟨h2, InP.sep_mem hΓ.toIsPtCl (hΓ.and (hΓ.and ?_ ?_) (hΓ.inP_cn (P := fun v y => OmCmp (app f (cf (odd (evn v)) y)) (tg (evn v)) (app f (cf (odd (odd v)) y)) (tg (odd v)))
+    (hΓ.inP_omCmp ?_ ?_ ?_ ?_)))⟩ <;> prove_inp
+
+/-- The complexity for a function whose graph is given as a set of reals. -/
+theorem IsSdPtCl.bndR_mem_of_graph (hΓ : IsSdPtCl Γ) (hf : IsFunc f (Rl V) (Rl V)) (h : sep (Rl V) (fun w => odd w = app f (evn w)) ∈ Γ) : bndC f ∈ Γ ∧ bndR f ∈ Γ :=
+  hΓ.bndR_mem ⟨fun v hv => ⟨_, hf.app_mem hv, rfl⟩, inP_sep h⟩
+
+end Complexity
 
 end SetModel
