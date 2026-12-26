@@ -662,7 +662,7 @@ theorem Fnd_dich (h : AD V) (hf : f ∈ Fnd l) {P : V → Prop} (hP : DP fun c :
   exact Cn.dich h isDegree_Dg (P := fun z => P (app f z)) fun x y hx hy hxy hyx h1 => by rwa [← (mem_Fnd.1 hf).2 x hx y hy hxy hyx]
 
 /-- The constant function on the reals. -/
-theorem const_mem_Fnd (hi : i ∈ l) : lam (Rl V) (fun _ => i) ∈ Fnd l :=
+theorem cst_mem_Fnd (hi : i ∈ l) : lam (Rl V) (fun _ => i) ∈ Fnd l :=
   mem_Fnd.2 ⟨(isFn_lam _).isFunc fun x hx => by rwa [app_lam (F := fun _ => i) hx], fun x hx y hy _ _ => by rw [app_lam (F := fun _ => i) hx, app_lam (F := fun _ => i) hy]⟩
 
 variable (h : AD V) (hS : IsCode S l) (hc : IsUltRk l c)
@@ -682,24 +682,24 @@ theorem app_const_omega (hk : i ∈ (omega : V)) : app c (lam (Rl V) fun _ => i)
   have hl := hS.isOrd
   refine mem_induction (P := fun i => i ∈ (omega : V) → app c (lam (Rl V) fun _ => i) = i) (by prove_def) (fun i ih hi => SetModel.ext fun a => ?_) i hk
   have hi' : ∀ {j}, j ∈ i → j ∈ (omega : V) := fun hj => mem_omega_subset hi _ hj
-  rw [hc.mem_iff (const_mem_Fnd (hS.omega_subset i hi))]
+  rw [hc.mem_iff (cst_mem_Fnd (hS.omega_subset i hi))]
   constructor
   · rintro ⟨f, hf, h1, rfl⟩
     have h2 : Cn Dg fun z => app f z ∈ i := h1.mono fun z hz h2 => by rwa [app_lam (F := fun _ => i) hz] at h2
     obtain ⟨m, hm, h3⟩ := h.cn_const_omega isDegree_Dg (F := app f) (h2.mono fun z _ => hi') fun x y hx hy hxy hyx => (mem_Fnd.1 hf).2 x hx y hy hxy hyx
     obtain ⟨z, -, h4, h5⟩ := Cn.exists isDegree_Dg (h2.and isDegree_Dg h3)
     have hmi : m ∈ i := h5 ▸ h4
-    rw [(hc.app_eq_iff h hl hf (const_mem_Fnd (hS.omega_subset m hm))).2 (h3.mono fun z hz h6 => by rw [h6, app_lam (F := fun _ => m) hz]), ih m hmi hm]
+    rw [(hc.app_eq_iff h hl hf (cst_mem_Fnd (hS.omega_subset m hm))).2 (h3.mono fun z hz h6 => by rw [h6, app_lam (F := fun _ => m) hz]), ih m hmi hm]
     exact hmi
   · intro ha
-    exact ⟨_, const_mem_Fnd (hS.omega_subset a (hi' ha)), Cn.of_forall fun z hz => by rwa [app_lam (F := fun _ => a) hz, app_lam (F := fun _ => i) hz], (ih a ha (hi' ha)).symm⟩
+    exact ⟨_, cst_mem_Fnd (hS.omega_subset a (hi' ha)), Cn.of_forall fun z hz => by rwa [app_lam (F := fun _ => a) hz, app_lam (F := fun _ => i) hz], (ih a ha (hi' ha)).symm⟩
 
-theorem omega_subset_ulL : (omega : V) ⊆ ulL l c := fun k hk => mem_ulL.2 ⟨_, const_mem_Fnd (hS.omega_subset k hk), (app_const_omega h hS hc hk).symm⟩
+theorem omega_subset_ulL : (omega : V) ⊆ ulL l c := fun k hk => mem_ulL.2 ⟨_, cst_mem_Fnd (hS.omega_subset k hk), (app_const_omega h hS hc hk).symm⟩
 
 /-- The rank of a function is a natural number if and only if the function is constant with this value on a cone. -/
 theorem app_eq_omega_iff (hf : f ∈ Fnd l) (hk : i ∈ (omega : V)) : app c f = i ↔ Cn Dg fun z => app f z = i := by
   conv_lhs => rw [← app_const_omega h hS hc hk]
-  rw [hc.app_eq_iff h hS.isOrd hf (const_mem_Fnd (hS.omega_subset i hk))]
+  rw [hc.app_eq_iff h hS.isOrd hf (cst_mem_Fnd (hS.omega_subset i hk))]
   exact ⟨fun h1 => h1.mono fun z hz h2 => by rwa [app_lam (F := fun _ => i) hz] at h2, fun h1 => h1.mono fun z hz h2 => by rwa [app_lam (F := fun _ => i) hz]⟩
 
 theorem app_mem_omega_iff (hf : f ∈ Fnd l) : app c f ∈ (omega : V) ↔ Cn Dg fun z => app f z ∈ (omega : V) := by
