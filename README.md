@@ -9,7 +9,7 @@ close to it. The paper claims that the axiom is incompatible with a supercompact
 cardinal `δ` sends the set `Γ^∞` of the universally Baire sets of reals to the set of the universally Baire sets of the generic extension.
 
 **What is proved.** The theorems, lemmas and corollaries of the paper are proved in Lean, some in corrected form, and no result of the literature is a hypothesis: the new theorem of the paper, a principle for `Π₂` statements in extensions by the stationary tower (Theorem 2.1); Tower Sealing for both stationary towers (Theorem 3.4); the equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` (Theorem 3.7), from a supercompact cardinal and a proper class of Woodin cardinals; and the corollaries on `V = Ultimate-L`.
-The cited results are proved too. Two of them are stated without proof in Woodin's notes: the Weak Sealing Theorem, and the remark that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
+The cited results that the proofs use are proved too. Two of them are stated without proof in Woodin's notes: the Weak Sealing Theorem, and the part of Remark 4.4 that says that under `V = Ultimate-L` some set of reals of `L(ℝ, Γ^∞)` is not universally Baire.
 
 **What the last corollary says.** If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture, as defined here, fails. The consistency hypothesis is needed and the paper omits it. Lean checks the proofs, not that the definitions express the notions of Woodin's notes. The [report](docs/UltimateL/REPORT.md), Section 6, compares the two, and no person has reviewed them.
 
@@ -25,7 +25,7 @@ The cited results are proved too. Two of them are stated without proof in Woodin
 | The filter `H` in the proof of Theorem 3.7, which the paper asserts | proved |
 | Woodin's Weak Sealing Theorem, which the paper cites | proved, by an argument of the formalization's own |
 | Theorem 3.7, `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` | proved, from a supercompact cardinal and a proper class of Woodin cardinals, as in the paper |
-| Woodin's Remark 4.4, which the paper cites | proved |
+| The consequence of Woodin's Remark 4.4 that the paper uses: `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` under `V = Ultimate-L` | proved |
 | Corollary 3.8, no supercompact cardinal under `V = Ultimate-L` | proved |
 | Corollary 3.9, the Ultimate-L Conjecture fails | proved, with a consistency hypothesis that the paper omits |
 | Consequences for conjectures of Magidor and Moore (line 242) | not formalized: the paper gives no argument |
@@ -61,7 +61,7 @@ The Challenge also states that generic extensions exist and are unique (★ [`Ul
 | Weak Sealing | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L57) |
 | Remark 4.4 | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.Woodin.notSealed`](UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78) |
 
-The proof of Remark 4.4 is the largest part of the library. It proves determinacy in the models `L(A, ℝ)` for universally Baire `A`, develops Suslin sets under determinacy, and shows a reflection theorem whose proof in the literature is written only in lecture notes ([outline](UltimateL/External/Woodin/README.md)).
+The proof for Remark 4.4 is the largest part of the library. From arbitrarily large Woodin cardinals and the equality of Theorem 3.7 it proves determinacy in the models `L(A, ℝ)` for universally Baire `A`, develops Suslin sets under determinacy, and shows a reflection theorem for which the only written proof found is in lecture notes ([outline](UltimateL/External/Woodin/README.md)).
 
 ## What the audit found
 
@@ -86,7 +86,7 @@ The full list is in the [report](docs/UltimateL/REPORT.md), Section 3. The proof
 - [`scripts/Audit.lean`](scripts/Audit.lean) checks that every declaration of the library uses only Lean's standard axioms, and lists the cited results that each theorem uses.
 - [`scripts/route_check.py`](scripts/route_check.py) checks that each proof uses the results that the paper's proof cites, except for the differences recorded with their reasons.
 - Comparator accepts the Solution, with Lean's kernel and with NanoDa.
-- AI agents wrote the proofs, and other AI agents compared the statements, the proofs and the report with the paper. No person has reviewed them.
+- AI agents wrote the proofs, and other AI agents compared the statements, the proofs of the paper's results and the report with the paper. The Lean proof for Remark 4.4 has had no independent review. No person has reviewed any of them.
 
 ## Building
 

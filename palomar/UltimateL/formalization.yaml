@@ -21,7 +21,7 @@ project:
 
 
     Consequences: V = Ultimate-L implies that there is no supercompact cardinal, and the Ultimate-L Conjecture fails
-    if ZFC with an extendible cardinal is consistent. The proof uses Remark 4.4 of Woodin's notes of 2019, that under
+    if ZFC with an extendible cardinal is consistent. The proof uses a part of Remark 4.4 of Woodin's notes of 2019, that under
     V = Ultimate-L some set of reals of L(R, uB) is not universally Baire. The notes state it without proof, and it is
     proved here.
   authors:
@@ -73,7 +73,18 @@ sources:
     note: >-
       The source of the axiom V = Ultimate-L and of the conjecture. Theorem 4.9(2) and Remark 4.4 are stated there
       without proof. The first is proved, as UltimateL.weakSealing, by an argument of the formalization's own from Tower
-      Sealing. The second is proved, as UltimateL.Woodin.notSealed, along an outline of Goldberg and Hathaway.
+      Sealing. Of the second, the consequence that the paper uses is proved, as UltimateL.Woodin.notSealed: under
+      V = Ultimate-L some set of reals of L(R, uB) is not universally Baire. That L(R, uB) then satisfies the axiom of
+      choice, which the remark also says, is not formalized.
+  - title: "On (Sigma^2_1)^{uB} absoluteness between V and HOD"
+    authors:
+      - "G. Goldberg"
+      - "D. Hathaway"
+    id: "arXiv:2505.01393"
+    type: "article"
+    location: "https://arxiv.org/abs/2505.01393"
+    relationship: "background"
+    note: "Section 9 gives the outline of the proof of the consequence of Remark 4.4 that is formalized."
   - title: "Universally Baire sets of reals"
     authors:
       - "Q. Feng"
@@ -107,7 +118,7 @@ status:
   scope: >-
     Proved: Theorem 2.1 with all the lemmas of Section 2, Theorem 3.2, Lemma 3.3, Theorem 3.4 for both towers, with
     Steel's Corollary 4.6, Theorem 3.7, with the existence of the filter H of its proof and Woodin's Weak Sealing
-    Theorem, and Corollaries 3.8 and 3.9, with Remark 4.4 of Woodin's notes. Corollary 3.9 has a consistency
+    Theorem, and Corollaries 3.8 and 3.9, with the consequence of Remark 4.4 of Woodin's notes that they use. Corollary 3.9 has a consistency
     hypothesis that the paper omits. Not formalized: the consequences for conjectures of Magidor and
     Moore, for which the paper gives no argument, the consequences of V = Ultimate-L that the paper
     quotes for context, and the remarks on the inner model program (docs/UltimateL/REPORT.md, Section 9).
@@ -186,8 +197,8 @@ review:
     - "Claude Opus 5.6 sub-agent: the Weak Sealing Theorem, its statement and its proof, against Woodin's text and the Lean code"
     - "Claude Opus 5.6 sub-agent: the definitions of the Challenge, against Woodin's notes and the paper, for the statements without a hypothesis from the literature"
   notes: >-
-    Independent agents refereed the paper, compared the statements and the proofs with it, and checked the report. No
-    person has reviewed the work.
+    Independent agents refereed the paper, compared the statements and the proofs of its results with it, and checked the
+    report. The Lean proof for Remark 4.4 of Woodin's notes has had no independent review. No person has reviewed the work.
 
 alignment:
   namespace: "UltimateLChallenge"
@@ -226,7 +237,7 @@ alignment:
       lean: "UltimateLChallenge.corollary3_8"
       module: "UltimateL.Challenge"
       status: "proved"
-      note: "with a proof of Woodin's Remark 4.4"
+      note: "with a proof of the consequence of Woodin's Remark 4.4 that the paper uses"
     - source: "Corollary 3.9, the main step of its proof"
       lean: "UltimateLChallenge.not_isUltimateL_of_weakExtender"
       module: "UltimateL.Challenge"

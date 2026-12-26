@@ -8,13 +8,13 @@ Status of the formalization:
 - **Proved:** Theorem 2.1, the main technical theorem, for both stationary towers, with all the lemmas of Section 2; Theorem 3.2 (Feng, Magidor and
   Woodin); Lemma 3.3; the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]`; Theorem 3.4, Tower Sealing, for both towers (for the full tower from a supercompact cardinal alone); Theorem 3.7, with
   the existence of the filter `H` of its proof, which the paper asserts; and Corollaries 3.8 and 3.9, the second with a consistency hypothesis. No result of the literature is a hypothesis. The proofs of the cited results are in the library, among them
-  the Weak Sealing Theorem and Remark 4.4 of Woodin's notes, which are stated there without proof (Section 2).
+  the Weak Sealing Theorem and the part of Remark 4.4 of Woodin's notes that the paper uses, which are stated there without proof (Section 2).
 - **Statements.** Three statements of the paper are corrected: Theorem 3.2, whose second clause is garbled, the theory in the sentence before Theorem 3.4, and Corollary 3.9, which needs a
   consistency hypothesis (Sections 3 and 4).
 - **Checks.** The build has no `sorry` outside the Challenge, and there is no project `axiom`. [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every declaration of the library depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
   [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound). Comparator accepts the Solution for every theorem of the Challenge, with the Lean kernel and with NanoDa.
 - **Proofs.** The proofs follow the paper's, except where Section 7 says otherwise.
-- **Review.** AI agents that did not write the proofs reviewed the statements, the proofs and this report. No person has reviewed them.
+- **Review.** AI agents that did not write the proofs reviewed the statements, the proofs of the paper's results and this report. The Lean proof for Remark 4.4 has had no independent review. No person has reviewed any of them.
 
 ## 1. Summary
 
@@ -418,7 +418,7 @@ Found while reading and proving, and checked on paper only, except where a Lean 
   - generic ultrapowers and stationary towers;
   - the constructible hierarchy over a set, ordinal definability, and symmetric extensions by the Levy collapse;
   - universally Baire sets: the equivalence of the topological and the tree definitions, homogeneous trees, semiscales, and the Martin–Steel theorem below a Woodin cardinal;
-  - determinacy: Martin's theorem, the Wadge order, the cone measure, the coding lemma, Kunen's theorem on measures, and Woodin cardinals in inner models of `L(A, ℝ)`;
+  - determinacy: Martin's theorem, the Wadge order, the cone measure, the coding lemma, Kunen's theorem on measures, and inner models with Woodin cardinals of models of determinacy;
   - Suslin sets under determinacy: scales, infinitary codes, and the largest Suslin cardinal of `L(A, ℝ)`.
 
   A part that is of general use for Mathlib is the calculus of definable sets. The rest is a candidate for a package of its own.
