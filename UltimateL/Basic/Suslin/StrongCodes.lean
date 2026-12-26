@@ -23,7 +23,7 @@ Let `app S α`, for `α ∈ ρ`, be codes with the nodes `app R α` and the inde
   codes, the second player has no winning strategy.
 * `IsCodeSys.exists_run_of_tru`: for a strategy of the first player, each element of this union is described by the list of answers of some run in which the first player follows the strategy.
 * `EndEmb.SusOfCodes`: a set of reals of a submodel that is a union of sets with codes in the larger model is Suslin in the submodel, with a bound for the ordinal of the tree. This is a
-  proposition; the theorems that use it take it as a hypothesis. `EndEmb.SusOfCodes.std` is the case of the standard indexings.
+  proposition, which `EndEmb.IsLarger.susOfCodes` in `SuslinOfCodes` proves for `EndEmb.IsLarger`. `EndEmb.SusOfCodes.std` is the case of the standard indexings.
 
 ## References
 
