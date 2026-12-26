@@ -102,6 +102,187 @@ theorem jn_mem_unS {C y z : V} (hy : y ∈ Rl V) (hz : z ∈ Rl V) : jn y z ∈ 
     ScLe C ∅ (jn y z) (jn y z) ∧ ∀ z', z' ∈ Rl V → ScLe C ∅ (jn y z') (jn y z') → ¬ ScLt C y z' z := by
   rw [UnS, mem_sep, evn_jn hy hz, odd_jn hy hz, and_iff_right (jn_mem hy hz)]
 
+/-! ### Uniformization -/
+
+/-- `jn y z` is in `E`, and no member of the section at `y` is below `z` with the first difference below `m`. -/
+def ScMin (C E y m z : V) : Prop := jn y z ∈ E ∧ ∀ i, i ∈ m → ∀ z', z' ∈ Rl V → jn y z' ∈ E → ¬ ScLtAt C y i z' z
+
+@[defn] protected theorem DP.scMin {f g h k l : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) (hl : DT l) :
+    DP fun c => ScMin (f c) (g c) (h c) (k c) (l c) := by unfold SetModel.ScMin; prove_def
+
+variable {C E y m k z z' z'' a : V}
+
+theorem ScEq.symm (h : ScEq C y m z z') : ScEq C y m z' z := fun i hi => ⟨(h i hi).1.symm, (h i hi).2.symm⟩
+
+theorem ScEq.mono (h : ScEq C y k z z') (hm : m ⊆ k) : ScEq C y m z z' := fun i hi => h i (hm i hi)
+
+theorem ScMin.mono (h : ScMin C E y k z) (hm : m ⊆ k) : ScMin C E y m z := ⟨h.1, fun i hi => h.2 i (hm i hi)⟩
+
+namespace ScaleOn
+
+section
+
+variable (h : ScaleOn C E)
+include h
+
+theorem refl (hm : m ∈ (omega : V)) (ha : a ∈ E) : ScLe C m a a := (h.total m a a hm ha ha).elim id id
+
+/-- The set `E` is the field of each of the relations `≤_m`. -/
+theorem mem_iff (hm : m ∈ (omega : V)) (ha : a ∈ Rl V) : ScLe C m a a ↔ a ∈ E := ⟨fun h1 => (h.field m a a hm ha ha h1).1, h.refl hm⟩
+
+theorem unS_subset : UnS C ⊆ E := fun v hv => (h.mem_iff empty_mem_omega (SetModel.unS_subset v hv)).1 ((mem_sep).1 hv).2.1
+
+theorem scEq_refl (hm : m ∈ (omega : V)) (hz : jn y z ∈ E) : ScEq C y m z z := fun i hi =>
+  have hi' := mem_omega_subset hm i hi
+  ⟨⟨h.refl hi' hz, h.refl hi' hz⟩, rfl⟩
+
+theorem scEq_trans (hm : m ∈ (omega : V)) (hz : jn y z ∈ E) (hz' : jn y z' ∈ E) (hz'' : jn y z'' ∈ E) (h1 : ScEq C y m z z') (h2 : ScEq C y m z' z'') : ScEq C y m z z'' :=
+  fun i hi => by
+    have hi' := mem_omega_subset hm i hi
+    obtain ⟨⟨a1, a2⟩, a3⟩ := h1 i hi
+    obtain ⟨⟨b1, b2⟩, b3⟩ := h2 i hi
+    exact ⟨⟨h.trans i _ _ _ hi' hz hz' hz'' a1 b1, h.trans i _ _ _ hi' hz'' hz' hz b2 a2⟩, a3.trans b3⟩
+
+/-- If `z` is below `z'` with the first difference at `m`, then it is so for every real that is equivalent to `z'` beyond `m`. -/
+theorem scLtAt_congr (hk : k ∈ (omega : V)) (hm : m ∈ k) (hz : jn y z ∈ E) (hz' : jn y z' ∈ E) (hz'' : jn y z'' ∈ E) (h1 : ScLtAt C y m z z') (h2 : ScEq C y k z' z'') :
+    ScLtAt C y m z z'' := by
+  have hm' := mem_omega_subset hk m hm
+  obtain ⟨⟨b1, b2⟩, b3⟩ := h2 m hm
+  refine ⟨h.scEq_trans hm' hz hz' hz'' h1.1 (h2.mono ((isOrd_of_mem_omega hk).1 m hm)), h.trans m _ _ _ hm' hz hz' hz'' h1.2.1 b1, fun h3 => ?_⟩
+  rw [← b3]; exact h1.2.2 (h.trans m _ _ _ hm' hz' hz'' hz b1 h3)
+
+/-- Two reals that are minimal below `m` are equivalent below `m`. -/
+theorem scEq_of_scMin (hm : m ∈ (omega : V)) (hz : z ∈ Rl V) (hz' : z' ∈ Rl V) (h1 : ScMin C E y m z) (h2 : ScMin C E y m z') : ScEq C y m z z' := by
+  suffices H : ∀ i, IsOrd i → i ∈ m → (ScLe C i (jn y z) (jn y z') ∧ ScLe C i (jn y z') (jn y z)) ∧ app z i = app z' i from
+    fun i hi => H i (isOrd_of_mem_omega (mem_omega_subset hm i hi)) hi
+  intro i hi
+  refine IsOrd.induction (P := fun i => i ∈ m → (ScLe C i (jn y z) (jn y z') ∧ ScLe C i (jn y z') (jn y z)) ∧ app z i = app z' i) (fun i hi ih him => ?_) hi
+  have hi' := mem_omega_subset hm i him
+  have h3 : ScEq C y i z z' := fun j hj => ih j hj ((isOrd_of_mem_omega hm).1 i him j hj)
+  have h4 : ScLe C i (jn y z) (jn y z') → ScLe C i (jn y z') (jn y z) := fun h5 => by
+    by_contra h6; exact h2.2 i him z hz h1.1 ⟨h3, h5, fun h7 => (h6 h7).elim⟩
+  have h5 : ScLe C i (jn y z') (jn y z) → ScLe C i (jn y z) (jn y z') := fun h5 => by
+    by_contra h6; exact h1.2 i him z' hz' h2.1 ⟨h3.symm, h5, fun h7 => (h6 h7).elim⟩
+  have h6 : ScLe C i (jn y z) (jn y z') ∧ ScLe C i (jn y z') (jn y z) := (h.total i _ _ hi' h1.1 h2.1).elim (fun h6 => ⟨h6, h4 h6⟩) fun h6 => ⟨h5 h6, h6⟩
+  refine ⟨h6, ?_⟩
+  rcases (isOrd_of_mem_omega ((mem_Rl.1 hz).app_mem hi')).trichotomy (isOrd_of_mem_omega ((mem_Rl.1 hz').app_mem hi')) with h7 | h7 | h7
+  · exact (h2.2 i him z hz h1.1 ⟨h3, h6.1, fun _ => h7⟩).elim
+  · exact h7
+  · exact (h1.2 i him z' hz' h2.1 ⟨h3.symm, h6.2, fun _ => h7⟩).elim
+
+/-- For each number `m` there is a real that is minimal below `m`. -/
+theorem exists_scMin (hE : ∃ z, z ∈ Rl V ∧ jn y z ∈ E) (hm : m ∈ (omega : V)) : ∃ z, z ∈ Rl V ∧ ScMin C E y m z := by
+  refine omega_induction (P := fun m => ∃ z, z ∈ Rl V ∧ ScMin C E y m z) (by prove_def) ?_ (fun m hm ih => ?_) hm
+  · obtain ⟨z, hz, h1⟩ := hE
+    exact ⟨z, hz, h1, fun i hi => (notMem_empty i hi).elim⟩
+  obtain ⟨z₀, hz₀, h0⟩ := ih
+  -- a least element among the reals that are equivalent to `z₀` below `m`
+  obtain ⟨a, ha, h1⟩ := h.least m (sep E fun v => ∃ z, z ∈ Rl V ∧ v = jn y z ∧ ScEq C y m z z₀) hm (fun v hv => ((mem_sep).1 hv).1)
+    ⟨jn y z₀, (mem_sep).2 ⟨h0.1, z₀, hz₀, rfl, h.scEq_refl hm h0.1⟩⟩
+  obtain ⟨haE, z₁, hz₁, rfl, h2⟩ := (mem_sep).1 ha
+  have h3 : ∀ z, z ∈ Rl V → jn y z ∈ E → ScEq C y m z z₀ → ScLe C m (jn y z₁) (jn y z) := fun z hz hzE hz0 => h1 _ ((mem_sep).2 ⟨hzE, z, hz, rfl, hz0⟩)
+  -- the least digit at `m`
+  have h4 : ∃ z, z ∈ Rl V ∧ jn y z ∈ E ∧ ScEq C y m z z₀ ∧ ScLe C m (jn y z) (jn y z₁) ∧ app z₁ m = app z m := ⟨z₁, hz₁, haE, h2, h.refl hm haE, rfl⟩
+  obtain ⟨-, ⟨z, hz, hzE, h5, h6, h7⟩, h8⟩ := lst_spec (P := fun d => ∃ z, z ∈ Rl V ∧ jn y z ∈ E ∧ ScEq C y m z z₀ ∧ ScLe C m (jn y z) (jn y z₁) ∧ d = app z m)
+    (isOrd_of_mem_omega ((mem_Rl.1 hz₁).app_mem hm)) h4
+  refine ⟨z, hz, hzE, fun i hi z' hz' hzE' hlt => ?_⟩
+  rcases mem_succ.1 hi with hi | rfl
+  · exact h0.2 i hi z' hz' hzE' (h.scLtAt_congr hm hi hzE' hzE h0.1 hlt h5)
+  · have h9 := h.scEq_trans hm hzE' hzE h0.1 hlt.1 h5
+    refine h8 (app z' i) ?_ ⟨z', hz', hzE', h9, h.trans i _ _ _ hm hzE' hzE haE hlt.2.1 h6, rfl⟩
+    rw [h7]; exact hlt.2.2 (h.trans i _ _ _ hm hzE haE hzE' h6 (h3 z' hz' hzE' h9))
+
+/-- The members of `UnS C` are the reals `jn y z` such that `z` is minimal below each number. -/
+theorem jn_mem_unS (hy : y ∈ Rl V) (hz : z ∈ Rl V) : jn y z ∈ UnS C ↔ ∀ m, m ∈ (omega : V) → ScMin C E y m z := by
+  rw [SetModel.jn_mem_unS hy hz, h.mem_iff empty_mem_omega (jn_mem hy hz)]
+  constructor
+  · rintro ⟨h1, h2⟩ m hm
+    exact ⟨h1, fun i hi z' hz' hzE hlt => h2 z' hz' ((h.mem_iff empty_mem_omega (jn_mem hy hz')).2 hzE) ⟨i, mem_omega_subset hm i hi, hlt⟩⟩
+  · intro h1
+    refine ⟨(h1 ∅ empty_mem_omega).1, fun z' hz' hzE ⟨m, hm, hlt⟩ => ?_⟩
+    exact (h1 (succ m) (succ_mem_omega hm)).2 m (mem_succ.2 (.inr rfl)) z' hz' ((h.mem_iff empty_mem_omega (jn_mem hy hz')).1 hzE) hlt
+
+end
+
+end ScaleOn
+
+/-- If `a i` converges to `z`, then `jn y (a i)` converges to `jn y z`. -/
+theorem ConvR.jn (h : ConvR a z) (hy : y ∈ Rl V) (hz : z ∈ Rl V) (ha : IsFunc a omega (Rl V)) : ConvR (lam omega fun i => jn y (app a i)) (jn y z) := fun k hk => by
+  obtain ⟨j, hj, rfl | rfl⟩ := dbl_cases hk
+  · exact ⟨∅, empty_mem_omega, fun i hi _ => by rw [app_lam hi, app_jn_dbl hy (ha.app_mem hi) hj, app_jn_dbl hy hz hj]⟩
+  · obtain ⟨N, hN, h1⟩ := h j hj
+    exact ⟨N, hN, fun i hi hNi => by rw [app_lam hi, app_jn_succ_dbl hy (ha.app_mem hi) hj, app_jn_succ_dbl hy hz hj, h1 i hi hNi]⟩
+
+/-- With dependent choice there is a sequence of reals such that the member `i` is minimal below `i + 1`. -/
+theorem ScaleOn.exists_seq (hdc : DCon (Rl V)) (h : ScaleOn C E) (hE : ∃ z, z ∈ Rl V ∧ SetModel.jn y z ∈ E) :
+    ∃ g, IsFunc g omega (Rl V) ∧ ∀ i, i ∈ (omega : V) → ScMin C E y (succ i) (app g i) := by
+  obtain ⟨z₀, hz₀, h0⟩ := h.exists_scMin hE (succ_mem_omega empty_mem_omega)
+  obtain ⟨f, hf, hf0, hf1⟩ := hdc.exists_seq (R := fun w w' => ScMin C E y (succ (tg w)) (odd w) → tg w' = succ (tg w) ∧ ScMin C E y (succ (tg w')) (odd w'))
+    (mk_mem empty_mem_omega hz₀) fun w hw => by
+      have hs := succ_mem_omega (tg_mem hw)
+      obtain ⟨z, hz, h1⟩ := h.exists_scMin hE (succ_mem_omega hs)
+      exact ⟨SetModel.mk (succ (tg w)) z, mk_mem hs hz, fun _ => ⟨tg_mk hs hz, by rwa [tg_mk hs hz, odd_mk hs hz]⟩⟩
+  have h1 : ∀ i, i ∈ (omega : V) → tg (app f i) = i ∧ ScMin C E y (succ (tg (app f i))) (odd (app f i)) := fun i hi => by
+    refine omega_induction (P := fun i => tg (app f i) = i ∧ ScMin C E y (succ (tg (app f i))) (odd (app f i))) (by prove_def) ?_ (fun i hi ih => ?_) hi
+    · rw [hf0, tg_mk empty_mem_omega hz₀, odd_mk empty_mem_omega hz₀]; exact ⟨rfl, h0⟩
+    · obtain ⟨h2, h3⟩ := hf1 i hi ih.2
+      exact ⟨h2.trans (by rw [ih.1]), h3⟩
+  refine ⟨lam omega fun i => odd (app f i), (isFn_lam _).isFunc fun i hi => by rw [app_lam hi]; exact odd_mem (hf.app_mem hi), fun i hi => ?_⟩
+  have h2 := h1 i hi
+  rw [h2.1] at h2
+  rw [app_lam hi]; exact h2.2
+
+/-- The members of a sequence as in `ScaleOn.exists_seq` are equivalent to each other on initial segments. -/
+theorem ScaleOn.scEq_seq (h : ScaleOn C E) {g i : V} (hg : IsFunc g omega (Rl V)) (hgm : ∀ i, i ∈ (omega : V) → ScMin C E y (succ i) (app g i)) (hk : k ∈ (omega : V))
+    (hi : i ∈ (omega : V)) (hki : k ⊆ i) : ScEq C y (succ k) (app g k) (app g i) :=
+  h.scEq_of_scMin (succ_mem_omega hk) (hg.app_mem hk) (hg.app_mem hi) (hgm k hk) ((hgm i hi).mono fun j hj => mem_succ.2 ((mem_succ.1 hj).elim (fun h1 => .inl (hki j h1))
+    fun h1 => h1 ▸ ((isOrd_of_mem_omega hk).subset_iff (isOrd_of_mem_omega hi)).1 hki))
+
+/-- The limit of a sequence as in `ScaleOn.exists_seq` is in the section and is equivalent to the member `m` up to `m`. -/
+theorem ScaleOn.exists_limit (h : ScaleOn C E) {g : V} (hy : y ∈ Rl V) (hg : IsFunc g omega (Rl V)) (hgm : ∀ i, i ∈ (omega : V) → ScMin C E y (succ i) (app g i)) :
+    ∃ z, z ∈ Rl V ∧ SetModel.jn y z ∈ E ∧ ∀ m, m ∈ (omega : V) → ScEq C y (succ m) z (app g m) := by
+  have hl : ∀ m : V, m ∈ succ m := fun m => mem_succ.2 (.inr rfl)
+  have hgE : ∀ i, i ∈ (omega : V) → SetModel.jn y (app g i) ∈ E := fun i hi => (hgm i hi).1
+  have hgR : ∀ i, i ∈ (omega : V) → app g i ∈ Rl V := fun i hi => hg.app_mem hi
+  obtain ⟨z, hz, hgz⟩ : ∃ z, z ∈ Rl V ∧ ∀ k, k ∈ (omega : V) → app z k = app (app g k) k :=
+    ⟨lam omega fun k => app (app g k) k, mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact (mem_Rl.1 (hgR k hk)).app_mem hk), fun k hk => app_lam hk⟩
+  have hcv : ConvR g z := fun k hk => ⟨k, hk, fun i hi hki => by rw [hgz k hk]; exact (h.scEq_seq hg hgm hk hi hki k (hl k)).2.symm⟩
+  obtain ⟨hzE, hzl⟩ := h.lim (lam omega fun i => SetModel.jn y (app g i)) (SetModel.jn y z) ((isFn_lam _).isFunc fun i hi => by rw [app_lam hi]; exact hgE i hi) (jn_mem hy hz)
+    (hcv.jn hy hz hg) fun m hm => ⟨m, hm, fun i j hi hj hmi hmj => by
+      rw [app_lam hi, app_lam hj]
+      exact h.trans m _ _ _ hm (hgE i hi) (hgE m hm) (hgE j hj) (h.scEq_seq hg hgm hm hi hmi m (hl m)).1.2 (h.scEq_seq hg hgm hm hj hmj m (hl m)).1.1⟩
+  have hle : ∀ m, m ∈ (omega : V) → ScLe C m (SetModel.jn y z) (SetModel.jn y (app g m)) := fun m hm => by
+    obtain ⟨N, hN, h1⟩ := hzl m hm
+    obtain ⟨M, hM, hNM, hmM⟩ := exists_omega_max hN hm
+    have h2 := h1 M hM hNM
+    rw [app_lam hM] at h2
+    exact h.trans m _ _ _ hm hzE (hgE M hM) (hgE m hm) h2 (h.scEq_seq hg hgm hm hM ((isOrd_of_mem_omega hM).1 m hmM) m (hl m)).1.2
+  -- one step: from below `m` to `m`
+  have hs : ∀ m, m ∈ (omega : V) → ScEq C y m z (app g m) → ScEq C y (succ m) z (app g m) := fun m hm h1 i hi => by
+    rcases mem_succ.1 hi with hi | rfl
+    · exact h1 i hi
+    refine ⟨⟨hle i hm, ?_⟩, hgz i hm⟩
+    by_contra hcon
+    exact (hgm i hm).2 i (hl i) z hz hzE ⟨h1, hle i hm, fun h2 => (hcon h2).elim⟩
+  refine ⟨z, hz, hzE, fun m hm => ?_⟩
+  refine omega_induction (P := fun m => ScEq C y (succ m) z (app g m)) (by prove_def) (hs ∅ empty_mem_omega fun i hi => (notMem_empty i hi).elim) (fun m hm ih => ?_) hm
+  have hm' := succ_mem_omega hm
+  exact hs _ hm' (h.scEq_trans hm' hzE (hgE m hm) (hgE _ hm') ih (h.scEq_seq hg hgm hm hm' fun j hj => mem_succ.2 (.inl hj)))
+
+/-- **Uniformization by a scale.** If `C` codes a scale on `E`, then `UnS C` is a subset of `E` that uniformizes it. -/
+theorem ScaleOn.unif (hdc : DCon (Rl V)) (h : ScaleOn C E) :
+    UnS C ⊆ E ∧ ∀ y, y ∈ Rl V → (∃ z, z ∈ Rl V ∧ SetModel.jn y z ∈ E) → ∃! z, z ∈ Rl V ∧ SetModel.jn y z ∈ UnS C := by
+  refine ⟨h.unS_subset, fun y hy hE => ?_⟩
+  obtain ⟨g, hg, hgm⟩ := h.exists_seq hdc hE
+  obtain ⟨z, hz, hzE, hq⟩ := h.exists_limit hy hg hgm
+  have hl : ∀ m : V, m ∈ succ m := fun m => mem_succ.2 (.inr rfl)
+  refine ⟨z, ⟨hz, (h.jn_mem_unS hy hz).2 fun m hm => ⟨hzE, fun i hi z' hz' hzE' hlt => ?_⟩⟩, fun z' ⟨hz', h1⟩ => ?_⟩
+  · have hi' := mem_omega_subset hm i hi
+    exact (hgm i hi').2 i (hl i) z' hz' hzE' (h.scLtAt_congr (succ_mem_omega hi') (hl i) hzE' hzE (hgm i hi').1 hlt (hq i hi'))
+  · refine Rl_ext hz' hz fun k hk => ?_
+    have h3 := h.scEq_of_scMin (succ_mem_omega hk) hz' (hg.app_mem hk) ((h.jn_mem_unS hy hz').1 h1 _ (succ_mem_omega hk)) (hgm k hk) k (hl k)
+    rw [h3.2, (hq k hk k (hl k)).2]
+
 end Scale
 
 end SetModel
