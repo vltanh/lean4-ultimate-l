@@ -14,8 +14,10 @@ Let `Θ` be a regular cardinal above the size of the set of the reals. This modu
   about `V_γ` (`D0`). These statements are closed under the logical operations, under quantifiers over `V_γ`, and under "over some smaller level" (`Lf.up`).
 * `Sg Θ S M R`: for the tuples `c` in the class `M`, `R c` says that some level below `Θ` satisfies such a statement.
 * `Dl Θ S M R`: this holds for `R` and for its negation. `Fn Θ S M f`: the graph of `f` is such a relation, and the values belong to `V_Θ`.
+* `Wt S γ z l d`: the level `V_γ` satisfies the statement with the code `z ∈ ℝ` about `l` and `d`. `Tr Θ S z l d`: some level below `Θ` does. `Tr` is universal
+  (`Sg.exists_code`), and a level that satisfies the code of an existential statement contains a witness (`Sg.exists_code_ex`).
 * The relations are closed under the logical operations and under quantifiers over sets that are smaller than `Θ` (`Sg.ball`, `Dl.ball`, `Dl.bex`), and functions can
-  be substituted (`Sg.comp`, `Dl.comp`, `Fn.comp`).
+  be substituted (`Sg.comp`, `Dl.comp`, `Fn.comp`). The tactic `prove_dl` proves goals `Dl Θ S M R` and `Fn Θ S M f` by recursion on the expression.
 
 ## References
 
@@ -745,6 +747,19 @@ theorem of_lf (D : Dat Θ S) (hf : ∀ c, Tpl Θ c → M c → f c ∈ Vs Θ) {G
 theorem var (D : Dat Θ S) (i : Fin k) : Fn Θ S M fun c => c i :=
   of_lf D (fun _ hc _ => hc i) (.of_abs (P := fun _ c => c (Fin.last k) = c i.castSucc) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) fun c y _ _ _ => by simp
 
+theorem var₁ (D : Dat Θ S) {M : (Fin (k + 1) → V) → Prop} (i : Fin k) : Fn Θ S M fun c => Fin.init c i := var D _
+
+theorem var₂ (D : Dat Θ S) {M : (Fin (k + 2) → V) → Prop} (i : Fin k) : Fn Θ S M fun c => Fin.init (Fin.init c) i := var D i.castSucc.castSucc
+
+theorem var₃ (D : Dat Θ S) {M : (Fin (k + 3) → V) → Prop} (i : Fin k) : Fn Θ S M fun c => Fin.init (Fin.init (Fin.init c)) i :=
+  var D i.castSucc.castSucc.castSucc
+
+theorem var₄ (D : Dat Θ S) {M : (Fin (k + 4) → V) → Prop} (i : Fin k) : Fn Θ S M fun c => Fin.init (Fin.init (Fin.init (Fin.init c))) i :=
+  var D i.castSucc.castSucc.castSucc.castSucc
+
+theorem var₅ (D : Dat Θ S) {M : (Fin (k + 5) → V) → Prop} (i : Fin k) : Fn Θ S M fun c => Fin.init (Fin.init (Fin.init (Fin.init (Fin.init c)))) i :=
+  var D i.castSucc.castSucc.castSucc.castSucc.castSucc
+
 theorem comp (D : Dat Θ S) {m : ℕ} {N : (Fin m → V) → Prop} {F : (Fin m → V) → V} (h : Fn Θ S N F) {f : Fin m → (Fin k → V) → V} (hf : ∀ i, Fn Θ S M (f i))
     (hN : ∀ c, Tpl Θ c → M c → N fun i => f i c) : Fn Θ S M fun c => F fun i => f i c := by
   refine ⟨fun c hc hM => h.1 _ (fun i => (hf i).1 c hc hM) (hN c hc hM), ?_⟩
@@ -798,5 +813,589 @@ theorem Sg.bex {M : (Fin k → V) → Prop} (D : Dat Θ S) {f : (Fin k → V) �
     exists_congr fun _ => ⟨fun h => ⟨isTrans_Vs D.card.isOrd _ (hf.1 c hc hM) _ h.1, h⟩, fun h => h.2⟩
 
 end Calculus
+
+/-! ### The functions and relations of the data -/
+
+section Bounded
+
+variable [IsZF V]
+
+theorem D0.isOrd {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsOrd (f A c) :=
+  .and (.isTrans hf) (.ball hf (.isTrans ⟨_, fun _ _ => rfl⟩))
+
+theorem D0.isLim {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) : D0 fun A c => IsLim (f A c) :=
+  (D0.and (.isOrd hf) (.and (.bex (P := fun _ _ _ => ¬ False) hf (D0.not ⟨⊥, .falsum, fun _ _ => Iff.rfl⟩)) (.ball (P := fun A c β => ∃ β', β' ∈ f A c ∧ β' = succ β) hf (.bex hf.init
+    (.isSucc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))).congr fun A c => and_congr_right fun _ => and_congr (by simp) (by simp)
+
+theorem exists_mem_tuple : ∀ {m : ℕ} (c : Fin m → V), ∃ M : V, ∀ i, c i ∈ M
+  | 0, _ => ⟨∅, fun i => i.elim0⟩
+  | m + 1, c => let ⟨M, h⟩ := exists_mem_tuple fun i : Fin m => c i.castSucc
+    ⟨M ∪ upair (c (Fin.last m)) (c (Fin.last m)), Fin.lastCases (mem_union.2 (.inr (by simp))) fun i => mem_union.2 (.inl (h i))⟩
+
+theorem mem_sq : ∀ {m : ℕ} {c : Fin m → V} {p : V}, p ∈ sq c ↔ ∃ i : Fin m, p = opair (num i) (c i)
+  | 0, _, _ => iff_of_false (notMem_empty _) fun ⟨i, _⟩ => i.elim0
+  | m + 1, c, p => by
+    obtain ⟨M, hM⟩ := exists_mem_tuple c
+    have h : dom (sq fun i : Fin m => c i.castSucc) = num m := (isFunc_sq fun _ => hM _).dom_eq
+    rw [sq, snoc, mem_union, mem_sq, mem_upair, or_self, Fin.exists_fin_succ', h]; simp
+
+theorem D0.isSq {m : ℕ} {f : ∀ A : ZModel.{u}, (Fin n → A) → A} {g : Fin m → ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : Vr f) (hg : ∀ i, Vr (g i)) :
+    D0 fun A c => f A c = sq fun i => g i A c := by
+  refine (D0.and (D0.allFin (P := fun i A c => opair (num i) (g i A c) ∈ f A c) fun i => .tagMem i hf (hg i)) (.ball (P := fun A c p => ¬ ∀ i : Fin m, ¬ p = opair (num i) (g i A c)) hf
+    (.not (D0.allFin fun i => .not (.isTag i ⟨_, fun _ _ => rfl⟩ (hg i).init))))).congr fun A c => ?_
+  constructor
+  · intro h
+    rw [h]
+    exact ⟨fun i => mem_sq.2 ⟨i, rfl⟩, fun p hp => by simpa using mem_sq.1 hp⟩
+  · rintro ⟨h1, h2⟩
+    refine SetModel.ext fun p => ⟨fun hp => mem_sq.2 (by simpa using h2 p hp), fun hp => ?_⟩
+    obtain ⟨i, rfl⟩ := mem_sq.1 hp
+    exact h1 i
+
+/-- `u` is a level `V_η` for a limit ordinal `η > ω`. -/
+def IsLev (u : V) : Prop := ∃ η, IsLim η ∧ omega ∈ η ∧ u = Vs η
+
+@[defn] protected theorem DP.isLev {f : (Fin n → V) → V} (hf : DT f) : DP fun c => IsLev (f c) := by unfold SetModel.IsLev; prove_def
+
+end Bounded
+
+section Base
+
+variable [IsZFC V] {k : ℕ} {Θ S : V}
+
+theorem isLev_iff {γ u : V} (h : IsStg γ) (hu : u ∈ Vs γ) : IsLev u ↔ IsLvl (Vs γ) u := by
+  constructor
+  · rintro ⟨η, h1, h2, rfl⟩
+    refine isLvl_Vs h.isLim h1 h2 ?_
+    have h3 := (mem_Vs h.isOrd).1 hu
+    exact h1.1.mem_of_subset_of_mem h.isOrd (fun z hz => by rw [← rk_ord (h1.1.mem hz)]; exact rk_mem (ord_mem_Vs h1 hz)) h3
+  · exact fun h1 => let ⟨h2, h3, _, h4⟩ := IsLvl.eq_Vs h.isLim h1; ⟨_, h2, h3, h4⟩
+
+theorem Lf.isLev (i : Fin k) : Lf S fun c _ => IsLev (c i) :=
+  (Lf.of_d0 (P := fun _ c => LvD (c 3) (c 4) (c 1) (c (i.addNat 5))) (.lvD ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+    (cstR_mem empty_mem_omega)).congr fun _ _ hγ hc => isLev_iff hγ (hc i)
+
+theorem Lf.isStg (i : Fin k) : Lf S fun c _ => IsStg (c i) :=
+  (Lf.of_d0 (P := fun _ c => IsLim (c (i.addNat 5)) ∧ c 3 ∈ c (i.addNat 5) ∧ ∀ α, α ∈ c (i.addNat 5) → ∃ β, β ∈ c (i.addNat 5) ∧ α ∈ β ∧ IsLim β)
+    (.and (.isLim ⟨_, fun _ _ => rfl⟩) (.and (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.ball ⟨_, fun _ _ => rfl⟩ (.bex ⟨_, fun _ _ => rfl⟩ (.and
+      (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.isLim ⟨_, fun _ _ => rfl⟩)))))) (cstR_mem empty_mem_omega)).congr fun _ _ _ _ => Iff.rfl
+
+theorem Lf.memS (i : Fin k) : Lf S fun c _ => c i ∈ S :=
+  (Lf.of_d0 (P := fun _ c => c (i.addNat 5) ∈ c 2) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)).congr fun _ _ _ hc =>
+    (mem_inter.trans (and_iff_left (hc i))).symm
+
+theorem Lf.tag (j : ℕ) (i : Fin k) : Lf S fun c _ => c i ∈ prt S j :=
+  (Lf.of_d0 (P := fun _ c => opair (num j) (c (i.addNat 5)) ∈ c 2) (.tagMem j ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)).congr
+    fun _ _ hγ hc => (tag_mem_inter hγ j (hc i)).symm
+
+namespace Dl
+
+variable {M : (Fin k → V) → Prop} {f g : (Fin k → V) → V} (D : Dat Θ S)
+
+include D
+
+/-- An absolute relation given by a bounded formula. -/
+theorem of_d0 {P : ∀ A : ZModel.{u}, (Fin k → A) → Prop} (hP : D0 P) : Dl Θ S M fun c => P ⟨V⟩ c := .of_lf D (.of_abs hP)
+
+theorem subset (hf : Fn Θ S M f) (hg : Fn Θ S M g) : Dl Θ S M fun c => f c ⊆ g c :=
+  comp₂ D (P := fun x y => x ⊆ y) (N := fun _ _ => True) (.of_d0 D (P := fun _ c => ∀ x, x ∈ c 0 → x ∈ c 1) (.subset ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) hf hg
+    fun _ _ _ => trivial
+
+theorem isOrd (hf : Fn Θ S M f) : Dl Θ S M fun c => IsOrd (f c) :=
+  comp₁ D (P := IsOrd) (N := fun _ => True) (.of_d0 D (P := fun _ c => IsOrd (c 0)) (.isOrd ⟨_, fun _ _ => rfl⟩)) hf fun _ _ _ => trivial
+
+theorem isFn (hf : Fn Θ S M f) (hg : Fn Θ S M g) : Dl Θ S M fun c => IsFn (f c) (g c) :=
+  comp₂ D (P := IsFn) (N := fun _ _ => True) (.of_d0 D (P := fun _ c => IsFn (c 0) (c 1)) (.isFn ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) hf hg fun _ _ _ => trivial
+
+theorem isStg (hf : Fn Θ S M f) : Dl Θ S M fun c => IsStg (f c) :=
+  comp₁ D (P := IsStg) (N := fun _ => True) (.of_lf D (Lf.isStg 0)) hf fun _ _ _ => trivial
+
+theorem tag (j : ℕ) (hf : Fn Θ S M f) : Dl Θ S M fun c => f c ∈ prt S j :=
+  comp₁ D (P := fun x => x ∈ prt S j) (N := fun _ => True) (.of_lf D (Lf.tag j 0)) hf fun _ _ _ => trivial
+
+end Dl
+
+namespace Fn
+
+variable {M : (Fin k → V) → Prop} {f g h : (Fin k → V) → V}
+
+/-- A function whose graph has a witness. -/
+theorem of_graph (hf : ∀ c, Tpl Θ c → M c → f c ∈ Vs Θ) {G : (Fin (k + 1) → V) → Prop} (h : Sg Θ S (fun c : Fin (k + 1) → V => M (Fin.init c)) G)
+    (h' : ∀ c y, Tpl Θ c → y ∈ Vs Θ → M c → (y = f c ↔ G (Fin.snoc c y))) : Fn Θ S M f :=
+  ⟨hf, h.congr fun c hc hM => by simpa using h' (Fin.init c) _ hc.init (hc (Fin.last k)) hM⟩
+
+variable (D : Dat Θ S)
+
+include D
+
+theorem isLim : IsLim Θ := D.card.1.1
+
+theorem real {a : V} (ha : a ∈ Rl V) : Fn Θ S M fun _ => a := by
+  have h : ∀ γ, IsStg γ → a ∈ Vs γ := fun γ hγ => mem_Vs_of_mem_Rl hγ ha
+  obtain ⟨γ, hγ, -⟩ := exists_stg D.card D.card.2.1
+  exact of_lf D (fun _ _ _ => Vs_mono_mem D.card.isOrd (mem_Stg.1 hγ).1 _ (h γ (mem_Stg.1 hγ).2)) (G := fun c => c (Fin.last k) = a)
+    (Lf.of_d0 (P := fun _ c => c (Fin.last (k + 5)) = c 0) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) ha) fun c y _ _ _ => by simp
+
+theorem omega : Fn Θ S M fun _ => omega :=
+  of_lf D (fun _ _ _ => ord_mem_Vs (isLim D) D.card.2.1) (G := fun c => c (Fin.last k) = SetModel.omega)
+    (Lf.of_d0 (P := fun _ c => c (Fin.last (k + 5)) = c 3) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)) fun c y _ _ _ => by simp
+
+theorem Vomega : Fn Θ S M fun _ => Vs SetModel.omega :=
+  of_lf D (fun _ _ _ => Vs_mem_Vs (isLim D) D.card.2.1) (G := fun c => c (Fin.last k) = Vs SetModel.omega)
+    (Lf.of_d0 (P := fun _ c => c (Fin.last (k + 5)) = c 4) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)) fun c y _ _ _ => by simp
+
+theorem num (j : ℕ) : Fn Θ S M fun _ => num j :=
+  of_lf D (fun _ _ _ => ord_mem_Vs (isLim D) (D.card.isOrd.trans (num_mem_omega j) D.card.2.1)) (.of_abs (P := fun _ c => c (Fin.last k) = SetModel.num j) (.isNum j ⟨_, fun _ _ => rfl⟩))
+    fun c y _ _ _ => by simp
+
+theorem empty : Fn Θ S M fun _ => ∅ := num D 0
+
+theorem opair (hf : Fn Θ S M f) (hg : Fn Θ S M g) : Fn Θ S M fun c => opair (f c) (g c) :=
+  comp₂ D (N := fun _ _ => True) (of_lf D (fun _ hc _ => opair_mem_Vs (isLim D) (hc 0) (hc 1)) (.of_abs (P := fun _ c => c 2 = SetModel.opair (c 0) (c 1))
+    (.isOpair ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) fun _ _ _ _ _ => Iff.rfl) hf hg fun _ _ _ => trivial
+
+theorem app (hf : Fn Θ S M f) (hg : Fn Θ S M g) : Fn Θ S M fun c => app (f c) (g c) :=
+  comp₂ D (N := fun _ _ => True) (of_lf D (fun _ hc _ => app_mem_Vs (isLim D) (hc 0)) (.of_abs (P := fun _ c => c 2 = SetModel.app (c 0) (c 1))
+    (.eqApp ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) fun _ _ _ _ _ => Iff.rfl) hf hg fun _ _ _ => trivial
+
+theorem succ (hf : Fn Θ S M f) : Fn Θ S M fun c => succ (f c) :=
+  comp₁ D (N := fun _ => True) (of_lf D (fun _ hc _ => union_mem_Vs (isLim D) (hc 0) (upair_mem_Vs (isLim D) (hc 0) (hc 0))) (.of_abs (P := fun _ c => c 1 = SetModel.succ (c 0))
+    (.isSucc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) fun _ _ _ _ _ => Iff.rfl) hf fun _ _ _ => trivial
+
+/-- The set of the elements with an absolute property. -/
+theorem of_mem_iff {X : V} (hX : X ∈ Vs Θ) (h : Lf S fun (c : Fin 1 → V) _ => c 0 ∈ X) (hX' : ∀ γ, IsStg γ → X ⊆ Vs γ) : Fn Θ S M fun _ => X := by
+  refine of_lf D (fun _ _ _ => hX) (G := fun c => c (Fin.last k) = X) ?_ fun c y _ _ _ => by simp
+  refine (Lf.all (G := fun (c : Fin (k + 1) → V) _ y => y ∈ c (Fin.last k) ↔ y ∈ X) (.iff D.str (.of_abs (P := fun _ c => c (Fin.last (k + 1)) ∈ c (Fin.last k).castSucc)
+    (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) (h.rename fun _ => Fin.last (k + 1)))).congr fun c γ hγ hc => ?_
+  refine ⟨fun h y _ => h ▸ Iff.rfl, fun h => SetModel.ext fun y => ⟨fun hy => (h y (hγ.isTrans_Vs _ (hc _) _ hy)).1 hy, fun hy => (h y (hX' γ hγ _ hy)).2 hy⟩⟩
+
+theorem reals : Fn Θ S M fun _ => Rl V := by
+  obtain ⟨γ, hγ, -⟩ := exists_stg D.card D.card.2.1
+  refine of_mem_iff D (Vs_mono_mem D.card.isOrd (mem_Stg.1 hγ).1 _ (Rl_mem_Vs (mem_Stg.1 hγ).2)) ((Lf.of_d0 (P := fun _ c => IsFunc (c 5) (c 3) (c 3))
+    (.isFunc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)).congr fun c γ _ _ => mem_Rl)
+      fun γ hγ x hx => mem_Vs_of_mem_Rl hγ hx
+
+/-- The set `B` of the data. -/
+theorem base : Fn Θ S M fun _ => prt S 1 := by
+  obtain ⟨γ, hγ, -⟩ := exists_stg D.card D.card.2.1
+  exact of_mem_iff D (isTrans_mem_Vs (isLim D) D.base_sub (Vs_mono_mem D.card.isOrd (mem_Stg.1 hγ).1 _ (Rl_mem_Vs (mem_Stg.1 hγ).2))) (Lf.tag 1 0)
+    fun γ hγ x hx => mem_Vs_of_mem_Rl hγ (D.base_sub x hx)
+
+/-- An operation whose graph is a part of `S`. -/
+theorem of_tag {j : ℕ} {X : V} {F : V → V} (hF : DT fun c : Fin 1 → V => F (c 0)) (hj : prt S j = lam X F) (hX : ∀ x, x ∈ X → F x ∈ Vs Θ) (hf : Fn Θ S M f)
+    (hM : ∀ c, Tpl Θ c → M c → f c ∈ X) : Fn Θ S M fun c => F (f c) := by
+  refine comp₁ D (N := fun x => x ∈ X) (of_graph (G := fun c => SetModel.opair (c 0) (c 1) ∈ prt S j) (fun c _ h => hX _ h) (Dl.tag D j (opair D (var D 0) (var D 1))).1
+    fun c y _ _ h => ?_) hf hM
+  change _ ↔ SetModel.opair (c 0) y ∈ prt S j
+  rw [hj, (isFn_lam X hF).opair_mem_iff h, app_lam h hF]
+
+theorem mem_of_real {x : V} (hx : x ∈ Rl V) : x ∈ Vs Θ := by
+  obtain ⟨γ, hγ, -⟩ := exists_stg D.card D.card.2.1
+  exact Vs_mono_mem D.card.isOrd (mem_Stg.1 hγ).1 _ (mem_Vs_of_mem_Rl (mem_Stg.1 hγ).2 hx)
+
+theorem mem_of_Vomega {x : V} (hx : x ∈ Vs (SetModel.omega : V)) : x ∈ Vs Θ := Vs_mono_mem D.card.isOrd D.card.2.1 _ hx
+
+theorem evn (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Rl V) : Fn Θ S M fun c => evn (f c) :=
+  of_tag D (by prove_def) D.str.evn (fun _ hx => mem_of_real D (evn_mem hx)) hf hM
+
+theorem odd (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Rl V) : Fn Θ S M fun c => odd (f c) :=
+  of_tag D (by prove_def) D.str.odd (fun _ hx => mem_of_real D (odd_mem hx)) hf hM
+
+theorem cstR (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → f c ∈ (SetModel.omega : V)) : Fn Θ S M fun c => cstR (f c) :=
+  of_tag D (by prove_def) D.str.cst (fun _ hx => mem_of_real D (cstR_mem hx)) hf hM
+
+theorem hfe (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → f c ∈ (SetModel.omega : V)) : Fn Θ S M fun c => hfe (f c) :=
+  of_tag D (by prove_def) D.str.hfe (fun _ hx => mem_of_Vomega D (hfe_mem hx)) hf hM
+
+theorem tg (hf : Fn Θ S M f) : Fn Θ S M fun c => tg (f c) := app D hf (empty D)
+
+theorem jn (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Rl V ∧ g c ∈ Rl V) : Fn Θ S M fun c => jn (f c) (g c) := by
+  refine comp₂ D (N := fun x y => x ∈ Rl V ∧ y ∈ Rl V) (of_graph (G := fun c => c 2 ∈ Rl V ∧ SetModel.evn (c 2) = c 0 ∧ SetModel.odd (c 2) = c 1)
+    (fun c _ h => mem_of_real D (jn_mem h.1 h.2)) (Dl.and D (.mem D (var D 2) (reals D)) (.and D (.eq D (evn D (var D 2) fun _ _ h => h.2) (var D 0))
+      (.eq D (odd D (var D 2) fun _ _ h => h.1.2) (var D 1)))).1 fun c y _ _ h => ?_) hf hg hM
+  change _ ↔ y ∈ Rl V ∧ SetModel.evn y = c 0 ∧ SetModel.odd y = c 1
+  constructor
+  · rintro rfl; exact ⟨jn_mem h.1 h.2, evn_jn h.1 h.2, odd_jn h.1 h.2⟩
+  · rintro ⟨h1, h2, h3⟩; rw [← h2, ← h3, jn_evn_odd h1]
+
+theorem mk (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ (SetModel.omega : V) ∧ g c ∈ Rl V) : Fn Θ S M fun c => mk (f c) (g c) :=
+  jn D (cstR D hf fun c hc h => (hM c hc h).1) hg fun c hc h => ⟨cstR_mem (hM c hc h).1, (hM c hc h).2⟩
+
+theorem row (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ (SetModel.omega : V) ∧ g c ∈ Rl V) : Fn Θ S M fun c => row (f c) (g c) := by
+  refine comp₂ D (N := fun x y => x ∈ (SetModel.omega : V) ∧ y ∈ Rl V) (of_graph (G := fun c => SetModel.opair (SetModel.opair (c 0) (c 1)) (c 2) ∈ prt S 8)
+    (fun c _ h => mem_of_real D (row_mem h.2 h.1)) (Dl.tag D 8 (opair D (opair D (var D 0) (var D 1)) (var D 2))).1 fun c y _ _ h => ?_) hf hg hM
+  change _ ↔ SetModel.opair (SetModel.opair (c 0) (c 1)) y ∈ prt S 8
+  rw [D.str.row, rowG, mem_sep]
+  constructor
+  · rintro rfl
+    exact ⟨opair_mem_prod.2 ⟨opair_mem_prod.2 h, row_mem h.2 h.1⟩, _, _, h.1, h.2, rfl⟩
+  · rintro ⟨-, n, x, -, -, h1⟩
+    obtain ⟨h2, h3⟩ := opair_inj.1 h1
+    obtain ⟨h4, h5⟩ := opair_inj.1 h2
+    rw [h3, h4, h5]
+
+theorem cf (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Rl V ∧ g c ∈ Rl V) : Fn Θ S M fun c => cf (f c) (g c) := by
+  refine comp₂ D (N := fun x y => x ∈ Rl V ∧ y ∈ Rl V) (of_graph (G := fun c => SetModel.opair (SetModel.opair (c 0) (c 1)) (c 2) ∈ prt S 9)
+    (fun c _ h => mem_of_real D (cf_mem h.1 h.2)) (Dl.tag D 9 (opair D (opair D (var D 0) (var D 1)) (var D 2))).1 fun c y _ _ h => ?_) hf hg hM
+  change _ ↔ SetModel.opair (SetModel.opair (c 0) (c 1)) y ∈ prt S 9
+  rw [D.str.cf, cfG, mem_sep]
+  constructor
+  · rintro rfl
+    exact ⟨opair_mem_prod.2 ⟨opair_mem_prod.2 h, cf_mem h.1 h.2⟩, _, _, h.1, h.2, rfl⟩
+  · rintro ⟨-, n, x, -, -, h1⟩
+    obtain ⟨h2, h3⟩ := opair_inj.1 h1
+    obtain ⟨h4, h5⟩ := opair_inj.1 h2
+    rw [h3, h4, h5]
+
+theorem pv (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Θ ∧ g c ∈ Rl V) : Fn Θ S M fun c => pv S (f c) (g c) := by
+  refine comp₂ D (N := fun x y => x ∈ Θ ∧ y ∈ Rl V) (of_graph (G := fun c => SetModel.opair (SetModel.opair (c 0) (c 1)) (c 2) ∈ prt S 0)
+    (fun c _ h => ord_mem_Vs (isLim D) (D.func.app_mem (opair_mem_prod.2 h))) (Dl.tag D 0 (opair D (opair D (var D 0) (var D 1)) (var D 2))).1 fun c y _ _ h => ?_) hf hg hM
+  exact (D.func.opair_mem_iff (opair_mem_prod.2 h)).symm
+
+/-- The part of a small set that is given by a relation. -/
+theorem sep (hf : Fn Θ S M f) (hs : ∀ c, Tpl Θ c → M c → SizeLt (f c) Θ) {R : (Fin k → V) → V → Prop} (hd : ∀ c, DP fun d : Fin 1 → V => R c (d 0))
+    (h : Dl Θ S (fun c : Fin (k + 1) → V => M (Fin.init c) ∧ c (Fin.last k) ∈ f (Fin.init c)) fun c => R (Fin.init c) (c (Fin.last k))) :
+    Fn Θ S M fun c => sep (f c) (R c) := by
+  refine of_graph (G := fun c => c (Fin.last k) ⊆ f (Fin.init c) ∧ ∀ y, y ∈ f (Fin.init c) → (y ∈ c (Fin.last k) ↔ R (Fin.init c) y))
+    (fun c hc hM => isTrans_mem_Vs (isLim D) (fun x hx => ((mem_sep (hd c)).1 hx).1) (hf.1 c hc hM))
+    (Dl.and D (.subset D (var D _) (hf.init D)) (.ball D ((hf.init D).mono fun _ _ h => h.1) (fun c hc hM => hs _ hc.init hM.1) (.iff D (.mem D (var D _) (var D (Fin.last k).castSucc)) ?_))).1
+      fun c y _ _ hM => ?_
+  · refine (h.comp D (f := (Fin.snoc (fun i c => c i.castSucc.castSucc) fun c => c (Fin.last (k + 1)) : Fin (k + 1) → (Fin (k + 1 + 1) → V) → V))
+      (Fin.lastCases (by simpa using var D _) fun i => by simpa using var D _) fun c _ hM => ?_).congr fun c _ _ => by simp [Fin.init_def]
+    simpa [Fin.init_def] using ⟨hM.1.1, hM.2⟩
+  · simp only [Fin.snoc_last, Fin.init_snoc]
+    constructor
+    · rintro rfl
+      exact ⟨fun x hx => ((mem_sep (hd c)).1 hx).1, fun x hx => (mem_sep (hd c)).trans (and_iff_right hx)⟩
+    · rintro ⟨h1, h2⟩
+      exact SetModel.ext fun x => ⟨fun hx => (mem_sep (hd c)).2 ⟨h1 x hx, (h2 x (h1 x hx)).1 hx⟩, fun hx =>
+        let ⟨h3, h4⟩ := (mem_sep (hd c)).1 hx; (h2 x h3).2 h4⟩
+
+end Fn
+
+/-- The relation `x ∈ Uc a c e` for sets of reals `a` and `c`. -/
+theorem Dl.uc {M : (Fin k → V) → Prop} {f g h i : (Fin k → V) → V} (D : Dat Θ S) (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hh : Fn Θ S M h) (hi : Fn Θ S M i)
+    (hM : ∀ c, Tpl Θ c → M c → f c ⊆ Rl V ∧ g c ⊆ Rl V ∧ h c ∈ Rl V) : Dl Θ S M fun c => i c ∈ Uc (f c) (g c) (h c) := by
+  refine (Dl.tag D 10 (.opair D (.opair D (.opair D hf hg) hh) hi)).congr fun c hc h1 => ?_
+  obtain ⟨h2, h3, h4⟩ := hM c hc h1
+  rw [D.str.uc, UcG, mem_sep]
+  constructor
+  · exact fun h5 => ⟨opair_mem_prod.2 ⟨opair_mem_prod.2 ⟨opair_mem_prod.2 ⟨mem_power.2 h2, mem_power.2 h3⟩, h4⟩, Uc_subset _ _ _ _ h5⟩, _, _, _, _, h5, rfl⟩
+  · rintro ⟨-, a, c', e, x, h5, h6⟩
+    obtain ⟨h6, h7⟩ := opair_inj.1 h6
+    obtain ⟨h6, h8⟩ := opair_inj.1 h6
+    obtain ⟨h6, h9⟩ := opair_inj.1 h6
+    rwa [h6, h7, h8, h9]
+
+/-! ### The universal relation -/
+
+/-- Quantification over an element of the tuple. -/
+theorem Lf.ball (hS : IsStr S) (i : Fin k) {G : (Fin k → V) → V → V → Prop} (h : Lf S fun (c : Fin (k + 1) → V) γ => G (Fin.init c) γ (c (Fin.last k))) :
+    Lf S fun c γ => ∀ y, y ∈ c i → G c γ y :=
+  (Lf.all (G := fun c γ y => y ∈ c i → G c γ y) (.imp hS (.of_abs (P := fun _ c => c (Fin.last k) ∈ c i.castSucc) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) h)).congr
+    fun _ _ hγ hc => ⟨fun h y _ => h y, fun h y hy => h y (hγ.isTrans_Vs _ (hc i) _ hy) hy⟩
+
+theorem Dat.ord_mem (D : Dat Θ S) {x : V} (h : IsOrd x) (hx : x ∈ Vs Θ) : x ∈ Θ := by rw [← rk_ord h]; exact (mem_Vs D.card.isOrd).1 hx
+
+theorem Dat.sizeLt (_ : Dat Θ S) {x : V} (hx : x ∈ Θ) : SizeLt x Θ := ⟨x, hx, .refl _⟩
+
+theorem sq_mem_Vs {l : V} (hl : IsLim l) (hω : omega ∈ l) : ∀ {m : ℕ} {c : Fin m → V}, (∀ i, c i ∈ Vs l) → sq c ∈ Vs l
+  | 0, _, _ => ord_mem_Vs hl (hl.1.trans empty_mem_omega hω)
+  | m + 1, c, h => by
+    have h1 : dom (sq fun i : Fin m => c i.castSucc) = num m := (isFunc_sq fun i => h _).dom_eq
+    have h2 := opair_mem_Vs hl (ord_mem_Vs hl (hl.1.trans (num_mem_omega m) hω)) (h (Fin.last m))
+    rw [sq, snoc, h1]
+    exact union_mem_Vs hl (sq_mem_Vs hl hω fun i => h _) (upair_mem_Vs hl h2 h2)
+
+namespace Fn
+
+variable {M : (Fin k → V) → Prop} {f : (Fin k → V) → V} (D : Dat Θ S)
+
+include D
+
+theorem Vs (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsLim (f c) ∧ SetModel.omega ∈ f c) : Fn Θ S M fun c => Vs (f c) := by
+  refine comp₁ D (N := fun x => IsLim x ∧ SetModel.omega ∈ x) (of_lf D (G := fun c => IsLev (c 1) ∧ ¬ c 0 ∈ c 1 ∧ ∀ x, x ∈ c 0 → x ∈ c 1)
+    (fun c hc h => Vs_mem_Vs (isLim D) (D.ord_mem h.1.1 (hc 0))) (.and D.str (.isLev 1) (.of_abs (P := fun _ c => ¬ c 0 ∈ c 1 ∧ ∀ x, x ∈ c 0 → x ∈ c 1)
+      (.and (.not (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) (.subset ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))) fun c y _ _ h => ?_) hf hM
+  change _ ↔ IsLev y ∧ ¬ c 0 ∈ y ∧ ∀ x, x ∈ c 0 → x ∈ y
+  obtain ⟨h1, h2⟩ := h
+  constructor
+  · rintro rfl
+    refine ⟨⟨_, h1, h2, rfl⟩, fun h3 => ?_, fun x hx => ord_mem_Vs h1 hx⟩
+    rw [mem_Vs h1.1, rk_ord h1.1] at h3
+    exact mem_irrefl _ h3
+  · rintro ⟨⟨η, h3, -, rfl⟩, h4, h5⟩
+    have h6 : ∀ {x}, IsOrd x → (x ∈ SetModel.Vs η ↔ x ∈ η) := fun hx => by rw [mem_Vs h3.1, rk_ord hx]
+    rw [h6 h1.1] at h4
+    rw [Subset.antisymm (fun x hx => (h6 (h1.1.mem hx)).1 (h5 x hx)) ((h1.1.mem_or_subset h3.1).resolve_left h4)]
+
+/-- The least level that contains an ordinal. -/
+theorem VsNl (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsStg (f c)) : Fn Θ S M fun c => SetModel.Vs (nl (f c)) := by
+  refine comp₁ D (N := IsStg) (F := fun x => SetModel.Vs (nl x)) (of_lf D (G := fun c => IsLev (c 1) ∧ c 0 ∈ c 1 ∧ ∀ u, u ∈ c 1 → ¬ (IsLev u ∧ c 0 ∈ u)) (fun c hc h => ?_) (.and D.str (.isLev 1)
+    (.and D.str (.of_abs (P := fun _ c => c 0 ∈ c 1) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) (.ball D.str 1 (.not (.and D.str (.isLev 2)
+      (.of_abs (P := fun _ c => c 0 ∈ c 2) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))) fun c y _ _ h => ?_) hf hM
+  · obtain ⟨γ, hγ, h1⟩ := exists_stg D.card (D.ord_mem h.isOrd (hc 0))
+    exact Vs_mem_Vs (isLim D) (D.card.isOrd.trans ((mem_Stg.1 hγ).2.nl_mem h1) (mem_Stg.1 hγ).1)
+  change _ ↔ IsLev y ∧ c 0 ∈ y ∧ ∀ u, u ∈ y → ¬ (IsLev u ∧ c 0 ∈ u)
+  obtain ⟨h1, h2, h3⟩ := nl_spec h.isOrd
+  have h6 : ∀ {η}, IsLim η → (c 0 ∈ SetModel.Vs η ↔ c 0 ∈ η) := fun hη => by rw [mem_Vs hη.1, rk_ord h.isOrd]
+  have h7 : ∀ {η ζ : V}, IsLim η → IsLim ζ → SetModel.Vs η ∈ SetModel.Vs ζ → η ∈ ζ := fun hη hζ h => by
+    refine hη.1.mem_of_subset_of_mem hζ.1 (fun x hx => ?_) ((mem_Vs hζ.1).1 h)
+    rw [← rk_ord (hη.1.mem hx)]
+    exact rk_mem (ord_mem_Vs hη hx)
+  constructor
+  · rintro rfl
+    refine ⟨⟨_, h1, h1.1.trans h.2.1 h2, rfl⟩, (h6 h1).2 h2, ?_⟩
+    rintro u hu ⟨⟨η, h4, -, rfl⟩, h5⟩
+    exact mem_irrefl _ (h3 η h4 ((h6 h4).1 h5) _ (h7 h4 h1 hu))
+  · rintro ⟨⟨η, h4, h4', rfl⟩, h5, h8⟩
+    have h9 := h3 η h4 ((h6 h4).1 h5)
+    rw [Subset.antisymm h9 ((h1.1.mem_or_subset h4.1).resolve_left fun h10 => h8 _ (Vs_mem_Vs h4 h10) ⟨⟨_, h1, h1.1.trans h.2.1 h2, rfl⟩, (h6 h1).2 h2⟩)]
+
+/-- The satisfaction relation of a level. -/
+theorem sat (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsLev (f c)) : Fn Θ S M fun c => lam (SetModel.Vs SetModel.omega) (Sat (f c)) := by
+  refine comp₁ D (N := IsLev) (F := fun x => lam (SetModel.Vs SetModel.omega) (Sat x)) (of_lf D (G := fun c => c 1 = lam (SetModel.Vs SetModel.omega) (Sat (c 0)) ∨ ¬ IsLev (c 0)) (fun c hc h => ?_) (((Lf.of_d0 (P := fun _ c => ∃ F, F ∈ c 1 ∧ SeqW (c 3) (c 5) F ∧
+    ∃ n₀, n₀ ∈ c 3 ∧ ∃ n₁, n₁ ∈ c 3 ∧ ∃ n₂, n₂ ∈ c 3 ∧ ∃ n₃, n₃ ∈ c 3 ∧ NumW n₀ n₁ n₂ n₃ ∧ SatW n₀ n₁ n₂ n₃ (c 3) (c 4) (c 5) F (c 6)) ?_ (cstR_mem empty_mem_omega)).or D.str
+      (Lf.isLev 0).not).congr fun c γ hγ hc => ?_) fun c y _ _ h => ?_) hf hM
+  · obtain ⟨γ, hγ, h1⟩ := hc.exists_stg D.card
+    exact Vs_mono_mem D.card.isOrd (mem_Stg.1 hγ).1 _ ((isLev_iff (mem_Stg.1 hγ).2 (h1 0)).1 h).sat
+  · exact .bex ⟨_, fun _ _ => rfl⟩ (.and (.seqW ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.bex ⟨_, fun _ _ => rfl⟩ (.bex ⟨_, fun _ _ => rfl⟩
+      (.bex ⟨_, fun _ _ => rfl⟩ (.bex ⟨_, fun _ _ => rfl⟩ (.and (.numW ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)
+        (.satW ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩
+          ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)))))))
+  · refine or_congr_left' fun h => ?_
+    have hl := (isLev_iff hγ (hc 0)).1 (not_not.1 h)
+    have h0 := empty_mem_omega (V := V)
+    have h2 := succ_mem_omega (succ_mem_omega h0)
+    constructor
+    · intro h3
+      exact ⟨FinSeq (c 0), hl.finSeq, seqW_iff.2 rfl, _, h0, _, succ_mem_omega h0, _, h2, _, succ_mem_omega h2, numW_iff.2 ⟨rfl, rfl, rfl, rfl⟩,
+        (satW_iff hl.empty_mem).2 h3⟩
+    · rintro ⟨F, -, h3, n₀, -, n₁, -, n₂, -, n₃, -, h4, h5⟩
+      obtain ⟨rfl, rfl, rfl, rfl⟩ := numW_iff.1 h4
+      obtain rfl := seqW_iff.1 h3
+      exact (satW_iff hl.empty_mem).1 h5
+  · exact ⟨.inl, fun h1 => h1.resolve_right (not_not.2 h)⟩
+
+/-- The part of `S` in a set. -/
+theorem interS (hf : Fn Θ S M f) : Fn Θ S M fun c => S ∩ f c := by
+  refine comp₁ D (N := fun _ => True) (of_lf D (G := fun c => c 1 = S ∩ c 0) (fun c hc _ => isTrans_mem_Vs (isLim D) (fun x hx => (mem_inter.1 hx).2) (hc 0))
+    ((Lf.all (G := fun (c : Fin 2 → V) _ z => z ∈ c 1 ↔ z ∈ S ∧ z ∈ c 0) (.iff D.str (.of_abs (P := fun _ c => c 2 ∈ c 1) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))
+      (.and D.str (.memS 2) (.of_abs (P := fun _ c => c 2 ∈ c 0) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))).congr fun c γ hγ hc => ?_) fun c y _ _ _ => Iff.rfl) hf fun _ _ _ => trivial
+  refine ⟨fun h z _ => by rw [h, mem_inter], fun h => SetModel.ext fun z => ⟨fun hz => mem_inter.2 ((h z (hγ.isTrans_Vs _ (hc 1) _ hz)).1 hz), fun hz => ?_⟩⟩
+  exact (h z (hγ.isTrans_Vs _ (hc 0) _ (mem_inter.1 hz).2)).2 (mem_inter.1 hz)
+
+theorem sq {m : ℕ} {g : Fin m → (Fin k → V) → V} (hg : ∀ i, Fn Θ S M (g i)) : Fn Θ S M fun c => sq fun i => g i c :=
+  comp D (N := fun _ => True) (F := SetModel.sq) (of_lf D (fun c hc _ => sq_mem_Vs (isLim D) D.card.2.1 hc) (.of_abs (P := fun _ c => c (Fin.last m) = SetModel.sq fun i => c i.castSucc)
+    (.isSq ⟨_, fun _ _ => rfl⟩ fun i => ⟨_, fun _ _ => rfl⟩)) fun c y _ _ _ => by simp) hg fun _ _ _ => trivial
+
+end Fn
+
+/-- The level `V_γ` satisfies the statement with the code `z` about `l` and `d`. -/
+def Wt (S γ z l d : V) : Prop := IsStg γ ∧ z ∈ Rl V ∧ l ∈ Vs γ ∧ d ∈ Vs γ ∧ sq (env S (odd z) γ ![l, d]) ∈ Sat (Vs (nl γ)) (hfe (tg z))
+
+/-- The universal relation: some level below `Θ` satisfies the statement with the code `z` about `l` and `d`. -/
+def Tr (Θ S z l d : V) : Prop := ∃ γ, γ ∈ Θ ∧ Wt S γ z l d
+
+theorem Dl.wt {M : (Fin k → V) → Prop} {f g h i : (Fin k → V) → V} (D : Dat Θ S) (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hh : Fn Θ S M h) (hi : Fn Θ S M i) :
+    Dl Θ S M fun c => Wt S (f c) (g c) (h c) (i c) := by
+  refine comp₄ D (P := Wt S) (N := fun _ _ _ _ => True) ?_ hf hg hh hi fun _ _ _ => trivial
+  unfold Wt
+  refine .and D (.isStg D (.var D 0)) (.and D (.mem D (.var D 1) (.reals D)) (.and D (.mem D (.var D 2) (.Vs D (.var D 0) fun _ _ h => ⟨h.1.2.isLim, h.1.2.2.1⟩))
+    (.and D (.mem D (.var D 3) (.Vs D (.var D 0) fun _ _ h => ⟨h.1.1.2.isLim, h.1.1.2.2.1⟩)) ((Dl.mem D (g := fun c : Fin 4 → V => app (lam (Vs omega) (Sat (Vs (nl (c 0))))) (hfe (tg (c 1))))
+      (.sq D (g := fun i (c : Fin 4 → V) => env S (odd (c 1)) (c 0) ![c 2, c 3] i) ?_) (.app D (.sat D (.VsNl D (.var D 0) fun _ _ h => h.1.1.1.2) fun c _ h => ?_)
+        (.hfe D (.tg D (.var D 1)) fun _ _ h => tg_mem h.1.1.2))).congr fun c _ h => ?_))))
+  · refine Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ fun i => i.elim0))))))
+    · exact .odd D (.var D 1) fun _ _ h => h.1.1.2
+    · exact .Vs D (.var D 0) fun _ _ h => ⟨h.1.1.1.2.isLim, h.1.1.1.2.2.1⟩
+    · exact .interS D (.Vs D (.var D 0) fun _ _ h => ⟨h.1.1.1.2.isLim, h.1.1.1.2.2.1⟩)
+    · exact .omega D
+    · exact .Vomega D
+    · exact .var D 2
+    · exact .var D 3
+  · have h1 := h.1.1.1.2
+    obtain ⟨h2, h3, -⟩ := nl_spec h1.isOrd
+    exact ⟨_, h2, h2.1.trans h1.2.1 h3, rfl⟩
+  · rw [app_lam (hfe_mem (tg_mem h.1.1.2))]
+
+theorem Sg.tr {M : (Fin k → V) → Prop} {f g h : (Fin k → V) → V} (D : Dat Θ S) (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hh : Fn Θ S M h) :
+    Sg Θ S M fun c => Tr Θ S (f c) (g c) (h c) :=
+  (Sg.ex D (R := fun c γ => Wt S γ (f c) (g c) (h c)) (Dl.wt D (.var D _) (hf.init D) (hg.init D) (hh.init D)).1).congr fun _ _ _ => exists_congr fun _ =>
+    ⟨fun ⟨h1, h2⟩ => ⟨ord_mem_Vs (Fn.isLim D) h1, h2⟩, fun ⟨h1, h2⟩ => ⟨D.ord_mem h2.1.isOrd h1, h2⟩⟩
+
+/-- **Each first order statement has a code.** The number `m` codes the formula, and `r` is the parameter. -/
+theorem Lf.exists_code (hS : IsStr S) {G : (Fin 3 → V) → V → Prop} (h : Lf S G) : ∃ m, m ∈ (omega : V) ∧ ∃ r, r ∈ Rl V ∧ ∀ x, x ∈ Rl V → ∀ γ l d,
+    IsStg γ → l ∈ Vs γ → d ∈ Vs γ → (G ![x, l, d] γ ↔ Wt S γ (mk m (jn r x)) l d) := by
+  obtain ⟨r, hr, P, hP, h⟩ := h
+  have hQ : D0 fun (A : ZModel.{u}) (c : Fin 7 → A) => ∃ a, a ∈ c 1 ∧ TgW 5 (c 1) (c 2) (c 0) a ∧ ∃ b, b ∈ c 1 ∧ TgW 6 (c 1) (c 2) (c 0) b ∧
+      P A ![a, c 1, c 2, c 3, c 4, b, c 5, c 6] := by
+    refine .bex ⟨_, fun _ _ => rfl⟩ (.and (.tgW 5 ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (.bex ⟨_, fun _ _ => rfl⟩
+      (.and (.tgW 6 ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) ((hP.subst
+        (t := fun i A (c : Fin 9 → A) => (![c 7, c 1, c 2, c 3, c 4, c 8, c 5, c 6] : Fin 8 → A) i) fun i => ?_).congr fun A c => Iff.rfl))))
+    fin_cases i <;> exact ⟨_, fun _ _ => rfl⟩
+  obtain ⟨φ, hφ, h1⟩ := hQ
+  obtain ⟨m, hm, h2⟩ := exists_hfe (code_mem_Vs (V := V) φ)
+  refine ⟨m, hm, r, hr, fun x hx γ l d hγ hl hd => ?_⟩
+  have hj := jn_mem hr hx
+  have hr' := mem_Vs_of_mem_Rl hγ hr
+  have hx' := mem_Vs_of_mem_Rl hγ hx
+  have hj' := mem_Vs_of_mem_Rl hγ hj
+  obtain ⟨h3, h4, -⟩ := nl_spec hγ.isOrd
+  have h5 : Vs γ ⊆ Vs (nl γ) := Vs_mono_mem h3.1 h4
+  have h6 : ∀ i, env S (jn r x) γ ![l, d] i ∈ Vs (nl γ) := by
+    have h7 := Vs_mem_Vs h3 h4
+    refine Fin.cases (h5 _ hj') (Fin.cases h7 (Fin.cases (isTrans_mem_Vs h3 (fun x hx => (mem_inter.1 hx).2) h7) (Fin.cases (h5 _ (ord_mem_Vs hγ.isLim hγ.2.1))
+      (Fin.cases (h5 _ (Vs_mem_Vs hγ.isLim hγ.2.1)) (Fin.cases (h5 _ hl) (Fin.cases (h5 _ hd) fun i => i.elim0))))))
+  have h7 : ∀ c : Fin 7 → V, (∀ i, c i ∈ Vs (nl γ)) → (RIn (Vs (nl γ)) φ c ↔ φ.Realize Empty.elim c) := fun c hc =>
+    (rIn_iff φ fun i => ⟨c i, hc i⟩).trans ((setEmb (SetModel.isTrans_Vs h3.1)).realize_delta0 hφ _).symm
+  rw [h _ γ hγ (by simp [Fin.forall_fin_succ, *]), Wt, tg_mk hm hj, odd_mk hm hj, h2, sq_mem_Sat φ h6, h7 _ h6]
+  rw [and_iff_right hγ, and_iff_right (mk_mem hm hj), and_iff_right hl, and_iff_right hd]
+  refine Iff.trans ?_ (h1 ⟨V⟩ _)
+  change P ⟨V⟩ (env S r γ ![x, l, d]) ↔ ∃ a, a ∈ Vs γ ∧ TgW 5 (Vs γ) (S ∩ Vs γ) (jn r x) a ∧ ∃ b, b ∈ Vs γ ∧ TgW 6 (Vs γ) (S ∩ Vs γ) (jn r x) b ∧
+    P ⟨V⟩ (env S a γ ![b, l, d])
+  constructor
+  · exact fun h8 => ⟨r, hr', (tgW_iff hγ 5 hj' hr').2 ((hS.evn_iff hj).2 (evn_jn hr hx).symm), x, hx', (tgW_iff hγ 6 hj' hx').2 ((hS.odd_iff hj).2 (odd_jn hr hx).symm), h8⟩
+  · rintro ⟨a, ha, h8, b, hb, h9, h10⟩
+    obtain rfl := ((hS.evn_iff hj).1 ((tgW_iff hγ 5 hj' ha).1 h8)).trans (evn_jn hr hx)
+    obtain rfl := ((hS.odd_iff hj).1 ((tgW_iff hγ 6 hj' hb).1 h9)).trans (odd_jn hr hx)
+    exact h10
+
+/-- **The relation `Tr` is universal** for the relations of a real and two elements of `V_Θ` with a witness. -/
+theorem Sg.exists_code (D : Dat Θ S) {N R : V → V → V → Prop} (h : Sg Θ S (fun c : Fin 3 → V => N (c 0) (c 1) (c 2)) fun c => R (c 0) (c 1) (c 2)) :
+    ∃ m, m ∈ (omega : V) ∧ ∃ r, r ∈ Rl V ∧ ∀ x, x ∈ Rl V → ∀ l d, l ∈ Vs Θ → d ∈ Vs Θ → N x l d → (R x l d ↔ Tr Θ S (mk m (jn r x)) l d) := by
+  obtain ⟨G, hG, h⟩ := h
+  obtain ⟨m, hm, r, hr, h1⟩ := hG.exists_code D.str
+  refine ⟨m, hm, r, hr, fun x hx l d hl hd hN => (h ![x, l, d] (by simp [Tpl, Fin.forall_fin_succ, Fn.mem_of_real D hx, hl, hd]) hN).trans ?_⟩
+  constructor
+  · rintro ⟨γ, hγ, h2, h3⟩
+    exact ⟨γ, (mem_Stg.1 hγ).1, (h1 x hx γ l d (mem_Stg.1 hγ).2 (h2 1) (h2 2)).1 h3⟩
+  · rintro ⟨γ, hγ, h3⟩
+    have h4 := h3.1; have h5 := h3.2.2.1; have h6 := h3.2.2.2.1
+    exact ⟨γ, mem_Stg.2 ⟨hγ, h4⟩, by simp [Fin.forall_fin_succ, mem_Vs_of_mem_Rl h4 hx, h5, h6], (h1 x hx γ l d h4 h5 h6).2 h3⟩
+
+/-- The code of an existential statement, where a level that satisfies the statement contains an element with the property. -/
+theorem Sg.exists_code_ex (D : Dat Θ S) {N R : V → V → V → V → Prop} (h : Sg Θ S (fun c : Fin 4 → V => N (c 0) (c 1) (c 2) (c 3)) fun c => R (c 0) (c 1) (c 2) (c 3)) :
+    ∃ m, m ∈ (omega : V) ∧ ∃ r, r ∈ Rl V ∧ ∀ x, x ∈ Rl V → ∀ l d, l ∈ Vs Θ → d ∈ Vs Θ → (∀ y, y ∈ Vs Θ → N x l d y) →
+      ((∃ y, y ∈ Vs Θ ∧ R x l d y) ↔ Tr Θ S (mk m (jn r x)) l d) ∧ ∀ γ, γ ∈ Θ → Wt S γ (mk m (jn r x)) l d → ∃ y, y ∈ Vs γ ∧ R x l d y := by
+  obtain ⟨G, hG, h1, -, -, h⟩ := h.exists_rep D.card
+  obtain ⟨m, hm, r, hr, h2⟩ := (Lf.ex (G := fun (c : Fin 3 → V) γ y => G (Fin.snoc c y) γ) (hG.congr fun c γ _ _ => by rw [Fin.snoc_init_self])).exists_code D.str
+  refine ⟨m, hm, r, hr, fun x hx l d hl hd hN => ?_⟩
+  have h3 : ∀ y, y ∈ Vs Θ → (R x l d y ↔ ∃ γ, γ ∈ Stg Θ ∧ G (Fin.snoc ![x, l, d] y) γ) := fun y hy =>
+    h (Fin.snoc ![x, l, d] y) (Tpl.snoc (by simp [Tpl, Fin.forall_fin_succ, Fn.mem_of_real D hx, hl, hd]) hy) (hN y hy)
+  have h4 : ∀ γ, γ ∈ Θ → Wt S γ (mk m (jn r x)) l d → ∃ y, y ∈ Vs γ ∧ R x l d y := fun γ hγ h4 => by
+    obtain ⟨y, hy, h5⟩ := (h2 x hx γ l d h4.1 h4.2.2.1 h4.2.2.2.1).2 h4
+    exact ⟨y, hy, (h3 y (Vs_mono_mem D.card.isOrd hγ _ hy)).2 ⟨γ, mem_Stg.2 ⟨hγ, h4.1⟩, h5⟩⟩
+  refine ⟨⟨?_, fun ⟨γ, hγ, h5⟩ => let ⟨y, hy, h6⟩ := h4 γ hγ h5; ⟨y, Vs_mono_mem D.card.isOrd hγ _ hy, h6⟩⟩, h4⟩
+  rintro ⟨y, hy, h5⟩
+  obtain ⟨γ, hγ, h6⟩ := (h3 y hy).1 h5
+  have h7 := h1 _ _ h6
+  exact ⟨γ, (mem_Stg.1 hγ).1, (h2 x hx γ l d (mem_Stg.1 hγ).2 (h7 1) (h7 2)).1 ⟨y, h7 3, h6⟩⟩
+
+end Base
+
+/-! ### The tactic -/
+
+/-- Proves that a component of the context, or a simple consequence, holds. -/
+macro "dl_side" : tactic => `(tactic| (intro _ _ h; repeat' (with_reducible first
+    | refine And.intro ?_ ?_
+    | refine evn_mem ?_
+    | refine odd_mem ?_
+    | refine row_mem ?_ ?_
+    | refine cf_mem ?_ ?_
+    | refine jn_mem ?_ ?_
+    | refine mk_mem ?_ ?_
+    | refine cstR_mem ?_
+    | refine tg_mem ?_
+    | fail "no rule")) <;> first
+  | assumption
+  | trivial
+  | exact num_mem_omega _
+  | exact empty_mem_omega
+  | exact fun _ h => h
+  | exact h
+  | exact h.1
+  | exact h.2
+  | exact h.1.1
+  | exact h.1.2
+  | exact h.2.1
+  | exact h.2.2
+  | exact h.1.1.1
+  | exact h.1.1.2
+  | exact h.1.2.1
+  | exact h.1.2.2
+  | exact h.2.2.1
+  | exact h.2.2.2
+  | exact h.1.1.1.1
+  | exact h.1.1.1.2
+  | exact h.1.1.2.1
+  | exact h.1.1.2.2
+  | exact h.1.1.1.1.1
+  | exact h.1.1.1.1.2
+  | exact h.1.1.1.2.1
+  | exact h.1.1.1.2.2
+  | exact h.1.1.1.1.1.1
+  | exact h.1.1.1.1.1.2
+  | exact h.1.1.1.1.2.1
+  | exact h.1.1.1.1.2.2
+  | fail "no component")
+
+/-- One step of `prove_dl`. -/
+macro "dl_step" : tactic => `(tactic| first
+  | with_reducible exact Fn.var (by assumption) _
+  | with_reducible exact Fn.var₁ (by assumption) _
+  | with_reducible exact Fn.var₂ (by assumption) _
+  | with_reducible exact Fn.var₃ (by assumption) _
+  | with_reducible exact Fn.var₄ (by assumption) _
+  | with_reducible exact Fn.var₅ (by assumption) _
+  | with_reducible exact Fn.real (by assumption) (by assumption)
+  | with_reducible exact Fn.omega (by assumption)
+  | with_reducible exact Fn.empty (by assumption)
+  | with_reducible exact Fn.reals (by assumption)
+  | with_reducible exact Fn.base (by assumption)
+  | with_reducible exact Fn.num (by assumption) _
+  | with_reducible refine Dl.ball (by assumption) ?_ ?_ ?_
+  | with_reducible refine Dl.bex (by assumption) ?_ ?_ ?_
+  | with_reducible refine Dl.and (by assumption) ?_ ?_
+  | with_reducible refine Dl.or (by assumption) ?_ ?_
+  | with_reducible refine Dl.iff (by assumption) ?_ ?_
+  | with_reducible refine Dl.imp (by assumption) ?_ ?_
+  | with_reducible refine Dl.not ?_
+  | with_reducible refine Dl.wt (by assumption) ?_ ?_ ?_ ?_
+  | with_reducible refine Dl.isStg (by assumption) ?_
+  | with_reducible refine Dl.isOrd (by assumption) ?_
+  | with_reducible refine Dl.isFn (by assumption) ?_ ?_
+  | with_reducible refine Dl.uc (by assumption) ?_ ?_ ?_ ?_ ?_
+  | with_reducible refine Dl.tag (by assumption) _ ?_
+  | with_reducible refine Dl.subset (by assumption) ?_ ?_
+  | with_reducible refine Dl.eq (by assumption) ?_ ?_
+  | with_reducible refine Dl.mem (by assumption) ?_ ?_
+  | with_reducible refine Fn.opair (by assumption) ?_ ?_
+  | with_reducible refine Fn.succ (by assumption) ?_
+  | with_reducible refine Fn.app (by assumption) ?_ ?_
+  | with_reducible refine Fn.evn (by assumption) ?_ ?_
+  | with_reducible refine Fn.odd (by assumption) ?_ ?_
+  | with_reducible refine Fn.cstR (by assumption) ?_ ?_
+  | with_reducible refine Fn.mk (by assumption) ?_ ?_ ?_
+  | with_reducible refine Fn.jn (by assumption) ?_ ?_ ?_
+  | with_reducible refine Fn.row (by assumption) ?_ ?_ ?_
+  | with_reducible refine Fn.cf (by assumption) ?_ ?_ ?_
+  | with_reducible refine Fn.pv (by assumption) ?_ ?_ ?_
+  | with_reducible exact fun _ _ _ => Dat.real (by assumption)
+  | with_reducible exact fun _ _ _ => SmallCard.omega_lt (Dat.card (by assumption))
+  | dl_side
+  | fail "no rule")
+
+/-- Proves goals `Dl Θ S M R` and `Fn Θ S M f` by recursion on the expression. Side goals about the class `M` that do not follow from the components of the context are left. -/
+macro "prove_dl" : tactic => `(tactic| repeat' dl_step)
+
+section Test
+
+variable [IsZFC V] {Θ S : V}
+
+example (D : Dat Θ S) (r : V) (hr : r ∈ Rl V) : Dl Θ S (fun c : Fin 2 → V => c 0 ∈ Rl V ∧ c 1 ∈ Θ) fun c =>
+    ∀ x, x ∈ Rl V → ∃ n, n ∈ (omega : V) ∧ (cf (row n x) (c 0) = r ∨ pv S (c 1) x ∈ c 1) := by
+  prove_dl
+
+end Test
 
 end SetModel
