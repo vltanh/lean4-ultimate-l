@@ -3,6 +3,9 @@ module
 public import UltimateL.Basic.Suslin.CodeClasses
 public import UltimateL.Basic.Suslin.ConeGame
 public import UltimateL.Basic.Suslin.LargerModel
+public import UltimateL.Basic.Suslin.LocalConditions
+public import UltimateL.Basic.Suslin.SecondPeriodicity
+public import UltimateL.Basic.Suslin.SuslinDescent
 
 /-!
 # Suslin representations from infinitary codes
@@ -12,7 +15,12 @@ Let `app S α`, for `α ∈ ρ`, be codes with the nodes `app R α` and the inde
 * `ixC`, `VlC`, `NrC`, `MmC`: the number of a node at a real `x`, and relations between numbers.
 * `QsC S L R I x w a i b`: the questions about a sequence `w` of pairs `⟨⟨αᵢ, ξᵢ⟩, uᵢ⟩`, where `uᵢ` is a number of a node of the code with the tag `αᵢ` at the real `x`.
 * `RlC a i y`: the real `y` is described by the list `a` of answers at the tag of the `i`-th term.
-* `IsCodeSys.tru_of_rlC`: if `w` contains the numbers of all nodes of a code, then the root of this code is true at each real that is described by the answers.
+* `IsCodeSys.tru_of_rlC`: if `w` contains the numbers of all nodes of a code, then the root of this code is true at each real that is described by the answers. `IsCodeSys.rlC_of_tru` is a converse for
+  the reals computed from `x`, if `w` contains the numbers of the atoms and of witnesses for the nodes that are not true.
+* `uuC κ c ρ L I`: the set of the moves, pairs of a tag and an ordinal of the ultrapower by the cone filter. `bbC κ c ρ S L R I`: the finite sequences of moves with a positive answer in the ultrapower;
+  `asR (bbC κ c ρ S L R I) p` lists the answers for the sequence `p` of moves (`app_asR_bbC`).
+* `IsCodeSys.not_wins_second`: in the game with these moves in which the first player has to produce a list of answers that describe only elements of the union `ddC ρ S R` of the sets with the given
+  codes, the second player has no winning strategy.
 * `EndEmb.SusOfCodes`: a set of reals of a submodel that is a union of sets with codes in the larger model is Suslin in the submodel, with a bound for the ordinal of the tree. This is a
   proposition; the theorems that use it take it as a hypothesis.
 
@@ -269,6 +277,202 @@ theorem IsCodeSys.rlC_of_tru (ha : ∀ k i b, k ∈ (omega : V) → i ∈ (omega
 
 
 end Real
+
+/-! ### The questions as a set of pairs of a real and a finite sequence -/
+
+section Questions
+
+variable {κ ρ S L R g I x y z w w' α u j a i b t U q : V}
+
+/-- The questions depend only on the terms with the numbers `i` and `b` and below. -/
+theorem qsC_congr (hi : app w i = app w' i) (hb : app w b = app w' b) (h : ∀ j, j ∈ b → app w j = app w' j) : QsC S L R I x w a i b ↔ QsC S L R I x w' a i b := by
+  have h1 : tgC w i = tgC w' i := by rw [tgC, tgC, hi]
+  have h2 : tgC w b = tgC w' b := by rw [tgC, tgC, hb]
+  have h3 : CnC S L I x w i b ↔ CnC S L I x w' i b := by
+    refine exists_congr fun G => exists_congr fun k => and_congr_right fun hG => and_congr_right fun hk => and_congr_right fun hbk => exists_congr fun z => and_congr_right fun _ =>
+      forall₂_congr fun j hj => ?_
+    have h4 := h j (hbk ▸ subset_encn hG hk j hj)
+    rw [tgC, tgC, tgC, tgC, h4, hi]
+  rw [QsC, QsC, h1, h2, hi, hb, h3]
+
+variable (hS : IsCodeSys κ ρ S L R g I)
+
+include hS
+
+section Congr
+
+variable (hx : x ∈ Rl V) (hy : y ∈ Rl V) (h : Dg x y) (h' : Dg y x)
+
+include hx hy h h'
+
+theorem IsCodeSys.ixC_congr (hα : α ∈ ρ) (hj : j ∈ app L α) : ixC I α x j = ixC I α y j := (hS α hα).2.2.inv x y j hx hy h h' hj
+
+theorem IsCodeSys.vlC_congr (hα : α ∈ ρ) : VlC S L I x α u z ↔ VlC S L I y α u z :=
+  exists_congr fun j => and_congr_right fun hj => by rw [hS.ixC_congr hx hy h h' hα hj]
+
+theorem IsCodeSys.nrC_congr (hα : α ∈ ρ) : NrC L I x α u ↔ NrC L I y α u :=
+  exists_congr fun j => and_congr_right fun hj => by rw [hS.ixC_congr hx hy h h' hα hj]
+
+theorem IsCodeSys.mmC_congr (hα : α ∈ ρ) {v : V} : MmC S L I x α u v ↔ MmC S L I y α u v := by
+  refine exists_congr fun j => exists_congr fun a => exists_congr fun b => and_congr (and_congr_right fun hj => ?_) (and_congr_right fun _ => and_congr (and_congr_right fun hb => ?_) ?_)
+  · rw [hS.ixC_congr hx hy h h' hα hj]
+  · rw [hS.ixC_congr hx hy h h' hα hb]
+  · rw [trN_congr h h', trN_congr h h']
+
+/-- Reals of the same degree give the same answers. -/
+theorem IsCodeSys.qsC_congr (hα : tgC w i ∈ ρ) (hb : b ∈ (omega : V)) : QsC S L R I x w a i b ↔ QsC S L R I y w a i b := by
+  obtain ⟨hC, hR, -⟩ := hS _ hα
+  have h1 : CnC S L I x w i b ↔ CnC S L I y w i b := by
+    unfold CnC
+    rw [sgR_congr h h']
+    refine exists_congr fun G => exists_congr fun k => and_congr_right fun hG => and_congr_right fun hk => and_congr_right fun hbk => exists_congr fun z => and_congr_right fun _ =>
+      forall₂_congr fun j hj => forall_congr' fun hji => ?_
+    rw [hS.vlC_congr hx hy h h' (hji ▸ hα)]
+  rw [QsC, QsC, h1, hS.ixC_congr hx hy h h' hα hR, hS.ixC_congr hx hy h h' hα (hC.omega_subset _ hb), hS.nrC_congr hx hy h h' hα, hS.mmC_congr hx hy h h' hα]
+
+end Congr
+
+end Questions
+
+/-- The set of the pairs of a real `x` and a finite sequence `q` such that the question with the number `dom q` about `q` has a positive answer at `x`. -/
+noncomputable def tqC (κ U S L R I : V) : V := sep (prod (Rl V) (FinSeq (prod U κ))) fun z => ∃ a i b, a ∈ (omega : V) ∧ i ∈ (omega : V) ∧ b ∈ (omega : V) ∧ dom (psnd z) = pr a (pr i b) ∧
+  QsC S L R I (pfst z) (psnd z) a i b
+
+@[defn] protected theorem DT.tqC {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DT fun c => tqC (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.tqC; prove_def
+
+/-- The numbers of the nodes of the code with the index `α` at the real `x`, as a function of the pair `⟨x, α⟩`. -/
+noncomputable def dmC (ρ L I : V) : V := lam (prod (Rl V) ρ) fun p => repl (app L (psnd p)) fun j => ixC I (psnd p) (pfst p) j
+
+@[defn] protected theorem DT.dmC {f₁ f₂ f₃ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) : DT fun c => dmC (f₁ c) (f₂ c) (f₃ c) := by unfold SetModel.dmC; prove_def
+
+section System
+
+variable {κ c ρ S L R g I x y z w α u j a i b t U q : V}
+
+theorem mem_dmC (hx : x ∈ Rl V) (hα : α ∈ ρ) : u ∈ app (dmC ρ L I) (opair x α) ↔ ∃ j, j ∈ app L α ∧ u = ixC I α x j := by
+  rw [dmC, app_lam (opair_mem_prod.2 ⟨hx, hα⟩), mem_repl, pfst_opair, psnd_opair]
+
+theorem mem_tqC (hx : x ∈ Rl V) (hw : IsFunc w omega (prod U κ)) (ha : a ∈ (omega : V)) (hi : i ∈ (omega : V)) (hb : b ∈ (omega : V)) :
+    opair x (rst w (pr a (pr i b))) ∈ tqC κ U S L R I ↔ QsC S L R I x w a i b := by
+  have h1 := pr_mem hi hb
+  have h2 := pr_mem ha h1
+  have h3 := hw.rst (mem_omega_subset h2)
+  have h4 := isOrd_of_mem_omega h2
+  have h5 := (mem_pr ha h1).2
+  have h6 := h4.trans (mem_pr hi hb).1 h5
+  have h7 := h4.trans (mem_pr hi hb).2 h5
+  have h8 : QsC S L R I x (rst w (pr a (pr i b))) a i b ↔ QsC S L R I x w a i b :=
+    SetModel.qsC_congr (hw.app_rst (mem_omega_subset h2) h6) (hw.app_rst (mem_omega_subset h2) h7) fun j hj => hw.app_rst (mem_omega_subset h2) (h4.trans hj h7)
+  rw [tqC, mem_sep, opair_mem_prod, pfst_opair, psnd_opair, h3.dom_eq, ← h8]
+  constructor
+  · rintro ⟨-, a', i', b', ha', hi', hb', h9, h10⟩
+    obtain ⟨rfl, h11⟩ := pr_inj ha h1 ha' (pr_mem hi' hb') h9
+    obtain ⟨rfl, rfl⟩ := pr_inj hi hb hi' hb' h11
+    exact h10
+  · exact fun h9 => ⟨⟨hx, mem_FinSeq.2 ⟨_, h2, h3⟩⟩, a, i, b, ha, hi, hb, rfl, h9⟩
+
+variable (hS : IsCodeSys κ ρ S L R g I)
+
+include hS
+
+/-- Positive answers depend only on the degree of the real. -/
+theorem IsCodeSys.tqC_congr (hU : ∀ p, p ∈ U → pfst p ∈ ρ) (x y q : V) (hx : x ∈ Rl V) (hy : y ∈ Rl V) (h : Dg x y) (h' : Dg y x) (h1 : opair x q ∈ tqC κ U S L R I) : opair y q ∈ tqC κ U S L R I := by
+  rw [tqC, mem_sep, opair_mem_prod, pfst_opair, psnd_opair] at h1 ⊢
+  obtain ⟨⟨-, hq⟩, a, i, b, ha, hi, hb, h2, h3⟩ := h1
+  obtain ⟨hd, hqf⟩ := mem_FinSeq_dom hq
+  have h4 : i ∈ dom q := h2 ▸ (isOrd_of_mem_omega (pr_mem ha (pr_mem hi hb))).trans (mem_pr hi hb).1 (mem_pr ha (pr_mem hi hb)).2
+  have h5 : tgC q i ∈ ρ := by
+    obtain ⟨p, u, hp, -, h5⟩ := mem_prod.1 (hqf.app_mem h4)
+    rw [tgC, h5, pfst_opair]; exact hU p hp
+  exact ⟨⟨hy, hq⟩, a, i, b, ha, hi, hb, h2, (hS.qsC_congr hx hy h h' h5 hb).1 h3⟩
+
+/-- **The system of the game** for a nonempty set of codes. -/
+theorem IsCodeSys.isConeSys (h : AD V) (hκ : IsOmega1 κ) (hc : IsUltRk κ c) (h0 : ∃ α, α ∈ ρ) :
+    IsConeSys κ c ρ (mvU κ c ρ (dmC ρ L I)) (dmC ρ L I) (mtP κ c (mvU κ c ρ (dmC ρ L I)) (tqC κ (mvU κ c ρ (dmC ρ L I)) S L R I)) := by
+  have h1 : ∀ x α, x ∈ Rl V → α ∈ ρ → app (dmC ρ L I) (opair x α) ⊆ app (app g α) x ∧ app (app g α) x ∈ κ := fun x α hx hα => by
+    have hI := (hS α hα).2.2
+    refine ⟨fun u hu => ?_, (mem_Fnd.1 hI.bd).1.app_mem hx⟩
+    obtain ⟨j, hj, rfl⟩ := (mem_dmC hx hα).1 hu
+    exact hI.val x j hx hj
+  have h2 := hS.tqC_congr (U := mvU κ c ρ (dmC ρ L I)) fun p hp => by
+    obtain ⟨α, f, ⟨hα, -, -⟩, rfl⟩ := (mem_mvU hc).1 hp
+    rwa [pfst_opair]
+  exact
+    { ord := hκ.1
+      rkf := hc
+      tag := h0
+      mem_U := fun p => mem_mvU hc
+      sub := fun x α hx hα u hu => hκ.1.trans ((h1 x α hx hα).1 u hu) (h1 x α hx hα).2
+      ctb := fun x α hx hα => (leC_of_subset (h1 x α hx hα).1).trans ((hκ.2 _).1 (h1 x α hx hα).2).2
+      ne := fun x α hx hα => ⟨_, (mem_dmC hx hα).2 ⟨∅, (hS α hα).1.omega_subset _ empty_mem_omega, rfl⟩⟩
+      invD := fun x y α hx hy h3 h4 hα => SetModel.ext fun u => by
+        rw [mem_dmC hx hα, mem_dmC hy hα]
+        exact exists_congr fun j => and_congr_right fun hj => by rw [hS.ixC_congr hx hy h3 h4 hα hj]
+      invM := mtP_congr h2
+      rep := fun s hs h3 => h.cn_mtP hκ.1 hc h2 hs h3 }
+
+end System
+
+/-! ### The game -/
+
+/-- The set of the moves: the pairs of a tag `α ∈ ρ` and an ordinal that is represented by a function whose values are numbers of nodes of the code with the index `α` on a cone. -/
+noncomputable def uuC (κ c ρ L I : V) : V := mvU κ c ρ (dmC ρ L I)
+
+@[defn] protected theorem DT.uuC {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) : DT fun c => uuC (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by
+  unfold SetModel.uuC; prove_def
+
+/-- The set of the finite sequences of moves for which the question with the number of its length has a positive answer in the ultrapower. -/
+noncomputable def bbC (κ c ρ S L R I : V) : V := asP κ c (uuC κ c ρ L I) (tqC κ (uuC κ c ρ L I) S L R I)
+
+@[defn] protected theorem DT.bbC {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) (h₇ : DT f₇) :
+    DT fun c => bbC (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.bbC; prove_def
+
+/-- The set of the pairs of a real `x` and a finite sequence at which the question has the same answer at `x` and in the ultrapower. -/
+noncomputable def mmC (κ c ρ S L R I : V) : V := mtP κ c (uuC κ c ρ L I) (tqC κ (uuC κ c ρ L I) S L R I)
+
+@[defn] protected theorem DT.mmC {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) (h₇ : DT f₇) :
+    DT fun c => mmC (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.mmC; prove_def
+
+/-- The union of the sets with the codes `app S α` and the nodes `app R α`. -/
+noncomputable def ddC (ρ S R : V) : V := bigU ρ fun α => cdA (app S α) (app R α)
+
+@[defn] protected theorem DT.ddC {f₁ f₂ f₃ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) : DT fun c => ddC (f₁ c) (f₂ c) (f₃ c) := by unfold SetModel.ddC; prove_def
+
+/-- The set of the lists of answers that describe, at each term, only elements of `E`. -/
+noncomputable def wwC (E : V) : V := sep (Rl V) fun a => ∀ i, i ∈ (omega : V) → ∀ y, y ∈ Rl V → RlC a i y → y ∈ E
+
+@[defn] protected theorem DT.wwC {f : (Fin n → V) → V} (hf : DT f) : DT fun c => wwC (f c) := by unfold SetModel.wwC; prove_def
+
+section Game
+
+variable {κ c ρ S L R g I x y z w α u j a i b t U q : V}
+
+theorem mem_ddC : y ∈ ddC ρ S R ↔ ∃ α, α ∈ ρ ∧ y ∈ Rl V ∧ Tru (app S α) y (app R α) := by
+  rw [ddC, mem_bigU]; exact exists_congr fun α => and_congr_right fun _ => mem_cdA
+
+/-- **The answers in a run.** If the initial segments of `w` have the same answers at `x` and in the ultrapower, then the list of answers for the moves of `w` is the list of the answers at `x`. -/
+theorem app_asR_bbC (hx : x ∈ Rl V) (hw : IsFunc w omega (prod (uuC κ c ρ L I) κ)) (hM : ∀ k, k ∈ (omega : V) → opair x (rst w k) ∈ mmC κ c ρ S L R I) (k i b : V) (hk : k ∈ (omega : V))
+    (hi : i ∈ (omega : V)) (hb : b ∈ (omega : V)) : app (asR (bbC κ c ρ S L R I) (fsq w)) (pr k (pr i b)) = succ ∅ ↔ QsC S L R I x w k i b := by
+  have h1 := pr_mem hk (pr_mem hi hb)
+  rw [bbC, app_asR_fsq hw h1 (hM _ h1), mem_tqC hx hw hk hi hb]
+
+/-- **The second player has no winning strategy** in the game in which the first player has to produce a list of answers that describe only elements of the union of the sets with the given codes. -/
+theorem IsCodeSys.not_wins_second (hS : IsCodeSys κ ρ S L R g I) (h : AD V) (hDC : DC V) (hκ : IsOmega1 κ) (hc : IsUltRk κ c) (h0 : ∃ α, α ∈ ρ) :
+    ¬ ∃ σ, Wins (uuC κ c ρ L I) σ (omega \ evs) (funcs omega (uuC κ c ρ L I) \
+      sep (funcs omega (uuC κ c ρ L I)) fun p => app (lam (funcs omega (uuC κ c ρ L I)) (asR (bbC κ c ρ S L R I))) p ∈ wwC (ddC ρ S R)) := by
+  obtain ⟨α₀, hα₀⟩ := h0
+  refine (hS.isConeSys h hκ hc ⟨α₀, hα₀⟩).not_wins_second hα₀ h hDC fun x w hx hw hM hex => ?_
+  have h1 : fsq w ∈ funcs omega (uuC κ c ρ L I) := mem_funcs.2 (isFunc_fsq hw)
+  rw [mem_sep, app_lam h1]
+  refine ⟨h1, (mem_sep).2 ⟨asR_mem _ _, fun i hi y hy h2 => ?_⟩⟩
+  have hα : tgC w i ∈ ρ := by
+    obtain ⟨p, u, hp, -, h3⟩ := mem_prod.1 (hw.app_mem hi)
+    obtain ⟨α, f, ⟨hα, -, -⟩, rfl⟩ := (mem_mvU hc).1 hp
+    rwa [tgC, h3, pfst_opair, pfst_opair]
+  exact mem_ddC.2 ⟨_, hα, hy, hS.tru_of_rlC hx (app_asR_bbC hx hw hM) hi hα (fun j hj => hex i _ hi ((mem_dmC hx hα).2 ⟨j, hj, rfl⟩)) h2⟩
+
+end Game
 
 end Defs
 
