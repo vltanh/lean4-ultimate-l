@@ -520,8 +520,13 @@ section Tactic
 
 /-! ### The tactic for properties of reals -/
 
-/-- Finds that `Γ` is a pointclass in the context. -/
-macro "ptcl" : tactic => `(tactic| first | assumption | exact IsSdPtCl.toIsPtCl (by assumption))
+/-- Finds in the context that `Γ` is a pointclass that is closed under complements. Other modules add rules. -/
+syntax "sdptcl" : tactic
+
+macro_rules | `(tactic| sdptcl) => `(tactic| assumption)
+
+/-- Finds in the context that `Γ` is a pointclass. -/
+macro "ptcl" : tactic => `(tactic| first | assumption | exact IsSdPtCl.toIsPtCl (by sdptcl))
 
 /-- The extensible list of rules of `prove_inp`. -/
 syntax "inp_step" : tactic
@@ -534,21 +539,21 @@ macro "prove_inp" : tactic =>
 macro_rules | `(tactic| inp_step) => `(tactic| apply_assumption -exfalso -symm)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.inT_comp (by ptcl) (by assumption) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.comp (by ptcl) (by assumption) ?_)
-macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.not (by assumption) ?_)
+macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.not (by sdptcl) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| (with_reducible refine IsPtCl.eqR (by ptcl) ?_ ?_) <;> prove_inp)
 macro_rules | `(tactic| inp_step) => `(tactic| (with_reducible refine IsPtCl.eqN (by ptcl) ?_ ?_) <;> prove_inp)
 macro_rules | `(tactic| inp_step) => `(tactic| (with_reducible refine IsPtCl.neN (by ptcl) ?_ ?_) <;> prove_inp)
 macro_rules | `(tactic| inp_step) => `(tactic| (with_reducible refine IsPtCl.memN (by ptcl) ?_ ?_) <;> prove_inp)
 macro_rules | `(tactic| inp_step) => `(tactic| (with_reducible refine IsPtCl.subsetN (by ptcl) ?_ ?_) <;> prove_inp)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.mem (by ptcl) (by assumption) ?_)
-macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.imp (by assumption) ?_ ?_)
-macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.iff (by assumption) ?_ ?_)
+macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.imp (by sdptcl) ?_ ?_)
+macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.iff (by sdptcl) ?_ ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.and (by ptcl) ?_ ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.or (by ptcl) ?_ ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.ex' (by ptcl) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.exN (by ptcl) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.all_of (by assumption) ?_)
-macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.all' (by assumption) ?_)
+macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsSdPtCl.all' (by sdptcl) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.allN (by ptcl) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible exact IsPtCl.const (by ptcl) _)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsPtCl.inR_evn (by ptcl) ?_)
@@ -714,8 +719,8 @@ theorem lt_rel (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => x v ∈ X ∧ (
   (hΓ.mem h.lt (hΓ.inR_jn hx hy)).congr fun v hv => by
     rw [pwL, mem_sep, and_iff_right (jn_mem (hx.mem hv) (hy.mem hv)), evn_jn (hx.mem hv) (hy.mem hv), odd_jn (hx.mem hv) (hy.mem hv)]
 
-/-- **The sets that the coding lemma gives, uniformly in the code**: the relation `p ∈ cdS X π e` between reals. -/
-theorem mem_cdS (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => p v ∈ cdS X π (e v) := by
+/-- **The universal set relative to the predicates of `π` at an element of `X`**, uniformly in all arguments. -/
+theorem mem_Uc {q : V → V} (hq : InR Γ q) (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => q v ∈ X ∧ p v ∈ Uc (fib X π (app π (q v))) (abv X π (app π (q v))) (e v) := by
   -- the predicates at `a`, where the condition `a ∈ X` is added
   let A : V → V := fun a => sep X fun b => a ∈ X ∧ app π b = app π a
   let C : V → V := fun a => sep (Rl V) fun b => a ∈ X ∧ (b ∉ X ∨ app π a ∈ app π b)
@@ -724,12 +729,24 @@ theorem mem_cdS (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => p v ∈ cdS X 
     rw [mem_sep]; exact ⟨fun ⟨h1, h2, h3⟩ => ⟨h2, h1, h3.symm⟩, fun ⟨h1, h2, h3⟩ => ⟨h2, h1, h3.symm⟩⟩
   have hC : InP Γ fun w => odd w ∈ C (evn w) := (h.lt_rel hΓ (x := evn) (y := odd) (by prove_inp) (by prove_inp)).congr fun w hw => by
     rw [mem_sep]; exact and_iff_right (odd_mem hw)
-  have h1 := hΓ.mem_Uc (a := fun v => evn (p v)) hA hC (fun _ _ b hb => h.sub hΓ b ((mem_sep).1 hb).1) (hΓ.inR_evn hp) he hp
-  refine (hΓ.and (P := fun v => evn (p v) ∈ X) (by prove_inp) h1).congr fun v hv => ?_
-  rw [SetModel.mem_cdS, and_iff_right (hp.mem hv)]
-  refine and_congr_right fun h2 => ?_
-  rw [show fib X π (app π (evn (p v))) = A (evn (p v)) from SetModel.ext fun b => by rw [mem_fib, mem_sep, and_iff_right h2],
-    show abv X π (app π (evn (p v))) = C (evn (p v)) from SetModel.ext fun b => by rw [mem_abv, mem_sep, and_iff_right h2]]
+  have h1 := hΓ.mem_Uc (a := q) hA hC (fun _ _ b hb => h.sub hΓ b ((mem_sep).1 hb).1) hq he hp
+  refine (hΓ.and (P := fun v => q v ∈ X) (by prove_inp) h1).congr fun v hv => and_congr_right fun h2 => ?_
+  rw [show fib X π (app π (q v)) = A (q v) from SetModel.ext fun b => by rw [mem_fib, mem_sep, and_iff_right h2],
+    show abv X π (app π (q v)) = C (q v) from SetModel.ext fun b => by rw [mem_abv, mem_sep, and_iff_right h2]]
+
+/-- **The sets that the coding lemma gives, uniformly in the code**: the relation `p ∈ cdS X π e` between reals. -/
+theorem mem_cdS (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => p v ∈ cdS X π (e v) :=
+  (h.mem_Uc hΓ (hΓ.inR_evn hp) hp he).congr fun v hv => by rw [SetModel.mem_cdS, and_iff_right (hp.mem hv)]
+
+/-- **The subsets of the length of the norm that the coding lemma gives, uniformly in the code.** -/
+theorem mem_cds (hp : InR Γ p) (he : InR Γ e) : InP Γ fun v => p v ∈ X ∧ app π (p v) ∈ cds l π (e v) := by
+  have h1 := h.mem_Uc hΓ (q := fun w => p (evn w)) (p := odd) (e := fun w => e (evn w)) (hΓ.inT_comp hp (by prove_inp)) (by prove_inp) (hΓ.inT_comp he (by prove_inp))
+  refine (hΓ.ex' (P := fun v q => p v ∈ X ∧ q ∈ Uc (fib X π (app π (p v))) (abv X π (app π (p v))) (e v)) h1).congr fun v hv => ?_
+  constructor
+  · rintro ⟨h2, h3⟩
+    obtain ⟨-, q, hq⟩ := (SetModel.mem_cds h.nm.2.1).1 h3
+    exact ⟨q, (SetModel.mem_Uc.1 hq).1, h2, hq⟩
+  · rintro ⟨q, -, h2, h3⟩; exact ⟨h2, (SetModel.mem_cds h.nm.2.1).2 ⟨h.nm.2.1.app_mem h2, q, h3⟩⟩
 
 /-- **The complexity of the coding lemma.** The set `cdS X π e` is in each pointclass that contains the prewellorder of `π`. -/
 theorem cdS_mem {e : V} (he : e ∈ Rl V) : cdS X π e ∈ Γ := (h.mem_cdS hΓ (p := fun v => v) (e := fun _ => e) (by prove_inp) (by prove_inp)).mem hΓ fun _ hp => (SetModel.mem_cdS.1 hp).1
