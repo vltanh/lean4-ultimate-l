@@ -285,4 +285,82 @@ theorem ScaleOn.unif (hdc : DCon (Rl V)) (h : ScaleOn C E) :
 
 end Scale
 
+/-! ### Neighborhoods in the space of reals -/
+
+section Open
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {P Q : V → Prop} {f g h v k : V}
+
+/-- `P` holds for all reals that agree with `v` up to some number. -/
+def Nbd (v : V) (P : V → Prop) : Prop := ∃ n, n ∈ (omega : V) ∧ ∀ w, w ∈ Rl V → rst w n = rst v n → P w
+
+theorem Nbd.mono (h : Nbd v P) (h' : ∀ w, w ∈ Rl V → P w → Q w) : Nbd v Q := let ⟨n, hn, h⟩ := h; ⟨n, hn, fun w hw hwv => h' w hw (h w hw hwv)⟩
+
+theorem Nbd.and (h : Nbd v P) (h' : Nbd v Q) : Nbd v fun w => P w ∧ Q w := by
+  obtain ⟨n, hn, h⟩ := h
+  obtain ⟨m, hm, h'⟩ := h'
+  obtain ⟨N, hN, h1, h2⟩ := exists_omega_max hn hm
+  exact ⟨N, hN, fun w hw hwv => ⟨h w hw (rst_eq_of_subset h1 hwv), h' w hw (rst_eq_of_subset ((isOrd_of_mem_omega hN).1 m h2) hwv)⟩⟩
+
+theorem IsCts.nbd (hf : IsCts f) (hv : v ∈ Rl V) (hk : k ∈ (omega : V)) : Nbd v fun w => app (app f w) k = app (app f v) k := hf.exists_digits hv hk
+
+theorem isOpenR_sep (h : ∀ v, v ∈ Rl V → P v → Nbd v P) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : IsOpenR (sep (Rl V) P) :=
+  ⟨fun v hv => ((mem_sep hP).1 hv).1, fun v hv => by
+    obtain ⟨n, hn, h1⟩ := h v ((mem_sep hP).1 hv).1 ((mem_sep hP).1 hv).2
+    exact ⟨n, hn, fun w hw hwv => (mem_sep hP).2 ⟨hw, h1 w hw hwv⟩⟩⟩
+
+/-- The set of the reals at which two continuous functions differ is open. -/
+theorem isOpenR_ne (hf : IsCts f) (hg : IsCts g) : IsOpenR (sep (Rl V) fun v => app f v ≠ app g v) := isOpenR_sep fun v hv h => by
+  obtain ⟨k, hk, h1⟩ : ∃ k, k ∈ (omega : V) ∧ app (app f v) k ≠ app (app g v) k := by
+    by_contra hcon
+    exact h (Rl_ext (hf.1.app_mem hv) (hg.1.app_mem hv) fun k hk => by_contra fun h1 => hcon ⟨k, hk, h1⟩)
+  exact ((hf.nbd hv hk).and (hg.nbd hv hk)).mono fun w _ h2 h3 => h1 (by rw [← h2.1, h3, h2.2])
+
+/-- The section of a continuous function whose number is given by a continuous function is continuous. -/
+theorem isCts_sc (hf : IsCts f) (hg : IsCts g) : IsCts (lam (Rl V) fun v => sc (app f v) (app (app g v) ∅)) :=
+  isCts_of_digits (fun v hv => sc_mem (hf.1.app_mem hv) (tg_mem (hg.1.app_mem hv))) fun v hv k hk => by
+    have h1 : app (app g v) ∅ ∈ (omega : V) := tg_mem (hg.1.app_mem hv)
+    refine ((hg.nbd hv empty_mem_omega).and (((isCts_row h1).comp hf).nbd hv hk)).mono fun w hw h2 => ?_
+    rw [h2.1]
+    have h3 := h2.2
+    rwa [app_lam hw, app_lam hv, app_lam (hf.1.app_mem hw), app_lam (hf.1.app_mem hv)] at h3
+
+/-- The empty set is open. -/
+theorem isOpenR_empty : IsOpenR (∅ : V) := ⟨fun _ h => (notMem_empty _ h).elim, fun _ h => (notMem_empty _ h).elim⟩
+
+/-! ### Classes of sets of reals that are closed under real formulas -/
+
+/-- A class of sets of reals that contains the open sets and is closed under complements, intersections, continuous preimages and existential quantifiers over the reals. -/
+structure IsRealClass (𝒞 : V → Prop) : Prop where
+  opn : ∀ O, IsOpenR O → 𝒞 O
+  compl : ∀ E, 𝒞 E → 𝒞 (Rl V \ E)
+  inter : ∀ E F, 𝒞 E → 𝒞 F → 𝒞 (E ∩ F)
+  pre : ∀ E f, 𝒞 E → IsCts f → 𝒞 (pre (Rl V) f E)
+  ex : ∀ E, 𝒞 E → 𝒞 (sep (Rl V) fun y => ∃ z, z ∈ Rl V ∧ jn y z ∈ E)
+
+namespace IsRealClass
+
+variable {𝒞 : V → Prop} {C E : V} (h𝒞 : IsRealClass 𝒞)
+include h𝒞
+
+theorem not (h : 𝒞 (sep (Rl V) P)) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) : 𝒞 (sep (Rl V) fun v => ¬ P v) := by
+  rw [show sep (Rl V) (fun v => ¬ P v) = Rl V \ sep (Rl V) P from SetModel.ext fun v => by
+    rw [mem_sep hP.not, mem_sdiff, mem_sep hP]; tauto]
+  exact h𝒞.compl _ h
+
+theorem and (h : 𝒞 (sep (Rl V) P)) (h' : 𝒞 (sep (Rl V) Q)) (hP : DP fun c : Fin 1 → V => P (c 0) := by prove_def) (hQ : DP fun c : Fin 1 → V => Q (c 0) := by prove_def) :
+    𝒞 (sep (Rl V) fun v => P v ∧ Q v) := by
+  rw [show sep (Rl V) (fun v => P v ∧ Q v) = sep (Rl V) P ∩ sep (Rl V) Q from SetModel.ext fun v => by
+    rw [mem_sep (hP.and hQ), mem_inter, mem_sep hP, mem_sep hQ]; tauto]
+  exact h𝒞.inter _ _ h h'
+
+/-- The set of the reals at which two continuous functions agree is in the class. -/
+theorem eq (hf : IsCts f) (hg : IsCts g) : 𝒞 (sep (Rl V) fun v => app f v = app g v) := by
+  have h := h𝒞.not (h𝒞.opn _ (isOpenR_ne hf hg))
+  simpa only [ne_eq, not_not] using h
+
+end IsRealClass
+
+end Open
+
 end SetModel
