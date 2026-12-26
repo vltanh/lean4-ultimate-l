@@ -364,4 +364,95 @@ theorem AD.exists_isCodeFn (h : AD V) (hDC : DC V) (hT : IsGT e κ T Ξ) (hE : C
 
 end Captured
 
+/-! ### Maps of trees -/
+
+theorem proj_subset_of_map {V : Type u} [L.Structure V] [IsZF V] {T Y S Z F : V} (hF : IsFunc F Y Z) (h : ∀ s t, opair s t ∈ T → opair s (cmp F t) ∈ S) :
+    proj T Y ⊆ proj S Z := fun x hx => by
+  obtain ⟨hx, b, hb, h1⟩ := mem_proj.1 hx
+  refine mem_proj.2 ⟨hx, cmp F b, isFunc_cmp_of hb hF, fun k hk => ?_⟩
+  have hk' := mem_omega_subset hk
+  have h2 : cmp F (rst b k) = rst (cmp F b) k := (isFunc_cmp_of (hb.rst hk') hF).ext ((isFunc_cmp_of hb hF).rst hk') fun i hi => by
+    rw [(isFunc_cmp_of hb hF).app_rst hk' hi, app_cmp_of_isFunc (hb.rst hk') hi, app_cmp_of_isFunc hb (hk' i hi), hb.app_rst hk' hi]
+  rw [← h2]; exact h _ _ (h1 k hk)
+
+section MapTrees
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+theorem EndEmb.map_tree {F T S : W} (h : ∀ s t, opair s t ∈ T → opair s (cmp F t) ∈ S) : ∀ s t, opair s t ∈ e T → opair s (cmp (e F) t) ∈ e S := fun s t hst => by
+  obtain ⟨w, hw, h1⟩ := e.mem_map.1 hst
+  obtain ⟨s, t, rfl, rfl, rfl⟩ := e.opair_eq h1.symm
+  rw [← e.map_cmp, ← e.map_opair, e.mem_iff]; exact h s t hw
+
+theorem EndEmb.map_famR (𝔹 : W) : e (famR 𝔹) = famR (e 𝔹) := by
+  refine e.eq_of fun z => ?_
+  rw [famR, mem_sep]
+  constructor
+  · rintro ⟨hz, h⟩
+    obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 hz
+    obtain ⟨a, ha', rfl⟩ := e.mem_map.1 ha
+    obtain ⟨b, hb', rfl⟩ := e.mem_map.1 hb
+    rw [pfst_opair, psnd_opair, e.subset_iff] at h
+    exact ⟨opair a b, (le_famR.2 ⟨ha', hb', h⟩).2.2, (e.map_opair a b).symm⟩
+  · rintro ⟨w, hw, rfl⟩
+    obtain ⟨a, b, ha, hb, rfl⟩ := mem_prod.1 ((mem_sep).1 hw).1
+    obtain ⟨-, -, h⟩ := le_famR.1 ⟨ha, hb, hw⟩
+    rw [e.map_opair, pfst_opair, psnd_opair]
+    exact ⟨opair_mem_prod.2 ⟨e.mem_iff.2 ha, e.mem_iff.2 hb⟩, e.subset_iff.2 h⟩
+
+theorem EndEmb.map_xgen (g : W) : e (xgen g) = xgen (e g) := by
+  rw [xgen, e.map_lam (F' := fun k => sUnion (sep omega fun m => ∃ b, b ∈ e g ∧ ∀ x, x ∈ b → app x k = m)) fun k _ => ?_, e.map_omega]
+  · rfl
+  · have h : e (sep omega fun m => ∃ b, b ∈ g ∧ ∀ x, x ∈ b → app x k = m) = sep (e omega) fun m => ∃ b, b ∈ e g ∧ ∀ x, x ∈ b → app x (e k) = m :=
+      e.map_sep fun m _ => by
+        rw [e.exists_mem]
+        exact exists_congr fun b => and_congr_right fun _ => by
+          rw [e.forall_mem]; exact forall₂_congr fun x _ => by rw [← e.map_app, e.eq_iff]
+    rw [e.map_sUnion, h, e.map_omega]
+
+end MapTrees
+
+/-- A generic filter for a forcing notion that comes from two smaller models gives generic filters over both of them. -/
+theorem Generic.exists_pull {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {ℙ : ForcingNotion W} {ℙ' : ForcingNotion U}
+    (h : ℙ' = e.mapF ℙ) (K : Generic ℙ') : ∃ G : Generic ℙ, (∀ p, p ∈ G ↔ e p ∈ K) ∧ ∃ E : EndEmb G.Ext K.Ext, ∀ x, E (G.chkEmb x) = K.chkEmb (e x) := by
+  subst h
+  exact ⟨K.pull e, fun _ => Iff.rfl, K.exists_pullEmb e⟩
+
+/-! ### The set of the reals with a code -/
+
+section CodeSet
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {a S Y β y : V}
+
+theorem UP.exists_code : UP.{u} fun A (c : Fin 6 → A) => ∃ m : A, m ∈ (omega : A) ∧ Acc (c 0) (c 1) (c 2) (xgen (c 3)) (c 4) m ∅ ∧ tvD (xgen (c 3)) m = c 5 := by prove_up
+
+/-- A formula that says that `y` is computed from the generic real with a number at which the accepted real has the digit `0`. -/
+noncomputable def codF : L.BoundedFormula Empty 6 := UP.exists_code.{u}.choose
+
+/-- The condition `q` forces that `y` is computed from the generic real with a number at which the real accepted by `S` has the digit `0`. -/
+def CodAt (a S Y β P R q y : V) : Prop := Forces P R codF.{u} q ![chk a, chk S, chk Y, genN P, chk β, chk y]
+
+@[defn] protected theorem DP.codAt {f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) (h₈ : DT f₈) : DP fun c => CodAt (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) (f₈ c) := by
+  refine (DP.forces codF.{u} (v := ![fun c => chk (f₁ c), fun c => chk (f₂ c), fun c => chk (f₃ c), fun c => genN (f₅ c), fun c => chk (f₄ c), fun c => chk (f₈ c)])
+    h₅ h₆ h₇ ?_).congr fun c => iff_of_eq (congrArg (Forces _ _ codF.{u} (f₇ c)) ?_)
+  · intro i; fin_cases i
+    · exact h₁.chk
+    · exact h₂.chk
+    · exact h₃.chk
+    · exact h₅.genN
+    · exact h₄.chk
+    · exact h₈.chk
+  · ext i; fin_cases i <;> rfl
+
+theorem exists_code_iff {ℙ : ForcingNotion V} (G : Generic ℙ) :
+    (∃ m, m ∈ (omega : G.Ext) ∧ Acc (G.chkEmb a) (G.chkEmb S) (G.chkEmb Y) (xgen G.gen) (G.chkEmb β) m ∅ ∧ tvD (xgen G.gen) m = G.chkEmb y) ↔
+      ∃ p, p ∈ G ∧ CodAt a S Y β ℙ.P ℙ.R p y := by
+  have h1 := G.realize_iff codF.{u} ![chk a, chk S, chk Y, genN ℙ.P, chk β, chk y]
+  rw [show (fun j => G.val ((![chk a, chk S, chk Y, genN ℙ.P, chk β, chk y] : Fin 6 → V) j)) =
+      ![G.chkEmb a, G.chkEmb S, G.chkEmb Y, G.gen, G.chkEmb β, G.chkEmb y] from by funext j; fin_cases j <;> rfl] at h1
+  exact (UP.exists_code.{u}.choose_spec ⟨G.Ext⟩ ![G.chkEmb a, G.chkEmb S, G.chkEmb Y, G.gen, G.chkEmb β, G.chkEmb y]).trans h1
+
+end CodeSet
+
 end SetModel
