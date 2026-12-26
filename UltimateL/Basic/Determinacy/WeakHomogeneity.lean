@@ -62,10 +62,10 @@ noncomputable def fdT : V := sep (prod (FinSeq omega) (FinSeq omega)) fun p => p
 /-! ### The system of a tree and a sequence of ultrafilters -/
 
 /-- The section at `s` of the tree `T` on `ω × κ`. -/
-noncomputable def secT (κ T s : V) : V := sep (FinSeq κ) fun t => opair s t ∈ T
+noncomputable def nodT (κ T s : V) : V := sep (FinSeq κ) fun t => opair s t ∈ T
 
-@[defn] protected theorem DT.secT {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => secT (f c) (g c) (h c) := by
-  unfold SetModel.secT; prove_def
+@[defn] protected theorem DT.nodT {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => nodT (f c) (g c) (h c) := by
+  unfold SetModel.nodT; prove_def
 
 /-- The value at the sequence `w`: the ultrafilter of the sets that contain `∅`, if `w` is empty, and `E_e` if `e` is the second component of the last element of `w`. -/
 noncomputable def sqU (κ E w : V) : V := sep (power (FinSeq κ)) fun X => (dom w = ∅ ∧ ∅ ∈ X) ∨ ∃ i, dom w = succ i ∧ X ∈ app E (prr (app w i))
@@ -74,7 +74,7 @@ noncomputable def sqU (κ E w : V) : V := sep (power (FinSeq κ)) fun X => (dom 
   unfold SetModel.sqU; prove_def
 
 /-- The ultrafilters at the initial segments of `w` are coherent, and contain the sections of `T` at the sequences of the first components. -/
-def SqN (κ T E w : V) : Prop := ∀ k, k ∈ succ (dom w) → secT κ T (fds (rst w k)) ∈ sqU κ E (rst w k) ∧
+def SqN (κ T E w : V) : Prop := ∀ k, k ∈ succ (dom w) → nodT κ T (fds (rst w k)) ∈ sqU κ E (rst w k) ∧
   ∀ j, j ∈ k → ∀ X, X ∈ sqU κ E (rst w j) → sep (FinSeq κ) (fun u => rst u j ∈ X) ∈ sqU κ E (rst w k)
 
 @[defn] protected theorem DP.sqN {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DP fun c => SqN (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by
@@ -174,7 +174,7 @@ theorem forall_mem_fdT_iff (hx : x ∈ Rl V) (hz : z ∈ Rl V) : (∀ m, m ∈ (
 
 /-! ### The system of a tree and a sequence of ultrafilters -/
 
-theorem mem_secT {t : V} : t ∈ secT κ T s ↔ t ∈ FinSeq κ ∧ opair s t ∈ T := mem_sep
+theorem mem_nodT {t : V} : t ∈ nodT κ T s ↔ t ∈ FinSeq κ ∧ opair s t ∈ T := mem_sep
 
 theorem IsTreeOn.dom_eq {t : V} (hT : IsTreeOn T κ) (h : opair s t ∈ T) : dom t = dom s ∧ s ∈ FinSeq (omega : V) ∧ t ∈ FinSeq κ := by
   obtain ⟨m, hm, h1, h2⟩ := hT.exists_of_mem h
@@ -216,7 +216,7 @@ theorem SqN.rst (hw : w ∈ FinSeq (omega : V)) (h : SqN κ T E w) (hk : k ∈ d
   refine ⟨h3, fun j hj X hX => h4 j hj X ?_⟩
   rwa [rst_rst fun z hz => hik z ((hkO.succ.mem hi).trans hz hj)] at hX
 
-theorem SqN.secT_mem (hw : w ∈ FinSeq (omega : V)) (h : SqN κ T E w) : secT κ T (fds w) ∈ sqU κ E w := by
+theorem SqN.nodT_mem (hw : w ∈ FinSeq (omega : V)) (h : SqN κ T E w) : nodT κ T (fds w) ∈ sqU κ E w := by
   have h1 := (h _ (mem_succ.2 (.inr rfl))).1
   rwa [rst_dom_self hw] at h1
 
@@ -235,7 +235,7 @@ theorem isSys_sqS : IsSys κ (sqS κ T E) where
   root := mem_dom_sqS.2 ⟨empty_mem_FinSeq _, fun k hk => by
     rw [dom_empty] at hk
     obtain rfl := (mem_succ.1 hk).resolve_left (notMem_empty k)
-    refine ⟨(sqU_of_dom_empty (by rw [rst_empty, dom_empty])).2 ⟨fun t ht => (mem_secT.1 ht).1, mem_secT.2 ⟨empty_mem_FinSeq κ, ?_⟩⟩, fun j hj => (notMem_empty j hj).elim⟩
+    refine ⟨(sqU_of_dom_empty (by rw [rst_empty, dom_empty])).2 ⟨fun t ht => (mem_nodT.1 ht).1, mem_nodT.2 ⟨empty_mem_FinSeq κ, ?_⟩⟩, fun j hj => (notMem_empty j hj).elim⟩
     rwa [rst_empty, fds, lam_dom_empty]⟩
   restr s k hs hk := by
     obtain ⟨h1, h2⟩ := mem_dom_sqS.1 hs
@@ -243,8 +243,8 @@ theorem isSys_sqS : IsSys κ (sqS κ T E) where
   ult s hs := by
     obtain ⟨h1, h2⟩ := mem_dom_sqS.1 hs
     rw [app_sqS h1 h2]
-    refine ⟨isUltOn_sqU hE h1, (isUltOn_sqU hE h1).sep_of (h2.secT_mem h1) (by prove_def) fun t ht => ?_⟩
-    rw [(hT.dom_eq (mem_secT.1 ht).2).1, dom_fds]
+    refine ⟨isUltOn_sqU hE h1, (isUltOn_sqU hE h1).sep_of (h2.nodT_mem h1) (by prove_def) fun t ht => ?_⟩
+    rw [(hT.dom_eq (mem_nodT.1 ht).2).1, dom_fds]
   coh s hs k hk X hX := by
     obtain ⟨h1, h2⟩ := mem_dom_sqS.1 hs
     rw [app_sqS (rst_mem_FinSeq h1 (mem_succ.2 (.inl hk))).1 (h2.rst h1 hk)] at hX
@@ -254,15 +254,15 @@ theorem isSys_sqS : IsSys κ (sqS κ T E) where
 theorem fd_mem_proj (hz : z ∈ SS (sqS κ T E)) : fd z ∈ proj T κ := by
   obtain ⟨hz, h1, h2⟩ := (isSys_sqS hT h0 hE).mem_SS_iff.1 hz
   have hz' := mem_Rl.1 hz
-  have hB : ∀ {m}, m ∈ (omega : V) → app (lam omega fun m => secT κ T (rst (fd z) m)) m = secT κ T (rst (fd z) m) := fun hm => app_lam hm
-  obtain ⟨t, ht, h3⟩ := h2 (lam omega fun m => secT κ T (rst (fd z) m)) fun m hm => by
+  have hB : ∀ {m}, m ∈ (omega : V) → app (lam omega fun m => nodT κ T (rst (fd z) m)) m = nodT κ T (rst (fd z) m) := fun hm => app_lam hm
+  obtain ⟨t, ht, h3⟩ := h2 (lam omega fun m => nodT κ T (rst (fd z) m)) fun m hm => by
     obtain ⟨h3, h4⟩ := mem_dom_sqS.1 (h1 m hm)
-    have h5 := h4.secT_mem h3
+    have h5 := h4.nodT_mem h3
     rwa [fds_rst hz'.isFn hm, ← hB hm, ← app_sqS h3 h4] at h5
   refine mem_proj.2 ⟨mem_Rl.1 (fd_mem z), t, ht, fun m hm => ?_⟩
   have h4 := h3 m hm
   rw [hB hm] at h4
-  exact (mem_secT.1 h4).2
+  exact (mem_nodT.1 h4).2
 
 omit hT h0 hE
 
@@ -291,7 +291,7 @@ noncomputable def Mvs (κ l : V) : V := prod (prod (Ults (FinSeq κ)) omega) (pr
 @[defn] protected theorem DT.Mvs {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => Mvs (f c) (g c) := by unfold SetModel.Mvs; prove_def
 
 /-- The ultrafilter `U` in `σ` can follow the position `q`: it projects to the ultrafilters of `q` and contains the section of `T` at the numbers of `q`. -/
-def Poss (κ T σ q U : V) : Prop := U ∈ σ ∧ secT κ T (psK q) ∈ U ∧ ∀ i, i ∈ dom q → ∀ X, X ∈ pfst (pfst (app q i)) → sep (FinSeq κ) (fun u => rst u i ∈ X) ∈ U
+def Poss (κ T σ q U : V) : Prop := U ∈ σ ∧ nodT κ T (psK q) ∈ U ∧ ∀ i, i ∈ dom q → ∀ X, X ∈ pfst (pfst (app q i)) → sep (FinSeq κ) (fun u => rst u i ∈ X) ∈ U
 
 @[defn] protected theorem DP.poss {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
     DP fun c => Poss (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.Poss; prove_def
@@ -543,8 +543,8 @@ theorem AD.exists_clsP {θ : V} (h : AD V) (hθ : IsTheta θ) (hκ : κ ∈ θ) 
   -- the ultrafilter of the last node
   have hNU : sqU κ E (W (snoc (psU q) U) (dom q)) = U := by
     rcases omega_cases hdω with h2 | ⟨m, hm, h2⟩
-    · have h3 : ∀ t, t ∈ secT κ T (psK q) → t = ∅ := fun t ht => by
-        obtain ⟨h3, -, h4⟩ := hT.dom_eq (mem_secT.1 ht).2
+    · have h3 : ∀ t, t ∈ nodT κ T (psK q) → t = ∅ := fun t ht => by
+        obtain ⟨h3, -, h4⟩ := hT.dom_eq (mem_nodT.1 ht).2
         rw [dom_psK, h2] at h3
         rw [← rst_dom_self h4, h3, rst_empty]
       refine SetModel.ext fun X => ?_
@@ -560,7 +560,7 @@ theorem AD.exists_clsP {θ : V} (h : AD V) (hθ : IsTheta θ) (hκ : κ ∈ θ) 
     · have h2 := (hN₀.1 (h1 k hk).2.1).1
       have h3 := (hW (psU q) k (isOrd_omega.trans hk hdω)).2.1
       rw [hN4 k hk, hWi k hk]
-      refine ⟨h2.2.secT_mem h2.1, fun j hj X hX => h2.2.coh h2.1 (by rwa [h3]) ?_⟩
+      refine ⟨h2.2.nodT_mem h2.1, fun j hj X hX => h2.2.coh h2.1 (by rwa [h3]) ?_⟩
       rwa [← hWi k hk, ← hN4 k hk, rst_rst ((hdO.mem hk).1 j hj)]
     · have h2 := rst_dom_self hN1
       rw [hN2] at h2
@@ -646,8 +646,8 @@ theorem AD.not_forall_clsP (h : AD V) (hdc : DC V) (hκ : IsOrd κ) (hω : omega
   have hB : ∀ m, m ∈ (omega : V) → (Cn Dg fun d => R d S m ∈ bigG κ T l (σ d) ∧ opair (psK (R d S m)) (psA (R d S m)) ∈ T) →
       Cn Dg fun d => Lgl κ T l (R d S m) (app S m) (anK κ T l (bigG κ T l (σ d)) (R d S m) (app S m)) (anA κ T l (bigG κ T l (σ d)) (R d S m) (app S m))
         (anB κ T l (bigG κ T l (σ d)) (R d S m) (app S m)) ∧ R d S (succ m) ∈ bigG κ T l (σ d) := fun m hm h1 => by
-    have h2 : secT κ T (rst x m) ∈ app S m := (hSm hm).2 ⟨fun u hu => (mem_secT.1 hu).1, (Cn.and hD h1 hxc).mono fun d _ h2 =>
-      mem_secT.2 ⟨psA_mem (hR1 hm).1, by rw [← hK hm h2.2]; exact h2.1.2⟩⟩
+    have h2 : nodT κ T (rst x m) ∈ app S m := (hSm hm).2 ⟨fun u hu => (mem_nodT.1 hu).1, (Cn.and hD h1 hxc).mono fun d _ h2 =>
+      mem_nodT.2 ⟨psA_mem (hR1 hm).1, by rw [← hK hm h2.2]; exact h2.1.2⟩⟩
     refine (Cn.and hD (Cn.and hD h1 hxc) (hcn _ (hS.app_mem hm))).mono fun d hd h3 => ?_
     have h4 := (clsP_bigG (hG d hd)).1.2 _ h3.1.1.1 (app S m) ⟨h3.2, by rw [hK hm h3.1.2]; exact h2, fun i hi X hX => by
       rw [(hR1 hm).2] at hi
@@ -756,7 +756,7 @@ structure IsHomTr (l ρ S ν : V) : Prop where
   tree : IsTreeOn S ρ
   sys : IsSys ρ ν
   total : dom ν = FinSeq omega
-  large : ∀ s, s ∈ FinSeq (omega : V) → secT ρ S s ∈ app ν s
+  large : ∀ s, s ∈ FinSeq (omega : V) → nodT ρ S s ∈ app ν s
   complete : ∀ s, s ∈ FinSeq (omega : V) → ∀ I F, SizeLt I l → (∀ i, i ∈ I → app F i ∈ app ν s) → sep (FinSeq ρ) (fun a => ∀ i, i ∈ I → a ∈ app F i) ∈ app ν s
   proj_eq : proj S ρ = SS ν
 
