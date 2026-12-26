@@ -5,6 +5,7 @@ public import UltimateL.Basic.Determinacy.Wadge
 public import UltimateL.Basic.HODWoodin.ConeInaccessible
 public import UltimateL.Basic.OrdinalDefinability.InL
 public import UltimateL.Basic.Suslin.SuslinTrees
+public import UltimateL.Basic.UniversallyBaire.Semiscales
 
 /-!
 # Sets of reals that are not Suslin, and a larger model
@@ -16,8 +17,8 @@ public import UltimateL.Basic.Suslin.SuslinTrees
   (`EndEmb.exists_isSemiscale`).
 * `InL.ad`: `L(A, ℝ)` satisfies AD if its sets of reals are universally Baire and there are arbitrarily large Woodin cardinals.
 * `EndEmb.IsLarger`: a model `W` of ZF is a transitive class of a model of ZF, AD and DC with the same reals and ordinals in which all sets of reals of `W` are Suslin and co-Suslin.
-  `IsUB.exists_larger`: such a model exists for `W = L(A, ℝ)`, `A` universally Baire, if the sets of reals of `L(ℝ, Γ^∞)` are universally Baire and universally Baire sets carry semiscales with
-  universally Baire relations. Some universally Baire set `B` is not in `W`, by `AD.exists_not_isSuslin`, and by the Wadge lemma every set of reals of `W` is a continuous preimage of `B`. The larger
+  `IsUB.exists_larger`: such a model exists for `W = L(A, ℝ)`, `A` universally Baire, if the sets of reals of `L(ℝ, Γ^∞)` are universally Baire and there are arbitrarily large Woodin
+  cardinals. Some universally Baire set `B` is not in `W`, by `AD.exists_not_isSuslin`, and by the Wadge lemma every set of reals of `W` is a continuous preimage of `B`. The larger
   model is `L(C, ℝ)`, where `C` codes `B` and the relations of semiscales on `B` and on its complement.
 
 ## References
@@ -181,11 +182,9 @@ theorem IsUB.exists_join {B R₁ R₂ : V} (hB : IsUB B) (hR₁ : IsUB R₁) (hR
     odd_jn hx h3, he _ h3, ho _ h3, evn_jn hx h3, evn_jn hy hz, odd_jn hy hz]
   simp only [h4, true_and]
 
-/-- **A larger model.** Let the sets of reals of `L(ℝ, Γ^∞)` be universally Baire, let there be arbitrarily large Woodin cardinals, and let every universally Baire set carry a semiscale whose
-relations are coded by a universally Baire set. Then for every universally Baire set `A` there is a universally Baire set `B` such that `L(A, ℝ) ⊆ L(B, ℝ)`, and every set of reals of `L(A, ℝ)` is
-Suslin and co-Suslin in `L(B, ℝ)`. -/
-theorem IsUB.exists_larger (hW : ManyWoodin V) (hS : ∀ E, InL (opair (Rl V) (uBs V)) E → E ⊆ Rl V → IsUB E)
-    (hsc : ∀ B : V, IsUB B → ∃ R, IsUB R ∧ ∃ ψ, IsSemiscale ψ B ∧ CodesRel R ψ B) (hA : IsUB A) :
+/-- **A larger model.** Let the sets of reals of `L(ℝ, Γ^∞)` be universally Baire, and let there be arbitrarily large Woodin cardinals. Then for every universally Baire set `A` there is a
+universally Baire set `B` such that `L(A, ℝ) ⊆ L(B, ℝ)`, and every set of reals of `L(A, ℝ)` is Suslin and co-Suslin in `L(B, ℝ)`. -/
+theorem IsUB.exists_larger (hW : ManyWoodin V) (hS : ∀ E, InL (opair (Rl V) (uBs V)) E → E ⊆ Rl V → IsUB E) (hA : IsUB A) :
     ∃ B : V, IsUB B ∧ ∃ h : ∀ z, InL (opair A (Rl V)) z → InL (opair B (Rl V)) z, (clsEmb h fun _ _ hx hy => hx.mem hy).IsLarger := by
   have hSA : ∀ C : V, IsUB C → ∀ F, InL (opair C (Rl V)) F → F ⊆ Rl V → IsUB F := fun C hC F hF hFR => hS F (hC.inL hF) hFR
   obtain ⟨e, hev⟩ : ∃ e : EndEmb (classSub (InL (opair A (Rl V)))) V, ∀ z, e z = z := ⟨InL.emb _, fun _ => rfl⟩
@@ -198,7 +197,7 @@ theorem IsUB.exists_larger (hW : ManyWoodin V) (hS : ∀ E, InL (opair (Rl V) (u
     obtain ⟨E, hE, h2⟩ := h1.exists_not_isSuslin (A := InL.set A) fun E _ => InL.isODR hA.1 E
     have h3 := e.subset_iff.2 hE
     rw [he] at h3
-    obtain ⟨R, hR, ψ, hψ, h4⟩ := hsc _ (hSA A hA (e E) (by rw [hev]; exact E.2) h3)
+    obtain ⟨R, hR, ψ, hψ, h4⟩ := (hSA A hA (e E) (by rw [hev]; exact E.2) h3).exists_semiscale hW
     obtain ⟨ψ', h5, -⟩ := e.exists_isSemiscale he (B := E) (R := ⟨R, hcon R hR⟩) hψ (by rwa [hev])
     exact h2 (h5.isSuslin h1.ccRl)
   -- the sets of reals of `L(A, ℝ)` are continuous preimages of `B`
@@ -207,8 +206,8 @@ theorem IsUB.exists_larger (hW : ManyWoodin V) (hS : ∀ E, InL (opair (Rl V) (u
     obtain ⟨g, -, rfl⟩ := e.exists_isCts he hf
     have h2 : e (SetModel.pre (Rl _) g (Rl _ \ ⟨F, hF⟩)) = B := by rw [e.map_pre, e.map_sdiff, he, hev ⟨F, hF⟩, h1]
     rw [← h2, hev]; exact (SetModel.pre (Rl _) g (Rl _ \ ⟨F, hF⟩)).2
-  obtain ⟨R₁, hR₁, ψ₁, hψ₁, h1⟩ := hsc B hB
-  obtain ⟨R₂, hR₂, ψ₂, hψ₂, h2⟩ := hsc _ hB.compl
+  obtain ⟨R₁, hR₁, ψ₁, hψ₁, h1⟩ := hB.exists_semiscale hW
+  obtain ⟨R₂, hR₂, ψ₂, hψ₂, h2⟩ := hB.compl.exists_semiscale hW
   obtain ⟨b, hb⟩ : ∃ b, b ∈ B := by
     by_contra h3
     push Not at h3
