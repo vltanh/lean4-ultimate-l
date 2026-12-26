@@ -74,8 +74,8 @@ noncomputable def snEta (Θ S l g : V) : V :=
 @[defn] protected theorem DT.snEta {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) :
     DT fun c => snEta (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by unfold SetModel.snEta; prove_def
 
-/-- The function `ηf` with the parameter `r`: if the first digit of `r` is `∅`, its value at `a` is `a`; if not, the set of the elements of `a` that belong to the ordinals below `a` with the codes
-`cf (odd r) b`, for all `b` in the base. -/
+/-- The function `ηf` with the parameter `r`: if the first digit of `r` is `∅`, its value at `a` is `a`; if not, the set of the elements of `a` that belong to the
+ordinals below `a` with the codes `cf (odd r) b`, for all `b` in the base. -/
 noncomputable def snF (S r a : V) : V :=
   sep a fun x => tg r = ∅ ∨ ∀ b, b ∈ prt S 1 → x ∈ pv S a (cf (odd r) b)
 
@@ -167,7 +167,8 @@ noncomputable def snR (I : V) : V :=
 @[defn] protected theorem DT.snR {f₁ : (Fin n → V) → V} (h₁ : DT f₁) :
     DT fun c => snR (f₁ c) := by unfold SetModel.snR; prove_def
 
-/-- The payoff of the coding game for the tails of `g`: the code has to give the empty set at the pairs `(d, g d)`, and a set that meets `Z(F d, b)` at the pairs `(d, b)` with `g d ∈ b`. -/
+/-- The payoff of the coding game for the tails of `g`: the code has to give the empty set at the pairs `(d, g d)`, and a set that
+meets `Z(F d, b)` at the pairs `(d, b)` with `g d ∈ b`. -/
 noncomputable def snTail (Θ S g r s T : V) : V :=
   cdPay (snI Θ S g r T) (sep (snI Θ S g r T) fun i => app g (pfst i) ≠ psnd i) (snR (snI Θ S g r T)) (lam (snI Θ S g r T) fun i => snZ S s (Ff Θ S (pfst i)) (psnd i))
     (lam (snI Θ S g r T) fun i => Rl V \ (snP Θ S g r s T (pfst i) ∪ snZ S s (Ff Θ S (pfst i)) (psnd i)))
@@ -197,7 +198,8 @@ section Uniform
     (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snGt (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.snGt; prove_up
 
 @[defnu] protected theorem UT.snEta {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snEta (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.snEta; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snEta (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by
+  unfold SetModel.snEta; prove_up
 
 @[defnu] protected theorem UT.snF {f₁ f₂ f₃ : ∀ A : ZModel.{u}, (Fin n → A) → A}
     (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) : UT fun A c => snF (f₁ A c) (f₂ A c) (f₃ A c) := by unfold SetModel.snF; prove_up
@@ -215,34 +217,42 @@ section Uniform
     (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snY (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.snY; prove_up
 
 @[defnu] protected theorem UT.snPay {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snPay (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.snPay; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snPay (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by
+  unfold SetModel.snPay; prove_up
 
 @[defnu] protected theorem UT.snE {f₁ f₂ f₃ f₄ : ∀ A : ZModel.{u}, (Fin n → A) → A}
     (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) : UT fun A c => snE (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) := by unfold SetModel.snE; prove_up
 
 @[defnu] protected theorem UT.snS {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) : UT fun A c => snS (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.snS; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) : UT fun A c => snS (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by
+  unfold SetModel.snS; prove_up
 
 @[defnu] protected theorem UT.snG {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snG (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.snG; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snG (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by
+  unfold SetModel.snG; prove_up
 
 @[defnu] protected theorem UT.snT {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snT (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.snT; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snT (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by
+  unfold SetModel.snT; prove_up
 
 @[defnu] protected theorem UT.snP {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) (h₇ : UT f₇) : UT fun A c => snP (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) (f₇ A c) := by unfold SetModel.snP; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) (h₇ : UT f₇) : UT fun A c => snP (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) (f₇ A c) := by
+  unfold SetModel.snP; prove_up
 
 @[defnu] protected theorem UT.snI {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) : UT fun A c => snI (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.snI; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) : UT fun A c => snI (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by
+  unfold SetModel.snI; prove_up
 
 @[defnu] protected theorem UT.snR {f₁ : ∀ A : ZModel.{u}, (Fin n → A) → A}
     (h₁ : UT f₁) : UT fun A c => snR (f₁ A c) := by unfold SetModel.snR; prove_up
 
 @[defnu] protected theorem UT.snTail {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snTail (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.snTail; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UT fun A c => snTail (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by
+  unfold SetModel.snTail; prove_up
 
 @[defnu] protected theorem UP.snEm {f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A}
-    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UP fun A c => SnEm (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.SnEm; prove_up
+    (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) : UP fun A c => SnEm (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by
+  unfold SetModel.SnEm; prove_up
 
 end Uniform
 
@@ -338,7 +348,8 @@ theorem fn_snU {M : (Fin k → V) → Prop} {f h : (Fin k → V) → V} (hf : Fn
 
 theorem fn_snZ {M : (Fin k → V) → Prop} {f h : (Fin k → V) → V} (hs : s ∈ Rl V) (hf : Fn Θ S M f) (hh : Fn Θ S M h) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Θ) :
     Fn Θ S M fun c => snZ S s (f c) (h c) := by
-  refine Fn.comp₂ D (F := snZ S s) (N := fun a _ => a ∈ Θ) (Fn.sep D (R := fun c p => pv S (c 0) (evn p) = c 1 ∧ ∃ t, t ∈ prt S 1 ∧ p ∈ Uc (snQ S (c 0) (c 1)) (snU S (c 0) (c 1)) (cf s t))
+  refine Fn.comp₂ D (F := snZ S s) (N := fun a _ => a ∈ Θ) (Fn.sep D
+    (R := fun c p => pv S (c 0) (evn p) = c 1 ∧ ∃ t, t ∈ prt S 1 ∧ p ∈ Uc (snQ S (c 0) (c 1)) (snU S (c 0) (c 1)) (cf s t))
     (.reals D) (fun _ _ _ => D.real) (fun c => by prove_def) (.and D ?_ (.bex D (.base D) (fun _ _ _ => base_small D) ?_))) hf hh hM
   · exact .eq D (.pv D (.var D 0) (.evn D (.var D 2) fun _ _ h => h.2) fun _ _ h => ⟨h.1, evn_mem h.2⟩) (.var D 1)
   · exact .uc D (fn_snQ D (.var D 0) (.var D 1) fun _ _ h => h.1.1.1) (fn_snU D (.var D 0) (.var D 1) fun _ _ h => h.1.1.1)

@@ -958,7 +958,8 @@ theorem Vomega : Fn Θ S M fun _ => Vs SetModel.omega :=
     (Lf.of_d0 (P := fun _ c => c (Fin.last (k + 5)) = c 4) (.eq ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) (cstR_mem empty_mem_omega)) fun c y _ _ _ => by simp
 
 theorem num (j : ℕ) : Fn Θ S M fun _ => num j :=
-  of_lf D (fun _ _ _ => ord_mem_Vs (isLim D) (D.card.isOrd.trans (num_mem_omega j) D.card.2.1)) (.of_abs (P := fun _ c => c (Fin.last k) = SetModel.num j) (.isNum j ⟨_, fun _ _ => rfl⟩))
+  of_lf D (fun _ _ _ => ord_mem_Vs (isLim D) (D.card.isOrd.trans (num_mem_omega j) D.card.2.1))
+    (.of_abs (P := fun _ c => c (Fin.last k) = SetModel.num j) (.isNum j ⟨_, fun _ _ => rfl⟩))
     fun c y _ _ _ => by simp
 
 theorem empty : Fn Θ S M fun _ => ∅ := num D 0
@@ -1071,7 +1072,8 @@ theorem sep (hf : Fn Θ S M f) (hs : ∀ c, Tpl Θ c → M c → SizeLt (f c) Θ
     Fn Θ S M fun c => sep (f c) (R c) := by
   refine of_graph (G := fun c => c (Fin.last k) ⊆ f (Fin.init c) ∧ ∀ y, y ∈ f (Fin.init c) → (y ∈ c (Fin.last k) ↔ R (Fin.init c) y))
     (fun c hc hM => isTrans_mem_Vs (isLim D) (fun x hx => ((mem_sep (hd c)).1 hx).1) (hf.1 c hc hM))
-    (Dl.and D (.subset D (var D _) (hf.init D)) (.ball D ((hf.init D).mono fun _ _ h => h.1) (fun c hc hM => hs _ hc.init hM.1) (.iff D (.mem D (var D _) (var D (Fin.last k).castSucc)) ?_))).1
+    (Dl.and D (.subset D (var D _) (hf.init D)) (.ball D ((hf.init D).mono fun _ _ h => h.1) (fun c hc hM => hs _ hc.init hM.1)
+      (.iff D (.mem D (var D _) (var D (Fin.last k).castSucc)) ?_))).1
       fun c y _ _ hM => ?_
   · refine (h.comp D (f := (Fin.snoc (fun i c => c i.castSucc.castSucc) fun c => c (Fin.last (k + 1)) : Fin (k + 1) → (Fin (k + 1 + 1) → V) → V))
       (Fin.lastCases (by simpa using var D _) fun i => by simpa using var D _) fun c _ hM => ?_).congr fun c _ _ => by simp [Fin.init_def]
@@ -1144,7 +1146,8 @@ theorem Vs (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsLim (f c) ∧ 
 
 /-- The least level that contains an ordinal. -/
 theorem VsNl (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsStg (f c)) : Fn Θ S M fun c => SetModel.Vs (nl (f c)) := by
-  refine comp₁ D (N := IsStg) (F := fun x => SetModel.Vs (nl x)) (of_lf D (G := fun c => IsLev (c 1) ∧ c 0 ∈ c 1 ∧ ∀ u, u ∈ c 1 → ¬ (IsLev u ∧ c 0 ∈ u)) (fun c hc h => ?_) (.and D.str (.isLev 1)
+  refine comp₁ D (N := IsStg) (F := fun x => SetModel.Vs (nl x)) (of_lf D (G := fun c => IsLev (c 1) ∧ c 0 ∈ c 1 ∧ ∀ u, u ∈ c 1 → ¬ (IsLev u ∧ c 0 ∈ u))
+    (fun c hc h => ?_) (.and D.str (.isLev 1)
     (.and D.str (.of_abs (P := fun _ c => c 0 ∈ c 1) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩)) (.ball D.str 1 (.not (.and D.str (.isLev 2)
       (.of_abs (P := fun _ c => c 0 ∈ c 2) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))))) fun c y _ _ h => ?_) hf hM
   · obtain ⟨γ, hγ, h1⟩ := exists_stg D.card (D.ord_mem h.isOrd (hc 0))
@@ -1167,7 +1170,8 @@ theorem VsNl (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsStg (f c)) :
 
 /-- The satisfaction relation of a level. -/
 theorem sat (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsLev (f c)) : Fn Θ S M fun c => lam (SetModel.Vs SetModel.omega) (Sat (f c)) := by
-  refine comp₁ D (N := IsLev) (F := fun x => lam (SetModel.Vs SetModel.omega) (Sat x)) (of_lf D (G := fun c => c 1 = lam (SetModel.Vs SetModel.omega) (Sat (c 0)) ∨ ¬ IsLev (c 0)) (fun c hc h => ?_) (((Lf.of_d0 (P := fun _ c => ∃ F, F ∈ c 1 ∧ SeqW (c 3) (c 5) F ∧
+  refine comp₁ D (N := IsLev) (F := fun x => lam (SetModel.Vs SetModel.omega) (Sat x)) (of_lf D (G := fun c => c 1 = lam (SetModel.Vs SetModel.omega) (Sat (c 0)) ∨ ¬ IsLev (c 0))
+    (fun c hc h => ?_) (((Lf.of_d0 (P := fun _ c => ∃ F, F ∈ c 1 ∧ SeqW (c 3) (c 5) F ∧
     ∃ n₀, n₀ ∈ c 3 ∧ ∃ n₁, n₁ ∈ c 3 ∧ ∃ n₂, n₂ ∈ c 3 ∧ ∃ n₃, n₃ ∈ c 3 ∧ NumW n₀ n₁ n₂ n₃ ∧ SatW n₀ n₁ n₂ n₃ (c 3) (c 4) (c 5) F (c 6)) ?_ (cstR_mem empty_mem_omega)).or D.str
       (Lf.isLev 0).not).congr fun c γ hγ hc => ?_) fun c y _ _ h => ?_) hf hM
   · obtain ⟨γ, hγ, h1⟩ := hc.exists_stg D.card
@@ -1194,7 +1198,8 @@ theorem sat (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → IsLev (f c)) : 
 theorem interS (hf : Fn Θ S M f) : Fn Θ S M fun c => S ∩ f c := by
   refine comp₁ D (N := fun _ => True) (of_lf D (G := fun c => c 1 = S ∩ c 0) (fun c hc _ => isTrans_mem_Vs (isLim D) (fun x hx => (mem_inter.1 hx).2) (hc 0))
     ((Lf.all (G := fun (c : Fin 2 → V) _ z => z ∈ c 1 ↔ z ∈ S ∧ z ∈ c 0) (.iff D.str (.of_abs (P := fun _ c => c 2 ∈ c 1) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))
-      (.and D.str (.memS 2) (.of_abs (P := fun _ c => c 2 ∈ c 0) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))).congr fun c γ hγ hc => ?_) fun c y _ _ _ => Iff.rfl) hf fun _ _ _ => trivial
+      (.and D.str (.memS 2) (.of_abs (P := fun _ c => c 2 ∈ c 0) (.mem ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩))))).congr
+        fun c γ hγ hc => ?_) fun c y _ _ _ => Iff.rfl) hf fun _ _ _ => trivial
   refine ⟨fun h z _ => by rw [h, mem_inter], fun h => SetModel.ext fun z => ⟨fun hz => mem_inter.2 ((h z (hγ.isTrans_Vs _ (hc 1) _ hz)).1 hz), fun hz => ?_⟩⟩
   exact (h z (hγ.isTrans_Vs _ (hc 0) _ (mem_inter.1 hz).2)).2 (mem_inter.1 hz)
 
@@ -1209,7 +1214,8 @@ theorem Dl.wt {M : (Fin k → V) → Prop} {f g h i : (Fin k → V) → V} (D : 
   refine comp₄ D (P := Wt S) (N := fun _ _ _ _ => True) ?_ hf hg hh hi fun _ _ _ => trivial
   unfold Wt
   refine .and D (.isStg D (.var D 0)) (.and D (.mem D (.var D 1) (.reals D)) (.and D (.mem D (.var D 2) (.Vs D (.var D 0) fun _ _ h => ⟨h.1.2.isLim, h.1.2.2.1⟩))
-    (.and D (.mem D (.var D 3) (.Vs D (.var D 0) fun _ _ h => ⟨h.1.1.2.isLim, h.1.1.2.2.1⟩)) ((Dl.mem D (g := fun c : Fin 4 → V => app (lam (Vs omega) (Sat (Vs (nl (c 0))))) (hfe (tg (c 1))))
+    (.and D (.mem D (.var D 3) (.Vs D (.var D 0) fun _ _ h => ⟨h.1.1.2.isLim, h.1.1.2.2.1⟩))
+      ((Dl.mem D (g := fun c : Fin 4 → V => app (lam (Vs omega) (Sat (Vs (nl (c 0))))) (hfe (tg (c 1))))
       (.sq D (g := fun i (c : Fin 4 → V) => env S (odd (c 1)) (c 0) ![c 2, c 3] i) ?_) (.app D (.sat D (.VsNl D (.var D 0) fun _ _ h => h.1.1.1.2) fun c _ h => ?_)
         (.hfe D (.tg D (.var D 1)) fun _ _ h => tg_mem h.1.1.2))).congr fun c _ h => ?_))))
   · refine Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ (Fin.cases ?_ fun i => i.elim0))))))

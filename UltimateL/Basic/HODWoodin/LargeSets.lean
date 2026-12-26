@@ -393,6 +393,28 @@ theorem Dich.large {T T₁ T₂ : V} (h : Dich Θ S l T) (h₁ : Large Θ S l T�
   obtain ⟨d, hd, h4, h5, h6, h7⟩ := h₁.exists₃ D hl h₂ h3 h'
   exact (mem_sdiff.1 h7).2 (h'' d hd h4 h5 h6)
 
+/-- A large set has an element for which a given statement about almost all `d` is true. -/
+theorem Large.exists_ae {T : V} (h : Large Θ S l T) {P : V → Prop} (h' : Ae Θ S l P) : ∃ d, d ∈ kp Θ S ∧ P d ∧ d ∈ T :=
+  let ⟨d, hd, h1, h2, _⟩ := h.exists₂ D hl h h'; ⟨d, hd, h1, h2⟩
+
+/-- If the dichotomy holds for `T`, and `T` contains almost all common elements of countably many large sets, then `T` is large. -/
+theorem Dich.large_nat {T A : V} (h : Dich Θ S l T) (hA : ∀ k, k ∈ (omega : V) → Large Θ S l (app A k)) {P : V → Prop} (h' : Ae Θ S l P)
+    (h'' : ∀ d, d ∈ kp Θ S → P d → (∀ k, k ∈ (omega : V) → d ∈ app A k) → d ∈ T) : Large Θ S l T := by
+  refine h.resolve_right fun h3 => ?_
+  obtain ⟨B, -, h1⟩ := exists_fn (R := fun k X => (k = ∅ → X = kp Θ S \ T) ∧ ∀ j, j ∈ (omega : V) → k = succ j → X = app A j) (omega : V) fun k hk => by
+    rcases omega_cases hk with rfl | ⟨j, hj, rfl⟩
+    · exact ⟨_, fun _ => rfl, fun j _ h => (succ_ne_empty j h.symm).elim⟩
+    · exact ⟨app A j, fun h => (succ_ne_empty j h).elim, fun i hi h => by rw [succ_inj h]⟩
+  obtain ⟨d, hd, hP, h2⟩ := Large.exists_nat D hl (T := B) (fun k hk => by
+    rcases omega_cases hk with rfl | ⟨j, hj, rfl⟩
+    · rwa [(h1 _ hk).1 rfl]
+    · rw [(h1 _ hk).2 j hj rfl]; exact hA j hj) h'
+  have h4 := h2 _ empty_mem_omega
+  rw [(h1 _ empty_mem_omega).1 rfl] at h4
+  refine (mem_sdiff.1 h4).2 (h'' d hd hP fun k hk => ?_)
+  have h5 := h2 _ (succ_mem_omega hk)
+  rwa [(h1 _ (succ_mem_omega hk)).2 k hk rfl] at h5
+
 end Game
 
 end SetModel

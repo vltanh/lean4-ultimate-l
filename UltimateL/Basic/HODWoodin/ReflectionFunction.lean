@@ -302,7 +302,8 @@ theorem prF_unique {d f : V} (hd : IsOrd d) (h : ∀ e, e ∈ succ d → ∃ θ,
 /-- "`f` satisfies the recursion up to `d`" has a witness. -/
 theorem sg_prF_ball {M : (Fin k → V) → Prop} {f g : (Fin k → V) → V} (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Θ) :
     Sg Θ S M fun c => ∀ e, e ∈ succ (f c) → ∃ θ, θ ∈ Vs Θ ∧ PrF S e (g c) θ :=
-  .ball D (.succ D hf) (fun c hc h => D.sizeLt (D.card.succ_mem (hM c hc h))) (.ex D (.of_dl (dl_prF D (.var₁ D (Fin.last k)) ((hg.weak D (Q := fun c => c (Fin.last k) ∈ succ (f (Fin.init c)))).init D) (.var D _)
+  .ball D (.succ D hf) (fun c hc h => D.sizeLt (D.card.succ_mem (hM c hc h)))
+    (.ex D (.of_dl (dl_prF D (.var₁ D (Fin.last k)) ((hg.weak D (Q := fun c => c (Fin.last k) ∈ succ (f (Fin.init c)))).init D) (.var D _)
     fun _ hc h => D.card.isOrd.trans h.2 (D.card.succ_mem (hM _ hc.init.init h.1)))))
 
 theorem sg_okUp {M : (Fin k → V) → Prop} {f : (Fin k → V) → V} (hf : Fn Θ S M f) (hM : ∀ c, Tpl Θ c → M c → f c ∈ Θ) : Sg Θ S M fun c => OkUp Θ S (f c) :=
@@ -400,7 +401,8 @@ theorem exists_reflection {l z : V} (hl : l ∈ Θ) (h : Tr Θ S z l (kp Θ S)) 
   obtain ⟨β', hβ', h11⟩ := h6
   have hO := (D.card.isOrd.mem (mem_Stg.1 h4).1).succ
   have h12 : kp Θ S ∈ β' := by rw [← rk_ord hκ.isOrd]; exact (mem_Vs h11.1.isOrd).1 h11.2.2.2.1
-  exact ⟨β, hO.trans (((D.card.isOrd.mem (mem_Stg.1 h4).1).succ.mem hβ').trans ((mem_succ.1 hβ).elim (fun h => hκ.isOrd.trans h (vt_mem_kp D hdκ)) fun h => h ▸ vt_mem_kp D hdκ) h12) hβ', h10⟩
+  exact ⟨β, hO.trans (((D.card.isOrd.mem (mem_Stg.1 h4).1).succ.mem hβ').trans
+    ((mem_succ.1 hβ).elim (fun h => hκ.isOrd.trans h (vt_mem_kp D hdκ)) fun h => h ▸ vt_mem_kp D hdκ) h12) hβ', h10⟩
 
 end Kappa
 
