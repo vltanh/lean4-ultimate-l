@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.Suslin.PointedFunctions
+public import UltimateL.Basic.Suslin.SuslinTrees
 
 /-!
 # Pointed perfect trees
@@ -115,15 +116,6 @@ theorem exists_omega_bound {P : V → V → Prop} (hj : j ∈ (omega : V)) (h : 
   rcases mem_succ.1 ha with ha | rfl
   · exact hm a K N hK hN h3 (h1 a ha)
   · exact hm _ k N hk hN ((isOrd_of_mem_omega hN).1 k h4) h2
-
-/-- The first `k` digits of a value of a continuous function depend on finitely many digits of the argument. -/
-theorem IsCts.exists_rst {f : V} (hf : IsCts f) (hx : x ∈ Rl V) (hk : k ∈ (omega : V)) :
-    ∃ n, n ∈ (omega : V) ∧ ∀ y, y ∈ Rl V → SetModel.rst y n = SetModel.rst x n → SetModel.rst (app f y) k = SetModel.rst (app f x) k := by
-  obtain ⟨n, hn, h⟩ := exists_omega_bound (P := fun i n => ∀ y, y ∈ Rl V → SetModel.rst y n = SetModel.rst x n → app (app f y) i = app (app f x) i) hk
-    (fun i hi => hf.exists_digits hx (isOrd_omega.trans hi hk)) fun i m m' _ _ hmm h y hy hyx => h y hy (by rw [← rst_rst hmm, hyx, rst_rst hmm])
-  have hkω := mem_omega_subset hk
-  refine ⟨n, hn, fun y hy hyx => ((mem_Rl.1 (hf.1.app_mem hy)).rst hkω).ext ((mem_Rl.1 (hf.1.app_mem hx)).rst hkω) fun i hi => ?_⟩
-  rw [(mem_Rl.1 (hf.1.app_mem hy)).app_rst hkω hi, (mem_Rl.1 (hf.1.app_mem hx)).app_rst hkω hi, h i hi y hy hyx]
 
 end Codes
 
