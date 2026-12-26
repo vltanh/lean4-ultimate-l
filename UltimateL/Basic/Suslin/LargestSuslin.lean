@@ -4,6 +4,7 @@ public import UltimateL.Basic.Suslin.CodeParts
 public import UltimateL.Basic.Suslin.SuslinCoreDefs
 public import UltimateL.Basic.Suslin.NotCoSuslin
 public import UltimateL.Basic.Suslin.CriticalCodes
+public import UltimateL.Basic.Suslin.SuslinStructure
 
 /-!
 # The largest class of Suslin sets
@@ -650,5 +651,204 @@ theorem IsCritNode.exists_col_eq {δ S l i β : V} (hc : IsCritNode δ S l i) (h
       obtain ⟨k, hk, hd⟩ := h6 hq
       rw [hd, hs1 hk] at hb
       exact mem_union.2 (.inr (h7 hq hk hd hb))
+
+/-! ### The norm of a critical node -/
+
+section Core
+
+variable {δ S l i s A : V}
+
+theorem col_sep (A : V) (hs : IsOrd s) : col (sep A fun k => k ∈ s) (sep A fun k => k ∈ s) = col A s := by
+  rw [hs.col_eq_otp, show sep A (fun k => k ∈ s) = A ∩ s from SetModel.ext fun k => by rw [mem_sep, mem_inter]]
+
+/-- **The length of the largest good class is a regular cardinal** if there is a critical code. -/
+theorem AD.isReg_supNm_gdM (h : AD V) (hD : DCon (power (Rl V))) (hs : SmallCodes (supNm (gdM V)) (gdM V)) (hc : IsCritNode (supNm (gdM V)) S l i) : IsReg (supNm (gdM V)) := by
+  have hL := isLim_supNm (h.isGoodCl_gdM hD).1
+  have hωδ : (omega : V) ⊆ supNm (gdM V) := hL.1.1 _ hs.unc
+  refine ⟨hL, fun μ hμ f hf => ?_⟩
+  by_contra hn
+  have hU : ∀ β, β ∈ supNm (gdM V) → ∃ ξ, ξ ∈ μ ∧ β ∈ app f ξ := fun β hβ => by
+    by_contra h1
+    exact hn ⟨succ β, hL.2.2 β hβ, fun ξ hξ => ((hL.1.mem (hf.app_mem hξ)).mem_or_subset (hL.1.mem (hL.2.2 β hβ))).resolve_right fun h2 => h1 ⟨ξ, hξ, h2 β (mem_succ.2 (.inr rfl))⟩⟩
+  obtain ⟨g, -, hg⟩ := exists_fn_of_leC_ord (S := prod l l) hL.1 ((prod_leC hc.size hc.size).trans (square_leC_ord hL.1 hωδ))
+    (R := fun ξ p => pfst p ∈ l ∧ pfst p ∉ (omega : V) ∧ psnd p ∈ app S (pfst p) ∧ Sml (supNm (gdM V)) S l (sep (app S (pfst p)) fun k => k ∈ psnd p) ∧ col (app S (pfst p)) (psnd p) = app f ξ) μ
+    (fun ξ hξ => by
+      obtain ⟨m, t, hm, hmo, ht, h1, h2⟩ := hc.exists_col_eq hs.card hs.unc hL (hf.app_mem hξ)
+      exact ⟨opair m t, opair_mem_prod.2 ⟨hm, hc.code.mem_of_mem hm ht⟩, by rw [pfst_opair, psnd_opair]; exact ⟨hm, hmo, ht, h1, h2⟩⟩)
+  obtain ⟨m, t, hm, hmo, ht, h1, h2⟩ := hc.exists_col_eq hs.card hs.unc hL hμ
+  let Q := lam (sep (app S m) fun k => k ∈ t) fun ζ => sep (app S (pfst (app g (col (app S m) ζ)))) fun k => k ∈ psnd (app g (col (app S m) ζ))
+  have hQ0 : ∀ ζ, ζ ∈ sep (app S m) (fun k => k ∈ t) → app Q ζ = sep (app S (pfst (app g (col (app S m) ζ)))) fun k => k ∈ psnd (app g (col (app S m) ζ)) := fun ζ hζ => app_lam hζ
+  have h3 : ∀ ζ, ζ ∈ sep (app S m) (fun k => k ∈ t) → col (app S m) ζ ∈ μ := fun ζ hζ => h2 ▸ col_mem_col ((mem_sep).1 hζ).2 ((mem_sep).1 hζ).1
+  refine h.not_unbounded hD (M := sep (app S m) fun k => k ∈ t) (𝒬 := Q) hs hc.code hc.size h1 ((hc.ird m hm hmo).mono fun k hk => ((mem_sep).1 hk).1)
+    (fun ζ hζ => by rw [hQ0 ζ hζ]; exact (hg _ (h3 ζ hζ)).2.2.2.2.1)
+    (fun ζ hζ => by rw [hQ0 ζ hζ]; exact (hc.ird _ (hg _ (h3 ζ hζ)).2.1 (hg _ (h3 ζ hζ)).2.2.1).mono fun k hk => ((mem_sep).1 hk).1) fun β hβ => ?_
+  obtain ⟨ξ, hξ, h4⟩ := hU β hβ
+  have h5 := hξ
+  rw [← h2] at h5
+  obtain ⟨ζ, hζ, hζ', rfl⟩ := mem_col.1 h5
+  have h6 : ζ ∈ sep (app S m) (fun k => k ∈ t) := (mem_sep).2 ⟨hζ', hζ⟩
+  obtain ⟨-, h7, h8, h9, -, h10⟩ := hg _ hξ
+  exact ⟨ζ, h6, by rw [hQ0 ζ h6, col_sep _ (hc.code.isOrd.mem (hc.code.mem_of_mem h7 h9)), h10]; exact h4⟩
+
+/-- The set of the successors of a critical node has the order type `δ`, if `δ` is regular. -/
+theorem IsCritNode.otp_eq (hc : IsCritNode δ S l i) (hR : IsReg δ) (hδ : IsCard δ) (hω : omega ∈ δ) : col (app S i) (app S i) = δ := by
+  have hS := hc.code
+  have hTl : app S i ⊆ l := fun k hk => hS.mem_of_mem hc.mem hk
+  have hTo : ∀ k, k ∈ app S i → IsOrd k := fun k hk => hS.isOrd.mem (hTl k hk)
+  have h1 : col (app S i) (app S i) ⊆ δ := fun y hy => by
+    obtain ⟨t, ht, -, rfl⟩ := mem_col.1 hy
+    rw [← col_sep _ (hTo t ht)]
+    exact (hδ.sizeLt_iff_col fun k hk => hTo k ((mem_sep).1 hk).1).1 (hc.init t ht).sizeLt
+  refine (((isOrd_otp hTo).subset_iff hδ.1).1 h1).resolve_left fun h2 => ?_
+  have hT := (leC_col hTo).1
+  let H : V → V := fun t => hlN S l (upair t t)
+  have hu : ∀ t, t ∈ app S i → upair t t ⊆ l := fun t ht z hz => by rw [mem_upair, or_self] at hz; exact hz ▸ hTl t ht
+  have hH : ∀ t, t ∈ app S i → SizeLt (H t) δ := fun t ht => (sml_iff hS (hu t ht)).1 (hc.node t ht)
+  have hHo : ∀ t k, k ∈ H t → IsOrd k := fun t k hk => hS.isOrd.mem (mem_hlN.1 hk).1
+  obtain ⟨β, hβ, h3⟩ := hR.exists_bound h2 hT (F := fun t => col (H t) (H t)) fun t ht => (hδ.sizeLt_iff_col (hHo t)).1 (hH t ht)
+  have h4 : ∀ {x}, x ∈ bigU (app S i) H → (lst fun t => t ∈ app S i ∧ x ∈ H t) ∈ app S i ∧ x ∈ H (lst fun t => t ∈ app S i ∧ x ∈ H t) := fun {x} hx => by
+    obtain ⟨t, ht, h5⟩ := (mem_bigU).1 hx
+    exact (lst_spec (P := fun t => t ∈ app S i ∧ x ∈ H t) (hTo t ht) ⟨ht, h5⟩).2.1
+  have h5 : bigU (app S i) H ≼ᶜ prod (app S i) β := by
+    refine leC_of (F := fun x => opair (lst fun t => t ∈ app S i ∧ x ∈ H t) (col (H (lst fun t => t ∈ app S i ∧ x ∈ H t)) x)) (fun x hx => ?_) fun x y hx hy he => ?_
+    · obtain ⟨h6, h7⟩ := h4 hx
+      exact opair_mem_prod.2 ⟨h6, (hδ.1.mem hβ).trans (col_mem_col h7 h7) (h3 _ h6)⟩
+    · obtain ⟨h6, h7⟩ := h4 hx
+      obtain ⟨h6', h7'⟩ := h4 hy
+      obtain ⟨h8, h9⟩ := opair_inj.1 he
+      rw [← h8] at h7' h9
+      exact (isExt_of_isOrd (hHo _)).col_inj h7 h7' h9
+  refine hc.large ⟨omega ∪ bigU (app S i) H, ⟨fun a ha => ?_, fun a ha => mem_union.2 (.inl ha), fun a ha b hb => ?_⟩,
+    fun t ht => mem_union.2 (.inr ((mem_bigU).2 ⟨t, ht, subset_hlN (hu t ht) t (mem_upair.2 (.inl rfl))⟩)),
+    hδ.sizeLt_union hω (sizeLt_of_mem hω) ((hδ.sizeLt_prod hω ⟨_, h2, hT⟩ (sizeLt_of_mem hβ)).mono h5)⟩
+  · rcases mem_union.1 ha with ha | ha
+    · exact hS.omega_subset a ha
+    · obtain ⟨t, -, ha⟩ := (mem_bigU).1 ha; exact (mem_hlN.1 ha).1
+  · rcases mem_union.1 ha with ha | ha
+    · exact mem_union.2 (.inl (isOrd_omega.trans (hS.sub a (hS.omega_subset a ha) b hb) ha))
+    · obtain ⟨t, ht, ha⟩ := (mem_bigU).1 ha
+      exact mem_union.2 (.inr ((mem_bigU).2 ⟨t, ht, (hS.isPart_hlN _).2.2 a ha b hb⟩))
+
+/-- **A critical code gives a Suslin core.** The set `X` consists of the reals at which some successor of the critical node is true, and the norm sends a real to the position of the first such successor.
+The hypothesis `hN` is that the complement of the projection of a tree on `ω × δ` is not Suslin, if this projection gives a norm of length `δ` in each larger class. -/
+theorem AD.exists_isSuslinCore (h : AD V) (hD : DCon (power (Rl V))) (hs : SmallCodes (supNm (gdM V)) (gdM V)) (hc : IsCritNode (supNm (gdM V)) S l i)
+    (hN : ∀ T, IsTreeOn T (supNm (gdM V)) → proj T (supNm (gdM V)) ∉ gdM V → (∀ Γ, IsSdPtCl Γ → gdM V ⊆ Γ → proj T (supNm (gdM V)) ∈ Γ → supNm (gdM V) ∈ supNm Γ) →
+      ¬ IsSuslin (Rl V \ proj T (supNm (gdM V)))) : ∃ X φ : V, IsSuslinCore X φ := by
+  have hR := h.isReg_supNm_gdM hD hs hc
+  have hT := hc.otp_eq hR hs.card hs.unc
+  have hG := h.isGoodCl_gdM hD
+  have hS := hc.code
+  have hTl : app S i ⊆ l := fun k hk => hS.mem_of_mem hc.mem hk
+  have hTo : ∀ k, k ∈ app S i → IsOrd k := fun k hk => hS.isOrd.mem (hTl k hk)
+  have hTδ : app S i ≼ᶜ supNm (gdM V) := (leC_of_subset hTl).trans hc.size
+  have hex := isExt_of_isOrd hTo
+  let X := sep (Rl V) fun x => TrQ S (app S i) x
+  let φ := lam X fun x => col (app S i) (fsQ S (app S i) x)
+  have hX : ∀ {x}, x ∈ X ↔ x ∈ Rl V ∧ TrQ S (app S i) x := mem_sep
+  have hφ : ∀ {x}, x ∈ X → app φ x = col (app S i) (fsQ S (app S i) x) := fun hx => app_lam hx
+  have hsp : ∀ {x}, x ∈ X → fsQ S (app S i) x ∈ app S i ∧ Tru S x (fsQ S (app S i) x) ∧ ∀ j, j ∈ app S i → j ∈ fsQ S (app S i) x → ¬ Tru S x j := fun hx => TrQ.spec hTo (hX.1 hx).2
+  have hφδ : ∀ {x}, x ∈ X → app φ x ∈ supNm (gdM V) := fun hx => by rw [hφ hx, ← hT]; exact col_mem_col (hsp hx).1 (hsp hx).1
+  have hlt : ∀ {x y}, x ∈ X → y ∈ X → (app φ x ∈ app φ y ↔ fsQ S (app S i) x ∈ fsQ S (app S i) y) := fun hx hy => by rw [hφ hx, hφ hy]; exact hex.col_mem_iff (hsp hx).1
+  have hle : ∀ {x y}, x ∈ X → y ∈ X → (app φ x ⊆ app φ y ↔ fsQ S (app S i) x ⊆ fsQ S (app S i) y) := fun hx hy => by
+    rw [← hs.card.1.mem (hφδ hy) |>.not_mem_iff (hs.card.1.mem (hφδ hx)), hlt hy hx, (hTo _ (hsp hy).1).not_mem_iff (hTo _ (hsp hx).1)]
+  have hnm : IsNm X φ (supNm (gdM V)) := by
+    refine ⟨hs.card.1, (isFn_lam _).isFunc fun x hx => hφδ hx, fun β hβ => ?_⟩
+    rw [← hT] at hβ
+    obtain ⟨k, hk, -, rfl⟩ := mem_col.1 hβ
+    obtain ⟨x, hx, h1, h2⟩ := hc.ird i hc.mem hc.notMem k hk
+    have h3 : x ∈ X := hX.2 ⟨hx, k, hk, h1⟩
+    exact ⟨x, h3, by rw [hφ h3, fsQ_eq hTo hk h1 h2]⟩
+  -- the relations of the norm
+  let Y := sep (Rl V) fun w => LeQ S (app S i) (evn w) (odd w)
+  let Z := sep (Rl V) fun w => LtQ S (app S i) (evn w) (odd w)
+  have hY : ∀ {w}, w ∈ Y ↔ w ∈ Rl V ∧ LeQ S (app S i) (evn w) (odd w) := mem_sep
+  have hZ : ∀ {w}, w ∈ Z ↔ w ∈ Rl V ∧ LtQ S (app S i) (evn w) (odd w) := mem_sep
+  have hYe : sep (Rl V) (fun w => evn w ∈ X ∧ (odd w ∉ X ∨ app φ (evn w) ⊆ app φ (odd w))) = Y := SetModel.ext fun w => by
+    rw [mem_sep, hY]
+    refine and_congr_right fun hw => ?_
+    have h1 : evn w ∈ X ↔ TrQ S (app S i) (evn w) := hX.trans (and_iff_right (evn_mem hw))
+    have h2 : odd w ∈ X ↔ TrQ S (app S i) (odd w) := hX.trans (and_iff_right (odd_mem hw))
+    rw [leQ_iff hTo, ← h1, ← h2]
+    refine and_congr_right fun h3 => ?_
+    rw [← imp_iff_not_or]
+    exact forall_congr' fun h4 => hle h3 h4
+  have hZe : sep (Rl V) (fun w => evn w ∈ X ∧ (odd w ∉ X ∨ app φ (evn w) ∈ app φ (odd w))) = Z := SetModel.ext fun w => by
+    rw [mem_sep, hZ]
+    refine and_congr_right fun hw => ?_
+    have h1 : evn w ∈ X ↔ TrQ S (app S i) (evn w) := hX.trans (and_iff_right (evn_mem hw))
+    have h2 : odd w ∈ X ↔ TrQ S (app S i) (odd w) := hX.trans (and_iff_right (odd_mem hw))
+    rw [ltQ_iff hTo, ← h1, ← h2]
+    refine and_congr_right fun h3 => ?_
+    rw [← imp_iff_not_or]
+    exact forall_congr' fun h4 => hlt h3 h4
+  have hQ : ∀ k, k ∈ app S i → Sml (supNm (gdM V)) S l (sep (app S i) (fun j => j ∈ k) ∪ upair k k) := fun k hk => (hc.init k hk).union hs.card hs.unc (hc.node k hk)
+  have hYs : IsSus (supNm (gdM V)) Y := by
+    have h1 := hs.isSus_fltU (I := app S i) (P := fun i t k => t = num 0 ∧ k = i) (N := fun j t k => t = num 3 ∧ k ∈ app S i ∧ k ∈ j) (by prove_def) (by prove_def) hS hTδ fun j hj =>
+      ⟨_, hQ j hj, fun t k _ _ h1 => mem_union.2 (h1.elim (fun h1 => .inr (mem_upair.2 (.inl h1.2))) fun h1 => .inl ((mem_sep).2 h1.2))⟩
+    convert h1 using 1
+    refine SetModel.ext fun w => ?_
+    rw [hY, mem_fltU (by prove_def) (by prove_def)]
+    refine and_congr_right fun hw => exists_congr fun k => and_congr_right fun hk => ?_
+    rw [lit_num (by decide), lit_num (by decide), lit_eq (hTl k hk), cmR_zero, cmR_three]
+    exact and_congr_right fun _ => ⟨fun h2 j _ hj => h2 j hj.1 hj.2, fun h2 j hj hjk => h2 j (hTl j hj) ⟨hj, hjk⟩⟩
+  have hZs : IsSus (supNm (gdM V)) Z := by
+    have h1 := hs.isSus_fltU (I := app S i) (P := fun i t k => t = num 0 ∧ k = i) (N := fun j t k => t = num 3 ∧ k ∈ app S i ∧ (k ∈ j ∨ k = j)) (by prove_def) (by prove_def) hS hTδ fun j hj =>
+      ⟨_, hQ j hj, fun t k _ _ h1 => mem_union.2 (h1.elim (fun h1 => .inr (mem_upair.2 (.inl h1.2))) fun h1 => h1.2.2.imp (fun h2 => (mem_sep).2 ⟨h1.2.1, h2⟩) fun h2 => mem_upair.2 (.inl h2))⟩
+    convert h1 using 1
+    refine SetModel.ext fun w => ?_
+    rw [hZ, mem_fltU (by prove_def) (by prove_def)]
+    refine and_congr_right fun hw => exists_congr fun k => and_congr_right fun hk => ?_
+    rw [lit_num (by decide), lit_num (by decide), lit_eq (hTl k hk), cmR_zero, cmR_three]
+    exact and_congr_right fun _ => ⟨fun h2 j _ hj => h2 j hj.1 hj.2, fun h2 j hj hjk => h2 j (hTl j hj) ⟨hj, hjk⟩⟩
+  have hYd : ∀ {x}, x ∈ Rl V → (jn x x ∈ Y ↔ x ∈ X) := fun hx => by
+    rw [hY, and_iff_right (jn_mem hx hx), evn_jn hx hx, odd_jn hx hx, leQ_self hTo, hX, and_iff_right hx]
+  have hlen : ∀ Γ, IsSdPtCl Γ → gdM V ⊆ Γ → Y ∈ Γ → supNm (gdM V) ∈ supNm Γ := fun Γ hΓ _ hYΓ => by
+    refine (HasNm.of_isNm hΓ (fun x hx => (hX.1 hx).1) hnm (fun h1 => notMem_empty _ (h1 ▸ hs.unc)) ?_).mem_supNm hΓ.toIsPtCl
+    refine InP.sep_mem hΓ.toIsPtCl (InP.congr (P := fun w => jn (evn w) (evn w) ∈ Y ∧ jn (odd w) (odd w) ∈ Y ∧ w ∈ Y) (by prove_inp) fun w hw => ?_)
+    rw [hYd (evn_mem hw), hYd (odd_mem hw)]
+    refine and_congr_right fun h1 => and_congr_right fun h2 => ?_
+    rw [← hYe, mem_sep, and_iff_right hw, and_iff_right h1, or_iff_right (not_not.2 h2)]
+  refine ⟨X, φ, fun x hx => (hX.1 hx).1, hR, hnm, fun α hα => ?_, hYe ▸ hYs, hZe ▸ hZs, fun hXs => ?_⟩
+  · -- the initial segments
+    rw [← hT] at hα
+    obtain ⟨t, ht, -, rfl⟩ := mem_col.1 hα
+    have h1 := hs.fltU_mem (I := sep (app S i) fun k => k ∈ t) (P := fun i t k => t = num 4 ∧ k = i) (N := fun _ _ _ => False) (by prove_def) (by prove_def) hS (hc.init t ht).sizeLt (hc.init t ht)
+      fun j t' k hj _ _ h1 => h1.elim (fun h1 => h1.2 ▸ hj) False.elim
+    convert h1 using 1
+    refine SetModel.ext fun x => ?_
+    rw [mem_sep, mem_fltU (by prove_def) (by prove_def)]
+    constructor
+    · rintro ⟨hx, h2⟩
+      rw [hφ hx, hex.col_mem_iff (hsp hx).1] at h2
+      refine ⟨(hX.1 hx).1, _, (mem_sep).2 ⟨(hsp hx).1, h2⟩, ?_, fun _ _ _ _ h3 => h3.elim⟩
+      rw [lit_num (by decide), lit_eq (hTl _ (hsp hx).1), cmR_four (hX.1 hx).1]
+      exact (hsp hx).2.1
+    · rintro ⟨hx, k, hk, h2, -⟩
+      obtain ⟨hk, hkt⟩ := (mem_sep).1 hk
+      rw [lit_num (by decide), lit_eq (hTl k hk), cmR_four hx] at h2
+      have hx' : x ∈ X := hX.2 ⟨hx, k, hk, h2⟩
+      refine ⟨hx', ?_⟩
+      rw [hφ hx', hex.col_mem_iff (hsp hx').1]
+      rcases (hTo _ (hsp hx').1).trichotomy (hTo k hk) with h3 | h3 | h3
+      · exact (hTo t ht).trans h3 hkt
+      · exact h3 ▸ hkt
+      · exact ((hsp hx').2.2 k hk h3 h2).elim
+  · -- the complement
+    obtain ⟨T, hT', hYT⟩ := hYs
+    refine hN T hT' (by rw [← hYT]; exact fun h1 => mem_irrefl _ (hlen _ hG.1 (Subset.refl _) h1)) (by rw [← hYT]; exact hlen) ?_
+    rw [← hYT]
+    have hP := h.isPtCl_susC hD
+    have h1 : Rl V \ X ∈ susC V := mem_susC.2 hXs
+    have h2 : Z ∈ susC V := mem_susC.2 (hZs.isSuslin hs.card.1)
+    have h3 := InP.sep_mem (P := fun w => evn w ∈ Rl V \ X ∨ jn (odd w) (evn w) ∈ Z) hP (by prove_inp)
+    rw [show sep (Rl V) (fun w => evn w ∈ Rl V \ X ∨ jn (odd w) (evn w) ∈ Z) = Rl V \ Y from SetModel.ext fun w => ?_] at h3
+    · exact mem_susC.1 h3
+    · rw [mem_sep, mem_sdiff, mem_sdiff]
+      refine and_congr_right fun hw => ?_
+      have hx := evn_mem hw
+      have hy := odd_mem hw
+      rw [hY, and_iff_right hw, not_leQ_iff hTo, and_iff_right hx, hX, and_iff_right hx, hZ, and_iff_right (jn_mem hy hx), evn_jn hy hx, odd_jn hy hx]
+
+end Core
 
 end SetModel
