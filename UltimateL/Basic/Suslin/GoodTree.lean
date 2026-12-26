@@ -1,8 +1,8 @@
 module
 
 public import UltimateL.Basic.Suslin.GoodTreeDefs
+public import UltimateL.Basic.Suslin.TraceRelations
 public import UltimateL.Basic.Suslin.TreeScale
-public import UltimateL.Basic.Suslin.TreeSections
 
 /-!
 # A good tree on the largest Suslin cardinal
@@ -304,12 +304,10 @@ namespace SuslinTop
 
 variable (S : SuslinTop V)
 
+include S in
 /-- **Theorem (a good tree on the largest Suslin cardinal).** Under AD, every largest class of Suslin sets gives a good tree `T` on `ω × κ`, for the list of the traces of the types over `T`, such that
-every Suslin set is the projection of a tree on `ω × κ` and the complement of the projection of `T` is not Suslin. The assumption `hTr` is that the graph of the list for the sections of a tree is
-Suslin, uniformly in the section. -/
-theorem exists_isGT (h : AD V) (hTr : ∀ R, IsTreeOn R S.δ → InP (susC V) fun w => ∃ β, β ∈ dom (trL (seT R S.δ (evn w)) S.δ (evn (odd w))) ∧ OrdCode (evn (odd (odd w))) β ∧
-      odd (odd (odd w)) = app (trL (seT R S.δ (evn w)) S.δ (evn (odd w))) β) :
-    ∃ (e : Fin 5 → ℕ) (κ T : V), IsGT e κ T (trS T κ) ∧ Last κ T := by
+every Suslin set is the projection of a tree on `ω × κ` and the complement of the projection of `T` is not Suslin. -/
+theorem exists_isGT (h : AD V) : ∃ (e : Fin 5 → ℕ) (κ T : V), IsGT e κ T (trS T κ) ∧ Last κ T := by
   have hΓ := S.ptCl
   have hδ := S.reg.1.1
   have h0 := empty_mem_omega (V := V)
@@ -335,7 +333,7 @@ theorem exists_isGT (h : AD V) (hTr : ∀ R, IsTreeOn R S.δ → InP (susC V) fu
       exact ⟨tg_mk hm (jn_mem h3 h4), by rw [odd_mk hm (jn_mem h3 h4), evn_jn h3 h4], by rw [odd_mk hm (jn_mem h3 h4), odd_jn h3 h4]⟩
   have hQ : InP (susC V) fun w => RecQ L L' (fun e x => jn e x ∈ proj R S.δ) (fun e v => ∃ β, β ∈ dom (trL (seT R S.δ e) S.δ (evn v)) ∧ OrdCode (evn (odd v)) β ∧
       odd (odd v) = app (trL (seT R S.δ e) S.δ (evn v)) β) (evn w) (odd w) := by
-    refine inP_recQ hΓ (fun he hm hx hy => ?_) (fun he hm hx hy => ?_) (fun he hx => ?_) (hTr R hR)
+    refine inP_recQ hΓ (fun he hm hx hy => ?_) (fun he hm hx hy => ?_) (fun he hx => ?_) (S.inP_trL h.ccRl hR)
     · refine (hΓ.comp hLe (hw he hm hx hy)).congr fun v hv => ?_
       obtain ⟨h3, h4, h5⟩ := hw' (he.mem hv) (hm.mem hv) (hx.mem hv) (hy.mem hv) rfl
       rw [h3, h4, h5]
