@@ -18,6 +18,8 @@ lemma every relation between elements of `l` is in `Γ` (`IsCdn.fixed₂`, `IsCd
   membership in a quantified subset and for the values and initial parts of a quantified sequence.
 * The tactic `prove_inp` has rules for all of this. It proves that a relation is in `Γ` if the relation is written with these quantifiers, with quantifiers over reals and numbers, and with terms that
   are built by the operations for which there are rules.
+* For a tree `T` on `ω × κ`, `κ ≼ᶜ l`: the projection (`IsCdn.mem_proj`), the comparison of the norms of its semiscale (`IsCdn.tsc_subset`) and the uniformizing set (`IsCdn.mem_unfT`) are in `Γ`.
+  `AD.tree_mem` states this for sets.
 
 ## References
 
@@ -393,7 +395,7 @@ theorem allF (hD : D ≼ᶜ l) {P : V → V → Prop} (H : ∀ k, MapsOnto k l D
 theorem appF (hr : InR Γ r) (hy : InN Γ y) : InW Γ g fun v => app (sqW g k (r v)) (y v) :=
   (h.map₂ (F := app) (h.const k) (h.norm (h.isPtCl.inR_row hy hr))).congr fun _ hv => h.app_sqW (hy.mem hv)
 
-theorem finSeq (hD : D ≼ᶜ l) : FinSeq D ≼ᶜ l := by
+theorem leC_finSeq (hD : D ≼ᶜ l) : FinSeq D ≼ᶜ l := by
   refine LeC.trans ?_ (FinSeq_leC_ord h.nm.1 h.inf)
   obtain ⟨f, hf, hfi⟩ := hD
   have hs : ∀ {s}, s ∈ FinSeq D → IsFunc (lam (dom s) fun i => app f (app s i)) (dom s) l := fun {s} hs =>
@@ -406,9 +408,9 @@ theorem finSeq (hD : D ≼ᶜ l) : FinSeq D ≼ᶜ l := by
   beta_reduce at h5
   rwa [app_lam hi, app_lam (h4 ▸ hi)] at h5
 
-theorem prod (hD : D ≼ᶜ l) {E : V} (hE : E ≼ᶜ l) : SetModel.prod D E ≼ᶜ l := (prod_leC hD hE).trans (square_leC_ord h.nm.1 h.inf)
+theorem leC_prod (hD : D ≼ᶜ l) {E : V} (hE : E ≼ᶜ l) : prod D E ≼ᶜ l := (prod_leC hD hE).trans (square_leC_ord h.nm.1 h.inf)
 
-theorem omega : (SetModel.omega : V) ≼ᶜ l := leC_of_subset h.inf
+theorem leC_omega : (omega : V) ≼ᶜ l := leC_of_subset h.inf
 
 end IsCdn
 
@@ -437,9 +439,9 @@ theorem rstF (hr : InR Γ r) (hy : InN Γ y) : InW Γ g fun v => rst (sqW g k (r
   have hD : repl l (app k) ≼ᶜ l := repl_leC_of_leC_ord h.nm.1 (.refl l)
   have hk : MapsOnto k l (repl l (app k)) := ⟨fun β hβ => (mem_repl).2 ⟨β, hβ, rfl⟩, fun d hd => by obtain ⟨β, hβ, rfl⟩ := (mem_repl).1 hd; exact ⟨β, hβ, rfl⟩⟩
   have hf : ∀ {v}, v ∈ Rl V → IsFunc (rst (sqW g k (r v)) (y v)) (y v) (repl l (app k)) := fun hv => (h.isFunc_sqW hk (hr.mem hv)).rst (mem_omega_subset (hy.mem hv))
-  refine h.ofGraph (h.finSeq hD) (fun v hv => mem_FinSeq.2 ⟨_, hy.mem hv, hf hv⟩) fun k' hk' => ?_
+  refine h.ofGraph (h.leC_finSeq hD) (fun v hv => mem_FinSeq.2 ⟨_, hy.mem hv, hf hv⟩) fun k' hk' => ?_
   have hs : InW Γ g fun w => app k' (app g (odd w)) := h.map₂ (F := app) (h.const k') (h.norm (hΓ.inR_ct (.odd .id)))
-  have h1 : InP Γ fun w => dom (app k' (app g (odd w))) = y (evn w) ∧ ∀ i, i ∈ (SetModel.omega : V) → i ∈ y (evn w) → app (app k' (app g (odd w))) i = app (sqW g k (r (evn w))) i := by
+  have h1 : InP Γ fun w => dom (app k' (app g (odd w))) = y (evn w) ∧ ∀ i, i ∈ (omega : V) → i ∈ y (evn w) → app (app k' (app g (odd w))) i = app (sqW g k (r (evn w))) i := by
     refine hΓ.and (h.rel₂ (R := fun s m => dom s = m) hs (h.compW (h.ofN hy) (hΓ.inR_ct (.evn .id)))) (hΓ.allN (P := fun w i => i ∈ y (evn w) → app (app k' (app g (odd w))) i = app (sqW g k (r (evn w))) i) ?_)
     have h2 : InN Γ fun w => tg (odd w) := hΓ.inN_tg (hΓ.inR_ct (.odd .id))
     have h3 : InR Γ evn := hΓ.inR_ct (.evn .id)
@@ -485,9 +487,9 @@ syntax "cdn_leC" : tactic
 macro_rules | `(tactic| cdn_leC) => `(tactic| with_reducible first
   | assumption
   | exact LeC.refl _
-  | exact IsCdn.omega (by assumption)
-  | (refine IsCdn.finSeq (by assumption) ?_; cdn_leC)
-  | (refine IsCdn.prod (by assumption) ?_ ?_ <;> cdn_leC))
+  | exact IsCdn.leC_omega (by assumption)
+  | (refine IsCdn.leC_finSeq (by assumption) ?_; cdn_leC)
+  | (refine IsCdn.leC_prod (by assumption) ?_ ?_ <;> cdn_leC))
 
 macro_rules | `(tactic| sdptcl) => `(tactic| exact IsCdn.sd (by assumption))
 
@@ -520,5 +522,97 @@ macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsCdn.norm 
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible refine IsCdn.compW (by assumption) (by assumption) ?_)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible exact IsCdn.const (by assumption) _)
 macro_rules | `(tactic| inp_step) => `(tactic| with_reducible assumption)
+
+/-! ### Trees on the length of a prewellorder -/
+
+section Trees
+
+variable {Γ g l κ T S : V} {x y m : V → V} (h : IsCdn Γ g l)
+
+namespace IsCdn
+
+include h
+
+/-- **The projection of a tree on `κ ≼ᶜ l` is in the pointclass.** -/
+theorem mem_proj (hκl : κ ≼ᶜ l) (T : V) (hx : InR Γ x) : InP Γ fun v => x v ∈ proj T κ := by
+  refine InP.congr (P := fun v => ∃ f, IsFunc f omega κ ∧ ∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst f n) ∈ T) (by prove_inp) fun v hv => ?_
+  rw [SetModel.mem_proj, and_iff_right (mem_Rl.1 (hx.mem hv))]; rfl
+
+/-- A coded sequence is the leftmost branch of a tree at a real. -/
+theorem isLeftmost {k : V} (hκl : κ ≼ᶜ l) (hk : MapsOnto k l κ) (T : V) (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => IsLeftmost T κ (x v) (sqW g k (y v)) := by
+  refine InP.congr (P := fun v => (∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst (sqW g k (y v)) n) ∈ T) ∧ ∀ f, IsFunc f omega κ →
+    (∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst f n) ∈ T) → ∀ n, n ∈ (omega : V) → rst (sqW g k (y v)) n = rst f n → app (sqW g k (y v)) n ⊆ app f n) (by prove_inp) fun v hv => ?_
+  have hf := h.isFunc_sqW hk (hy.mem hv)
+  exact ⟨fun h => ⟨h.1.2, fun f h1 h2 => h.2 f ⟨h1, h2⟩⟩, fun ⟨h1, h2⟩ => ⟨⟨hf, h1⟩, fun f hf => h2 f hf.1 hf.2⟩⟩
+
+/-- **The comparison of the norms of the semiscale of a tree is in the pointclass**, uniformly in the number of the norm. -/
+theorem tsc_subset (hκ : IsOrd κ) (hκl : κ ≼ᶜ l) (T : V) (hx : InR Γ x) (hy : InR Γ y) (hm : InN Γ m) :
+    InP Γ fun v => x v ∈ proj T κ ∧ y v ∈ proj T κ ∧ app (app (tsc T κ) (m v)) (x v) ⊆ app (app (tsc T κ) (m v)) (y v) := by
+  have hX := h.mem_proj hκl T hx
+  have hY := h.mem_proj hκl T hy
+  have hL : ∀ {k : V}, MapsOnto k l κ → ∀ {x y : V → V}, InR Γ x → InR Γ y → InP Γ fun v => IsLeftmost T κ (x v) (sqW g k (y v)) := fun hk => h.isLeftmost hκl hk T
+  refine InP.congr (P := fun v => x v ∈ proj T κ ∧ y v ∈ proj T κ ∧ ¬ ∃ f, IsFunc f omega κ ∧ ∃ f₂, IsFunc f₂ omega κ ∧ IsLeftmost T κ (x v) f ∧ IsLeftmost T κ (y v) f₂ ∧
+    ∃ n, n ∈ (omega : V) ∧ n ∈ succ (m v) ∧ rst f₂ n = rst f n ∧ app f₂ n ∈ app f n) (by prove_inp) fun v hv => ?_
+  refine and_congr_right fun h1 => and_congr_right fun h2 => ?_
+  have hm' := hm.mem hv
+  rw [← (isOrd_tsc hκ hm' h2).not_mem_iff (isOrd_tsc hκ hm' h1), tsc_mem_iff hκ hm' h2 h1]
+  refine not_congr ⟨fun ⟨k, hk, h3, h4⟩ => ?_, ?_⟩
+  · have hf := isLeftmost_lmb hκ h1
+    have hf₂ := isLeftmost_lmb hκ h2
+    exact ⟨_, hf.1.1, _, hf₂.1.1, hf, hf₂, k, mem_omega_subset (succ_mem_omega hm') _ hk, hk, h3, h4⟩
+  · rintro ⟨f, -, f₂, -, h3, h4, k, -, hk, h5, h6⟩
+    rw [h3.eq_lmb, h4.eq_lmb] at h5 h6
+    exact ⟨k, hk, h5, h6⟩
+
+/-- A coded sequence is the leftmost branch at a real of a tree on a set with a well-order. -/
+theorem isLeftBr {A k : V} (hA : A ≼ᶜ l) (hk : MapsOnto k l A) (R E : V) (hx : InR Γ x) (hy : InR Γ y) : InP Γ fun v => IsLeftBr R A (secT E (x v)) (sqW g k (y v)) := by
+  refine InP.congr (P := fun v => (∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst (sqW g k (y v)) n) ∈ E) ∧ ∀ f, IsFunc f omega A →
+    (∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst f n) ∈ E) → ∀ n, n ∈ (omega : V) → rst (sqW g k (y v)) n = rst f n →
+      app (sqW g k (y v)) n = app f n ∨ opair (app (sqW g k (y v)) n) (app f n) ∈ R) (by prove_inp) fun v hv => ?_
+  have hf := h.isFunc_sqW hk (hy.mem hv)
+  have h1 : ∀ {f}, IsFunc f omega A → ((∀ n, n ∈ (omega : V) → rst f n ∈ secT E (x v)) ↔ ∀ n, n ∈ (omega : V) → opair (rst (x v) n) (rst f n) ∈ E) := fun hf =>
+    forall₂_congr fun n hn => rst_mem_secT hf hn
+  rw [IsLeftBr, and_iff_right hf, h1 hf]
+  exact and_congr_right fun _ => forall₂_congr fun f hf => imp_congr (h1 hf) .rfl
+
+/-- **The uniformizing set of the projection of a tree is in the pointclass.** -/
+theorem mem_unfT (hκ : IsOrd κ) (hκl : κ ≼ᶜ l) (hT : IsTreeOn T κ) (hx : InR Γ x) : InP Γ fun v => x v ∈ unfT T κ := by
+  have hX := h.mem_proj hκl T hx
+  have hA := h.leC_prod h.leC_omega hκl
+  have hR : IsWellOn (lexR (memR omega) omega (memR κ) κ) (prod omega κ) := isWellOn_lexR (isWellOn_memR isOrd_omega) (isWellOn_memR hκ)
+  have hL : ∀ {k : V}, MapsOnto k l (prod omega κ) → ∀ {x y : V → V}, InR Γ x → InR Γ y →
+      InP Γ fun v => IsLeftBr (lexR (memR omega) omega (memR κ) κ) (prod omega κ) (secT (exTree T κ) (x v)) (sqW g k (y v)) := fun hk => h.isLeftBr hA hk _ _
+  refine InP.congr (P := fun v => x v ∈ proj T κ ∧ ∃ f, IsFunc f omega (prod omega κ) ∧
+    IsLeftBr (lexR (memR omega) omega (memR κ) κ) (prod omega κ) (secT (exTree T κ) (evn (x v))) f ∧ ∀ n, n ∈ (omega : V) → pfst (app f n) = app (x v) n) (by prove_inp) fun v hv => ?_
+  rw [unfT, mem_sep]
+  refine and_congr_right fun h1 => ?_
+  have hx' := hx.mem hv
+  have h2 : evn (x v) ∈ proj (exTree T κ) (prod omega κ) := ((EndEmb.id V).mem_proj_exTree hT).2 ⟨evn_mem hx', odd (x v), odd_mem hx', by rw [jn_evn_odd hx']; exact h1⟩
+  obtain ⟨-, b, hb, h3⟩ := SetModel.mem_proj.1 h2
+  have h4 := exists_leftmost hR (T := secT (exTree T κ) (evn (x v))) ⟨b, hb, fun n hn => (rst_mem_secT hb hn).2 (h3 n hn)⟩
+  have h5 : ∀ {f}, IsFunc f omega (prod omega κ) → (fsq f = x v ↔ ∀ n, n ∈ (omega : V) → pfst (app f n) = app (x v) n) := fun {f} hf => by
+    have h7 : ∀ n, n ∈ (omega : V) → app (fsq f) n = pfst (app f n) := fun n hn => app_lam (by rwa [hf.dom_eq])
+    exact ⟨fun h n hn => by rw [← h7 n hn, h], fun h => Rl_ext (mem_Rl.2 (isFunc_fsq hf)) hx' fun n hn => by rw [h7 n hn, h n hn]⟩
+  constructor
+  · intro h6; exact ⟨_, h4.1.1, h4, (h5 h4.1.1).1 h6⟩
+  · rintro ⟨f, hf, h6, h7⟩
+    change fsq (leftmost _ _ _) = _
+    rw [h4.unique hR h6]; exact (h5 hf).2 h7
+
+end IsCdn
+
+/-- **The sets given by a tree on the length of a prewellorder in the pointclass, and by a relation on this length, are in the pointclass**: the projection, the relations of the semiscale, the
+uniformizing set, and the relation between reals that comes from a subset of `l × l`. -/
+theorem AD.tree_mem (hAD : AD V) (hΓ : IsSdPtCl Γ) (hg : IsNm (Rl V) g l) (hgΓ : nmR g ∈ Γ) (hω : omega ⊆ l) :
+    (∀ T, IsTreeOn T l → proj T l ∈ Γ ∧
+      (∀ m, m ∈ (omega : V) → sep (Rl V) (fun w => evn w ∈ proj T l ∧ odd w ∈ proj T l ∧ app (app (tsc T l) m) (evn w) ⊆ app (app (tsc T l) m) (odd w)) ∈ Γ) ∧ unfT T l ∈ Γ) ∧
+    ∀ S, S ⊆ prod l l → sep (Rl V) (fun w => opair (app g (evn w)) (app g (odd w)) ∈ S) ∈ Γ := by
+  have h : IsCdn Γ g l := ⟨hAD, hΓ, hg, hgΓ, hω⟩
+  have hΓ' := h.isPtCl
+  refine ⟨fun T hT => ⟨(h.mem_proj (.refl l) T hΓ'.inR_id).mem hΓ' fun x hx => ((mem_sep).1 hx).1, fun m hm => ?_, ?_⟩, fun S _ => (h.fixed₂ S).sep_mem hΓ'⟩
+  · exact (h.tsc_subset hg.1 (.refl l) T (hΓ'.inR_evn hΓ'.inR_id) (hΓ'.inR_odd hΓ'.inR_id) (hΓ'.inN_const hm)).sep_mem hΓ'
+  · exact (h.mem_unfT hg.1 (.refl l) hT hΓ'.inR_id).mem hΓ' fun x hx => ((mem_sep).1 ((mem_sep).1 hx).1).1
+
+end Trees
 
 end SetModel
