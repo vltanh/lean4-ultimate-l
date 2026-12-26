@@ -8,9 +8,9 @@ public import UltimateL.Basic.Reflection.HullStatement
 The hull theorem is reduced to its statement for one pair of hulls (`hullStatement_of_core`).
 
 Suppose that in a symmetric extension of `V_μ` by `Col(ω, <l)` a level of the hierarchy over the trees and the reals satisfies `Ctr`. A condition `q` forces this, and this is a property of `q`
-and of the trees that is given by one formula (`SymF`). So the condition also forces it over the collapse of the first submodel `X` of a hull pair, and `X` can be chosen such that its trace is missed by
-the tree `T`. The filters of the hull pair form a chain, and there is a generic filter `H` for the collapse of `X` that contains `q`, such that the reals of the symmetric extension are the reals of the
-collapse of `Y` (`HullPair.exists_filter`). The level in this extension is a transitive model of `Ctr` in the outer model (`HullPair.exists_level`).
+and of the trees that is given by one formula (`SymF`). So the condition also forces it over the collapse of the first submodel `X` of a hull pair, and `X` can be chosen such that its trace is
+missed by the tree `T`. The filters of the hull pair form a chain, and there is a generic filter `H` for the collapse of `X` that contains `q`, such that the reals of the symmetric extension are the
+reals of the collapse of `Y` (`HullPair.exists_filter`). The level in this extension is a transitive model of `Ctr` in the outer model (`HullPair.exists_level`).
 
 * `SymF.symCtr`, `exists_symF`: `SymF e ψ q κ T κ' S x₀ l γ` says that the condition `q` of `Col(ω, <l)` forces `SymCtr`.
 * `HullPair.exists_filter`: the generic filter on `Col(ω, <l)` for the collapse of `X`.
