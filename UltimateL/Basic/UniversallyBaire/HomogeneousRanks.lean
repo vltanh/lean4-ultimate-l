@@ -1,7 +1,7 @@
 module
 
 public import UltimateL.Basic.Determinacy.RepresentedOrdinals
-public import UltimateL.Basic.Determinacy.ScaleUniformization
+public import UltimateL.Basic.Suslin.SuslinTrees
 public import UltimateL.Basic.UniversallyBaire.HomogeneousTrees
 public import UltimateL.Basic.UniversallyBaire.SuslinSets
 
@@ -14,7 +14,8 @@ the system over a real `x` from level `n` on is a sequence of ordinals `α_i ∈
 * `oTree l j`: the tree of the attempts to build a real with a tail from level `0` on. Its projection is the set of the reals with such a tail, also in outer models (`EndEmb.mem_proj_oTree`,
   `mem_proj_oTree`).
 * `rhO l j x n`: the least ordinal at which a tail over `x` from level `n` on starts. `IsOrdSys.rhO_succ_mem`: the ordinals `rhO l j x n` form a tail.
-* `IsOrdSys.hasOTail_of_conv`: the functions `x ↦ rhO l j x n` form a semiscale on the set of the reals with tails.
+* `IsOrdSys.isSemiscale`: the functions `x ↦ rhO l j x n` form a semiscale `rkS l j B` on the set `B` of the reals with tails. The set of the reals that satisfy `RankLe l j` codes the relations
+  `rhO l j x n ≤ rhO l j y n` on `B` (`mem_rankLe_iff`).
 * `RankLe l j v`: the real `v` codes a triple `⟨n, x, y⟩` such that `x` and `y` have tails and `rhO l j x n ≤ rhO l j y n`. This is the same in all outer models (`EndEmb.rankLe_iff`), and in another
   system that extends `(l, j)` and has the same reals with tails (`IsOrdSys.rankLe_iff_of_le`).
 
@@ -290,7 +291,7 @@ theorem ConvR.exists_rst (hsx : ConvR s x) (hs : ∀ i, i ∈ (omega : V) → Is
   have h2 := mem_omega_subset hn
   exact ⟨N, hN, fun i hi hNi => ((hs i hi).rst h2).ext (hx.rst h2) fun k hk => by rw [(hs i hi).app_rst h2 hk, hx.app_rst h2 hk, h1 k hk i hi hNi]⟩
 
-/-- **The ranks form a semiscale.** Let the reals `x_i` with tails converge to `x`, and let the values `rhO l j x_i n` be eventually constant for each `n`. Then these constant values form a tail over
+/-- Let the reals `x_i` with tails converge to `x`, and let the values `rhO l j x_i n` be eventually constant for each `n`. Then these constant values form a tail over
 `x`. -/
 theorem IsOrdSys.hasOTail_of_conv (h : IsOrdSys l j) (hs : ∀ i, i ∈ (omega : V) → IsFunc (app s i) omega omega) (hst : ∀ i, i ∈ (omega : V) → HasOTail l j (app s i))
     (hx : IsFunc x omega omega) (hsx : ConvR s x)
@@ -310,6 +311,38 @@ theorem IsOrdSys.hasOTail_of_conv (h : IsOrdSys l j) (hs : ∀ i, i ∈ (omega :
   have h10 : rst (app s K) n = rst x n := by rw [← rst_rst (subset_succ_self n), h9, rst_rst (subset_succ_self n)]
   rw [← h2 K hK (Subset.trans h5 h7), ← h3 K hK (Subset.trans ((isOrd_of_mem_omega hM).1 _ h6) h7), ← h9, ← h10]
   exact ⟨h.rhO_mem (hs K hK) hn (hst K hK), h.rhO_succ_mem (hs K hK) hn (hst K hK)⟩
+
+/-- The sequence of the functions `x ↦ rhO l j x m` on `B`. -/
+noncomputable def rkS (l j B : V) : V := lam omega fun m => lam B fun x => rhO l j x m
+
+@[defn] protected theorem DT.rkS {k : ℕ} {f g h : (Fin k → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => rkS (f c) (g c) (h c) := by unfold SetModel.rkS; prove_def
+
+@[defnu] protected theorem UT.rkS {k : ℕ} {f g h : ∀ A : ZModel.{u}, (Fin k → A) → A} (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => rkS (f A c) (g A c) (h A c) := by
+  unfold SetModel.rkS; prove_up
+
+variable {B : V}
+
+theorem app_rkS (hn : n ∈ (omega : V)) (hx : x ∈ B) : app (app (rkS l j B) n) x = rhO l j x n := by rw [rkS, app_lam hn, app_lam hx]
+
+/-- **The ranks form a semiscale** on the set `B` of the reals with tails. -/
+theorem IsOrdSys.isSemiscale (h : IsOrdSys l j) (hB : B ⊆ Rl V) (hBt : ∀ x, IsFunc x omega omega → (HasOTail l j x ↔ x ∈ B)) : IsSemiscale (rkS l j B) B where
+  sub := hB
+  isFn m hm := by rw [rkS, app_lam hm]; exact isFn_lam _
+  isOrd m x hm hx := by rw [app_rkS hm hx]; exact isOrd_lst _
+  lim s x hs hx hsx hc := by
+    have hs' : ∀ i, i ∈ (omega : V) → IsFunc (app s i) omega omega := fun i hi => mem_Rl.1 (hB _ (hs.app_mem hi))
+    refine (hBt x (mem_Rl.1 hx)).1 (h.hasOTail_of_conv hs' (fun i hi => (hBt _ (hs' i hi)).2 (hs.app_mem hi)) (mem_Rl.1 hx) hsx fun n hn => ?_)
+    obtain ⟨N, hN, h1⟩ := hc n hn
+    refine ⟨N, hN, fun i hi hNi => ?_⟩
+    rw [← app_rkS hn (hs.app_mem hi), ← app_rkS hn (hs.app_mem hN)]; exact h1 i hi hNi
+
+/-- The set of the reals that satisfy `RankLe` codes the comparison of the ranks. -/
+theorem mem_rankLe_iff (hB : B ⊆ Rl V) (hBt : ∀ x, IsFunc x omega omega → (HasOTail l j x ↔ x ∈ B)) (hn : n ∈ (omega : V)) (hx : x ∈ B) (hy : y ∈ B) :
+    jn (cstR n) (jn x y) ∈ sep (Rl V) (RankLe l j) ↔ app (app (rkS l j B) n) x ⊆ app (app (rkS l j B) n) y := by
+  have hx' := hB x hx
+  have hy' := hB y hy
+  rw [mem_sep, and_iff_right (jn_mem (cstR_mem hn) (jn_mem hx' hy')), rankLe_mk hn hx' hy', app_rkS hn hx, app_rkS hn hy,
+    and_iff_right ⟨(hBt x (mem_Rl.1 hx')).2 hx, (hBt y (mem_Rl.1 hy')).2 hy⟩]
 
 end ZF
 
