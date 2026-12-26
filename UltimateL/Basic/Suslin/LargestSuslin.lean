@@ -2,6 +2,8 @@ module
 
 public import UltimateL.Basic.Suslin.CodeParts
 public import UltimateL.Basic.Suslin.SuslinCoreDefs
+public import UltimateL.Basic.Suslin.NotCoSuslin
+public import UltimateL.Basic.Suslin.CriticalCodes
 
 /-!
 # The largest class of Suslin sets
@@ -507,5 +509,146 @@ theorem SmallCodes.mem_supNm_of_lgE (h : SmallCodes δ Λ) (hS : IsCode S l) (hM
   · rw [h3]; exact h2
 
 end LongNorm
+
+/-- **The order types of the members of a small irredundant family are bounded** below the length of the largest good class. Otherwise the set of the family and its complement are Suslin, so the set
+is in the largest good class, but this class has no norm of length `supNm (gdM V)`. -/
+theorem AD.not_unbounded (h : AD V) (hD : DCon (power (Rl V))) {S l M 𝒬 : V} (hs : SmallCodes (supNm (gdM V)) (gdM V)) (hS : IsCode S l) (hl : l ≼ᶜ supNm (gdM V))
+    (hM : Sml (supNm (gdM V)) S l M) (hMi : Ird S M) (hQ : ∀ ζ, ζ ∈ M → Sml (supNm (gdM V)) S l (app 𝒬 ζ)) (hQi : ∀ ζ, ζ ∈ M → Ird S (app 𝒬 ζ)) :
+    ¬ ∀ β, β ∈ supNm (gdM V) → ∃ ζ, ζ ∈ M ∧ β ∈ col (app 𝒬 ζ) (app 𝒬 ζ) := fun hU => by
+  let E := lgE S M 𝒬
+  have hG := h.isGoodCl_gdM hD
+  have hE : E ⊆ Rl V := fun w hw => (mem_lgE.1 hw).1
+  have hA : upair E E ⊆ power (Rl V) := fun A hA => by rw [mem_upair, or_self] at hA; exact mem_power.2 (hA ▸ hE)
+  have hA' : gdM V ∪ upair E E ⊆ sdCl (gdM V ∪ upair E E) := subset_sdCl fun A hA' => (mem_union.1 hA').elim (hG.subset_power A) (hA A)
+  have h1 := hs.mem_supNm_of_lgE hS hM hMi hQ hQi hU (isSdPtCl_sdCl _) (fun A hA => hA' A (mem_union.2 (.inl hA))) (hA' E (mem_union.2 (.inr (mem_upair.2 (.inl rfl)))))
+  have h2 := hs.isSus_lgE hS hl hM hQ
+  have h3 := h.subset_gdM hD hA (fun A hA => by rw [mem_upair, or_self] at hA; rw [hA]; exact ⟨⟨_, h1, h2.1⟩, _, h1, h2.2⟩) E (mem_upair.2 (.inl rfl))
+  exact mem_irrefl _ (hs.mem_supNm_of_lgE hS hM hMi hQ hQi hU hG.1 (Subset.refl _) h3)
+
+/-! ### Order types in a critical code -/
+
+/-- **A critical code has small initial segments of successors of each order type below `δ`.** If the order type `β` does not occur, then all sets of successors of nodes below the critical node have
+order types at most `β`, and the paths from the critical node, given by the positions of their nodes, show that all these nodes are in one part of size less than `δ`. -/
+theorem IsCritNode.exists_col_eq {δ S l i β : V} (hc : IsCritNode δ S l i) (hδ : IsCard δ) (hω : omega ∈ δ) (hL : IsLim δ) (hβ : β ∈ δ) :
+    ∃ m s, m ∈ l ∧ m ∉ (omega : V) ∧ s ∈ app S m ∧ Sml δ S l (sep (app S m) fun k => k ∈ s) ∧ col (app S m) s = β := by
+  by_contra hn
+  have hS := hc.code
+  have hAl : ∀ m, m ∈ l → app S m ⊆ l := fun m hm k hk => hS.mem_of_mem hm hk
+  have hAo : ∀ m, m ∈ l → ∀ k, k ∈ app S m → IsOrd k := fun m hm k hk => hS.isOrd.mem (hAl m hm k hk)
+  have h1 : ∀ m, m ∈ l → m ∉ (omega : V) → (∀ s, s ∈ app S m → Sml δ S l (sep (app S m) fun k => k ∈ s)) → ∀ s, s ∈ app S m → col (app S m) s ∈ β := fun m hm hmo h2 s hs => by
+    have h3 := isOrd_otp (hAo m hm)
+    have h4 := col_mem_col hs hs
+    rcases (h3.mem h4).trichotomy (hL.1.mem hβ) with h5 | h5 | h5
+    · exact h5
+    · exact (hn ⟨m, s, hm, hmo, hs, h2 s hs, h5⟩).elim
+    · obtain ⟨t, ht, -, h6⟩ := mem_col.1 (h3.trans h5 h4)
+      exact (hn ⟨m, t, hm, hmo, ht, h2 t ht, h6.symm⟩).elim
+  let γ := succ (β ∪ omega)
+  have hγ : γ ∈ δ := hL.2.2 _ (hL.1.union_mem hβ hω)
+  have hγo := hL.1.mem hγ
+  have hωγ : (omega : V) ⊆ γ := fun z hz => mem_succ.2 (.inl (mem_union.2 (.inr hz)))
+  have h2 : ∀ m, m ∈ l → (m = i ∨ Sml δ S l (upair m m)) → ∀ s, s ∈ app S m → Sml δ S l (upair s s) ∧ col (app S m) s ∈ γ := fun m hm hG s hs => by
+    refine ⟨?_, mem_succ.2 (.inl (mem_union.2 ?_))⟩
+    · rcases hG with rfl | ⟨H, hH, h4, h5⟩
+      · exact hc.node s hs
+      · refine ⟨H, hH, fun z hz => ?_, h5⟩
+        rw [mem_upair, or_self] at hz; rw [hz]; exact hH.2.2 m (h4 m (mem_upair.2 (.inl rfl))) s hs
+    · by_cases hmo : m ∈ (omega : V)
+      · have h4 := isOrd_omega.trans (hS.sub m hm s hs) hmo
+        obtain ⟨h5, h6⟩ := (isOrd_of_mem_omega h4).col (A := app S m)
+        exact .inr (((h5.subset_iff (isOrd_of_mem_omega h4)).1 h6).elim (fun h7 => isOrd_omega.trans h7 h4) fun h7 => h7.symm ▸ h4)
+      · refine .inl (h1 m hm hmo ?_ s hs)
+        rcases hG with rfl | ⟨H, hH, h4, h5⟩
+        · exact hc.init
+        · exact fun s _ => ⟨H, hH, fun k hk => hH.2.2 m (h4 m (mem_upair.2 (.inl rfl))) k ((mem_sep).1 hk).1, h5⟩
+  have hs0 : sUnion (∅ : V) = ∅ := SetModel.ext fun z => by simp
+  have hs1 : ∀ {k}, k ∈ (omega : V) → sUnion (succ k) = k := fun hk => sUnion_succ (isOrd_of_mem_omega hk).1
+  -- the paths from the critical node
+  let P := sep (FinSeq l) fun q => ∅ ∈ dom q ∧ app q ∅ = i ∧ ∀ n, succ n ∈ dom q → app q (succ n) ∈ app S (app q n)
+  have hP : ∀ {q}, q ∈ P ↔ q ∈ FinSeq l ∧ ∅ ∈ dom q ∧ app q ∅ = i ∧ ∀ n, succ n ∈ dom q → app q (succ n) ∈ app S (app q n) := mem_sep
+  have h3 : ∀ q, q ∈ P → ∀ n, n ∈ (omega : V) → n ∈ dom q → app q n ∈ l ∧ (app q n = i ∨ Sml δ S l (upair (app q n) (app q n))) := fun q hq n hn => by
+    obtain ⟨h4, h5, h6, h7⟩ := hP.1 hq
+    refine omega_induction (P := fun n => n ∈ dom q → app q n ∈ l ∧ (app q n = i ∨ Sml δ S l (upair (app q n) (app q n)))) (by prove_def) (fun _ => by rw [h6]; exact ⟨hc.mem, .inl rfl⟩)
+      (fun k hk ih h8 => ?_) hn
+    have h9 := ih ((isOrd_of_mem_omega (mem_FinSeq_dom h4).1).trans (mem_succ.2 (.inr rfl)) h8)
+    exact ⟨hAl _ h9.1 _ (h7 k h8), .inr (h2 _ h9.1 h9.2 _ (h7 k h8)).1⟩
+  let F : V → V := fun q => lam (dom q) fun n => col (app S (app q (sUnion n))) (app q n)
+  have hdF : ∀ q, dom (F q) = dom q := fun q => (isFn_lam _).dom_eq
+  have h4 : ∀ q, q ∈ P → F q ∈ FinSeq γ := fun q hq => by
+    obtain ⟨h4, h5, h6, h7⟩ := hP.1 hq
+    have hd := (mem_FinSeq_dom h4).1
+    refine mem_FinSeq.2 ⟨dom q, hd, (isFn_lam _).isFunc fun n hn => ?_⟩
+    rw [app_lam hn]
+    rcases omega_cases (isOrd_omega.trans hn hd) with rfl | ⟨k, hk, rfl⟩
+    · rw [hs0, h6]
+      have h8 : col (app S i) i ⊆ β := fun y hy => by
+        obtain ⟨t, -, ht, rfl⟩ := mem_col.1 hy
+        exact h1 i hc.mem hc.notMem hc.init t ht
+      exact (((hS.isOrd.mem hc.mem).col (A := app S i)).1.subset_iff (hL.1.mem (hL.1.union_mem hβ hω))).1 (fun y hy => mem_union.2 (.inl (h8 y hy))) |> mem_succ.2
+    · rw [hs1 hk]
+      have h8 := h3 q hq k hk ((isOrd_of_mem_omega hd).trans (mem_succ.2 (.inr rfl)) hn)
+      exact (h2 _ h8.1 h8.2 _ (h7 k hn)).2
+  have h5 : P ≼ᶜ γ := by
+    refine (leC_of (F := F) h4 fun q q' hq hq' he => ?_).trans (FinSeq_leC_ord hγo hωγ)
+    obtain ⟨h5, h6, h7, h8⟩ := hP.1 hq
+    obtain ⟨h5', h6', h7', h8'⟩ := hP.1 hq'
+    have hd : dom q = dom q' := (hdF q).symm.trans ((congrArg dom he).trans (hdF q'))
+    have hdω := (mem_FinSeq_dom h5).1
+    have hf := (mem_FinSeq_dom h5).2
+    have hf' := (mem_FinSeq_dom h5').2
+    rw [← hd] at hf' h8'
+    refine IsFunc.ext hf.isFn hf'.isFn fun n hn => ?_
+    refine omega_induction (P := fun n => n ∈ dom q → app q n = app q' n) (by prove_def) (fun _ => by rw [h7, h7']) (fun k hk ih h9 => ?_) (isOrd_omega.trans hn hdω) hn
+    have h10 := (isOrd_of_mem_omega hdω).trans (mem_succ.2 (.inr rfl)) h9
+    have h11 := ih h10
+    have h12 := congrArg (fun f => app f (succ k)) he
+    simp only [F] at h12
+    rw [app_lam h9, app_lam (hd ▸ h9), hs1 hk, ← h11] at h12
+    have h13 := h8' k h9
+    rw [← h11] at h13
+    exact (isExt_of_isOrd (hAo _ (h3 q hq k hk h10).1)).col_inj (h8 k h9) h13 h12
+  let N := repl P fun q => app q (sUnion (dom q))
+  have hN : ∀ {a}, a ∈ N ↔ ∃ q, q ∈ P ∧ a = app q (sUnion (dom q)) := mem_repl
+  have h6 : ∀ {q}, q ∈ P → ∃ k, k ∈ (omega : V) ∧ dom q = succ k := fun {q} hq => by
+    obtain ⟨h5, h6, -, -⟩ := hP.1 hq
+    exact (omega_cases (mem_FinSeq_dom h5).1).resolve_left fun h7 => notMem_empty _ (h7 ▸ h6)
+  have h7 : ∀ {q b k}, q ∈ P → k ∈ (omega : V) → dom q = succ k → b ∈ app S (app q k) → b ∈ N := fun {q b k} hq hk hd hb => by
+    obtain ⟨h5, h8, h9, h10⟩ := hP.1 hq
+    have hkd : k ∈ dom q := hd ▸ mem_succ.2 (.inr rfl)
+    have hbl := hAl _ (h3 q hq k hk hkd).1 b hb
+    have hf := (mem_FinSeq_dom h5).2
+    have hd' := dom_snoc h5 hbl
+    refine hN.2 ⟨snoc q b, hP.2 ⟨snoc_mem_FinSeq h5 hbl, ?_, ?_, fun n hn => ?_⟩, ?_⟩
+    · rw [hd']; exact mem_succ.2 (.inl h8)
+    · rw [app_snoc_of_mem hf hbl h8, h9]
+    · rw [hd'] at hn
+      rcases mem_succ.1 hn with hn | hn
+      · have h11 := (isOrd_of_mem_omega (mem_FinSeq_dom h5).1).trans (mem_succ.2 (.inr rfl)) hn
+        rw [app_snoc_of_mem hf hbl hn, app_snoc_of_mem hf hbl h11]; exact h10 n hn
+      · obtain rfl := succ_inj (hn.trans hd)
+        rw [hn, app_snoc_last hf hbl, app_snoc_of_mem hf hbl hkd]; exact hb
+    · rw [hd', sUnion_succ (isOrd_of_mem_omega (mem_FinSeq_dom h5).1).1, app_snoc_last hf hbl]
+  have h8 : app S i ⊆ N := fun b hb => by
+    have h9 := (mem_FinSeq_dom (empty_mem_FinSeq l)).2
+    rw [dom_empty] at h9
+    have h10 : dom (snoc ∅ i) = succ ∅ := by rw [dom_snoc (empty_mem_FinSeq l) hc.mem, dom_empty]
+    have h11 : app (snoc ∅ i) ∅ = i := app_snoc_last h9 hc.mem
+    refine h7 (q := snoc ∅ i) (hP.2 ⟨snoc_mem_FinSeq (empty_mem_FinSeq l) hc.mem, ?_, h11, fun n hn => ?_⟩) empty_mem_omega h10 (by rwa [h11])
+    · rw [h10]; exact mem_succ.2 (.inr rfl)
+    · rw [h10] at hn
+      exact ((mem_succ.1 hn).elim (notMem_empty _) (succ_ne_empty _)).elim
+  refine hc.large ⟨omega ∪ N, ⟨fun a ha => ?_, fun a ha => mem_union.2 (.inl ha), fun a ha b hb => ?_⟩, fun b hb => mem_union.2 (.inr (h8 b hb)),
+    hδ.sizeLt_union hω (sizeLt_of_mem hω) ⟨γ, hγ, (repl_leC_of_leC_ord hγo h5).trans h5⟩⟩
+  · rcases mem_union.1 ha with ha | ha
+    · exact hS.omega_subset a ha
+    · obtain ⟨q, hq, rfl⟩ := hN.1 ha
+      obtain ⟨k, hk, hd⟩ := h6 hq
+      rw [hd, hs1 hk]; exact (h3 q hq k hk (hd ▸ mem_succ.2 (.inr rfl))).1
+  · rcases mem_union.1 ha with ha | ha
+    · exact mem_union.2 (.inl (isOrd_omega.trans (hS.sub a (hS.omega_subset a ha) b hb) ha))
+    · obtain ⟨q, hq, rfl⟩ := hN.1 ha
+      obtain ⟨k, hk, hd⟩ := h6 hq
+      rw [hd, hs1 hk] at hb
+      exact mem_union.2 (.inr (h7 hq hk hd hb))
 
 end SetModel
