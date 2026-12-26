@@ -21,6 +21,9 @@ Let `N` and `W` be submodels of `U`, with end embeddings `e : N → U` and `i : 
 * Let `T` be a good tree of `V` that belongs to the model `N` of a `WoodinModel`, and `X` its projection in `N`. In `N` there are norms for the relations given by `X`
   (`WoodinModel.exists_isGTNorms`), and for `x ∈ X` the section of `X` at `⟨e₂, x⟩` codes a scale on the set of the reals `z` with `x ≤₀ z` (`WoodinModel.scaleOn`). The first norm in `N` need
   not be onto the ordinal of the tree, because `N` can have fewer reals than `V`.
+* `Generic.isInacc_submodel`, `WoodinModel.isInacc`: let `W` be a submodel of a model `V` of ZFC, and `μ` inaccessible in `V`. Then `μ` is inaccessible in every submodel of a generic
+  extension `W[G]` that satisfies ZFC, if the forcing notion belongs to `V_μ`. A function of `W[G]` from `α` to `μ` has its values among those of a function
+  of `W` on `α × ℙ` (`Generic.exists_cover`), and an injection of `μ` into the power set of `α` in `W[G]` gives one of `μ` into the power set of `α × ℙ` in `W`.
 
 ## References
 
@@ -501,6 +504,103 @@ theorem IsGTNorms.scaleOn {a b c c' κ X φ x : W} (h : IsGTNorms a b κ X φ) (
     have h8 := h7 j hj hnj
     rwa [hg j hj] at h8
 
+/-! ### Inaccessible cardinals in submodels of an extension of a submodel -/
+
+section Inaccessible
+
+variable {ℙ : ForcingNotion W} (G : Generic ℙ)
+
+/-- The values of a function in the extension are among the values of a function on `a × ℙ` of the ground model. -/
+theorem Generic.exists_cover {a b b₀ : W} (hb₀ : b₀ ∈ b) {f : G.Ext} (hf : IsFunc f (G.chkEmb a) (G.chkEmb b)) :
+    ∃ g, IsFunc g (prod a ℙ.P) b ∧ ∀ ξ, ξ ∈ a → ∃ q, q ∈ ℙ.P ∧ app f (G.chkEmb ξ) = G.chkEmb (app g (opair ξ q)) := by
+  obtain ⟨Q, hQ, hQ'⟩ := G.exists_decides_mem f
+  have hQd : ∀ {n : ℕ} {f g : (Fin n → W) → W}, DT f → DT g → DP fun c => Q (f c) (g c) := fun hf hg => DP.comp₂ hQ hf hg
+  obtain ⟨S, hS, hSd⟩ : ∃ S : W → W → Prop, (∀ z y, S z y ↔ y ∈ b ∧ Q (psnd z) (opair (pfst z) y) ∧ ∀ y', y' ∈ b → Q (psnd z) (opair (pfst z) y') → y' = y) ∧
+      DP fun c : Fin 2 → W => S (c 0) (c 1) := ⟨_, fun _ _ => Iff.rfl, by prove_def⟩
+  have hSd' : ∀ {n : ℕ} {f g : (Fin n → W) → W}, DT f → DT g → DP fun c => S (f c) (g c) := fun hf hg => DP.comp₂ hSd hf hg
+  have hSu : ∀ {z y y'}, S z y → S z y' → y = y' := fun h1 h2 => ((hS _ _).1 h2).2.2 _ ((hS _ _).1 h1).1 ((hS _ _).1 h1).2.1
+  obtain ⟨g, hg, hg'⟩ := exists_fn_of_unique (R := fun z y => S z y ∨ (¬ ∃ y, S z y) ∧ y = b₀) (prod a ℙ.P) (fun z _ => by
+      by_cases h : ∃ y, S z y
+      · exact h.imp fun _ => .inl
+      · exact ⟨b₀, .inr ⟨h, rfl⟩⟩) fun z _ y y' h1 h2 => by
+    rcases h1 with h1 | ⟨h1, rfl⟩ <;> rcases h2 with h2 | ⟨h2, rfl⟩
+    · exact hSu h1 h2
+    · exact (h2 ⟨_, h1⟩).elim
+    · exact (h1 ⟨_, h2⟩).elim
+    · rfl
+  refine ⟨g, hg.isFunc fun z hz => (hg' z hz).elim (fun h => ((hS _ _).1 h).1) fun h => h.2 ▸ hb₀, fun ξ hξ => ?_⟩
+  obtain ⟨y, hy, h1⟩ := G.chkEmb.mem_map.1 (hf.app_mem (G.chkEmb.mem_iff.2 hξ))
+  obtain ⟨q, hq, h2⟩ := (hQ' (opair ξ y)).2 (by rw [G.chkEmb.map_opair, ← h1]; exact hf.opair_app_mem (G.chkEmb.mem_iff.2 hξ))
+  have h3 : S (opair ξ q) y := (hS _ _).2 ⟨hy, by rwa [psnd_opair, pfst_opair], fun y' _ h3 => by
+    rw [psnd_opair, pfst_opair] at h3
+    have h4 := (hQ' (opair ξ y')).1 ⟨q, hq, h3⟩
+    rw [G.chkEmb.map_opair, hf.opair_mem_iff (G.chkEmb.mem_iff.2 hξ), h1, G.chkEmb.eq_iff] at h4
+    exact h4⟩
+  refine ⟨q, G.mem_P hq, ?_⟩
+  rw [h1]
+  rcases hg' (opair ξ q) (opair_mem_prod.2 ⟨hξ, G.mem_P hq⟩) with h4 | ⟨h4, -⟩
+  · rw [hSu h3 h4]
+  · exact (h4 ⟨y, h3⟩).elim
+
+variable {N V : Type u} [L.Structure N] [L.Structure V] [IsZFC N] [IsZFC V]
+
+/-- **Inaccessible cardinals.** Let `W` be a submodel of a model `V` of ZFC, `μ` an inaccessible cardinal of `V` that belongs to `W`, `ℙ` a forcing notion of `W` in `V_μ`, and `G` generic over
+`W`. Then `μ` is inaccessible in every submodel `N` of `W[G]` that satisfies ZFC. The filter `G` need not be generic over `V`. -/
+theorem Generic.isInacc_submodel (e : EndEmb N G.Ext) (j : EndEmb W V) {μ : W} (hμ : IsInacc (j μ)) (hP : ℙ.P ∈ Vs μ) {μ' : N} (hμ' : e μ' = G.chkEmb μ) : IsInacc μ' := by
+  have hs := hμ.smallCard
+  have hl : IsLim μ := j.isLim_iff.1 hμ.1.1
+  have hP' : SizeLt (j ℙ.P) (j μ) := hμ.sizeLt_of_mem ((j.mem_Vs_iff hl.1).2 hP)
+  have hl' : IsLim μ' := by rw [← e.isLim_iff, hμ', G.chkEmb.isLim_iff]; exact hl
+  -- the elements of `μ'`
+  have h0 : ∀ {α}, α ∈ μ' → ∃ β, β ∈ μ ∧ e α = G.chkEmb β := fun {α} hα => G.chkEmb.mem_map.1 (hμ' ▸ e.mem_iff.2 hα)
+  have hr : IsReg μ' := by
+    refine ⟨hl', fun α hα f hf => ?_⟩
+    obtain ⟨β, hβ, h1⟩ := h0 hα
+    obtain ⟨g, hg, h2⟩ := G.exists_cover (empty_mem_lim hl) (a := β) (b := μ) (f := e f) (by rw [← h1, ← hμ']; exact e.isFunc_iff.2 hf)
+    have h3 := j.isFunc_iff.2 hg
+    rw [j.map_prod] at h3
+    obtain ⟨γ, hγ, h4⟩ := hs.bounded (hs.prod ⟨j β, j.mem_iff.2 hβ, .refl _⟩ hP') (F := app (j g)) (by prove_def) fun z hz => h3.app_mem hz
+    obtain ⟨γ, hγ', rfl⟩ := j.mem_map.1 hγ
+    obtain ⟨δ, hδ, h5⟩ := e.mem_map.1 (hμ' ▸ G.chkEmb.mem_iff.2 hγ' : G.chkEmb γ ∈ e μ')
+    refine ⟨δ, hδ, fun ξ hξ => ?_⟩
+    obtain ⟨ξ₀, hξ₀, h6⟩ := G.chkEmb.mem_map.1 (h1 ▸ e.mem_iff.2 hξ : e ξ ∈ G.chkEmb β)
+    obtain ⟨q, hq, h7⟩ := h2 ξ₀ hξ₀
+    rw [← e.mem_iff, ← h5, e.map_app, h6, h7, G.chkEmb.mem_iff, ← j.mem_iff, j.map_app]
+    exact h4 _ (by rw [j.map_opair]; exact opair_mem_prod.2 ⟨j.mem_iff.2 hξ₀, j.mem_iff.2 hq⟩)
+  refine ⟨hr, ?_, fun α hα => ?_⟩
+  · rw [← e.mem_iff, hμ', e.map_omega, ← G.chkEmb.map_omega, G.chkEmb.mem_iff, ← j.mem_iff, j.map_omega]; exact hμ.2.1
+  · rw [hr.isCard.sizeLt_iff]
+    rintro ⟨h, hh, hinj⟩
+    obtain ⟨β, hβ, h1⟩ := h0 hα
+    -- the set of the pairs `(ξ, η)` with `η ∈ h ξ`, for the injection `h` of `μ` into the power set
+    obtain ⟨Q, hQ, hQ'⟩ := G.exists_decides_mem (sep (prod (G.chkEmb μ) (G.chkEmb β)) fun z => psnd z ∈ app (e h) (pfst z))
+    have hQd : ∀ {n : ℕ} {f g : (Fin n → W) → W}, DT f → DT g → DP fun c => Q (f c) (g c) := fun hf hg => DP.comp₂ hQ hf hg
+    have h2 : ∀ {ξ η}, ξ ∈ μ → η ∈ β → ((∃ q, q ∈ G ∧ Q q (opair ξ η)) ↔ G.chkEmb η ∈ app (e h) (G.chkEmb ξ)) := fun hξ hη => by
+      rw [hQ', mem_sep, G.chkEmb.map_opair, opair_mem_prod, pfst_opair, psnd_opair, G.chkEmb.mem_iff, G.chkEmb.mem_iff]
+      exact and_iff_right ⟨hξ, hη⟩
+    have h3 : ∀ ξ η q, opair η q ∈ sep (prod β ℙ.P) (fun z => Q (psnd z) (opair ξ (pfst z))) ↔ (η ∈ β ∧ q ∈ ℙ.P) ∧ Q q (opair ξ η) := fun ξ η q => by
+      rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+    have h4 : ∀ {ξ ξ'}, ξ ∈ μ → ξ' ∈ μ → sep (prod β ℙ.P) (fun z => Q (psnd z) (opair ξ (pfst z))) = sep (prod β ℙ.P) (fun z => Q (psnd z) (opair ξ' (pfst z))) →
+        app (e h) (G.chkEmb ξ) ⊆ app (e h) (G.chkEmb ξ') := fun {ξ ξ'} hξ hξ' h4 u hu => by
+      obtain ⟨ζ, hζ, h5⟩ := e.mem_map.1 (hμ' ▸ G.chkEmb.mem_iff.2 hξ : G.chkEmb ξ ∈ e μ')
+      have h6 : app (e h) (G.chkEmb ξ) ⊆ G.chkEmb β := by rw [h5, ← e.map_app, ← h1, e.subset_iff]; exact mem_power.1 (hh.app_mem hζ)
+      obtain ⟨η, hη, rfl⟩ := G.chkEmb.mem_map.1 (h6 u hu)
+      obtain ⟨q, hq, h7⟩ := (h2 hξ hη).2 hu
+      exact (h2 hξ' hη).1 ⟨q, hq, ((h3 ξ' η q).1 (h4 ▸ (h3 ξ η q).2 ⟨⟨hη, G.mem_P hq⟩, h7⟩)).2⟩
+    have h5 : μ ≼ᶜ power (prod β ℙ.P) := leC_of (F := fun ξ => sep (prod β ℙ.P) fun z => Q (psnd z) (opair ξ (pfst z))) (fun ξ _ => mem_power.2 fun z hz => ((mem_sep).1 hz).1)
+      fun ξ ξ' hξ hξ' h5 => by
+        obtain ⟨ζ, hζ, h6⟩ := e.mem_map.1 (hμ' ▸ G.chkEmb.mem_iff.2 hξ : G.chkEmb ξ ∈ e μ')
+        obtain ⟨ζ', hζ', h7⟩ := e.mem_map.1 (hμ' ▸ G.chkEmb.mem_iff.2 hξ' : G.chkEmb ξ' ∈ e μ')
+        have h8 := Subset.antisymm (h4 hξ hξ' h5) (h4 hξ' hξ h5.symm)
+        rw [h6, h7, ← e.map_app, ← e.map_app, e.eq_iff] at h8
+        rw [← G.chkEmb.eq_iff, h6, h7, hinj _ _ hζ hζ' h8]
+    have h6 : j (power (prod β ℙ.P)) ⊆ power (prod (j β) (j ℙ.P)) := fun u hu => by
+      obtain ⟨w, hw, rfl⟩ := j.mem_map.1 hu
+      rw [mem_power, ← j.map_prod, j.subset_iff]; exact mem_power.1 hw
+    exact hs.1.isCard.sizeLt_iff.1 (hμ.power (hs.prod ⟨j β, j.mem_iff.2 hβ, .refl _⟩ hP')) ((j.leC h5).trans (leC_of_subset h6))
+
+end Inaccessible
+
 /-! ### The model with Woodin cardinals -/
 
 namespace WoodinModel
@@ -575,6 +675,12 @@ theorem scaleOn (hl : IsLim l) (hω : omega ∈ l) (hG : IsGT e κ T Ξ) (hT' : 
     ScaleOn (sep (Rl (classSub (InL M.X))) fun v => SetModel.mk (num (e 2)) (jn x v) ∈ proj T' κ') (sep (Rl (classSub (InL M.X))) fun z => LeN (num (e 0)) (proj T' κ') ∅ x z) := by
   obtain ⟨κ₁, φ, -, hφ⟩ := M.exists_isGTNorms hl hω hG hT' hκ'
   exact hφ.scaleOn (M.isGTCodes hl hω hG hT' hκ') (num_mem_omega _) hx
+
+/-- An inaccessible cardinal `μ` of a model `V'` of ZFC that has `V` as a submodel is inaccessible in the model with Woodin cardinals, if the forcing notion belongs to `V_μ`. -/
+theorem isInacc {V' : Type u} [L.Structure V'] [IsZFC V'] (j : EndEmb V V') {μ : V} (hμ : IsInacc (j μ)) (hP : M.ℙ.P ∈ Vs μ) {μ' : classSub (InL M.X)}
+    (hμ' : (μ' : M.G.Ext) = M.G.chkEmb μ) : IsInacc μ' := by
+  have := M.zfc
+  exact M.G.isInacc_submodel (InL.emb M.X) j hμ hP hμ'
 
 end WoodinModel
 
