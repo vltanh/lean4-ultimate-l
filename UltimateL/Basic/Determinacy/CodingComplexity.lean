@@ -15,6 +15,12 @@ and `v` is in `Γ`. The coding map is the identity for terms with real values (`
 that a relation is shown to be in `Γ` by following the formula that defines it. The tactic `prove_inp` does this. The rules that it uses are given by `macro_rules` for `inp_step`, and other modules
 add rules for their own operations.
 
+* `IsPtCl.mem_Un`, `IsPtCl.mem_Uc`: the universal sets of the coding lemma relative to two predicates are in `Γ`, uniformly in the predicates. `IsPtCl.graph_cf`: the graph of the evaluation of
+  codes of functions is in `Γ`.
+* `IsNmIn Γ X π l`: `π` maps the set `X` of reals onto the ordinal `l`, and its prewellorder is in `Γ`. `IsNmIn.mem_cdS`, `IsPtCl.coding_set`, `AD.exists_subset_mem`: the coding lemma for `π` with
+  sets in `Γ`.
+* `IsPtCl.opn`: the open sets are in `Γ`. `IsSdPtCl.isRealClass`, `IsSdPtCl.real`, `IsSdPtCl.of_UR`, `IsSdPtCl.of_URT`: a pointclass that is closed under complements is closed under real formulas.
+
 ## References
 
 * P. Koellner, W. H. Woodin, *Large cardinals from determinacy*, Section 3.
@@ -740,6 +746,16 @@ theorem AD.exists_subset_mem (hAD : AD V) (hΓ : IsPtCl Γ) (h : IsNmIn Γ X π 
   obtain ⟨e, he, h1, h2⟩ := hAD.coding_set (h.sub hΓ) h.nm.1 h.nm.2.1 hZ
   exact ⟨_, h.cdS_mem hΓ he, h1, fun q hq => (SetModel.mem_cdS.1 hq).2.1, h2⟩
 
+/-- A norm on all reals whose prewellorder is in a pointclass that is closed under complements. -/
+theorem IsSdPtCl.isNmIn (hΓ : IsSdPtCl Γ) (h : IsNm (Rl V) π l) (h1 : nmR π ∈ Γ) : IsNmIn Γ (Rl V) π l := by
+  have hle : ∀ {x y : V → V}, InR Γ x → InR Γ y → InP Γ fun v => app π (x v) ⊆ app π (y v) := fun {x y} hx hy =>
+    (hΓ.mem h1 (hΓ.inR_jn hx hy)).congr fun v hv => (jn_mem_nmR (hx.mem hv) (hy.mem hv)).symm
+  refine .of_le_lt hΓ.toIsPtCl h (Subset.refl _) (InP.sep_mem hΓ.toIsPtCl ?_) (InP.sep_mem hΓ.toIsPtCl ?_)
+  · exact (hle (x := evn) (y := odd) (by prove_inp) (by prove_inp)).congr fun w hw => by
+      rw [and_iff_right (evn_mem hw), or_iff_right (not_not.2 (odd_mem hw))]
+  · exact (hΓ.not (hle (x := odd) (y := evn) (by prove_inp) (by prove_inp))).congr fun w hw => by
+      rw [and_iff_right (evn_mem hw), or_iff_right (not_not.2 (odd_mem hw)), h.mem_iff (evn_mem hw) (odd_mem hw)]
+
 end Norm
 
 /-! ### Real formulas -/
@@ -761,6 +777,37 @@ theorem IsSdPtCl.isRealClass (hΓ : IsSdPtCl Γ) : IsRealClass fun E => E ∈ Γ
     refine InP.mem hΓ.toIsPtCl (InP.congr (P := fun v => v ∈ E ∧ v ∈ F) (by prove_inp) fun v _ => mem_inter) fun v hv => hΓ.sub E hE v (mem_inter.1 hv).1
   pre E f hE hf := hΓ.pre f E hf hE
   ex := hΓ.ex
+
+/-- A real formula for a set in `Γ` gives a relation in `Γ` between real terms. -/
+theorem IsSdPtCl.real (hΓ : IsSdPtCl Γ) (hE : E ∈ Γ) : ∀ {k : ℕ} (φ : RF k) {x : Fin k → V → V}, (∀ i, InR Γ (x i)) → InP Γ fun v => φ.Real E fun i => x i v
+  | _, .falsum, _, _ => hΓ.const False
+  | _, .mem i, _, hx => hΓ.mem hE (hx i)
+  | _, .jn i j k, _, hx => hΓ.and (hΓ.eqR (hΓ.inR_evn (hx i)) (hx j)) (hΓ.eqR (hΓ.inR_odd (hx i)) (hx k))
+  | _, .sec i j k, _, hx => hΓ.eqR (hx i) (hΓ.inR_row (hΓ.inN_tg (hx k)) (hx j))
+  | _, .val i j k, _, hx => hΓ.eqN (hΓ.inN_app (hx i) (hΓ.inN_tg (hx j))) (hΓ.inN_tg (hx k))
+  | _, .suc i j, _, hx => hΓ.eqN (hΓ.inN_tg (hx j)) (hΓ.inN_succ (hΓ.inN_tg (hx i)))
+  | _, .imp φ ψ, _, hx => hΓ.imp (hΓ.real hE φ hx) (hΓ.real hE ψ hx)
+  | k, .all φ, x, hx => by
+    refine hΓ.all' (P := fun v y => φ.Real E (Fin.snoc (fun i => x i v) y)) ((hΓ.real hE φ (x := Fin.snoc (α := fun _ => V → V) (fun i w => x i (evn w)) odd) ?_).congr fun w _ => ?_)
+    · refine Fin.lastCases ?_ fun i => ?_
+      · rw [Fin.snoc_last]; exact hΓ.inR_odd hΓ.inR_id
+      · rw [Fin.snoc_castSucc]; exact hΓ.inT_comp (hx i) (hΓ.inR_evn hΓ.inR_id)
+    · exact iff_of_eq (congrArg _ (funext fun i => Fin.lastCases (by simp) (fun i => by simp) i))
+
+/-- A relation that one real formula defines in all models gives a relation in `Γ` between real terms. -/
+theorem IsSdPtCl.of_UR (hΓ : IsSdPtCl Γ) (hE : E ∈ Γ) {k : ℕ} {P : ∀ A : ZModel.{u}, A → (Fin k → A) → Prop} (h : UR P) {x : Fin k → V → V} (hx : ∀ i, InR Γ (x i)) :
+    InP Γ fun v => P ⟨V⟩ E fun i => x i v :=
+  let ⟨φ, h⟩ := h; (hΓ.real hE φ hx).congr fun _ hv => h ⟨V⟩ E _ fun i => (hx i).mem hv
+
+/-- A function with real values whose graph one real formula defines in all models gives real terms from real terms. -/
+theorem IsSdPtCl.of_URT (hΓ : IsSdPtCl Γ) (hE : E ∈ Γ) {k : ℕ} {f : ∀ A : ZModel.{u}, A → (Fin k → A) → A} (h : URT f) {x : Fin k → V → V} (hx : ∀ i, InR Γ (x i)) :
+    InR Γ fun v => f ⟨V⟩ E fun i => x i v := by
+  refine ⟨fun v hv => ⟨_, h.1 ⟨V⟩ E _ fun i => (hx i).mem hv, rfl⟩, ?_⟩
+  refine (hΓ.of_UR hE h.2 (x := Fin.snoc (α := fun _ => V → V) (fun i w => x i (evn w)) odd) ?_).congr fun w _ => ?_
+  · refine Fin.lastCases ?_ fun i => ?_
+    · rw [Fin.snoc_last]; exact hΓ.inR_odd hΓ.inR_id
+    · rw [Fin.snoc_castSucc]; exact hΓ.inT_comp (hx i) (hΓ.inR_evn hΓ.inR_id)
+  · simp [Fin.init_def]
 
 end RealFormulas
 
