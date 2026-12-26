@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Determinacy.DependentChoice
 public import UltimateL.Basic.Determinacy.SystemOperations
 public import UltimateL.Basic.Reflection.CompareTrees
 public import UltimateL.Basic.Suslin.PointedTrees
@@ -8,7 +9,7 @@ public import UltimateL.Basic.Suslin.TypeSemiscale
 /-!
 # No divergence of models of determinacy over a tree
 
-Let `Q₁` and `Q₂` be models of ZF, AD and dependent choice for reals, embedded in a model `M` of ZF and dependent choice for reals with the same reals. Suppose that `T` is a tree on `ω × κ` in
+Let `Q₁` and `Q₂` be models of ZF and AD, embedded in a model `M` of ZF and dependent choice for reals with the same reals. Suppose that `T` is a tree on `ω × κ` in
 both models, and that the complement of `proj T κ` is not Suslin in `Q₁`. Then the sets of reals of one of the models are all in the other model.
 
 * `ClR w`: the rows of the real `w` are closed under `jn` and contain all reals computed from them.
@@ -255,36 +256,43 @@ theorem exists_eq_of_wLe (hR : e (Rl W) = Rl U) {A : W} {B : U} (h : WLe B (e A)
   obtain ⟨c, -, rfl⟩ := e.mem_map.1 hc
   exact ⟨rd A c, rd_subset A c, (e.map_rd hR A c).symm⟩
 
+/-- Dependent choice for reals passes to an inner model with the same reals. -/
+theorem dcon_Rl_of_eq (hR : e (Rl W) = Rl U) (hD : DCon (Rl U)) : DCon (Rl W) := e.dcon_Rl (fun x hx => by
+  rw [← hR] at hx
+  obtain ⟨y, -, h⟩ := e.mem_map.1 hx
+  exact ⟨y, h.symm⟩) hD
+
 end EndEmb
 
 /-! ### The theorem -/
 
 section Models
 
-variable {Q₁ : Type u} {Q₂ : Type v} {M : Type w} [L.Structure Q₁] [L.Structure Q₂] [L.Structure M] [IsZF Q₁] [IsZF Q₂] [IsZF M] {e₁ : EndEmb Q₁ M} {e₂ : EndEmb Q₂ M}
-  {T₁ κ₁ : Q₁} {T₂ κ₂ : Q₂}
+variable {Q₁ : Type u} {Q₂ : Type v} {M : Type w} [L.Structure Q₁] [L.Structure Q₂] [L.Structure M] [IsZF Q₁] [IsZF Q₂] [IsZF M]
 
 /-- **No divergence over a tree whose projection has a complement that is not Suslin.** -/
-theorem no_divergence (h₁ : AD Q₁) (h₂ : AD Q₂) (d₁ : DCon (Rl Q₁)) (d₂ : DCon (Rl Q₂)) (d : DCon (Rl M))
-    (r₁ : e₁ (Rl Q₁) = Rl M) (r₂ : e₂ (Rl Q₂) = Rl M) (hκ : IsOrd κ₁) (hT : IsTreeOn T₁ κ₁) (hTT : e₁ T₁ = e₂ T₂) (hκκ : e₁ κ₁ = e₂ κ₂)
-    (hs : ¬ IsSuslin (Rl Q₁ \ proj T₁ κ₁)) :
-    (∀ E, E ⊆ Rl Q₁ → ∃ E', e₁ E = e₂ E') ∨ ∀ E, E ⊆ Rl Q₂ → ∃ E', e₂ E = e₁ E' := by
+theorem no_divergence (e₁ : EndEmb Q₁ M) (e₂ : EndEmb Q₂ M) (r₁ : e₁ (Rl Q₁) = Rl M) (r₂ : e₂ (Rl Q₂) = Rl M) (h₁ : AD Q₁) (h₂ : AD Q₂) (d : DCon (Rl M))
+    {T₁ κ₁ : Q₁} {T₂ κ₂ : Q₂} (hT : e₂ T₂ = e₁ T₁) (hκ : e₂ κ₂ = e₁ κ₁) (hκ₁ : IsOrd κ₁) (hT₁ : IsTreeOn T₁ κ₁) (hs : ¬ IsSuslin (Rl Q₁ \ proj T₁ κ₁)) :
+    (∀ E, E ⊆ Rl Q₁ → ∃ E', E' ⊆ Rl Q₂ ∧ e₂ E' = e₁ E) ∨ ∀ E, E ⊆ Rl Q₂ → ∃ E', E' ⊆ Rl Q₁ ∧ e₁ E' = e₂ E := by
+  have d₁ : DCon (Rl Q₁) := e₁.dcon_Rl_of_eq r₁ d
+  have d₂ : DCon (Rl Q₂) := e₂.dcon_Rl_of_eq r₂ d
   refine or_iff_not_imp_left.2 fun hn Z hZ => ?_
-  push Not at hn
-  obtain ⟨E, hE, hn⟩ := hn
-  have hκ₂ : IsOrd κ₂ := e₂.isOrd_iff.1 (hκκ ▸ e₁.isOrd_iff.2 hκ)
-  have hT₂ : IsTreeOn T₂ κ₂ := e₂.isTreeOn_iff.1 (by rw [← hTT, ← hκκ]; exact e₁.isTreeOn_iff.2 hT)
+  obtain ⟨E, hE, hn⟩ : ∃ E, E ⊆ Rl Q₁ ∧ ∀ E', E' ⊆ Rl Q₂ → e₂ E' ≠ e₁ E := by
+    by_contra hcon
+    exact hn fun E hE => by_contra fun h => hcon ⟨E, hE, fun E' hE' he => h ⟨E', hE', he⟩⟩
+  have hκ₂ : IsOrd κ₂ := e₂.isOrd_iff.1 (hκ ▸ e₁.isOrd_iff.2 hκ₁)
+  have hT₂ : IsTreeOn T₂ κ₂ := e₂.isTreeOn_iff.1 (by rw [hT, hκ]; exact e₁.isTreeOn_iff.2 hT₁)
   -- a type that is not in the second model
-  obtain ⟨C₀, hC₀, hEC⟩ := h₁.exists_wLe_isType d₁ hκ hT hs hE
+  obtain ⟨C₀, hC₀, hEC⟩ := h₁.exists_wLe_isType d₁ hκ₁ hT₁ hs hE
   have hn₀ : ∀ C, ¬ WLe (e₁ C₀) (e₂ C) := fun C h =>
-    let ⟨E', _, h3⟩ := e₂.exists_eq_of_wLe r₂ (((e₁.wLe_iff r₁).2 hEC).trans h); hn E' h3
-  have hM : IsType (e₂ T₂) (e₂ κ₂) (e₁ C₀) := by rw [← hTT, ← hκκ]; exact (e₁.isType_iff r₁ hκ hT).2 hC₀
+    let ⟨E', hE', h3⟩ := e₂.exists_eq_of_wLe r₂ (((e₁.wLe_iff r₁).2 hEC).trans h); hn E' hE' h3.symm
+  have hM : IsType (e₂ T₂) (e₂ κ₂) (e₁ C₀) := by rw [hT, hκ]; exact (e₁.isType_iff r₁ hκ₁ hT₁).2 hC₀
   -- the types of the second model are below it
   have hle : ∀ C, IsType T₂ κ₂ C → WLe (e₂ C) (e₁ C₀) := fun C hC =>
     (e₂.types_wadge r₂ h₂ d hκ₂ hT₂ hM ((e₂.isType_iff r₂ hκ₂ hT₂).2 hC)).elim (fun ⟨f, hf, h⟩ => absurd ⟨f, hf, .inl h⟩ (hn₀ C)) fun ⟨f, hf, h⟩ => ⟨f, hf, .inr h⟩
   by_contra hcon
   have hcon : ∀ C, IsType T₂ κ₂ C → ¬ WLe Z C := fun C hC h =>
-    let ⟨E', _, h3⟩ := e₁.exists_eq_of_wLe r₁ (((e₂.wLe_iff r₂).2 h).trans (hle C hC)); hcon ⟨E', h3⟩
+    let ⟨E', hE', h3⟩ := e₁.exists_eq_of_wLe r₁ (((e₂.wLe_iff r₂).2 h).trans (hle C hC)); hcon ⟨E', hE', h3.symm⟩
   -- a semiscale in the second model
   obtain ⟨F, hF, -⟩ := h₂.exists_isTSq_of_not_wLe d₂ hκ₂ hT₂ hZ hcon
   have hF' := (e₂.isTSq_iff r₂ hκ₂ hT₂).2 hF
@@ -298,26 +306,25 @@ theorem no_divergence (h₁ : AD Q₁) (h₂ : AD Q₂) (d₁ : DCon (Rl Q₁)) 
   rw [← r₁] at hr
   obtain ⟨r, -, rfl⟩ := e₁.mem_map.1 hr
   have h5 : IsTSq (e₁ T₁) (e₁ κ₁) (e₁ (lam omega fun i => rd C₀ (row i r))) := by
-    rw [hTT, hκκ]
+    rw [← hT, ← hκ]
     refine hF'.congr fun i hi => ?_
     rw [e₁.map_lam (F' := fun i => rd (e₁ C₀) (row i (e₁ r))) fun i _ => by rw [e₁.map_rd r₁, e₁.map_row], e₁.map_omega, app_lam hi, h4 i hi, h3 i hi]
-  exact hs (((e₁.isTSq_iff r₁ hκ hT).1 h5).isSuslin hκ hT d₁)
+  exact hs (((e₁.isTSq_iff r₁ hκ₁ hT₁).1 h5).isSuslin hκ₁ hT₁ d₁)
 
 /-- If a set `C` of reals of the second model is not in the first model, every set of reals of the first model is Wadge reducible to `C`, by a code in the common reals. -/
-theorem exists_rd_of_notMem (h₁ : AD Q₁) (h₂ : AD Q₂) (d₁ : DCon (Rl Q₁)) (d₂ : DCon (Rl Q₂)) (d : DCon (Rl M))
-    (r₁ : e₁ (Rl Q₁) = Rl M) (r₂ : e₂ (Rl Q₂) = Rl M) (hκ : IsOrd κ₁) (hT : IsTreeOn T₁ κ₁) (hTT : e₁ T₁ = e₂ T₂) (hκκ : e₁ κ₁ = e₂ κ₂)
-    (hs : ¬ IsSuslin (Rl Q₁ \ proj T₁ κ₁)) {C : Q₂} (hC : C ⊆ Rl Q₂) (hn : ∀ E', e₂ C ≠ e₁ E') {E : Q₁} (hE : E ⊆ Rl Q₁) :
+theorem exists_rd_of_notMem (e₁ : EndEmb Q₁ M) (e₂ : EndEmb Q₂ M) (r₁ : e₁ (Rl Q₁) = Rl M) (r₂ : e₂ (Rl Q₂) = Rl M) (h₁ : AD Q₁) (h₂ : AD Q₂) (d : DCon (Rl M))
+    {T₁ κ₁ : Q₁} {T₂ κ₂ : Q₂} (hT : e₂ T₂ = e₁ T₁) (hκ : e₂ κ₂ = e₁ κ₁) (hκ₁ : IsOrd κ₁) (hT₁ : IsTreeOn T₁ κ₁) (hs : ¬ IsSuslin (Rl Q₁ \ proj T₁ κ₁))
+    {C : Q₂} (hC : C ⊆ Rl Q₂) (hn : ∀ C' : Q₁, e₁ C' ≠ e₂ C) {E : Q₁} (hE : E ⊆ Rl Q₁) :
     ∃ r, r ∈ Rl M ∧ IsCts (lam (Rl M) (cf (odd r))) ∧ e₁ E = rd (e₂ C) r := by
-  rcases no_divergence h₁ h₂ d₁ d₂ d r₁ r₂ hκ hT hTT hκκ hs with h | h
-  swap; · obtain ⟨E', h⟩ := h C hC; exact absurd h (hn E')
-  obtain ⟨E', h3⟩ := h E hE
-  have hE' : E' ⊆ Rl Q₂ := e₂.subset_iff.1 (by rw [← h3, r₂, ← r₁]; exact e₁.subset_iff.2 hE)
+  rcases no_divergence e₁ e₂ r₁ r₂ h₁ h₂ d hT hκ hκ₁ hT₁ hs with h | h
+  swap; · obtain ⟨E', -, h⟩ := h C hC; exact absurd h (hn E')
+  obtain ⟨E', hE', h3⟩ := h E hE
   rcases h₂.wLe_total hE' hC with h4 | h4
-  · rw [h3]; exact ((e₂.wLe_iff r₂).2 h4).exists_rd
+  · rw [← h3]; exact ((e₂.wLe_iff r₂).2 h4).exists_rd
   · have h5 := (e₂.wLe_iff r₂).2 h4
-    rw [← h3] at h5
+    rw [h3] at h5
     obtain ⟨E'', -, h6⟩ := e₁.exists_eq_of_wLe r₁ h5
-    exact absurd h6 (hn E'')
+    exact absurd h6.symm (hn E'')
 
 end Models
 
