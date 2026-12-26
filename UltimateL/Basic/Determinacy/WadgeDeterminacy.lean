@@ -1,6 +1,6 @@
 module
 
-public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
+public import UltimateL.Basic.Determinacy.FlipSets
 
 /-!
 # The Wadge order under the axiom of determinacy
@@ -10,9 +10,10 @@ comparable under AD (`AD.wLe_total`).
 
 * `rd A c`: the set of reals with the code `c` relative to `A`. Every set below `A` has a code (`WLe.exists_rd`).
 * `jmp A`: the jump of `A`, a set of reals that is not below `A` (`not_wLe_jmp`).
-* `exists_flip_of_contr`, `AD.exists_flip_of_descending`: the argument of Martin and Monk. A sequence of sets of reals in which no set is below the next one gives a flip set.
-* `IsWadgeWo V`: the Wadge order is a prewellorder of the sets of reals of `V`. Then `wr A` is the rank of `A`, an ordinal (`IsWadgeWo.mem_wr`, `IsWadgeWo.wr_subset_iff`), and the jump
-  has a larger rank (`IsWadgeWo.wr_mem_jmp`).
+* `AD.not_descending`: the theorem of Martin and Monk. Under AD, there is no sequence of sets of reals in which no set is below the next one.
+* `IsWadgeWo V`: the Wadge order is a prewellorder of the sets of reals of `V`. This holds under AD and dependent choice for the reals (`AD.isWadgeWo`).
+* `wr A`: the Wadge rank of `A`, an ordinal. If the Wadge order is a prewellorder, the ranks determine it (`IsWadgeWo.mem_wr`, `IsWadgeWo.wr_subset_iff`), and the jump has a larger rank
+  (`IsWadgeWo.wr_mem_jmp`).
 
 One formula defines each of these notions in all models of ZF. An end embedding between models of ZF with the same reals preserves the Wadge order, `rd` and `jmp` (`EndEmb.wLe_iff`,
 `EndEmb.map_rd`, `EndEmb.map_jmp`).
@@ -256,6 +257,10 @@ theorem AD.exists_flip_of_descending (h : AD V) (hA : ∀ n, n ∈ (omega : V) �
   · rw [app_lam hn]
     exact ⟨(h1 n hn).1, fun y hy => by rw [app_lam hy]; exact (h1 n hn).2 y hy⟩
 
+/-- **The theorem of Martin and Monk.** Under AD, in every sequence of sets of reals some set is below the next one in the Wadge order. -/
+theorem AD.not_descending (h : AD V) (hA : ∀ n, n ∈ (omega : V) → app A n ⊆ Rl V) : ¬ ∀ n, n ∈ (omega : V) → ¬ WLe (app A n) (app A (succ n)) := fun hd =>
+  let ⟨_, hS⟩ := h.exists_flip_of_descending hA hd; h.false_of_flip hS
+
 /-! ### Wadge ranks -/
 
 /-- If a nonempty set `D` of sets of reals has no least element in the Wadge order, AD and dependent choice for the reals give a sequence in which no set is below the next one. -/
@@ -280,6 +285,16 @@ theorem AD.exists_descending (h : AD V) (hdc : DCon (Rl V)) {D : V} (hD : D ⊆ 
 /-- The Wadge order is a prewellorder of the sets of reals: any two sets are comparable, and every nonempty set of sets of reals has a least element. -/
 def IsWadgeWo (V : Type u) [L.Structure V] [IsZF V] : Prop :=
   (∀ A B : V, A ⊆ Rl V → B ⊆ Rl V → WLe A B ∨ WLe B A) ∧ ∀ D : V, D ⊆ power (Rl V) → (∃ A, A ∈ D) → ∃ A, A ∈ D ∧ ∀ B, B ∈ D → WLe A B
+
+/-- **The Wadge order is well-founded** under AD and dependent choice for the reals: every nonempty set of sets of reals has a least element. -/
+theorem AD.wadge_wf (h : AD V) (hdc : DCon (Rl V)) {D : V} (hD : D ⊆ power (Rl V)) (h0 : ∃ A, A ∈ D) : ∃ A, A ∈ D ∧ ∀ B, B ∈ D → WLe A B := by
+  by_contra hcon
+  obtain ⟨F, hF, h1⟩ := h.exists_descending hdc hD h0 fun A hA => by
+    by_contra h2
+    exact hcon ⟨A, hA, fun B hB => by_contra fun h3 => h2 ⟨B, hB, h3⟩⟩
+  exact h.not_descending hF h1
+
+theorem AD.isWadgeWo (h : AD V) (hdc : DCon (Rl V)) : IsWadgeWo V := ⟨fun _ _ hA hB => h.wLe_total hA hB, fun _ hD h0 => h.wadge_wf hdc hD h0⟩
 
 /-- The function `c` sends each set of reals `A` to the set of its values at the sets `B` that are strictly below `A`. -/
 def IsWrOn (c : V) : Prop := IsFn c (power (Rl V)) ∧ ∀ A, A ∈ power (Rl V) → app c A = repl (sep (power (Rl V)) fun B => ¬ WLe A B) fun B => app c B
