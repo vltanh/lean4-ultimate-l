@@ -97,12 +97,6 @@ section Families
 
 variable {V : Type u} [L.Structure V] [IsZF V] {Y : V} {n : ℕ}
 
-omit [IsZF V] in
-theorem relP_of {k : ℕ} {N : V → Prop} [IsZF (classSub N)] {Φ : ∀ A : ZModel.{u}, (Fin k → A) → Prop} {c : Fin k → V} (h : relP N Φ c) (h' : ∀ i, N (c i)) :
-    Φ ⟨classSub N⟩ fun i => ⟨c i, h' i⟩ := by
-  obtain ⟨_, h1⟩ := h
-  exact h1
-
 /-- A uniform statement about a family holds in the models `H_d` for a cone, or it fails in them for a cone. -/
 theorem AD.cone_dichP (h : AD V) {Φ : ∀ A : ZModel.{u}, (Fin n → A) → Prop} (hΦ : UP Φ) {p : V → Fin n → V} (hp : ∀ i, DT fun c : Fin 1 → V => p (c 0) i) :
     Cn (DY Y) (fun x => relP (HY Y (dgr Y x)) Φ (p (dgr Y x))) ∨ Cn (DY Y) fun x => ¬ relP (HY Y (dgr Y x)) Φ (p (dgr Y x)) :=

@@ -22,7 +22,8 @@ families, so the games are determined by `AD.cone_cDet`.
 
 ## References
 
-* P. Koellner, W. H. Woodin, *Large cardinals from determinacy*, Handbook of Set Theory (2010), Section 5. -/
+* P. Koellner, W. H. Woodin, *Large cardinals from determinacy*, Handbook of Set Theory (2010), Section 5.
+-/
 
 @[expose] public section
 
