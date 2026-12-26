@@ -68,12 +68,6 @@ theorem EndEmb.IsLarger.exists_isSus_types (hL : e.IsLarger) (hAD : AD W) {Γ T 
   rw [e.map_tcS hL.rl hκ hT, e.map_tcL hL.rl hκ hT] at h5
   exact ⟨ν, h4.mem_supNm hΓ.toIsPtCl, fun C hC => hL.isSus_type hκ hω hT hκ₁ hc hθ ((hθ.2 ν).2 ⟨h4.isOrd, .inr h4.isImR⟩) (h5 ▸ Subset.refl _) hC⟩
 
-/-- The same statement with the Suslin representation of coded sets as a hypothesis. -/
-theorem EndEmb.exists_isSus_types (hL : e.IsLarger) (_H : e.SusOfCodes) (hAD : AD W) {Γ T κ F : W} (hΓ : IsSdPtCl Γ) (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hF : F ∈ Γ)
-    (hFQ : F ⊆ clQ (tcS T κ) (tcL T κ)) (hu : ∀ x, x ∈ Rl W → (∃ u, u ∈ Rl W ∧ jn x u ∈ clQ (tcS T κ) (tcL T κ)) → ∃! u, u ∈ Rl W ∧ jn x u ∈ F) :
-    ∃ ν, ν ∈ supNm Γ ∧ ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C) :=
-  hL.exists_isSus_types hAD hΓ hκ hω hT hF hFQ hu
-
 end Submodel
 
 end SetModel
