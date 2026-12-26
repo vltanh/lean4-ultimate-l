@@ -137,6 +137,9 @@ noncomputable def cbE (q q' : V) : V := sep (cbs (psnd q ∪ psnd q')) fun v => 
 theorem mem_cbE {q' : V} : v ∈ cbE q q' ↔ (v ⊆ psnd q ∪ psnd q' ∧ v ≼ᶜ omega) ∧ app (pfst q) (v ∩ psnd q) ∈ app (pfst q') (v ∩ psnd q') := by
   rw [cbE, mem_sep, mem_cbs]
 
+@[defnu] protected theorem UP.isCM {f g h : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (hg : UT g) (hh : UT h) : UP fun A c => IsCM (f A c) (g A c) (h A c) := by
+  simp only [isCM_iff]; prove_up
+
 end Defs
 
 /-- **The function that is computed by a relation.** Let `S` and `R` be a set and a relation of a transitive class, and `O` a function such that `R(x, y)` is equivalent to `O(x) ∈ O(y)` for `x`, `y` in
@@ -310,6 +313,10 @@ theorem coe_app_Y (a b : P.Y) : ((app a b : P.Y) : A) = app (a : A) b := UT.map_
 
 theorem lX_eq {n : P.X} (hnl : app δ (n : A) = l) : app P.δX n = P.lX := Subtype.ext ((P.coe_app_δX n).trans hnl)
 
+theorem isLim_j {κ : P.X} (hκ : IsLim κ) : IsLim (P.j κ) := (UP.map_iff (P := fun _ c => IsLim (c 0)) (by prove_up) P.j ![κ]).2 hκ
+
+theorem omega_mem_j {κ : P.X} (hκ : omega ∈ κ) : omega ∈ P.j κ := (UP.map_iff (P := fun _ c => omega ∈ c 0) (by prove_up) P.j ![κ]).2 hκ
+
 /-- The functions `h ∈ Y` and `f ∈ X` have the same value at `U`-almost all points, after the collapses. -/
 def Sim (U : P.X) (h : P.Y) (f : P.X) : Prop := ∃ D, D ∈ U ∧ ∀ u, u ∈ D → P.cY (app h (P.j u)) = P.cX (app f u)
 
@@ -408,6 +415,186 @@ theorem exists_sim (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : 
     rw [hhE _ (Sub.coe_mem.2 (hU.sub D hD u h4)) (Sub.coe_mem.2 hu), ov, P.coe_app_X, (hE2 _ (Sub.coe_mem.2 hu)).1]
   rw [← (hD' u h4).2, ← h5]
   exact congrArg (fun a => col P.y (i a)) (P.coe_app_Y _ _)
+
+/-- **(b)** A function of `Y` that is bounded at every point by a function that is similar to a function of `X` is similar to a function of `X`. -/
+theorem exists_sim_of_le (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : IsLim κ) (hlκ : P.lX ∈ κ) (hU : IsCM κ Z U) (hχ : IsOrd χ) (hχ0 : ∅ ∈ χ) {h h₀ : P.Y} {f₀ : P.X}
+    (hh : h ∈ funcs (P.j Z) (P.j χ)) (hf₀ : f₀ ∈ funcs Z χ) (hs : P.Sim U h₀ f₀) (hle : ∀ u, u ∈ P.j Z → app h u ⊆ app h₀ u) : ∃ f, f ∈ funcs Z χ ∧ P.Sim U h f := by
+  let G := P.gen hn
+  let e := P.extE hn
+  have hechk : ∀ z, e (G.chkEmb z) = P.cX z := P.extE_chk hn
+  have hlX := P.isLim_lX
+  have hχA : (∅ : A) ∈ (χ : A) := (UP.map_iff (P := fun _ c => ∅ ∈ c 0) (by prove_up) (Sub.inc P.X) ![χ]).2 hχ0
+  have hχY : IsOrd (P.j χ) := P.isOrd_j hχ
+  have hf₀' := mem_funcs.1 hf₀
+  have hh' := mem_funcs.1 hh
+  obtain ⟨D₀, hD₀, hD₀'⟩ := hs
+  obtain ⟨F, w, hF, hw, hwl, hhF⟩ := P.rep h h.2
+  obtain ⟨c, hc⟩ := P.exists_rank_fn hn hnl hχ hχ0
+  -- the pairs that represent the values of `h`
+  let q : A := lam (Z : A) fun u => opair (lam (cbs w) fun v => sep (app (app F v) u) fun _ => app (app F v) u ∈ (χ : A)) w
+  have hq : q ∈ P.X := UT.mem_sub (f := fun _ c => lam (c 0) fun u => opair (lam (cbs (c 1)) fun v => sep (app (app (c 2) v) u) fun _ => app (app (c 2) v) u ∈ c 3) (c 1)) (by prove_up)
+    P.X ![Z, w, F, χ] fun k => by
+      fin_cases k
+      · exact Subtype.property _
+      · exact hw
+      · exact hF
+      · exact Subtype.property _
+  let q' : P.X := ⟨q, hq⟩
+  have hqS : ∀ u, u ∈ (Z : A) → app q u ∈ cbF (χ : A) l := fun u hu => by
+    rw [show app q u = _ from app_lam hu, opair_mem_cbF P.isLim_l]
+    refine ⟨hwl, (isFn_lam _).isFunc fun v hv => ?_⟩
+    rw [app_lam hv]
+    by_cases h1 : app (app F v) u ∈ (χ : A)
+    · rwa [show (sep (app (app F v) u) fun _ => app (app F v) u ∈ (χ : A)) = app (app F v) u from ext fun z => by rw [mem_sep]; exact and_iff_left h1]
+    · rwa [show (sep (app (app F v) u) fun _ => app (app F v) u ∈ (χ : A)) = ∅ from eq_empty_iff.2 fun z hz => h1 ((mem_sep).1 hz).2]
+  have hqX : ∀ u, u ∈ Z → app q' u ∈ cbF χ P.lX := fun u hu => P.mem_cbF_X.2 (by rw [P.coe_app_X]; exact hqS _ (Sub.coe_mem.2 hu))
+  have hqv : ∀ u, u ∈ Z → P.ov (app q' u : P.X) = (app h (P.j u) : P.Y) := fun u hu => by
+    have hu' := Sub.coe_mem.2 hu
+    have h1 : app (app F (P.tr w)) (u : A) ∈ (χ : A) := by
+      have h2 := Sub.coe_mem.2 (hh'.app_mem ((UP.map_iff (P := fun _ c => c 0 ∈ c 1) (by prove_up) P.j ![u, Z]).2 hu))
+      rwa [P.coe_app_Y, hhF] at h2
+    rw [P.coe_app_X, show app (q' : A) (u : A) = _ from app_lam hu', ov, pfst_opair, psnd_opair, app_lam (P.tr_mem_cbs w), P.coe_app_Y, hhF]
+    exact ext fun z => by rw [mem_sep]; exact and_iff_left h1
+  -- the values belong to `X`
+  let K : G.Ext := lam (G.chkEmb Z) fun x => sep (app c (app (G.chkEmb q') x)) fun _ => x ∈ G.chkEmb D₀
+  have hK : ∀ u, u ∈ Z → ∃ ξ, ξ ∈ χ ∧ app K (G.chkEmb u) = G.chkEmb ξ ∧ (u ∈ D₀ → P.cY (app h (P.j u)) = P.cX ξ) := fun u hu => by
+    have h1 : app K (G.chkEmb u) = sep (app c (G.chkEmb (app q' u))) fun _ => G.chkEmb u ∈ G.chkEmb D₀ := by
+      rw [show app K (G.chkEmb u) = _ from app_lam (G.chkEmb.mem_iff.2 hu), G.chkEmb.map_app]
+    by_cases hu' : u ∈ D₀
+    · have h2 : app K (G.chkEmb u) = app c (G.chkEmb (app q' u)) := by
+        rw [h1]; exact ext fun z => by rw [mem_sep]; exact and_iff_left (G.chkEmb.mem_iff.2 hu')
+      have h3 : e (app K (G.chkEmb u)) = P.cY (app h (P.j u)) := by
+        rw [h2]; exact (hc _ (hqX u hu)).trans (congrArg (fun a => col P.y (i a)) (hqv u hu))
+      have hju : P.j u ∈ P.j Z := (UP.map_iff (P := fun _ c => c 0 ∈ c 1) (by prove_up) P.j ![u, Z]).2 hu
+      have h4 : P.cY (app h (P.j u)) ⊆ P.cX (app f₀ u) := by rw [← hD₀' u hu', P.cY.subset_iff]; exact hle _ hju
+      have h5 := hf₀'.app_mem hu
+      obtain ⟨ξ, hξ, h6⟩ : ∃ ξ, ξ ∈ χ ∧ P.cY (app h (P.j u)) = P.cX ξ := by
+        rcases ((P.cY.isOrd_iff.2 (hχY.mem (hh'.app_mem hju))).subset_iff (P.cX.isOrd_iff.2 (hχ.mem h5))).1 h4 with h6 | h6
+        · obtain ⟨ξ, hξ, h7⟩ := P.cX.mem_map.1 h6
+          exact ⟨ξ, hχ.trans hξ h5, h7⟩
+        · exact ⟨_, h5, h6⟩
+      exact ⟨ξ, hξ, e.inj (by rw [h3, h6, hechk]), fun _ => h6⟩
+    · refine ⟨∅, hχ0, ?_, fun h => (hu' h).elim⟩
+      rw [h1, G.chkEmb.map_empty]
+      exact eq_empty_iff.2 fun z hz => hu' (G.chkEmb.mem_iff.1 ((mem_sep).1 hz).2)
+  obtain ⟨D, f', hD, hf'⟩ := G.exists_mem_agree_on hκ (P.condQ_mem_Vs hκ hlκ hnl) hU (f := K) fun u hu => let ⟨ξ, _, h1, _⟩ := hK u hu; ⟨ξ, h1⟩
+  have hf1 : ∀ u, u ∈ Z → app (lam Z fun u => sep (app f' u) fun _ => app f' u ∈ χ) u = sep (app f' u) fun _ => app f' u ∈ χ := fun u hu => app_lam hu
+  refine ⟨lam Z fun u => sep (app f' u) fun _ => app f' u ∈ χ, mem_funcs.2 ((isFn_lam _).isFunc fun u hu => ?_), D ∩ D₀, hU.inter_mem hκ (P.omega_mem_of_lX_mem hκ hlκ) hD hD₀, fun u hu => ?_⟩
+  · rw [app_lam hu]
+    by_cases h1 : app f' u ∈ χ
+    · rwa [show (sep (app f' u) fun _ => app f' u ∈ χ) = app f' u from ext fun z => by rw [mem_sep]; exact and_iff_left h1]
+    · rwa [show (sep (app f' u) fun _ => app f' u ∈ χ) = ∅ from eq_empty_iff.2 fun z hz => h1 ((mem_sep).1 hz).2]
+  · obtain ⟨huD, huD₀⟩ := mem_inter.1 hu
+    have huZ := hU.sub D hD u huD
+    obtain ⟨ξ, hξ, h1, h2⟩ := hK u huZ
+    have h3 : app f' u = ξ := G.chkEmb.inj ((hf' u huD).symm.trans h1)
+    rw [h2 huD₀, hf1 u huZ, h3]
+    exact congrArg P.cX (ext fun z => by rw [mem_sep]; exact (and_iff_left hξ).symm)
+
+theorem isCM_j (hU : IsCM κ Z U) : IsCM (P.j κ) (P.j Z) (P.j U) := (UP.map_iff (P := fun _ c => IsCM (c 0) (c 1) (c 2)) (by prove_up) P.j ![κ, Z, U]).2 hU
+
+/-- **(c)** The order of two functions of `Y` modulo the image of `U` is the order of similar functions of `X` modulo `U`. -/
+theorem Sim.mem_iff (hκ : IsLim κ) (hlκ : P.lX ∈ κ) (hU : IsCM κ Z U) {h h' : P.Y} {f f' : P.X} (hs : P.Sim U h f) (hs' : P.Sim U h' f') :
+    sep (P.j Z) (fun u => app h u ∈ app h' u) ∈ P.j U ↔ sep Z (fun u => app f u ∈ app f' u) ∈ U := by
+  obtain ⟨D, hD, h1⟩ := hs
+  obtain ⟨D', hD', h2⟩ := hs'
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  have hDD := hU.inter_mem hκ hω hD hD'
+  have key : ∀ u, u ∈ D ∩ D' → (app h (P.j u) ∈ app h' (P.j u) ↔ app f u ∈ app f' u) := fun u hu => by
+    obtain ⟨h3, h4⟩ := mem_inter.1 hu
+    rw [← P.cY.mem_iff, h1 u h3, h2 u h4, P.cX.mem_iff]
+  constructor
+  · intro h3
+    obtain ⟨C, hC, h4⟩ := P.exists_subset_of_mem_j hκ hlκ hU h3
+    refine hU.up _ _ (hU.inter_mem hκ hω hC hDD) (fun u hu => ?_) fun u hu => ((mem_sep).1 hu).1
+    obtain ⟨h5, h6⟩ := mem_inter.1 hu
+    exact (mem_sep).2 ⟨hU.sub C hC u h5, (key u h6).1 ((mem_sep).1 (h4 u h5)).2⟩
+  · intro h3
+    by_contra hcon
+    have h4 := (P.isCM_j hU).compl_mem (P.isLim_j hκ) (P.omega_mem_j hω) (fun u hu => ((mem_sep).1 hu).1) hcon
+    obtain ⟨C, hC, h5⟩ := P.exists_subset_of_mem_j hκ hlκ hU h4
+    obtain ⟨u, hu⟩ := hU.exists_mem (ord_mem_Vs hκ (empty_mem_lim hκ)) (hU.inter_mem hκ hω (hU.inter_mem hκ hω hC hDD) h3)
+    obtain ⟨h6, h7⟩ := mem_inter.1 hu
+    obtain ⟨h8, h9⟩ := mem_inter.1 h6
+    obtain ⟨h10, h11⟩ := mem_sdiff.1 (h5 u h8)
+    exact h11 ((mem_sep).2 ⟨h10, (key u h9).2 ((mem_sep).1 h7).2⟩)
+
+/-- **Similar functions represent the same ordinal**, after the collapses. -/
+theorem Sim.ur_eq (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : IsLim κ) (hlκ : P.lX ∈ κ) (hU : IsCM κ Z U) (hχ : IsOrd χ) (hχ0 : ∅ ∈ χ) {h : P.Y} {f : P.X}
+    (hh : h ∈ funcs (P.j Z) (P.j χ)) (hf : f ∈ funcs Z χ) (hs : P.Sim U h f) : P.cY (ur (P.j Z) (P.j χ) (P.j U) h) = P.cX (ur Z χ U f) := by
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  have hu := hU.isUlp hκ hω hχ
+  have hu' := (P.isCM_j hU).isUlp (P.isLim_j hκ) (P.omega_mem_j hω) (P.isOrd_j hχ)
+  have hmem : ∀ {h h' : P.Y} {f f' : P.X}, h ∈ funcs (P.j Z) (P.j χ) → h' ∈ funcs (P.j Z) (P.j χ) → f ∈ funcs Z χ → f' ∈ funcs Z χ → P.Sim U h f → P.Sim U h' f' →
+      (ur (P.j Z) (P.j χ) (P.j U) h ∈ ur (P.j Z) (P.j χ) (P.j U) h' ↔ ur Z χ U f ∈ ur Z χ U f') := fun hh hh' hf hf' hs hs' => by
+    rw [hu'.ur_mem_iff hh hh', hu.ur_mem_iff hf hf']; exact Sim.mem_iff P hκ hlκ hU hs hs'
+  -- the statement in `V`, for the induction
+  let r : A := lam (funcs (Z : A) χ) (ur (Z : A) χ U)
+  have hfX : ∀ f : P.X, f ∈ funcs Z χ ↔ (f : A) ∈ funcs (Z : A) χ := fun f => (UP.map_iff (P := fun _ c => c 0 ∈ funcs (c 1) (c 2)) (by prove_up) (Sub.inc P.X) ![f, Z, χ]).symm
+  have hhY : ∀ h : P.Y, h ∈ funcs (P.j Z) (P.j χ) ↔ (h : A) ∈ funcs (Z : A) χ := fun h =>
+    (UP.map_iff (P := fun _ c => c 0 ∈ funcs (c 1) (c 2)) (by prove_up) (Sub.inc P.Y) ![h, P.j Z, P.j χ]).symm
+  have hrX : ∀ f : P.X, f ∈ funcs Z χ → P.cX (ur Z χ U f) = col P.x (app (i r) (i (f : A))) := fun f hf => by
+    have h1 : ((ur Z χ U f : P.X) : A) = ur (Z : A) χ U f := UT.map_eq (f := fun _ c => ur (c 0) (c 1) (c 2) (c 3)) (by prove_up) (Sub.inc P.X) ![Z, χ, U, f]
+    rw [← i.map_app, show app r (f : A) = _ from app_lam ((hfX f).1 hf), ← h1]; rfl
+  have hrY : ∀ h : P.Y, h ∈ funcs (P.j Z) (P.j χ) → P.cY (ur (P.j Z) (P.j χ) (P.j U) h) = col P.y (app (i r) (i (h : A))) := fun h hh => by
+    have h1 : ((ur (P.j Z) (P.j χ) (P.j U) h : P.Y) : A) = ur (Z : A) χ U h := UT.map_eq (f := fun _ c => ur (c 0) (c 1) (c 2) (c 3)) (by prove_up) (Sub.inc P.Y) ![P.j Z, P.j χ, P.j U, h]
+    rw [← i.map_app, show app r (h : A) = _ from app_lam ((hhY h).1 hh), ← h1]; rfl
+  let Q : V → Prop := fun z => ∀ a, a ∈ P.x → ∀ b, b ∈ P.y → a ∈ i (funcs (Z : A) χ) → b ∈ i (funcs (Z : A) χ) →
+    (∃ D, D ∈ P.x ∧ D ∈ i (U : A) ∧ ∀ u, u ∈ P.x → u ∈ D → col P.y (app b u) = col P.x (app a u)) → col P.x (app (i r) a) = z → col P.y (app (i r) b) = z
+  have hQ : ∀ z, Q z ↔ ∀ (f : P.X) (h : P.Y), f ∈ funcs Z χ → h ∈ funcs (P.j Z) (P.j χ) → P.Sim U h f → P.cX (ur Z χ U f) = z → P.cY (ur (P.j Z) (P.j χ) (P.j U) h) = z := fun z => by
+    have hv : ∀ (f u : P.X) (h : P.Y), col P.y (app (i (h : A)) (i (u : A))) = P.cY (app h (P.j u)) ∧ col P.x (app (i (f : A)) (i (u : A))) = P.cX (app f u) := fun f u h =>
+      ⟨by rw [P.cY_apply, P.coe_app_Y, i.map_app, P.coe_j], by rw [P.cX_apply, P.coe_app_X, i.map_app]⟩
+    constructor
+    · intro h1 f h hf hh ⟨D, hD, hD'⟩ hz
+      rw [hrY h hh]
+      refine h1 _ (P.mem_x.2 f.2) _ (P.mem_y.2 h.2) (i.mem_iff.2 ((hfX f).1 hf)) (i.mem_iff.2 ((hhY h).1 hh)) ⟨i (D : A), P.mem_x.2 D.2, i.mem_iff.2 (Sub.coe_mem.2 hD), fun u hu huD => ?_⟩ (by rw [← hrX f hf]; exact hz)
+      obtain ⟨u, rfl⟩ := P.of_mem_x u hu
+      have h2 := hD' ⟨u, P.mem_x.1 hu⟩ (Sub.coe_mem.1 (i.mem_iff.1 huD))
+      rw [← (hv f ⟨u, P.mem_x.1 hu⟩ h).1, ← (hv f ⟨u, P.mem_x.1 hu⟩ h).2] at h2
+      exact h2
+    · intro h1 a ha b hb haf hbf ⟨D, hD, hDU, hD'⟩ hz
+      obtain ⟨a, rfl⟩ := P.of_mem_x a ha
+      obtain ⟨b, rfl⟩ := P.of_mem_y b hb
+      obtain ⟨D, rfl⟩ := P.of_mem_x D hD
+      have hf := (hfX ⟨a, P.mem_x.1 ha⟩).2 (i.mem_iff.1 haf)
+      have hh := (hhY ⟨b, P.mem_y.1 hb⟩).2 (i.mem_iff.1 hbf)
+      rw [← hrY ⟨b, P.mem_y.1 hb⟩ hh]
+      refine h1 ⟨a, P.mem_x.1 ha⟩ _ hf hh ⟨⟨D, P.mem_x.1 hD⟩, Sub.coe_mem.1 (i.mem_iff.1 hDU), fun u hu => ?_⟩ (by rw [hrX _ hf]; exact hz)
+      rw [← (hv ⟨a, P.mem_x.1 ha⟩ u ⟨b, P.mem_y.1 hb⟩).1, ← (hv ⟨a, P.mem_x.1 ha⟩ u ⟨b, P.mem_y.1 hb⟩).2]
+      exact hD' _ (P.mem_x.2 u.2) (i.mem_iff.2 (Sub.coe_mem.2 hu))
+  have key : ∀ z, Q z := fun z => by
+    refine mem_induction (P := Q) (by prove_def) (fun z ih => (hQ z).2 fun f h hf hh hs hz => ?_) z
+    replace ih := fun z' hz' => (hQ z').1 (ih z' hz')
+    refine SetModel.ext fun t => ⟨fun ht => ?_, fun ht => ?_⟩
+    · obtain ⟨β, hβ, rfl⟩ := P.cY.mem_map.1 ht
+      obtain ⟨h₁, hh₁, rfl⟩ := hu'.mem_jO.1 (hu'.isOrd_jO.trans hβ (hu'.ur_mem_jO hh))
+      -- the minimum of `h₁` and `h`
+      have hm : ∀ u, u ∈ P.j Z → app (lam (P.j Z) fun u => app h₁ u ∩ app h u) u = app h₁ u ∩ app h u := fun u hu => app_lam hu
+      have hm1 : ∀ u, u ∈ P.j Z → app h₁ u ⊆ app h u → app h₁ u ∩ app h u = app h₁ u := fun u _ h1 =>
+        SetModel.ext fun z => by rw [mem_inter]; exact ⟨fun h2 => h2.1, fun h2 => ⟨h2, h1 z h2⟩⟩
+      have hh₂ : (lam (P.j Z) fun u => app h₁ u ∩ app h u) ∈ funcs (P.j Z) (P.j χ) := mem_funcs.2 ((isFn_lam _).isFunc fun u hu => by
+        rw [hm u hu]
+        rcases (hu'.isOrd_app hh₁ hu).mem_or_subset (hu'.isOrd_app hh hu) with h1 | h1
+        · rw [hm1 u hu ((hu'.isOrd_app hh hu).1 _ h1)]; exact (mem_funcs.1 hh₁).app_mem hu
+        · rw [show app h₁ u ∩ app h u = app h u from SetModel.ext fun z => by rw [mem_inter]; exact ⟨fun h2 => h2.2, fun h2 => ⟨h1 z h2, h2⟩⟩]
+          exact (mem_funcs.1 hh).app_mem hu)
+      have h3 : ur (P.j Z) (P.j χ) (P.j U) (lam (P.j Z) fun u => app h₁ u ∩ app h u) = ur (P.j Z) (P.j χ) (P.j U) h₁ :=
+        (hu'.ur_eq_iff hh₂ hh₁).2 (hu'.ult.sep_of ((hu'.ur_mem_iff hh₁ hh).1 hβ) (by prove_def) fun u hu => by
+          obtain ⟨h4, h5⟩ := (mem_sep).1 hu
+          rw [hm u h4, hm1 u h4 ((hu'.isOrd_app hh h4).1 _ h5)])
+      obtain ⟨f₂, hf₂, hs₂⟩ := P.exists_sim_of_le hn hnl hκ hlκ hU hχ hχ0 hh₂ hf hs fun u hu => by
+        rw [hm u hu]; exact fun z hz => (mem_inter.1 hz).2
+      rw [← h3] at hβ ⊢
+      have h4 := P.cX.mem_iff.2 ((hmem hh₂ hh hf₂ hf hs₂ hs).1 hβ)
+      rw [hz] at h4
+      rwa [ih _ h4 f₂ _ hf₂ hh₂ hs₂ rfl]
+    · rw [← hz] at ht
+      obtain ⟨β, hβ, rfl⟩ := P.cX.mem_map.1 ht
+      obtain ⟨f₁, hf₁, rfl⟩ := hu.mem_jO.1 (hu.isOrd_jO.trans hβ (hu.ur_mem_jO hf))
+      obtain ⟨h₁, hh₁, hs₁⟩ := P.exists_sim hn hnl hκ hlκ hU hχ hχ0 hf₁
+      rw [← ih _ (hz ▸ ht) f₁ h₁ hf₁ hh₁ hs₁ rfl, P.cY.mem_iff]
+      exact (hmem hh₁ hh hf₁ hf hs₁ hs).2 hβ
+  exact (hQ _).1 (key _) f h hf hh hs rfl
 
 end ZFC
 
