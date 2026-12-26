@@ -70,10 +70,10 @@ section Countable
 variable {V : Type u} [L.Structure V] [IsZF V]
 
 /-- The function `f` maps `ω` onto `S`. -/
-def IsOnto (f S : V) : Prop := IsFunc f omega S ∧ ∀ z, z ∈ S → ∃ k, k ∈ (omega : V) ∧ app f k = z
+def IsEnumOf (f S : V) : Prop := IsFunc f omega S ∧ ∀ z, z ∈ S → ∃ k, k ∈ (omega : V) ∧ app f k = z
 
 /-- A nonempty countable set is the range of a sequence of type `ω`. -/
-theorem exists_onto_of_leC_omega {S : V} (h : S ≼ᶜ omega) (hS : ∃ z, z ∈ S) : ∃ f, IsOnto f S := by
+theorem exists_isEnumOf {S : V} (h : S ≼ᶜ omega) (hS : ∃ z, z ∈ S) : ∃ f, IsEnumOf f S := by
   obtain ⟨j, hj⟩ := h
   obtain ⟨f, hf, h1⟩ := exists_fn_of_leC_ord isOrd_omega ⟨j, hj⟩ (R := fun k z => ∀ z', z' ∈ S → app j z' = k → z' = z) omega fun k _ => by
     by_cases h : ∃ z, z ∈ S ∧ app j z = k
@@ -709,8 +709,8 @@ theorem isChain : IsChain P.cX P.lX P.g where
     by_cases hne : ∃ z, z ∈ P.tr (Vs (η : A))
     · have hVl : Vs (η : A) ∈ Vs l := Vs_mem_Vs P.isLim_l hηl
       let S : P.Y := ⟨P.tr (Vs (η : A)), P.tr_mem _ (Sub.Vs_mem η.2) hVl⟩
-      obtain ⟨s, hs⟩ := (UP.map_iff (P := fun _ c => ∃ f, IsOnto f (c 0)) (by prove_up) (Sub.inc P.Y) ![S]).1 (exists_onto_of_leC_omega (P.ctbl_tr _) hne)
-      obtain ⟨hs1, hs2⟩ : IsOnto (s : A) (P.tr (Vs (η : A))) := (UP.map_iff (P := fun _ c => IsOnto (c 1) (c 0)) (by prove_up) (Sub.inc P.Y) ![S, s]).2 hs
+      obtain ⟨s, hs⟩ := (UP.map_iff (P := fun _ c => ∃ f, IsEnumOf f (c 0)) (by prove_up) (Sub.inc P.Y) ![S]).1 (exists_isEnumOf (P.ctbl_tr _) hne)
+      obtain ⟨hs1, hs2⟩ : IsEnumOf (s : A) (P.tr (Vs (η : A))) := (UP.map_iff (P := fun _ c => IsEnumOf (c 1) (c 0)) (by prove_up) (Sub.inc P.Y) ![S, s]).2 hs
       obtain ⟨n, hn, a, ha⟩ := P.exists_name s.2 (Sub.Vs_mem η.2) hs1
       refine ⟨P.cX n, by rw [← P.cX.map_omega]; exact P.cX.mem_iff.2 hn, a, fun x hx => ?_⟩
       obtain ⟨z, hz, rfl⟩ := P.cX.mem_map.1 hx
@@ -1120,6 +1120,19 @@ theorem isElem_hul_traces {Λ g c X l : V} (hΛ : IsLim Λ) (hl : IsLim l) (hB :
     · simp only [pfst_opair, psnd_opair]
       exact congrArg _ (ext fun u => by simp only [mem_inter, mem_union]; tauto)
 
+omit [IsZFC V] in
+/-- The supremum of an increasing sequence of limit ordinals is a limit ordinal. -/
+theorem isLim_of_sup [IsZF V] {δ l : V} (hlim : ∀ n, n ∈ (omega : V) → IsLim (app δ n)) (hinc : ∀ n, n ∈ (omega : V) → app δ n ∈ app δ (succ n))
+    (hsup : ∀ ξ, ξ ∈ l ↔ ∃ n, n ∈ (omega : V) ∧ ξ ∈ app δ n) : IsLim l := by
+  refine ⟨?_, ⟨_, (hsup _).2 ⟨_, succ_mem_omega empty_mem_omega, hinc _ empty_mem_omega⟩⟩, fun ξ hξ => ?_⟩
+  · have : l = bigU omega (app δ) := ext fun ξ => by rw [hsup, mem_bigU (by prove_def)]
+    rw [this, bigU]
+    refine isOrd_sUnion fun x hx => ?_
+    obtain ⟨n, hn, rfl⟩ := (mem_repl).1 hx
+    exact (hlim n hn).1
+  · obtain ⟨n, hn, h⟩ := (hsup ξ).1 hξ
+    exact (hsup _).2 ⟨n, hn, (hlim n hn).2.2 ξ h⟩
+
 /-- **Hull pairs exist.** Let `δ_0 < δ_1 < …` be Woodin cardinals (`IsWoodin.hasStrongEmb`) with the supremum `l`, below an inaccessible cardinal `μ`, and `b` a condition of the countable tower at `δ_0`.
 There is a hull pair of submodels of `V_μ`, with a given parameter `c₀` in `X`, such that `b` belongs to the first filter. -/
 theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ l b c₀ : setSub (Vs μ)} (hδ : ∀ n, n ∈ (omega : V) → HasStrongEmb (app (δ : V) n))
@@ -1129,15 +1142,8 @@ theorem exists_hullPair {μ : V} (hμ : IsInacc μ) [IsZF (setSub (Vs μ))] {δ 
   have hT := isTrans_Vs hμl.1
   have he : (setEmb hT).Full := full_setEmb_Vs hμl
   have hlim : ∀ n, n ∈ (omega : V) → IsLim (app (δ : V) n) := fun n hn => (hδ n hn).1.1.1
-  have hlO : IsOrd (l : V) := by
-    have : (l : V) = bigU omega (app (δ : V)) := ext fun ξ => by rw [hsup, mem_bigU (by prove_def)]
-    rw [this, bigU]
-    refine isOrd_sUnion fun x hx => ?_
-    obtain ⟨n, hn, rfl⟩ := (mem_repl).1 hx
-    exact (hlim n hn).1
-  have hl : IsLim (l : V) := ⟨hlO, ⟨_, (hsup _).2 ⟨_, succ_mem_omega empty_mem_omega, hinc _ empty_mem_omega⟩⟩, fun ξ hξ => by
-    obtain ⟨n, hn, h⟩ := (hsup ξ).1 hξ
-    exact (hsup _).2 ⟨n, hn, (hlim n hn).2.2 ξ h⟩⟩
+  have hl : IsLim (l : V) := isLim_of_sup hlim hinc hsup
+  have hlO := hl.1
   have hlO' : IsOrd l := (setEmb hT).isOrd_iff.1 hlO
   obtain ⟨Λ, hΛ, hμΛ, -⟩ := exists_add_omega hμl.1
   have hsubΛ : Vs μ ⊆ Vs Λ := Vs_mono hμl.1 hΛ.1 (hΛ.1.1 _ hμΛ)
