@@ -1,9 +1,11 @@
 module
 
+public import UltimateL.Basic.Forcing.Iteration
 public import UltimateL.Basic.Forcing.Prikry
 public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
 public import UltimateL.Basic.Determinacy.Theta
 public import UltimateL.Basic.UniversallyBaire.SuslinSets
+public import UltimateL.Basic.UniversallyBaire.Threads
 
 /-!
 # Trees in Prikry extensions
@@ -308,5 +310,84 @@ theorem exists_prkTr_seq (hDC : DC V) (hc : CtblCompl D μ) {K E : V → V} (h :
   exact h1 n hn _ h4 (subset_rst hp hq hpq h3) h5 ((ht.rst hq h2 hnq).mono h4 fun s hs => app_prkF_subset (F := fun n => app f n) hn hs)
 
 end Branches
+
+/-! ### Functions modulo a sequence of ultrafilters -/
+
+/-- **Functions into a well-orderable set modulo countably complete ultrafilters.** Let `U(k)`, `k ∈ I ⊆ ω`, be countably complete ultrafilters on `Q`, and let `W` inject into an ordinal. Under
+dependent choice there is a function `g` with ordinal values on the pairs `(k, a)`, `a : Q → W`, such that two pairs have the same value if and only if the numbers are the same and the functions
+agree almost everywhere. -/
+theorem exists_norm_ult (hDC : DC V) {I Q W j γ : V} {U : V → V} (hI : I ⊆ (omega : V)) (hU : ∀ k, k ∈ I → IsUltOn Q (U k)) (hc : ∀ k, k ∈ I → CtblCompl Q (U k))
+    (hγ : IsOrd γ) (hj : IsInj j W γ) (hd : DT fun c : Fin 1 → V => U (c 0) := by prove_def) :
+    ∃ g α, IsNm (prod I (funcs Q W)) g α ∧ ∀ k k' a a', k ∈ I → k' ∈ I → IsFunc a Q W → IsFunc a' Q W →
+      (app g (opair k a) = app g (opair k' a') ↔ k = k' ∧ sep Q (fun q => app a q = app a' q) ∈ U k) := by
+  have hd' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => U (f c) := fun hf => hd.subst (t := fun _ => _) fun _ => hf
+  have hm : ∀ z, z ∈ prod I (funcs Q W) → pfst z ∈ I ∧ IsFunc (psnd z) Q W := fun z hz => by
+    obtain ⟨k, a, hk, ha, rfl⟩ := mem_prod.1 hz
+    rw [pfst_opair, psnd_opair]; exact ⟨hk, mem_funcs.1 ha⟩
+  have hO : ∀ z q, z ∈ prod I (funcs Q W) → q ∈ Q → IsOrd (app j (app (psnd z) q)) := fun z q hz hq => hγ.mem (hj.1.app_mem ((hm z hz).2.app_mem hq))
+  have hkO : ∀ z, z ∈ prod I (funcs Q W) → IsOrd (pfst z) := fun z hz => isOrd_of_mem_omega (hI _ (hm z hz).1)
+  let L : V → V → Prop := fun z z' => sep Q (fun q => app j (app (psnd z) q) ⊆ app j (app (psnd z') q)) ∈ U (pfst z)
+  have hL : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => L (f c) (g c) := fun hf hg => by
+    change DP fun c => sep Q (fun q => app j (app (psnd _) q) ⊆ app j (app (psnd _) q)) ∈ U (pfst _); prove_def
+  -- if the comparison fails, the strict comparison holds almost everywhere
+  have hn : ∀ z z', z ∈ prod I (funcs Q W) → z' ∈ prod I (funcs Q W) → ¬ L z z' → sep Q (fun q => app j (app (psnd z') q) ∈ app j (app (psnd z) q)) ∈ U (pfst z) :=
+    fun z z' hz hz' h => (hU _ (hm z hz).1).ae_mono ((hU _ (hm z hz).1).ae_not h) fun q hq h1 => by
+      rwa [← (hO z' q hz' hq).not_mem_iff (hO z q hz hq), not_not] at h1
+  obtain ⟨g, α, hg, h1⟩ := exists_norm (X := prod I (funcs Q W)) (R := fun z z' => pfst z ∈ pfst z' ∨ (pfst z = pfst z' ∧ L z z'))
+    (fun z z' hz hz' => by
+      rcases (hkO z hz).mem_or_subset (hkO z' hz') with h | h
+      · exact .inl (.inl h)
+      · rcases ((hkO z' hz').subset_iff (hkO z hz)).1 h with h | h
+        · exact .inr (.inl h)
+        · by_cases h2 : L z z'
+          · exact .inl (.inr ⟨h.symm, h2⟩)
+          · refine .inr (.inr ⟨h, ?_⟩)
+            have h3 := (hU _ (hm z hz).1).ae_mono (hn z z' hz hz' h2) (Q := fun q => app j (app (psnd z') q) ⊆ app j (app (psnd z) q)) fun q hq h4 => (hO z q hz hq).1 _ h4
+            rwa [← h] at h3)
+    (fun x y z hx hy hz h h' => by
+      rcases h with h | ⟨h, h2⟩ <;> rcases h' with h' | ⟨h', h3⟩
+      · exact .inl ((hkO z hz).trans h h')
+      · exact .inl (h' ▸ h)
+      · exact .inl (h ▸ h')
+      · refine .inr ⟨h.trans h', (hU _ (hm x hx).1).ae_and h2 (Q := fun q => app j (app (psnd y) q) ⊆ app j (app (psnd z) q)) (by rw [h]; exact h3) fun q _ h4 h5 w hw => h5 w (h4 w hw)⟩)
+    (fun B hB ⟨x₀, hx₀⟩ => by
+      obtain ⟨k, hk, ⟨x₁, hx₁, rfl⟩, hmin⟩ := (hkO _ (hB _ hx₀)).exists_least (P := fun k => ∃ x, x ∈ B ∧ pfst x = k) ⟨x₀, hx₀, rfl⟩
+      by_contra hcon
+      push Not at hcon
+      have hB' : ∀ z, z ∈ sep B (fun z => pfst z = pfst x₁) ↔ z ∈ B ∧ pfst z = pfst x₁ := fun z => mem_sep
+      obtain ⟨f, hf, -, hf1⟩ := (hDC (sep B fun z => pfst z = pfst x₁)).exists_seq
+        (R := fun z y => sep Q (fun q => app j (app (psnd y) q) ∈ app j (app (psnd z) q)) ∈ U (pfst z)) ((hB' _).2 ⟨hx₁, rfl⟩) fun z hz => by
+          obtain ⟨hz, hzk⟩ := (hB' z).1 hz
+          obtain ⟨y, hy, h2, h3⟩ := hcon z hz
+          have h4 : pfst y = pfst z := by
+            rcases ((hkO _ (hB _ hy)).subset_iff (hkO _ (hB _ hz))).1 (((hkO _ (hB _ hz)).not_mem_iff (hkO _ (hB _ hy))).1 h2) with h5 | h5
+            · exact (hmin _ (hzk ▸ h5) ⟨y, hy, rfl⟩).elim
+            · exact h5
+          exact ⟨y, (hB' y).2 ⟨hy, h4.trans hzk⟩, hn z y (hB _ hz) (hB _ hy) (h3 h4.symm)⟩
+      have hI1 := (hm _ (hB _ hx₁)).1
+      have h2 := hc _ hI1 (lam omega fun n => sep Q fun q => app j (app (psnd (app f (succ n))) q) ∈ app j (app (psnd (app f n)) q)) fun n hn => by
+        have h3 := hf1 n hn
+        rw [((hB' _).1 (hf.app_mem hn)).2] at h3
+        rw [app_lam hn]; exact h3
+      obtain ⟨q, -, h3⟩ := (hU _ hI1).ae_exists h2
+      refine not_descending_from (F := fun n => app j (app (psnd (app f n)) q)) (by prove_def) empty_mem_omega fun n hn _ => ?_
+      have h4 := h3 n hn
+      rw [app_lam hn] at h4
+      exact ((mem_sep).1 h4).2) (by prove_def)
+  refine ⟨g, α, hg, fun k k' a a' hk hk' ha ha' => ?_⟩
+  have hz := opair_mem_prod.2 ⟨hk, mem_funcs.2 ha⟩
+  have hz' := opair_mem_prod.2 ⟨hk', mem_funcs.2 ha'⟩
+  have h2 : app g (opair k a) = app g (opair k' a') ↔ app g (opair k a) ⊆ app g (opair k' a') ∧ app g (opair k' a') ⊆ app g (opair k a) :=
+    ⟨fun h => ⟨h ▸ Subset.refl _, h ▸ Subset.refl _⟩, fun h => Subset.antisymm h.1 h.2⟩
+  rw [h2, ← h1 _ _ hz hz', ← h1 _ _ hz' hz]
+  simp only [L, pfst_opair, psnd_opair]
+  constructor
+  · rintro ⟨h | ⟨rfl, h⟩, h' | ⟨h3, h'⟩⟩
+    · exact (mem_irrefl _ ((isOrd_of_mem_omega (hI _ hk)).trans h h')).elim
+    · exact (mem_irrefl _ (h3 ▸ h)).elim
+    · exact (mem_irrefl _ h').elim
+    · exact ⟨rfl, (hU _ hk).ae_and h h' fun q hq h4 h5 => hj.2 _ _ (ha.app_mem hq) (ha'.app_mem hq) (Subset.antisymm h4 h5)⟩
+  · rintro ⟨rfl, h⟩
+    exact ⟨.inr ⟨rfl, (hU _ hk).ae_mono h fun q _ h4 => h4 ▸ Subset.refl _⟩, .inr ⟨rfl, (hU _ hk).ae_mono h fun q _ h4 => h4 ▸ Subset.refl _⟩⟩
 
 end SetModel
