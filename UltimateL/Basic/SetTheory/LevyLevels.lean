@@ -19,7 +19,7 @@ A calculus for `Σ₁` definitions that are uniform in all models of ZF, on top 
 * `D0.rIn`: truth of a formula in a set is `Δ₀`, with the set as a parameter.
 * `P1` and `S2`: the classes of the relations given by one `Π₁`, and by one `Σ₂`, formula. `S2.eq_Vs`: the relation `v = V_γ`, for `γ` a limit ordinal, is in the second one.
 
-References: Jech, *Set Theory*, Chapter 12 and Section 13; Devlin, *Constructibility*, Chapter I.
+References: Jech, *Set Theory*, Chapters 12 and 13; Devlin, *Constructibility*, Chapter I.
 -/
 
 @[expose] public section
