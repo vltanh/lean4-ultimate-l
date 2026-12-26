@@ -15,6 +15,8 @@ Let `W` be a transitive class of a larger model `W'` (`EndEmb.IsLarger`), and le
   injects into the infinite ordinal `l`.
 * `IsCodeSys.uuC_leC`: the set of the moves injects into `l` if `ρ` does and `l` bounds the ordinals of the indexings.
 * `EndEmb.map_wwC`: the payoff set is the same in models with the same reals.
+* `EndEmb.IsLarger.susOfCodes`: if `ρ` injects into `κ` and the ordinals of the indexings are at most `κ`, where `κ` is an infinite ordinal below the `Θ` of `W`, then `D` is the projection of a tree on
+  `ω × κ` in `W`. The game is determined in `W'`, the second player does not win it, and the trees of `W'` on `ω × κ` belong to `W`.
 
 ## References
 
