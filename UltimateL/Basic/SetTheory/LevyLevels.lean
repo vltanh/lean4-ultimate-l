@@ -265,6 +265,31 @@ theorem comp₂ {F : ∀ A : ZModel.{u}, A → A → A} (hF : D0 fun A (c : Fin 
 
 end S1T
 
+/-- Substitution of `Σ₁` functions for all variables of a `Σ₁` relation. -/
+theorem S1.comp {m : ℕ} {P : ∀ A : ZModel.{u}, (Fin m → A) → Prop} (h : S1 P) {θ : Fin m → ∀ A : ZModel.{u}, (Fin n → A) → A} (hθ : ∀ i, S1T (θ i)) :
+    S1 fun A c => P A fun i => θ i A c := by
+  suffices H : ∀ (m : ℕ) (Q : ∀ A : ZModel.{u}, (Fin n → A) → (Fin m → A) → Prop), (S1 fun A (c : Fin (n + m) → A) => Q A (fun i => c (Fin.castAdd m i)) (fun i => c (Fin.natAdd n i))) →
+      ∀ θ : Fin m → ∀ A : ZModel.{u}, (Fin n → A) → A, (∀ i, S1T (θ i)) → S1 fun A c => Q A c fun i => θ i A c from
+    H m (fun A _ d => P A d) (h.rename (Fin.natAdd n)) θ hθ
+  clear h hθ θ P m
+  intro m
+  induction m with
+  | zero => intro Q h θ _; exact h.congr fun A c => by rw [show (fun i => θ i A c) = fun i => c (Fin.natAdd n i) from funext fun i => i.elim0]; rfl
+  | succ m ih =>
+    intro Q h θ hθ
+    refine (ih (fun A c d => Q A c (Fin.snoc d (θ (Fin.last m) A c))) ?_ (fun i => θ i.castSucc) fun i => hθ _).congr fun A c => ?_
+    · refine S1.inst (P := fun A (c : Fin (n + m) → A) y => Q A (fun i => c (Fin.castAdd m i)) (Fin.snoc (fun i => c (Fin.natAdd n i)) y)) ((hθ (Fin.last m)).rename (Fin.castAdd m)) ?_
+      refine h.congr fun A c => ?_
+      rw [show (Fin.snoc (fun i => Fin.init c (Fin.natAdd n i)) (c (Fin.last (n + m))) : Fin (m + 1) → A) = fun i => c (Fin.natAdd n i) from
+        funext fun i => Fin.lastCases (by simp) (fun i => by simp [Fin.init]) i]
+      rfl
+    · rw [show (Fin.snoc (fun i => θ i.castSucc A c) (θ (Fin.last m) A c) : Fin (m + 1) → A) = fun i => θ i A c from
+        funext fun i => Fin.lastCases (by simp) (fun i => by simp) i]
+
+/-- Substitution of `Σ₁` functions for all variables of a `Δ₁` relation. -/
+theorem D1.comp {m : ℕ} {P : ∀ A : ZModel.{u}, (Fin m → A) → Prop} (h : D1 P) {θ : Fin m → ∀ A : ZModel.{u}, (Fin n → A) → A} (hθ : ∀ i, S1T (θ i)) :
+    D1 fun A c => P A fun i => θ i A c := ⟨h.pos.comp hθ, h.neg.comp hθ⟩
+
 /-- The extensible list of rules of `prove_s1`. -/
 syntax "s1_step" : tactic
 
@@ -350,11 +375,7 @@ macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.bigU ?_ 
 
 /-- A `Δ₀` relation of three variables, at `Σ₁` functions. -/
 theorem D1.comp₃ {R : ∀ A : ZModel.{u}, A → A → A → Prop} (hR : D0 fun A (c : Fin 3 → A) => R A (c 0) (c 1) (c 2)) (hf : S1T f) (hg : S1T g) (hh : S1T h) :
-    D1 fun A c => R A (f A c) (g A c) (h A c) := by
-  refine D1.inst (P := fun A c x => R A x (g A c) (h A c)) hf ?_
-  refine D1.inst (P := fun A c x => R A (c (Fin.last n)) x (h A (Fin.init c))) hg.comp_init ?_
-  refine D1.inst (P := fun A c x => R A (c (Fin.last n).castSucc) (c (Fin.last (n + 1))) x) hh.comp_init.comp_init (.of_d0 ?_)
-  exact (hR.rename ![(Fin.last n).castSucc.castSucc, (Fin.last (n + 1)).castSucc, Fin.last (n + 2)]).congr fun _ _ => Iff.rfl
+    D1 fun A c => R A (f A c) (g A c) (h A c) := (D1.of_d0 hR).comp (θ := ![f, g, h]) fun i => by fin_cases i <;> assumption
 
 theorem D1.isFunc (hf : S1T f) (hg : S1T g) (hh : S1T h) : D1 fun A c => IsFunc (f A c) (g A c) (h A c) :=
   .comp₃ (R := fun _ x y z => IsFunc x y z) (.isFunc ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩ ⟨_, fun _ _ => rfl⟩) hf hg hh
@@ -663,6 +684,12 @@ theorem D0.rIn : ∀ {n : ℕ} (φ : L.BoundedFormula Empty n) {m : ℕ} {f : �
       refine (ih _ _ (Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A) (fun i A c => t i A (Fin.init c)) fun A c => c (Fin.last m)) hf.init
         (Fin.lastCases (by simpa using ⟨Fin.last m, fun _ _ => rfl⟩) fun i => by simpa using (ht i).init)).congr fun A c => iff_of_eq (congrArg _ (funext fun i => ?_))
       refine Fin.lastCases ?_ (fun i => ?_) i <;> simp
+
+/-- Truth of a formula in a set, for `Σ₁` functions. -/
+theorem D1.rIn {m : ℕ} (φ : L.BoundedFormula Empty m) {f : ∀ A : ZModel.{u}, (Fin n → A) → A} {t : Fin m → ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : S1T f) (ht : ∀ i, S1T (t i)) :
+    D1 fun A c => RIn (f A c) φ fun i => t i A c :=
+  ((D1.of_d0 (D0.rIn φ (m := m + 1) (f := fun _ c => c (Fin.last m)) (t := fun i _ c => c i.castSucc) ⟨_, fun _ _ => rfl⟩ fun _ => ⟨_, fun _ _ => rfl⟩)).comp
+    (θ := Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin n → A) → A) t f) (Fin.lastCases (by simpa using hf) fun i => by simpa using ht i)).congr fun A c => by simp
 
 /-! ### Π₁ and Σ₂ relations -/
 
