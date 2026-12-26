@@ -268,4 +268,283 @@ theorem EndEmb.ordCode {W : Type u} {U : Type v} [L.Structure W] [L.Structure U]
     rw [← e.map_pr, ← e.map_app, ← e.map_app, ← e.map_app, ← e.map_empty, e.eq_iff, e.subset_iff]
     exact h i j hi' hj'
 
+/-! ### Two trees at the same ordinal -/
+
+section Compare
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {a x u u' z z' v m R S Y S' Y' y Z : V}
+
+/-- The tuple `⟨a, x, u, z⟩` of a number and three reals. -/
+noncomputable def tp4 (a x u z : V) : V := mk a (jn x (jn u z))
+
+@[defn] protected theorem DT.tp4 {f g h k : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (hk : DT k) : DT fun c => tp4 (f c) (g c) (h c) (k c) := by
+  unfold SetModel.tp4; prove_def
+
+theorem tp4_mem (ha : a ∈ (omega : V)) (hx : x ∈ Rl V) (hu : u ∈ Rl V) (hz : z ∈ Rl V) : tp4 a x u z ∈ Rl V := mk_mem ha (jn_mem hx (jn_mem hu hz))
+
+theorem tp4_parts (ha : a ∈ (omega : V)) (hx : x ∈ Rl V) (hu : u ∈ Rl V) (hz : z ∈ Rl V) :
+    evn (tp4 a x u z) = cstR a ∧ evn (odd (tp4 a x u z)) = x ∧ evn (odd (odd (tp4 a x u z))) = u ∧ odd (odd (odd (tp4 a x u z))) = z := by
+  have h1 := jn_mem hu hz
+  have h2 := jn_mem hx h1
+  rw [tp4, evn_mk ha h2, odd_mk ha h2, evn_jn hx h1, odd_jn hx h1, evn_jn hu hz, odd_jn hu hz]
+  exact ⟨rfl, rfl, rfl, rfl⟩
+
+theorem tp4_inj {x' u' z' : V} (ha : a ∈ (omega : V)) (hx : x ∈ Rl V) (hu : u ∈ Rl V) (hz : z ∈ Rl V) (hx' : x' ∈ Rl V) (hu' : u' ∈ Rl V) (hz' : z' ∈ Rl V)
+    (h : tp4 a x u z = tp4 a x' u' z') : x = x' ∧ u = u' ∧ z = z' := by
+  obtain ⟨-, h1, h2, h3⟩ := tp4_parts ha hx hu hz
+  obtain ⟨-, h1', h2', h3'⟩ := tp4_parts ha hx' hu' hz'
+  exact ⟨by rw [← h1, h, h1'], by rw [← h2, h, h2'], by rw [← h3, h, h3']⟩
+
+theorem eq_tp4 (hv : v ∈ Rl V) (h : evn v = cstR a) : v = tp4 a (evn (odd v)) (evn (odd (odd v))) (odd (odd (odd v))) := by
+  rw [tp4, SetModel.mk, jn_evn_odd (odd_mem (odd_mem hv)), jn_evn_odd (odd_mem hv), ← h, jn_evn_odd hv]
+
+/-- There are a real `x` and reals `u`, `u'` of the same length such that `⟨a, x, u, z⟩ ∈ p[S]` and `⟨a, x, u', z'⟩ ∈ p[S']` for reals `z`, `z'` with `(z(m), z'(m)) ∈ R`. -/
+def Cmp (a R m S Y S' Y' : V) : Prop := ∃ x u u' z z', (x ∈ Rl V ∧ u ∈ Rl V ∧ u' ∈ Rl V ∧ z ∈ Rl V ∧ z' ∈ Rl V) ∧ SameLen u u' ∧
+  opair (app z m) (app z' m) ∈ R ∧ tp4 a x u z ∈ proj S Y ∧ tp4 a x u' z' ∈ proj S' Y'
+
+@[defn] protected theorem DP.cmp {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) : DP fun c => Cmp (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.Cmp; prove_def
+
+/-- The conditions with the numbers `i`, `j` on the sequence `y` of the attempts to build tuples `v = ⟨a, x, u, z⟩` and `v' = ⟨a, x, u', z'⟩`, functions `f` and `f'` that compare `u` with
+`u'`, and branches of `S` over `v` and of `S'` over `v'`. -/
+def CmpC (a R m S S' i j y : V) : Prop :=
+  (opair (rst (evn (evn (fsq y))) i) (rst (fsq (snq y)) i) ∈ S ∧ opair (rst (odd (evn (fsq y))) i) (rst (snq (snq y)) i) ∈ S') ∧
+  ((app (evn (evn (evn (fsq y)))) i = a ∧ app (evn (odd (evn (fsq y)))) i = a) ∧
+    app (evn (odd (evn (evn (fsq y))))) i = app (evn (odd (odd (evn (fsq y))))) i) ∧
+  ((app (evn (odd (odd (evn (evn (fsq y)))))) (pr i j) = ∅ ↔
+      app (evn (odd (odd (odd (evn (fsq y)))))) (pr (app (evn (odd (fsq y))) i) (app (evn (odd (fsq y))) j)) = ∅) ∧
+    app (evn (odd (odd (odd (evn (fsq y)))))) (pr i (app (evn (odd (fsq y))) (app (odd (odd (fsq y))) i))) = ∅ ∧
+    app (evn (odd (odd (odd (evn (fsq y)))))) (pr (app (evn (odd (fsq y))) (app (odd (odd (fsq y))) i)) i) = ∅) ∧
+  opair (app (odd (odd (odd (evn (evn (fsq y)))))) m) (app (odd (odd (odd (odd (evn (fsq y)))))) m) ∈ R
+
+theorem cmp_iff_exists_seq (ha : a ∈ (omega : V)) : Cmp a R m S Y S' Y' ↔
+    ∃ y, IsFunc y omega (prod omega (prod Y Y')) ∧ ∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → CmpC a R m S S' i j y := by
+  constructor
+  · rintro ⟨x, u, u', z, z', ⟨hx, hu, hu', hz, hz'⟩, ⟨f, f', hf, hf', h1⟩, h2, h3, h4⟩
+    obtain ⟨hv, b, hb, h3⟩ := mem_proj.1 h3
+    obtain ⟨hv', b', hb', h4⟩ := mem_proj.1 h4
+    have hv := mem_Rl.2 hv
+    have hv' := mem_Rl.2 hv'
+    obtain ⟨t, ht, rfl, rfl⟩ := exists_zip hb hb'
+    obtain ⟨y, hy, h5, rfl⟩ := exists_zip (mem_Rl.1 (jn_mem (jn_mem hv hv') (jn_mem hf hf'))) ht
+    refine ⟨y, hy, fun i j hi hj => ?_⟩
+    obtain ⟨p1, p2, p3, p4⟩ := tp4_parts ha hx hu hz
+    obtain ⟨p1', p2', p3', p4'⟩ := tp4_parts ha hx hu' hz'
+    rw [CmpC, h5, evn_jn (jn_mem hv hv') (jn_mem hf hf'), odd_jn (jn_mem hv hv') (jn_mem hf hf'), evn_jn hv hv', odd_jn hv hv', evn_jn hf hf', odd_jn hf hf', p1, p2, p3, p4,
+      p1', p2', p3', p4', app_cstR hi]
+    exact ⟨⟨h3 i hi, h4 i hi⟩, ⟨⟨rfl, rfl⟩, rfl⟩, h1 i j hi hj, h2⟩
+  · rintro ⟨y, hy, h⟩
+    have h0 := empty_mem_omega (V := V)
+    have hw := mem_Rl.2 (isFunc_fsq hy)
+    have hv := evn_mem (evn_mem hw)
+    have hv' := odd_mem (evn_mem hw)
+    have hb := isFunc_snq hy
+    have hc : ∀ {v}, v ∈ Rl V → (∀ i, i ∈ (omega : V) → app (evn v) i = a) → evn v = cstR a := fun hv h =>
+      Rl_ext (evn_mem hv) (cstR_mem ha) fun i hi => by rw [h i hi, app_cstR hi]
+    have h1 := eq_tp4 hv (hc hv fun i hi => (h i i hi hi).2.1.1.1)
+    have h2 := eq_tp4 hv' (hc hv' fun i hi => (h i i hi hi).2.1.1.2)
+    have h3 : evn (odd (odd (evn (fsq y)))) = evn (odd (evn (evn (fsq y)))) := Rl_ext (evn_mem (odd_mem hv')) (evn_mem (odd_mem hv)) fun i hi => (h i i hi hi).2.1.2.symm
+    rw [h3] at h2
+    refine ⟨evn (odd (evn (evn (fsq y)))), evn (odd (odd (evn (evn (fsq y))))), evn (odd (odd (odd (evn (fsq y))))), odd (odd (odd (evn (evn (fsq y))))),
+      odd (odd (odd (odd (evn (fsq y))))), ⟨evn_mem (odd_mem hv), evn_mem (odd_mem (odd_mem hv)), evn_mem (odd_mem (odd_mem hv')), odd_mem (odd_mem (odd_mem hv)),
+      odd_mem (odd_mem (odd_mem hv'))⟩, ⟨evn (odd (fsq y)), odd (odd (fsq y)), evn_mem (odd_mem hw), odd_mem (odd_mem hw), fun i j hi hj => (h i j hi hj).2.2.1⟩,
+      (h _ _ h0 h0).2.2.2, ?_, ?_⟩
+    · rw [← h1]; exact mem_proj.2 ⟨mem_Rl.1 hv, _, isFunc_fsq hb, fun i hi => (h i i hi hi).1.1⟩
+    · rw [← h2]; exact mem_proj.2 ⟨mem_Rl.1 hv', _, isFunc_snq hb, fun i hi => (h i i hi hi).1.2⟩
+
+theorem forall_omega₂_iff {P : V → V → Prop} :
+    (∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → P i j) ↔ ∀ c, c ∈ prod (omega : V) omega → P (pfst c) (psnd c) := by
+  constructor
+  · intro h c hc
+    obtain ⟨i, j, hi, hj, rfl⟩ := mem_prod.1 hc
+    rw [pfst_opair, psnd_opair]; exact h i j hi hj
+  · intro h i j hi hj
+    have := h _ (opair_mem_prod.2 ⟨hi, hj⟩)
+    rwa [pfst_opair, psnd_opair] at this
+
+/-- Each of the conditions depends on finitely many terms. -/
+theorem locAt_cmpC {A B i j : V} (hy : IsFunc y omega (prod omega (prod A B))) (hm : m ∈ (omega : V)) (hi : i ∈ (omega : V)) (hj : j ∈ (omega : V)) :
+    LocAt (prod omega (prod A B)) y (CmpC a R m S S' i j) := by
+  let Z : V := prod omega (prod A B)
+  have hE : ∀ {g : V → V}, (∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (g y) k) → ∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (evn (g y)) k :=
+    fun h k hk => (h _ (dbl_mem hk)).congr hy fun y _ => app_evn hk
+  have hO : ∀ {g : V → V}, (∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (g y) k) → ∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (odd (g y)) k :=
+    fun h k hk => (h _ (succ_mem_omega (dbl_mem hk))).congr hy fun y _ => app_odd hk
+  have hw : ∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (fsq y) k := fun k hk => ((LocAt.val hy hk).map pfst).congr hy fun y hy => app_fsq hy hk
+  have hb : ∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (fsq (snq y)) k := fun k hk => ((LocAt.val hy hk).map fun t => pfst (psnd t)).congr hy fun y hy => by
+    rw [app_fsq (isFunc_snq hy) hk, app_snq hy hk]
+  have hb' : ∀ k, k ∈ (omega : V) → LocAt Z y fun y => app (snq (snq y)) k := fun k hk => ((LocAt.val hy hk).map fun t => psnd (psnd t)).congr hy fun y hy => by
+    rw [app_snq (isFunc_snq hy) hk, app_snq hy hk]
+  have hR : ∀ y, IsFunc y omega Z → fsq y ∈ Rl V := fun y hy => mem_Rl.2 (isFunc_fsq hy)
+  have hf := mem_Rl.1 (evn_mem (odd_mem (hR y hy)))
+  have hf' := mem_Rl.1 (odd_mem (odd_mem (hR y hy)))
+  have hv := hE (hE hw)
+  have hv' := hO (hE hw)
+  have hF := hE (hO hw)
+  have hF' := hO (hO hw)
+  have hU := hE (hO (hO hv'))
+  have hff := LocAt.app hF (hF' i hi) (hf'.app_mem hi)
+  have hffm := hf.app_mem (hf'.app_mem hi)
+  refine LocAt.map₂ (LocAt.map₂ ?_ ?_ And) (LocAt.map₂ (LocAt.map₂ ?_ ?_ And) (LocAt.map₂ (LocAt.map₂ ?_ ?_ And) ?_ And) And) And
+  · exact (LocAt.rst hv hy (fun y hy => ⟨_, mem_Rl.1 (evn_mem (evn_mem (hR y hy)))⟩) hi).map₂ (LocAt.rst hb hy (fun y hy => ⟨_, isFunc_fsq (isFunc_snq hy)⟩) hi)
+      fun s t => opair s t ∈ S
+  · exact (LocAt.rst hv' hy (fun y hy => ⟨_, mem_Rl.1 (odd_mem (evn_mem (hR y hy)))⟩) hi).map₂ (LocAt.rst hb' hy (fun y hy => ⟨_, isFunc_snq (isFunc_snq hy)⟩) hi)
+      fun s t => opair s t ∈ S'
+  · exact (hE hv i hi).map₂ (hE hv' i hi) fun s t => s = a ∧ t = a
+  · exact (hE (hO hv) i hi).map₂ (hE (hO hv') i hi) Eq
+  · exact (hE (hO (hO hv)) _ (pr_mem hi hj)).map₂ (LocAt.app hU ((hF i hi).map₂ (hF j hj) pr) (pr_mem (hf.app_mem hi) (hf.app_mem hj))) fun s t => s = ∅ ↔ t = ∅
+  · exact (LocAt.app hU (hff.map (pr i)) (pr_mem hi hffm)).map₂ (LocAt.app hU (hff.map fun t => pr t i) (pr_mem hffm hi)) fun s t => s = ∅ ∧ t = ∅
+  · exact (hO (hO (hO hv)) m hm).map₂ (hO (hO (hO hv')) m hm) fun s t => opair s t ∈ R
+
+end Compare
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {a x u z m R S Y S' Y' : W}
+
+theorem map_tp4 (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hu : u ∈ Rl W) (hz : z ∈ Rl W) : e (tp4 a x u z) = tp4 (e a) (e x) (e u) (e z) := by
+  rw [tp4, e.map_mk ha (jn_mem hx (jn_mem hu hz)), e.map_jn hx (jn_mem hu hz), e.map_jn hu hz]; rfl
+
+/-- **The comparison of two trees is absolute** between models of ZF. -/
+theorem cmp_iff (ha : a ∈ (omega : W)) (hm : m ∈ (omega : W)) (hY : WellOrderable Y) (hY' : WellOrderable Y') :
+    Cmp (e a) (e R) (e m) (e S) (e Y) (e S') (e Y') ↔ Cmp a R m S Y S' Y' := by
+  have hZ : WellOrderable (prod omega (prod Y Y')) := (WellOrderable.of_ord isOrd_omega).prod (hY.prod hY')
+  have heZ : e (prod omega (prod Y Y')) = prod omega (prod (e Y) (e Y')) := by rw [e.map_prod, e.map_prod, e.map_omega]
+  have h := e.exists_seq_iff (Z := prod omega (prod Y Y')) (I := prod omega omega) hZ (Q := fun c y => CmpC a R m S S' (pfst c) (psnd c) y)
+    (Q' := fun c y => CmpC (e a) (e R) (e m) (e S) (e S') (pfst c) (psnd c) y) (by unfold CmpC; prove_def)
+    (fun c y hc hy => by
+      have h1 := isFunc_snq hy
+      simp only [CmpC, ← e.map_fsq hy, ← e.map_snq hy, ← e.map_fsq h1, ← e.map_snq h1, ← e.map_evn, ← e.map_odd, ← e.map_pfst, ← e.map_psnd, ← e.map_rst, ← e.map_app, ← e.map_pr,
+        ← e.map_opair, ← e.map_empty, e.mem_iff, e.eq_iff])
+    (fun c y hc hy => by
+      obtain ⟨i, j, hi, hj, rfl⟩ := mem_prod.1 hc
+      have hi' := e.mem_omega_iff.2 hi
+      have hj' := e.mem_omega_iff.2 hj
+      rw [heZ] at hy ⊢
+      simp only [e.map_opair, pfst_opair, psnd_opair]
+      exact locAt_cmpC hy (e.mem_omega_iff.2 hm) hi' hj')
+  rw [cmp_iff_exists_seq (e.mem_omega_iff.2 ha), cmp_iff_exists_seq ha]
+  simp only [forall_omega₂_iff]
+  rw [heZ, e.map_prod, e.map_omega] at h
+  exact h
+
+end EndEmb
+
+section Accepts
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {a x u z z' β S Y S' Y' : V}
+
+/-- The relation `≠` on `ω`. -/
+noncomputable def neR : V := sep (prod omega omega) fun p => pfst p ≠ psnd p
+
+@[defn] protected theorem DT.neR : DT fun _ : Fin n → V => (neR : V) := by unfold SetModel.neR; prove_def
+
+theorem opair_mem_neR {i j : V} : opair i j ∈ (neR : V) ↔ (i ∈ (omega : V) ∧ j ∈ (omega : V)) ∧ i ≠ j := by rw [neR, mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+
+/-- The trees `S` and `S'` clash: for some real `x` and codes `u`, `u'` of the same length there are different reals `z`, `z'` with `⟨a, x, u, z⟩ ∈ p[S]` and `⟨a, x, u', z'⟩ ∈ p[S']`. -/
+def Clash (a S Y S' Y' : V) : Prop := ∃ m, m ∈ (omega : V) ∧ Cmp a neR m S Y S' Y'
+
+@[defn] protected theorem DP.clash {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
+    DP fun c => Clash (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.Clash; prove_def
+
+/-- The real `z` is accepted by the tree `S` on `ω × Y` at `(x, β)`: `⟨a, x, u, z⟩ ∈ p[S]` for some code `u` of `β`. -/
+def Accepts (a S Y x β z : V) : Prop := z ∈ Rl V ∧ ∃ u, u ∈ Rl V ∧ OrdCode u β ∧ tp4 a x u z ∈ proj S Y
+
+@[defn] protected theorem DP.accepts {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DP fun c => Accepts (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.Accepts; prove_def
+
+theorem clash_iff : Clash a S Y S' Y' ↔ ∃ x u u' z z', (x ∈ Rl V ∧ u ∈ Rl V ∧ u' ∈ Rl V ∧ z ∈ Rl V ∧ z' ∈ Rl V) ∧ SameLen u u' ∧ z ≠ z' ∧
+    tp4 a x u z ∈ proj S Y ∧ tp4 a x u' z' ∈ proj S' Y' := by
+  constructor
+  · rintro ⟨m, -, x, u, u', z, z', h1, h2, h3, h4⟩
+    exact ⟨x, u, u', z, z', h1, h2, fun h => (opair_mem_neR.1 h3).2 (by rw [h]), h4⟩
+  · rintro ⟨x, u, u', z, z', h1, h2, h3, h4⟩
+    obtain ⟨m, hm, h5⟩ : ∃ m, m ∈ (omega : V) ∧ app z m ≠ app z' m := by
+      by_contra hcon
+      push Not at hcon
+      exact h3 (Rl_ext h1.2.2.2.1 h1.2.2.2.2 hcon)
+    exact ⟨m, hm, x, u, u', z, z', h1, h2, opair_mem_neR.2 ⟨⟨(mem_Rl.1 h1.2.2.2.1).app_mem hm, (mem_Rl.1 h1.2.2.2.2).app_mem hm⟩, h5⟩, h4⟩
+
+/-- **Uniqueness of the accepted real**: if the trees do not clash, then a real accepted by `S` at `(x, β)` is the only real accepted by `S'` at `(x, β)`. -/
+theorem Accepts.eq (h : ¬ Clash a S Y S' Y') (hx : x ∈ Rl V) (hz : Accepts a S Y x β z) (hz' : Accepts a S' Y' x β z') : z = z' := by
+  obtain ⟨hz, u, hu, h1, h2⟩ := hz
+  obtain ⟨hz', u', hu', h1', h2'⟩ := hz'
+  exact by_contra fun h3 => h (clash_iff.2 ⟨x, u, u', z, z', ⟨hx, hu, hu', hz, hz'⟩, h1.sameLen h1', h3, h2, h2'⟩)
+
+/-- If the tuples `⟨a, x, u, z⟩` in `p[S]` are given by codes `u` of ordinals and by functions `β ↦ z_β(x)`, then `S` does not clash with itself. -/
+theorem not_clash_of_seq {Ξ : V} (h : ∀ x u z, x ∈ Rl V → u ∈ Rl V → z ∈ Rl V → tp4 a x u z ∈ proj S Y → ∃ β, OrdCode u β ∧ z = app (app Ξ x) β) :
+    ¬ Clash a S Y S Y := fun hc => by
+  obtain ⟨x, u, u', z, z', ⟨hx, hu, hu', hz, hz'⟩, h1, h2, h3, h4⟩ := clash_iff.1 hc
+  obtain ⟨β, h5, rfl⟩ := h x u z hx hu hz h3
+  obtain ⟨γ, h6, rfl⟩ := h x u' z' hx hu' hz' h4
+  exact h2 (by rw [h5.unique (h6.of_sameLen h1)])
+
+/-- The tree on `ω × 1` with the only branch `v`. -/
+noncomputable def sglT (v : V) : V := iniTree (succ ∅) fun k s _ => rst v (succ k) = s
+
+theorem isTreeOn_sglT (v : V) : IsTreeOn (sglT v) (succ ∅) := isTreeOn_iniTree (by prove_def)
+
+theorem mem_proj_sglT {v w : V} (hv : v ∈ Rl V) : w ∈ proj (sglT v) (succ ∅) ↔ w = v := by
+  rw [sglT, mem_proj_iniTree_iff (by prove_def)]
+  constructor
+  · rintro ⟨hw, -, -, h⟩
+    refine Rl_ext (mem_Rl.2 hw) hv fun k hk => (app_eq_of_rst (mem_Rl.2 hw) hv hk (h k hk)).symm
+  · rintro rfl
+    exact ⟨mem_Rl.1 hv, cstR ∅, (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact mem_succ.2 (.inr rfl), fun _ _ => rfl⟩
+
+end Accepts
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {a x z β S Y S' Y' : W}
+
+theorem map_neR : e (neR : W) = (neR : U) := by
+  rw [neR, e.map_sep (P' := fun p => pfst p ≠ psnd p) fun p _ => by rw [← e.map_pfst, ← e.map_psnd, Ne, e.eq_iff], e.map_prod, e.map_omega]; rfl
+
+/-- **Absoluteness of a clash of two trees.** -/
+theorem clash_iff (ha : a ∈ (omega : W)) (hY : WellOrderable Y) (hY' : WellOrderable Y') : Clash (e a) (e S) (e Y) (e S') (e Y') ↔ Clash a S Y S' Y' := by
+  rw [Clash, Clash, ← e.map_omega, e.exists_mem]
+  exact exists_congr fun m => and_congr_right fun hm => by rw [← e.map_neR, e.cmp_iff ha hm hY hY']
+
+/-- An accepted real is accepted in every outer model. -/
+theorem accepts (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hS : IsTreeOn S Y) (hY : WellOrderable Y) (h : Accepts a S Y x β z) :
+    Accepts (e a) (e S) (e Y) (e x) (e β) (e z) := by
+  obtain ⟨hz, u, hu, h1, h2⟩ := h
+  exact ⟨e.mem_Rl_iff.2 hz, e u, e.mem_Rl_iff.2 hu, e.ordCode h1, by rw [← e.map_tp4 ha hx hu hz]; exact (e.mem_proj_iff_of_ord hS hY).2 h2⟩
+
+theorem mem_proj_sglT {v : W} {w : U} (hv : v ∈ Rl W) : w ∈ proj (e (sglT v)) (e (succ ∅)) ↔ w = e v := by
+  rw [sglT, e.mem_proj_iniTree_iff (by prove_def)]
+  constructor
+  · rintro ⟨hw, y, hy, h⟩
+    refine Rl_ext (mem_Rl.2 hw) (e.mem_Rl_iff.2 hv) fun k hk => (app_eq_of_rst (mem_Rl.2 hw) (e.mem_Rl_iff.2 hv) hk ?_).symm
+    obtain ⟨k, hk', rfl⟩ := e.exists_omega hk
+    obtain ⟨s, hs, hs'⟩ := e.exists_rst_real hw hk'
+    obtain ⟨t, ht, ht'⟩ := e.exists_rst hy hk'
+    rw [← e.map_succ, ← hs', ← h k s t hk' hs ht hs' ht', e.map_rst]
+  · rintro rfl
+    refine ⟨mem_Rl.1 (e.mem_Rl_iff.2 hv), cstR ∅, (isFn_lam _).isFunc fun k hk => ?_, fun k s t _ _ _ hs _ => e.eq_iff.1 ?_⟩
+    · rw [app_lam hk, ← e.map_empty, e.mem_iff]; exact mem_succ.2 (.inr rfl)
+    · rw [hs, e.map_rst]
+
+/-- If a real is accepted in an outer model at `(x, β)`, and `β` has a code in the smaller model, then the smaller model has an accepted real with a given digit in common with it. -/
+theorem exists_accepts (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hY : WellOrderable Y) {u₀ i : W} (hu₀ : u₀ ∈ Rl W) (h₀ : OrdCode u₀ β)
+    (hi : i ∈ (omega : W)) {z : U} (h : Accepts (e a) (e S) (e Y) (e x) (e β) z) : ∃ z₀, Accepts a S Y x β z₀ ∧ e (app z₀ i) = app z (e i) := by
+  obtain ⟨hz, u, hu, h1, h2⟩ := h
+  obtain ⟨m, hm, hm'⟩ := e.exists_omega ((mem_Rl.1 hz).app_mem (e.mem_omega_iff.2 hi))
+  let D : W := sep (prod omega omega) fun p => pfst p = psnd p
+  have hD : ∀ j k, opair j k ∈ D ↔ (j ∈ (omega : W) ∧ k ∈ (omega : W)) ∧ j = k := fun j k => by rw [mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+  have hc := cstR_mem hm
+  have hv := tp4_mem ha hx hu₀ hc
+  have h3 : Cmp (e a) (e D) (e i) (e S) (e Y) (e (sglT (tp4 a x u₀ (cstR m)))) (e (succ ∅)) :=
+    ⟨e x, u, e u₀, z, e (cstR m), ⟨e.mem_Rl_iff.2 hx, hu, e.mem_Rl_iff.2 hu₀, hz, e.mem_Rl_iff.2 hc⟩, h1.sameLen (e.ordCode h₀), by
+      rw [← e.map_app, app_cstR hi, hm', ← e.map_opair, e.mem_iff]; exact (hD m m).2 ⟨⟨hm, hm⟩, rfl⟩, h2, by
+      rw [e.mem_proj_sglT hv, e.map_tp4 ha hx hu₀ hc]⟩
+  obtain ⟨x', u', u₁, z₀, z₁, ⟨hx', hu', hu₁, hz₀, hz₁⟩, h4, h5, h6, h7⟩ :=
+    (e.cmp_iff ha hi hY (.of_ord isOrd_empty.succ)).1 h3
+  obtain ⟨rfl, rfl, rfl⟩ := tp4_inj ha hx' hu₁ hz₁ hx hu₀ hc ((SetModel.mem_proj_sglT hv).1 h7)
+  refine ⟨z₀, ⟨hz₀, u', hu', h₀.of_sameLen h4, h6⟩, ?_⟩
+  rw [((hD _ _).1 h5).2, app_cstR hi, hm']
+
+end EndEmb
+
 end SetModel
