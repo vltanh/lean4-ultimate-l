@@ -2,7 +2,7 @@ module
 
 public import UltimateL.Basic.Determinacy.KunenMeasures
 public import UltimateL.Basic.Determinacy.MeasureCoding
-public import UltimateL.Basic.Determinacy.NotExists
+public import UltimateL.Basic.Determinacy.SystemOperations
 
 /-!
 # Ordinal definable systems of ultrafilters
@@ -12,15 +12,17 @@ solution if it has a solution. This gives ordinal definable homogeneity systems.
 
 * `exists_isOD_of_closed`: let `C` be a nonempty closed set of functions from `ω` to a set `A` whose elements are ordinal definable from `P`. If `C` is ordinal definable from `P`, then `C` has an
   element that is ordinal definable from `P`.
-* `AD.isOD_ult_FinSeq`: the ultrafilters on the finite sequences of elements of an ordinal below `Θ` are ordinal definable.
+* `AD.isOD_ult_FinSeq`: the ultrafilters on the finite sequences of elements of a nonzero ordinal below `Θ` are ordinal definable.
 * `IsLocOp κ ρ G`: the function `G` sends each system with support `κ` to a total system with support `ρ`, and each value of `G(ν)` depends only on the values of `ν` at finitely many nodes.
 * `AD.exists_isOD_sys`: let `G` and the real `y` be ordinal definable from `P`. If `y` is not in the set of `G(ν)` for some system `ν` with support `κ`, then there is such a system that is
   ordinal definable from `P`. The systems with a sequence of ordinals that descends along `y`, which shows that `y` is not in the set of `G(ν)`, form a closed set.
+* `AD.exists_isOD_sys_real`: let the real `x` be ordinal definable from `P`, and let `ψ` be a real formula. If `ψ` holds at `x` for the set of the reals `fd z` with `z` in the set of some system with
+  support `κ`, then this holds for a system that is ordinal definable from `P`.
 
 ## References
 
-* G. Goldberg and J. Hathaway, *On `(Σ²₁)^{uB}` absoluteness between `V` and `HOD`*, 2025, Section 6.
-* J. R. Steel, *The derived model theorem*, Logic Colloquium 2006, Section 7.
+* J. R. Steel, *The derived model theorem*, Lemma 7.2.
+* G. Goldberg, D. Hathaway, *On `(Σ²₁)^{uB}` absoluteness between V and HOD*, arXiv:2505.01393, Lemma 9.2.
 -/
 
 @[expose] public section
@@ -281,6 +283,42 @@ theorem AD.exists_isOD_sys (h : AD V) (hdc : DC V) (hθ : IsTheta θ) (hκ : κ 
   refine (hco h1).not_descending (l := l) (a := lam omega fun m => psnd (app c m)) (fun m hm => ?_) (hdc _) h3 fun m hm => ?_
   · rw [app_lam hm]; exact hul (hU h1 hm)
   · rw [app_lam hm, app_lam hm, app_lam (succ_mem_omega hm), app_lam (succ_mem_omega hm)]; exact h2 m hm
+
+/-! ### Systems that satisfy a real formula -/
+
+/-- The set of the systems with support `κ`. -/
+noncomputable def Systs (κ : V) : V := sep (power (prod (FinSeq omega) (power (power (FinSeq κ))))) (IsSys κ)
+
+@[defn] protected theorem DT.Systs {f : (Fin n → V) → V} (hf : DT f) : DT fun c => Systs (f c) := by unfold SetModel.Systs; prove_def
+
+@[defnu] protected theorem UT.Systs {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) : UT fun A c => Systs (f A c) := by unfold SetModel.Systs; prove_up
+
+theorem mem_Systs : ν ∈ Systs κ ↔ IsSys κ ν := by
+  rw [Systs, mem_sep, mem_power]
+  refine and_iff_right_of_imp fun h p hp => ?_
+  obtain ⟨s, hs, rfl⟩ := h.isFn.mem_iff.1 hp
+  exact opair_mem_prod.2 ⟨h.mem_FinSeq hs, mem_power.2 fun X hX => mem_power.2 ((h.ult s hs).1.sub X hX)⟩
+
+/-- **The basis theorem for systems.** Under AD and dependent choice let `κ ∈ Θ` be an infinite ordinal such that the ultrafilters on `FinSeq κ` form an image of the reals. Let `ψ` be a real formula
+and let the real `x` be ordinal definable from `P`. If `ψ` holds at `x` for the set of the reals `fd z`, `z` in the set of `ν`, for some system `ν` with support `κ`, then this holds for such a
+system that is ordinal definable from `P`. -/
+theorem AD.exists_isOD_sys_real (h : AD V) (hdc : DC V) (hθ : IsTheta θ) (hκ : κ ∈ θ) (hω : omega ⊆ κ) (hI : IsImR (Ults (FinSeq κ))) (ψ : RF 1) (hx : x ∈ Rl V) (hxo : IsOD P x)
+    (hν : IsSys κ ν) (h1 : ψ.Real (repl (SS ν) fd) ![x]) : ∃ ν', IsSys κ ν' ∧ IsOD P ν' ∧ ψ.Real (repl (SS ν') fd) ![x] := by
+  have hG : ∀ {ν}, IsSys κ ν → app (lam (Systs κ) (ψ.neg.ev κ)) ν = ψ.neg.ev κ ν := fun hν => app_lam (mem_Systs.2 hν)
+  have hy := jn_mem hx hx
+  have h2 : ∀ {ν}, IsSys κ ν → (jn x x ∉ SS (ψ.neg.ev κ ν) ↔ ψ.Real (repl (SS ν) fd) ![x]) := fun hν => by
+    have h3 : (fun i : Fin 1 => sc (jn x x) (num i)) = ![x] := funext fun i => by
+      fin_cases i; exact (sc_empty _).trans (evn_jn hx hx)
+    rw [h.mem_SS_neg hdc hθ hκ hω hI hν, and_iff_right hy, not_not, h3]
+  have h0 : κ ≠ ∅ := fun h3 => notMem_empty _ (h3 ▸ hω _ empty_mem_omega)
+  obtain ⟨hρ, hρω⟩ := (h.op_spec hdc hθ hκ hω hI ψ.neg).1
+  obtain ⟨ν', h3, h4, h5⟩ := h.exists_isOD_sys (P := P) (G := lam (Systs κ) (ψ.neg.ev κ)) (y := jn x x) hdc hθ hκ h0 (hθ.isOrd.mem hρ) hρω
+    ⟨fun ν hν => by rw [hG hν]; exact h.isSys_ev hdc hθ hκ hω hI hν _, fun ν hν => by rw [hG hν]; exact ψ.dom_ev_neg, fun s hs => by
+      obtain ⟨N, hN, h3⟩ := h.ev_local hdc hθ hκ hω hI ψ.neg hs
+      exact ⟨N, hN, fun ν ν' hν hν' h4 => by rw [hG hν, hG hν']; exact h3 ν ν' hν hν' h4⟩⟩
+    (.op₁ (F := fun _ κ => lam (Systs κ) (ψ.neg.ev κ)) (by prove_up) (.ord (hθ.isOrd.mem hκ))) hy (.op₁ (F := fun _ x => jn x x) (by prove_up) hxo) hν
+      (by rw [hG hν]; exact (h2 hν).2 h1)
+  exact ⟨ν', h3, h4, (h2 h3).1 (by rwa [hG h3] at h5)⟩
 
 end Ultrafilters
 

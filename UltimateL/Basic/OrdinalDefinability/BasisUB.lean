@@ -21,7 +21,7 @@ Let `W` be a model of ZF, and `H` a transitive inner model of ZFC.
   property of Baire in `HOD`, for the spaces in `V_δ`.
 * `AD.hasBP_hod_of_isSys`: under AD and dependent choice, this gives the property of Baire in `HOD`, for all spaces in `V_Θ`, for the set of the reals `fd z` with `z` in the set of an ordinal
   definable system.
-* `basisUB_of`: the basis property `BasisUB 𝒟` for a good class of Suslin sets that reflects real formulas, if real formulas are represented by operations on systems.
+* `basisUB`: under AD and dependent choice, every good class of Suslin sets that reflects real formulas has the basis property `BasisUB`.
 
 ## References
 
@@ -237,31 +237,21 @@ section Basis
 
 variable {W : Type u} [L.Structure W] [IsZF W]
 
-/-- **The basis property from a representation of real formulas by systems.** Let `𝒟` be a good class of Suslin sets that reflects real formulas. Suppose that for each real formula `ψ` there is an
-ordinal definable function `G` from systems to systems, with values that depend on finitely many values of the argument, such that the set of `G(ν)` consists of the reals `y` for which `ψ` fails at
-the first section of `y` and the set of the reals `fd z` with `z` in the set of `ν`. Then `𝒟` has the basis property. -/
-theorem basisUB_of [Countable W] (h : AD W) (hdc : DC W) {𝒟 : W → Prop} (h𝒟 : IsGood 𝒟) (hR : ReflectsGood 𝒟) (hS : ∀ E, 𝒟 E → IsSuslin E)
-    (hOp : ∀ (ψ : RF 1) (θ κ : W), IsTheta θ → κ ∈ θ → omega ⊆ κ → IsImR (Ults (FinSeq κ)) → ∃ ρ G, IsOrd ρ ∧ omega ⊆ ρ ∧ IsLocOp κ ρ G ∧ IsOD ∅ G ∧
-      ∀ ν, IsSys κ ν → ∀ y, y ∈ Rl W → (y ∈ SS (app G ν) ↔ ¬ ψ.Real (sep (Rl W) fun x => ∃ z, z ∈ SS ν ∧ fd z = x) ![sc y ∅])) : BasisUB 𝒟 := by
+/-- **The basis theorem for good classes of Suslin sets.** Under AD and dependent choice, let `𝒟` be a good class of sets of reals that reflects real formulas and whose elements are Suslin. If a
+real formula holds at an ordinal definable real `x` for some set in `𝒟`, then it holds at `x` for an ordinal definable set of reals that is universally Baire in `HOD` for the spaces in `V_Θ`. -/
+theorem basisUB [Countable W] (h : AD W) (hdc : DC W) {𝒟 : W → Prop} (h𝒟 : IsGood 𝒟) (hR : ReflectsGood 𝒟) (hS : ∀ E, 𝒟 E → IsSuslin E) : BasisUB 𝒟 := by
   intro ψ x hx hxo ⟨E₀, hE₀, h1⟩
   obtain ⟨κ, T, hκ, hT, h2⟩ := hR.exists_normed_tree h𝒟 (hdc _) hx (hS E₀ hE₀) h1
   obtain ⟨θ, hθ⟩ := exists_isTheta (V := W)
   have hκθ := hθ.mem_of_isImR hκ.isOrd hκ.isImR
   have hI := h.isImR_ult_FinSeq h𝒟 hκ
-  have h0 : κ ≠ ∅ := fun h3 => notMem_empty _ (h3 ▸ hκ.1 _ empty_mem_omega)
   obtain ⟨ν, hν, h3⟩ := h.exists_sys_of_tree hdc hθ hκθ hκ.1 hI hT
-  obtain ⟨ρ, G, hρ, hρω, hG, hGo, h4⟩ := hOp ψ θ κ hθ hκθ hκ.1 hI
-  have hy := jn_mem hx hx
-  have hys : sc (jn x x) ∅ = x := by rw [sc_empty, evn_jn hx hx]
-  obtain ⟨ν', hν', hνo, h5⟩ := h.exists_isOD_sys (P := ∅) hdc hθ hκθ h0 hρ hρω hG hGo hy (.op₁ (F := fun _ x => jn x x) (by prove_up) hxo.isOD) hν fun h5 => (h4 ν hν _ hy).1 h5 (by
-    rw [hys]
-    refine (RF.real_congr (fun y hy => ?_) ψ fun i => by fin_cases i; exact hx).1 h2
-    rw [h3, mem_sep]; exact (and_iff_right hy).symm)
-  rw [h4 ν' hν' _ hy, not_not, hys] at h5
-  refine ⟨_, .op₁ (F := fun _ ν => sep (Rl _) fun x => ∃ z, z ∈ SS ν ∧ fd z = x) (by prove_up) hνo, fun y hy => ((mem_sep).1 hy).1, h5, fun e X τ f θ' he hθ' _ hτ _ hX hf => ?_⟩
-  refine h.hasBP_hod_of_isSys hdc hθ' (hθ'.mem_of_isImR hκ.isOrd hκ.isImR) hκ.1 hν' hνo (fun y => ?_) he hτ hX hf
-  rw [mem_sep]
-  exact and_iff_right_of_imp fun ⟨z, _, h6⟩ => h6 ▸ fd_mem z
+  have h4 : proj T κ = repl (SS ν) fd := SetModel.ext fun y => by rw [h3, mem_repl]; exact exists_congr fun z => and_congr_right fun _ => eq_comm
+  obtain ⟨ν', hν', hνo, h5⟩ := h.exists_isOD_sys_real (P := ∅) hdc hθ hκθ hκ.1 hI ψ hx hxo.isOD hν (h4 ▸ h2)
+  refine ⟨_, .op₁ (F := fun _ ν => repl (SS ν) fd) (by prove_up) hνo, fun y hy => ?_, h5, fun e X τ f θ' he hθ' _ hτ _ hX hf => ?_⟩
+  · obtain ⟨z, -, rfl⟩ := (mem_repl).1 hy
+    exact fd_mem z
+  · exact h.hasBP_hod_of_isSys hdc hθ' (hθ'.mem_of_isImR hκ.isOrd hκ.isImR) hκ.1 hν' hνo (fun y => by rw [mem_repl]; exact exists_congr fun z => and_congr_right fun _ => eq_comm) he hτ hX hf
 
 end Basis
 
