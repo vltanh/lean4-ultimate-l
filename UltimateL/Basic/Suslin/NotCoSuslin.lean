@@ -1,5 +1,6 @@
 module
 
+public import UltimateL.Basic.Suslin.SuslinOfCodes
 public import UltimateL.Basic.Suslin.SuslinStructure
 public import UltimateL.Basic.Suslin.TraceRelations
 public import UltimateL.Basic.Suslin.TypeClassBound
@@ -18,8 +19,8 @@ Let `Λ = gdM W` be the largest good class of a model `W` of AD, let `δ = supNm
 * `EndEmb.IsLarger.not_isSuslin_compl`: if every pointclass that contains `Λ` and `Y` and is closed under complements has a prewellorder of length `δ`, then the complement of `Y` is not Suslin.
   Otherwise `Y`, together with the types of a sequence that gives a semiscale on the complement, would generate a good class.
 
-The last theorem is for a model `W` that is a transitive class of a larger model (`EndEmb.IsLarger`). It uses the Suslin representation of a set of reals of `W` with a code in the larger model, which is a
-hypothesis (`EndEmb.SusOfCodes`).
+The last theorem is for a model `W` that is a transitive class of a larger model (`EndEmb.IsLarger`). It uses the Suslin representation of a set of reals of `W` with a code in the larger model
+(`EndEmb.IsLarger.susOfCodes`).
 
 ## References
 
@@ -100,7 +101,7 @@ variable {W : Type u} {W' : Type v} [L.Structure W] [L.Structure W'] [IsZF W] [I
 /-- **A Suslin set whose complement is not Suslin.** Let `δ` be the supremum of the lengths of the prewellorders in the largest good class of `W`, and let `T` be a tree on `ω × δ` whose projection
 is not in this class. Suppose that every pointclass that is closed under complements and contains the largest good class and the projection has a prewellorder of length `δ`. Then the complement of
 the projection is not Suslin in `W`. -/
-theorem EndEmb.IsLarger.not_isSuslin_compl (he : e.IsLarger) (H : e.SusOfCodes) (h : AD W) (hD : DCon (power (Rl W))) {T : W} (hT : IsTreeOn T (supNm (gdM W)))
+theorem EndEmb.IsLarger.not_isSuslin_compl (he : e.IsLarger) (h : AD W) (hD : DCon (power (Rl W))) {T : W} (hT : IsTreeOn T (supNm (gdM W)))
     (hY : proj T (supNm (gdM W)) ∉ gdM W) (hL : ∀ Γ : W, IsSdPtCl Γ → gdM W ⊆ Γ → proj T (supNm (gdM W)) ∈ Γ → supNm (gdM W) ∈ supNm Γ) :
     ¬ IsSuslin (Rl W \ proj T (supNm (gdM W))) := by
   intro hs
@@ -153,7 +154,7 @@ theorem EndEmb.IsLarger.not_isSuslin_compl (he : e.IsLarger) (H : e.SusOfCodes) 
     exact ⟨hYΓ, hY1, hY2⟩)
   obtain ⟨-, ⟨l, hl, h11⟩, -⟩ := mem_susCl.1 (h10 _ (h.clQ_tcS_mem hΓ₀ hω hT hκ₀))
   obtain ⟨G, hG, hGQ, hGu⟩ := h.exists_unif_of_isSus hΓ hl h11
-  obtain ⟨ν, hν, h12⟩ := EndEmb.exists_isSus_types he H h hΓ hκ hω hT hG hGQ hGu
+  obtain ⟨ν, hν, h12⟩ := EndEmb.exists_isSus_types he he.susOfCodes h hΓ hκ hω hT hG hGQ hGu
   exact hY (h.subset_gdM hD h5 (fun A hA => (h4.1 hA).elim (fun hA => by subst hA; exact ⟨hY1, hY2⟩) fun ⟨i, hi, hA⟩ => by
     subst hA; exact ⟨⟨ν, hν, (h12 _ (hF.1 i hi)).1⟩, ν, hν, (h12 _ (hF.1 i hi)).2⟩) Y (h4.2 (.inl rfl)))
 
