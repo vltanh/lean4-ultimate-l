@@ -533,16 +533,6 @@ theorem isReg_iff_of_AD (hAD : AD M) {X π κ : W} (hX : X ⊆ Rl W) (hπ : IsNm
     obtain ⟨ξ, hξ', rfl⟩ := e.mem_map.1 hξ
     rw [← e.map_app, e.mem_iff]; exact h2 ξ hξ'
 
-omit hR in
-theorem isTreeOn_iff {T Y : W} : IsTreeOn (e T) (e Y) ↔ IsTreeOn T Y := by
-  refine ⟨fun h => ⟨fun z hz => ?_, fun s t m h1 hm => ?_⟩, e.isTreeOn⟩
-  · obtain ⟨m, hm, s, t, hs, ht, hz'⟩ := h.1 _ (e.mem_iff.2 hz)
-    obtain ⟨m, hm', rfl⟩ := e.exists_omega hm
-    obtain ⟨s, t, rfl, rfl, rfl⟩ := e.opair_eq hz'
-    exact ⟨m, hm', s, t, by rwa [← e.map_omega, e.isFunc_iff] at hs, e.isFunc_iff.1 ht, rfl⟩
-  · rw [← e.mem_iff, e.map_opair, e.map_rst, e.map_rst]
-    exact h.2 _ _ _ (by rw [← e.map_opair, e.mem_iff]; exact h1) (e.mem_omega_iff.2 hm)
-
 /-- A good tree in the larger model is a good tree in every smaller model with the same reals that contains it. -/
 theorem isGT_of_map {n : Fin 5 → ℕ} {κ T Ξ : W} (h : IsGT n (e κ) (e T) (e Ξ)) : IsGT n κ T Ξ := by
   have hκ := e.isOrd_iff.1 h.ord

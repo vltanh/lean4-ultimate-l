@@ -140,15 +140,6 @@ end Compl
 
 /-! ### Trees in a submodel -/
 
-theorem EndEmb.isTreeOn_iff {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {T Y : W} : IsTreeOn (e T) (e Y) ↔ IsTreeOn T Y := by
-  refine ⟨fun h => ⟨fun z hz => ?_, fun s t n h1 hn => ?_⟩, e.isTreeOn⟩
-  · obtain ⟨n, hn, s, t, hs, ht, h1⟩ := h.1 _ (e.mem_iff.2 hz)
-    obtain ⟨s, t, rfl, rfl, rfl⟩ := e.opair_eq h1
-    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
-    exact ⟨n, hn', s, t, e.isFunc_iff.1 (by rwa [e.map_omega]), e.isFunc_iff.1 ht, rfl⟩
-  · have h2 := h.2 (e s) (e t) (e n) (by rw [← e.map_opair]; exact e.mem_iff.2 h1) (e.mem_omega_iff.2 hn)
-    rwa [← e.map_rst, ← e.map_rst, ← e.map_opair, e.mem_iff] at h2
-
 /-- If the projections of two trees on ordinals complement each other in an outer model, then they do in the smaller model. -/
 theorem EndEmb.compl_proj {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {S T α : W} (hα : IsOrd α) (hS : IsTreeOn S α) (hT : IsTreeOn T α)
     (h : proj (e S) (e α) = Rl U \ proj (e T) (e α)) : proj S α = Rl W \ proj T α := ext fun x => by

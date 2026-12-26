@@ -203,16 +203,16 @@ theorem exists_bound_of_isImR (hθ : IsTheta θ) (hθκ : θ ∈ κ) (hA : A ⊆
 end IsODMeas
 
 /-- The triples `(B, r, y)` with `B ∈ Q` for which the real `y` belongs to the value at `ν` of the function that the ordinals `α, β, m` define from `(B, r)`. -/
-noncomputable def trS (Q α β m ν : V) : V := sep (prod Q (prod (Rl V) (Rl V))) fun p => psnd (psnd p) ∈ app (odc (opair (pfst p) (pfst (psnd p))) α β m) ν
+noncomputable def trM (Q α β m ν : V) : V := sep (prod Q (prod (Rl V) (Rl V))) fun p => psnd (psnd p) ∈ app (odc (opair (pfst p) (pfst (psnd p))) α β m) ν
 
-@[defn] protected theorem DT.trS {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
-    DT fun c => trS (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.trS; prove_def
+@[defn] protected theorem DT.trM {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) :
+    DT fun c => trM (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by unfold SetModel.trM; prove_def
 
-@[defnu] protected theorem UT.trS {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
-    UT fun A c => trS (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.trS; prove_up
+@[defnu] protected theorem UT.trM {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => trM (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.trM; prove_up
 
-theorem opair_mem_trS {Q α β m ν B r y : V} : opair B (opair r y) ∈ trS Q α β m ν ↔ (B ∈ Q ∧ r ∈ Rl V ∧ y ∈ Rl V) ∧ y ∈ app (odc (opair B r) α β m) ν := by
-  rw [trS, mem_sep, opair_mem_prod, opair_mem_prod, pfst_opair, psnd_opair, psnd_opair, pfst_opair]
+theorem opair_mem_trM {Q α β m ν B r y : V} : opair B (opair r y) ∈ trM Q α β m ν ↔ (B ∈ Q ∧ r ∈ Rl V ∧ y ∈ Rl V) ∧ y ∈ app (odc (opair B r) α β m) ν := by
+  rw [trM, mem_sep, opair_mem_prod, opair_mem_prod, pfst_opair, psnd_opair, psnd_opair, pfst_opair]
 
 /-- Strict inclusion between the elements of `S`, as a set of pairs. -/
 noncomputable def ssR (S : V) : V := sep (prod S S) fun p => pfst p ⊆ psnd p ∧ pfst p ≠ psnd p
@@ -248,7 +248,7 @@ theorem exists_const (hθ : IsTheta θ) (hθκ : θ ∈ κ) (hA : A ⊆ Rl V) (h
     ∃ Z, Z ∈ D ∧ ∀ ξ, ξ ∈ Z → ∀ ξ', ξ' ∈ Z → app g ξ = app g ξ' := by
   have hAo : IsOD ∅ (Fam A) := (isClFam_Fam hA).isOD hF
   obtain ⟨r, α, β, m, hr, hα, hβ, hm, hge⟩ := (hall g).exists_odc
-  let t : V → V := trS (Fam A) α β m
+  let t : V → V := trM (Fam A) α β m
   -- the least element of `κ` with the same triples
   let rep : V → V := fun ν => lst fun ν' => t ν' = t ν
   have hrep : ∀ ν, IsOrd ν → IsOrd (rep ν) ∧ t (rep ν) = t ν ∧ ∀ ν', ν' ∈ rep ν → t ν' ≠ t ν := fun ν hν => lst_spec (P := fun ν' => t ν' = t ν) hν rfl
@@ -312,14 +312,14 @@ theorem exists_const (hθ : IsTheta θ) (hθκ : θ ∈ κ) (hA : A ⊆ Rl V) (h
   have hrepR : ∀ ν, ν ∈ κ → rep ν ∈ R := fun ν hν => (hR _).2 ⟨hrepκ ν hν, fun ν' hν' h3 =>
     (hrep ν (h.ord.mem hν)).2.2 ν' hν' (h3.trans (hrep ν (h.ord.mem hν)).2.1)⟩
   obtain ⟨Z, hZ, i, -, h3⟩ := h.const ζ hζ (lam κ rep) ((isFn_lam _).isFunc fun ν hν => by rw [app_lam hν]; exact h2 _ (hrepR ν hν))
-    (IsOD.of_UT (f := fun _ c => lam (c 0) fun ν => lst fun ν' => trS (c 1) (c 2) (c 3) (c 4) ν' = trS (c 1) (c 2) (c 3) (c 4) ν) (by prove_up) (c := ![κ, Fam A, α, β, m]) fun i => by
+    (IsOD.of_UT (f := fun _ c => lam (c 0) fun ν => lst fun ν' => trM (c 1) (c 2) (c 3) (c 4) ν' = trM (c 1) (c 2) (c 3) (c 4) ν) (by prove_up) (c := ![κ, Fam A, α, β, m]) fun i => by
       fin_cases i <;> [exact .ord h.ord; exact hAo; exact .ord hα; exact .ord hβ; exact .ord (isOrd_of_mem_omega hm)])
   have h4 : ∀ ξ, ξ ∈ Z → t ξ = t i := fun ξ hξ => by
     have hξκ := h.sub Z hZ ξ hξ
     rw [← h3 ξ hξ, app_lam hξκ]
     exact (hrep ξ (h.ord.mem hξκ)).2.1.symm
   have h5 : ∀ ξ, ξ ∈ Z → ∀ y, y ∈ app g ξ ↔ y ∈ Rl V ∧ opair A (opair r y) ∈ t i := fun ξ hξ y => by
-    rw [← h4 ξ hξ, opair_mem_trS, ← hge]
+    rw [← h4 ξ hξ, opair_mem_trM, ← hge]
     have h6 : y ∈ app g ξ → y ∈ Rl V := fun hy => mem_power.1 (hg.app_mem (h.sub Z hZ ξ hξ)) y hy
     exact ⟨fun hy => ⟨h6 hy, ⟨mem_Fam_self hA, hr, h6 hy⟩, hy⟩, fun hy => hy.2.2⟩
   exact ⟨Z, hZ, fun ξ hξ ξ' hξ' => SetModel.ext fun y => (h5 ξ hξ y).trans (h5 ξ' hξ' y).symm⟩

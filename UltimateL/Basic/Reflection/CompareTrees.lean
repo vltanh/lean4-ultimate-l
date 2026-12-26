@@ -840,4 +840,14 @@ theorem accepts_unique {U' : Type u} [L.Structure U'] [IsZF U'] (e' : EndEmb U U
 
 end EndEmb
 
+/-- Trees on `ω × Y` are absolute between a model and an outer model. -/
+theorem EndEmb.isTreeOn_iff {W : Type u} {U : Type*} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {T Y : W} : IsTreeOn (e T) (e Y) ↔ IsTreeOn T Y := by
+  refine ⟨fun h => ⟨fun z hz => ?_, fun s t n h1 hn => ?_⟩, e.isTreeOn⟩
+  · obtain ⟨n, hn, s, t, hs, ht, h1⟩ := h.1 _ (e.mem_iff.2 hz)
+    obtain ⟨s, t, rfl, rfl, rfl⟩ := e.opair_eq h1
+    obtain ⟨n, hn', rfl⟩ := e.exists_omega hn
+    exact ⟨n, hn', s, t, e.isFunc_iff.1 (by rwa [e.map_omega]), e.isFunc_iff.1 ht, rfl⟩
+  · have h2 := h.2 (e s) (e t) (e n) (by rw [← e.map_opair]; exact e.mem_iff.2 h1) (e.mem_omega_iff.2 hn)
+    rwa [← e.map_rst, ← e.map_rst, ← e.map_opair, e.mem_iff] at h2
+
 end SetModel
