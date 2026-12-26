@@ -442,6 +442,155 @@ theorem S1T.tc (hf : S1T f) : S1T fun A c => tc (f A c) := by unfold SetModel.tc
 
 macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.tc ?_)
 
+theorem S1T.recU {H : ∀ A : ZModel.{u}, (Fin n → A) → A → A → A} (hH : S1T fun A (c : Fin (n + 2) → A) => H A (Fin.init (Fin.init c)) (Fin.init c (Fin.last n)) (c (Fin.last (n + 1))))
+    (hf : S1T f) : S1T fun A c => recU (H A c) (f A c) := by
+  have h1 : S1T fun A (c : Fin (n + 3) → A) => SetModel.bigU (c (Fin.last n).castSucc.castSucc) (SetModel.app (c (Fin.last (n + 1)).castSucc)) := by prove_s1
+  have h2 := hH.closed₂ (fun i => i.castSucc.castSucc.castSucc) (S1T.var (Fin.last n).castSucc.castSucc) h1
+  have h3 := hH.closed₂ (fun i => i.castSucc.castSucc.castSucc) (S1T.var (Fin.last (n + 2))) h1
+  unfold SetModel.recU
+  refine .bigU hf ?_
+  refine .recV ?_ (.var _)
+  have h4 : S1T fun A (c : Fin (n + 3) → A) => SetModel.bigU (c (Fin.last (n + 1)).castSucc) (SetModel.app (c (Fin.last (n + 2)))) := by prove_s1
+  have h5 := hH.closed₂ (fun i => i.castSucc.castSucc.castSucc) (S1T.var (Fin.last (n + 1)).castSucc) h4
+  prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.recU ?_ ?_)
+
+theorem S1T.recT {H : ∀ A : ZModel.{u}, (Fin n → A) → A → A → A} (hH : S1T fun A (c : Fin (n + 2) → A) => H A (Fin.init (Fin.init c)) (Fin.init c (Fin.last n)) (c (Fin.last (n + 1))))
+    (hf : S1T f) : S1T fun A c => recT (H A c) (f A c) := hH.closed₂ (fun i => i) hf (hH.recU hf)
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.recT ?_ ?_)
+
+/-! ### Finite sequences and satisfaction -/
+
+/-- The set of the finite sequences of elements of `M` is the only set of finite sequences of elements of `M` that contains `∅` and is closed under the extension by one term. -/
+theorem eq_FinSeq_iff {V : Type u} [L.Structure V] [IsZF V] {M w : V} : w = SetModel.FinSeq M ↔
+    (∀ s, s ∈ w → ∃ n, n ∈ (SetModel.omega : V) ∧ IsFunc s n M) ∧ ∅ ∈ w ∧ ∀ s, s ∈ w → ∀ x, x ∈ M → SetModel.snoc s x ∈ w := by
+  constructor
+  · rintro rfl; exact ⟨fun s hs => mem_FinSeq.1 hs, empty_mem_FinSeq M, fun s hs x hx => snoc_mem_FinSeq hs hx⟩
+  · rintro ⟨h1, h2, h3⟩
+    refine SetModel.ext fun s => ⟨fun hs => mem_FinSeq.2 (h1 s hs), fun hs => ?_⟩
+    obtain ⟨m, hm, hs⟩ := mem_FinSeq.1 hs
+    refine omega_induction (P := fun m => ∀ s, IsFunc s m M → s ∈ w) (by prove_def) (fun s hs => ?_) (fun k _ ih s hs => ?_) hm s hs
+    · rwa [show s = ∅ from eq_empty_iff.2 fun p hp => let ⟨a, _, ha, _⟩ := mem_prod.1 (hs.1 p hp); notMem_empty a ha]
+    · have hs' : ∀ i, i ∈ k → SetModel.app s i ∈ M := fun i hi => hs.app_mem (mem_succ.2 (.inl hi))
+      have hk := hs.app_mem (mem_succ.2 (.inr rfl))
+      have ht : IsFunc (lam k fun i => SetModel.app s i) k M := (isFn_lam k).isFunc fun i hi => by rw [app_lam hi]; exact hs' i hi
+      have h := h3 _ (ih _ ht) _ hk
+      rwa [show SetModel.snoc (lam k fun i => SetModel.app s i) (SetModel.app s k) = s from ?_] at h
+      refine IsFunc.ext (isFunc_snoc ht hk) hs fun i hi => ?_
+      rcases mem_succ.1 hi with hi | rfl
+      · rw [app_snoc_of_mem ht hk hi, app_lam hi]
+      · exact app_snoc_last ht hk
+
+theorem S1T.FinSeq (hf : S1T f) : S1T fun A c => FinSeq (f A c) := by
+  have hf1 := hf.comp_init
+  refine .of_graph (P := fun A c w => (∀ s, s ∈ w → ∃ n, n ∈ (SetModel.omega : A) ∧ IsFunc s n (f A c)) ∧ ∅ ∈ w ∧ ∀ s, s ∈ w → ∀ x, x ∈ f A c → SetModel.snoc s x ∈ w) ?_ fun A c w => eq_FinSeq_iff
+  have hf2 := hf1.comp_init
+  have hf3 := hf2.comp_init
+  prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.FinSeq ?_)
+
+theorem D1.satStep (hf : S1T f) (hg : S1T g) (hh : S1T h) {k : ∀ A : ZModel.{u}, (Fin n → A) → A} (hk : S1T k) : D1 fun A c => SatStep (f A c) (g A c) (h A c) (k A c) := by
+  have hf1 := hf.comp_init
+  have hg1 := hg.comp_init
+  have hh1 := hh.comp_init
+  have hk1 := hk.comp_init
+  have hg2 := hg1.comp_init
+  have hh2 := hh1.comp_init
+  have hk2 := hk1.comp_init
+  refine D1.congr (P := fun A c =>
+    (∃ i, i ∈ SetModel.tc (g A c) ∧ ∃ j, j ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair ∅ (SetModel.opair i j) ∧ SetModel.app (k A c) i = SetModel.app (k A c) j) ∨
+    (∃ i, i ∈ SetModel.tc (g A c) ∧ ∃ j, j ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair (SetModel.succ ∅) (SetModel.opair i j) ∧ SetModel.app (k A c) i ∈ SetModel.app (k A c) j) ∨
+    (∃ a, a ∈ SetModel.tc (g A c) ∧ ∃ b, b ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair (SetModel.succ (SetModel.succ ∅)) (SetModel.opair a b) ∧ (k A c ∈ SetModel.app (h A c) a → k A c ∈ SetModel.app (h A c) b)) ∨
+    ∃ a, a ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair (SetModel.succ (SetModel.succ (SetModel.succ ∅))) a ∧ ∀ x, x ∈ f A c → SetModel.snoc (k A c) x ∈ SetModel.app (h A c) a)
+    (by prove_s1) fun A c => ?_
+  have h1 : ∀ {t : A} {Q : A → A → Prop}, (∃ i j, g A c = SetModel.opair t (SetModel.opair i j) ∧ Q i j) ↔ ∃ i, i ∈ SetModel.tc (g A c) ∧ ∃ j, j ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair t (SetModel.opair i j) ∧ Q i j :=
+    fun {t Q} => ⟨fun ⟨i, j, h, hQ⟩ => ⟨i, h ▸ mem_tc_opair_left, j, h ▸ mem_tc_opair_right, h, hQ⟩, fun ⟨i, _, j, _, h, hQ⟩ => ⟨i, j, h, hQ⟩⟩
+  have h2 : ∀ {t : A} {Q : A → Prop}, (∃ a, g A c = SetModel.opair t a ∧ Q a) ↔ ∃ a, a ∈ SetModel.tc (g A c) ∧ g A c = SetModel.opair t a ∧ Q a :=
+    fun {t Q} => ⟨fun ⟨i, h, hQ⟩ => ⟨i, h ▸ mem_tc_opair, h, hQ⟩, fun ⟨i, _, h, hQ⟩ => ⟨i, h, hQ⟩⟩
+  rw [SatStep, h1, h1, h1, h2]
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine D1.satStep ?_ ?_ ?_ ?_)
+
+theorem S1T.Sat (hf : S1T f) (hg : S1T g) : S1T fun A c => Sat (f A c) (g A c) := by
+  have hf1 := hf.comp_init.comp_init
+  have hf2 := hf1.comp_init
+  unfold SetModel.Sat; prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.Sat ?_ ?_)
+
+/-! ### The hierarchies -/
+
+/-- The set of the hereditarily finite sets is the only transitive set that contains `∅`, contains `x ∪ {y}` with `x` and `y`, and whose elements are covered by finite sequences. -/
+theorem eq_Vs_omega_iff {V : Type u} [L.Structure V] [IsZF V] {v : V} : v = SetModel.Vs SetModel.omega ↔
+    IsTrans v ∧ ∅ ∈ v ∧ (∀ x, x ∈ v → ∀ y, y ∈ v → x ∪ SetModel.upair y y ∈ v) ∧ ∀ x, x ∈ v → ∃ s, s ∈ SetModel.FinSeq v ∧ ∀ y, y ∈ x → ∃ i, i ∈ SetModel.dom s ∧ y = SetModel.app s i := by
+  constructor
+  · rintro rfl
+    refine ⟨isTrans_Vs isOrd_omega, ord_mem_Vs isLim_omega empty_mem_omega, fun x hx y hy => union_mem_Vs isLim_omega hx (upair_mem_Vs isLim_omega hy hy), fun x hx => ?_⟩
+    obtain ⟨k, hk, hx⟩ := mem_Vs'.1 hx
+    refine fins_induction (P := fun x => ∃ s, s ∈ SetModel.FinSeq (SetModel.Vs (SetModel.omega : V)) ∧ ∀ y, y ∈ x → ∃ i, i ∈ SetModel.dom s ∧ y = SetModel.app s i)
+      ⟨∅, empty_mem_FinSeq _, fun y hy => (notMem_empty y hy).elim⟩ (fun x y _ hy ih => ?_) (fins_of_subset (Vs_mem_fins hk) hx)
+    obtain ⟨s, hs, h⟩ := ih
+    obtain ⟨m, hm, hs'⟩ := mem_FinSeq.1 hs
+    refine ⟨SetModel.snoc s y, snoc_mem_FinSeq hs hy, fun z hz => ?_⟩
+    rw [(isFunc_snoc hs' hy).dom_eq]
+    rcases mem_union.1 hz with hz | hz
+    · obtain ⟨i, hi, rfl⟩ := h z hz
+      rw [hs'.dom_eq] at hi
+      exact ⟨i, mem_succ.2 (.inl hi), (app_snoc_of_mem hs' hy hi).symm⟩
+    · obtain rfl : z = y := by simpa using hz
+      exact ⟨m, mem_succ.2 (.inr rfl), (app_snoc_last hs' hy).symm⟩
+  · rintro ⟨h1, h2, h3, h4⟩
+    refine SetModel.ext fun x => ⟨fun hx => ?_, fun hx => ?_⟩
+    · refine mem_induction (P := fun x => x ∈ v → x ∈ SetModel.Vs (SetModel.omega : V)) (by prove_def) (fun x ih hx => ?_) x hx
+      obtain ⟨s, hs, h⟩ := h4 x hx
+      obtain ⟨m, hm, hs⟩ := mem_FinSeq.1 hs
+      have h5 : x ∈ fins v := fins_of_subset (ran_mem_fins hm hs) fun y hy => by
+        obtain ⟨i, hi, rfl⟩ := h y hy
+        exact mem_ran.2 ⟨i, hs.opair_app_mem (hs.dom_eq ▸ hi)⟩
+      exact mem_Vs_omega_of_fins (mem_fins_of_subset h5 fun y hy => ih y hy (h1 x hx y hy))
+    · refine mem_induction (P := fun x => x ∈ SetModel.Vs (SetModel.omega : V) → x ∈ v) (by prove_def) (fun x ih hx => ?_) x hx
+      obtain ⟨k, hk, hxk⟩ := mem_Vs'.1 hx
+      have h5 : x ∈ fins v := mem_fins_of_subset (fins_of_subset (Vs_mem_fins hk) hxk) fun y hy => ih y hy (isTrans_Vs isOrd_omega x hx y hy)
+      exact fins_induction (P := fun x => x ∈ v) h2 (fun s y _ hy hs => h3 s hs y hy) h5
+
+theorem S1T.Vs_omega : S1T fun A (_ : Fin n → A) => (Vs SetModel.omega : A) :=
+  .of_graph (P := fun A _ v => IsTrans v ∧ ∅ ∈ v ∧ (∀ x, x ∈ v → ∀ y, y ∈ v → x ∪ SetModel.upair y y ∈ v) ∧ ∀ x, x ∈ v → ∃ s, s ∈ SetModel.FinSeq v ∧ ∀ y, y ∈ x → ∃ i, i ∈ SetModel.dom s ∧ y = SetModel.app s i)
+    (by prove_s1) fun A c v => eq_Vs_omega_iff
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible exact S1T.Vs_omega)
+
+theorem S1T.PDef (hf : S1T f) : S1T fun A c => PDef (f A c) := by
+  have hf1 := hf.comp_init
+  have hf2 := hf1.comp_init
+  have hf3 := hf2.comp_init
+  have hf4 := hf3.comp_init
+  have hf5 := hf4.comp_init
+  refine .of_graph (P := fun A c w => (∀ y, y ∈ w → y ⊆ f A c ∧ ∃ d, d ∈ SetModel.Vs (SetModel.omega : A) ∧ ∃ s, s ∈ SetModel.FinSeq (f A c) ∧ ∀ x, x ∈ f A c → (x ∈ y ↔ SetModel.snoc s x ∈ SetModel.Sat (f A c) d)) ∧
+    ∀ d, d ∈ SetModel.Vs (SetModel.omega : A) → ∀ s, s ∈ SetModel.FinSeq (f A c) → ∃ y, y ∈ w ∧ y ⊆ f A c ∧ ∀ x, x ∈ f A c → (x ∈ y ↔ SetModel.snoc s x ∈ SetModel.Sat (f A c) d)) (by prove_s1) fun A c w => ?_
+  constructor
+  · rintro rfl
+    refine ⟨fun y hy => mem_PDef.1 hy, fun d hd s hs => ?_⟩
+    have h : ∀ x, x ∈ SetModel.sep (f A c) (fun x => SetModel.snoc s x ∈ SetModel.Sat (f A c) d) ↔ x ∈ f A c ∧ SetModel.snoc s x ∈ SetModel.Sat (f A c) d := fun x => mem_sep
+    have h' : SetModel.sep (f A c) (fun x => SetModel.snoc s x ∈ SetModel.Sat (f A c) d) ⊆ f A c := fun x hx => ((h x).1 hx).1
+    exact ⟨_, mem_PDef.2 ⟨h', d, hd, s, hs, fun x hx => (h x).trans (and_iff_right hx)⟩, h', fun x hx => (h x).trans (and_iff_right hx)⟩
+  · rintro ⟨h1, h2⟩
+    refine SetModel.ext fun y => ⟨fun hy => mem_PDef.2 (h1 y hy), fun hy => ?_⟩
+    obtain ⟨hy, d, hd, s, hs, h3⟩ := mem_PDef.1 hy
+    obtain ⟨y', hy', h4, h5⟩ := h2 d hd s hs
+    rwa [show y = y' from SetModel.ext fun x => ⟨fun hx => (h5 x (hy x hx)).2 ((h3 x (hy x hx)).1 hx), fun hx => (h3 x (h4 x hx)).2 ((h5 x (h4 x hx)).1 hx)⟩]
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.PDef ?_)
+
+/-- One `Σ₁` formula defines the hierarchy `Lv X α` in all models of ZF. -/
+theorem S1T.Lv (hf : S1T f) (hg : S1T g) : S1T fun A c => Lv (f A c) (g A c) := by
+  have hf1 := hf.comp_init.comp_init
+  unfold SetModel.Lv; prove_s1
+
+macro_rules | `(tactic| s1_step) => `(tactic| with_reducible refine S1T.Lv ?_ ?_)
+
 end Terms
 
 end SetModel
