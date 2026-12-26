@@ -13,8 +13,11 @@ build a sequence in `𝒰`.
 A *position over `x`* is a finite sequence of pairs `⟨p, u⟩` with `p ∈ 𝒰` and `u ∈ κ`. Let `M` be a set of pairs `⟨x, q⟩`, `q` a position over `x`, that depends only on the degree of `x`,
 such that `⟨x, ⟨⟨pᵢ, fᵢ(x)⟩ : i < k⟩⟩ ∈ M` on a cone if `pᵢ = ⟨αᵢ, app c fᵢ⟩` for all `i < k`.
 
-* `AD.not_wins_second`: suppose that `⟨pᵢ : i ∈ ω⟩` belongs to the payoff set `A` whenever there are a real `x` and a sequence `⟨uᵢ⟩` such that `⟨x, ⟨⟨pᵢ, uᵢ⟩ : i < k⟩⟩ ∈ M` for all `k`, and
+* `IsConeSys.not_wins_second`: suppose that `⟨pᵢ : i ∈ ω⟩` belongs to the payoff set `A` whenever there are a real `x` and a sequence `⟨uᵢ⟩` such that `⟨x, ⟨⟨pᵢ, uᵢ⟩ : i < k⟩⟩ ∈ M` for all `k`, and
   such that for each tag `α` that occurs every element of `app D (opair x α)` occurs as a `uᵢ` with this tag. Then the second player has no winning strategy in the game on `A`.
+* `asP κ c U T`: the finite sequences of moves for which a relation `T` between reals and positions holds in the ultrapower. The set `mtP κ c U T` of the positions at `x` for which `T` holds at
+  `x` if and only if it holds in the ultrapower has the properties of `M` (`AD.cn_mtP`, `mtP_congr`). `asR (asP κ c U T) p` is the real that lists for which initial segments of `p` the relation
+  holds; it depends continuously on `p` (`isCtsM_asR`).
 * `DCon.exists_run`: dependent choice for finite sequences that are extended one term at a time.
 
 ## References
@@ -253,6 +256,33 @@ theorem exists_lostP (κ α₀ U D M σ : V) : ∃ W r : V, ∀ x q, x ∈ Rl V 
   obtain ⟨W, r, -, h1, h2⟩ := exists_inductive_set (prod (repl (Rl V) dgC) (FinSeq (prod U κ))) (Φ := fun z X => LsP κ α₀ U D M σ z X) (by prove_def) fun _ _ _ hXY h => h.mono hXY
   exact ⟨W, r, fun x q hx hq => ⟨fun h => (h1 _ h).2, h2 _ (opair_mem_prod.2 ⟨mem_repl_of_mem hx, hq⟩)⟩⟩
 
+omit hα₀ in
+/-- **Choice of a move.** If on a cone some `u ∈ app D (opair x α)` has the property `Q x u`, which depends only on the degree of `x`, then such elements are the values of a function in `Fnd κ`,
+and the function gives a move with the tag `α`. -/
+theorem IsConeSys.exists_choice {α : V} (hα : α ∈ ρ) {Q : V → V → Prop} (hQi : ∀ x y u, x ∈ Rl V → y ∈ Rl V → Dg x y → Dg y x → Q x u → Q y u)
+    (h : Cn Dg fun x => ∃ u, u ∈ app D (opair x α) ∧ Q x u) (hQ : DP fun c : Fin 2 → V => Q (c 0) (c 1) := by prove_def) :
+    ∃ f, f ∈ Fnd κ ∧ opair α (app c f) ∈ U ∧ Cn Dg fun x => app f x ∈ app D (opair x α) ∧ Q x (app f x) := by
+  have hQ' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => Q (f c) (g c) := fun hf hg => DP.comp₂ hQ hf hg
+  let Q' : V → V → Prop := fun x u => u ∈ app D (opair x α) ∧ Q x u
+  have hQ'd : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => Q' (f c) (g c) := fun hf hg => by prove_def
+  have hQ'i : ∀ x y u, x ∈ Rl V → y ∈ Rl V → Dg x y → Dg y x → (Q' x u ↔ Q' y u) := fun x y u hx hy h2 h3 =>
+    and_congr (by rw [hS.invD x y _ hx hy h2 h3 hα]) ⟨hQi x y u hx hy h2 h3, hQi y x u hy hx h3 h2⟩
+  let f : V := lam (Rl V) fun x => lst fun u => Q' x u
+  have hfa : ∀ x, x ∈ Rl V → app f x = lst fun u => Q' x u := fun x hx => app_lam hx
+  have hfs : ∀ x, x ∈ Rl V → (∃ u, Q' x u) → Q' x (app f x) := fun x hx ⟨u, hu⟩ => by
+    rw [hfa x hx]
+    exact (lst_spec (P := fun u => Q' x u) (hS.ord.mem (hS.sub x α hx hα u hu.1)) hu).2.1
+  have hf : f ∈ Fnd κ := by
+    refine mem_Fnd.2 ⟨(isFn_lam _).isFunc fun x hx => ?_, fun x hx y hy h4 h5 => by rw [hfa x hx, hfa y hy]; simp only [hQ'i x y _ hx hy h4 h5]⟩
+    by_cases h4 : ∃ u, Q' x u
+    · exact hS.sub x α hx hα _ (hfs x hx h4).1
+    · obtain ⟨u, hu⟩ := hS.ne x α hx hα
+      change app f x ∈ κ
+      rw [hfa x hx, show (lst fun u => Q' x u) = ∅ from ((lst_eq_iff).2 (.inr ⟨fun β hβ => h4 ⟨β, hβ.2.1⟩, rfl⟩)).symm]
+      exact (isOrd_empty.mem_or_subset hS.ord).resolve_right fun h5 => notMem_empty u (h5 u (hS.sub x α hx hα u hu))
+  have h1 : Cn Dg fun x => Q' x (app f x) := h.mono fun x hx h4 => hfs x hx h4
+  exact ⟨f, hf, (hS.mem_U _).2 ⟨α, f, ⟨hα, hf, h1.mono fun x _ h4 => h4.1⟩, rfl⟩, h1⟩
+
 /-- One step of the construction of a descending sequence of lost positions. -/
 theorem IsConeSys.exists_descend (h : AD V) {W r s : V} (hσ : IsFunc σ (FinSeq U) U)
     (hW : ∀ x q, x ∈ Rl V → q ∈ FinSeq (prod U κ) → opair (dgC x) q ∈ W → LsP κ α₀ U D M σ (opair (dgC x) q) (sep W fun z => app r z ∈ app r (opair (dgC x) q)))
@@ -298,21 +328,9 @@ theorem IsConeSys.exists_descend (h : AD V) {W r s : V} (hσ : IsFunc σ (FinSeq
     have hα : α ∈ ρ := hS.tgP_mem hα₀ hs i
     have h3 : Cn Dg fun x => ∃ u, Q x i u := (h1.and hdg h2).mono fun x _ ⟨⟨j, hj, u, hu⟩, h3⟩ =>
       h3 ▸ (lst_spec (P := fun i => i ∈ (omega : V) ∧ ∃ u, Q x i u) (isOrd_of_mem_omega hj) ⟨hj, u, hu⟩).2.1.2
-    let f : V := lam (Rl V) fun x => lst fun u => Q x i u
-    have hfa : ∀ x, x ∈ Rl V → app f x = lst fun u => Q x i u := fun x hx => app_lam hx
-    have hfs : ∀ x, x ∈ Rl V → (∃ u, Q x i u) → Q x i (app f x) := fun x hx ⟨u, hu⟩ => by
-      rw [hfa x hx]
-      exact (lst_spec (P := fun u => Q x i u) (hS.ord.mem (hS.sub x α hx hα u hu.1)) hu).2.1
-    have hf : f ∈ Fnd κ := by
-      refine mem_Fnd.2 ⟨(isFn_lam _).isFunc fun x hx => ?_, fun x hx y hy h4 h5 => by rw [hfa x hx, hfa y hy]; simp only [hQi x y _ _ hx hy h4 h5]⟩
-      by_cases h4 : ∃ u, Q x i u
-      · exact hS.sub x α hx hα _ (hfs x hx h4).1
-      · obtain ⟨u, hu⟩ := hS.ne x α hx hα
-        change app f x ∈ κ
-        rw [hfa x hx, show (lst fun u => Q x i u) = ∅ from ((lst_eq_iff).2 (.inr ⟨fun β hβ => h4 ⟨β, hβ.2.1⟩, rfl⟩)).symm]
-        exact (isOrd_empty.mem_or_subset hS.ord).resolve_right fun h5 => notMem_empty u (h5 u (hS.sub x α hx hα u hu))
-    have hU : opair α (app c f) ∈ U := (hS.mem_U _).2 ⟨α, f, ⟨hα, hf, h3.mono fun x hx h4 => (hfs x hx h4).1⟩, rfl⟩
-    exact key _ f hU hf (psnd_opair _ _).symm (h3.mono fun x hx h4 => (hfs x hx h4).2 _ hU)
+    obtain ⟨f, hf, hU, h4⟩ := hS.exists_choice hα (Q := fun x u => ChP U M x (evP s x) α u (X x)) (fun x y u hx hy h4 h5 h6 => by
+      rw [← evP_congr hsf hx hy h4 h5, ← hXi x y hx hy h4 h5]; exact hS.chP_congr hx hy h4 h5 h6) h3
+    exact key _ f hU hf (psnd_opair _ _).symm (h4.mono fun x _ h4 => h4.2 _ hU)
   · have h1 : app σ (fsq s) ∈ U := hσ.app_mem hfs
     obtain ⟨α, f, ⟨hα, hf, h2⟩, h3⟩ := (hS.mem_U _).1 h1
     refine key _ f h1 hf (by rw [h3, psnd_opair]) (hstep.mono fun x hx h4 => ?_)
@@ -455,5 +473,117 @@ theorem IsConeSys.not_wins_second (h : AD V) (hDC : DC V)
   exact (mem_sdiff.1 (h1 _ (isFunc_fsq hw) h5)).2 (hwin x w hx hw h4 h6)
 
 end Game
+
+/-! ### Positions that agree with the ultrapower -/
+
+section Mat
+
+variable {κ c ρ U D T s s' : V}
+
+/-- The set of the moves for the sets `app D (opair x α)`. -/
+noncomputable def mvU (κ c ρ D : V) : V := sep (prod ρ (ran c)) fun p => ∃ α f, (α ∈ ρ ∧ f ∈ Fnd κ ∧ Cn Dg fun x => app f x ∈ app D (opair x α)) ∧ p = opair α (app c f)
+
+@[defn] protected theorem DT.mvU {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => mvU (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by
+  unfold SetModel.mvU; prove_def
+
+theorem mem_mvU (hc : IsUltRk κ c) {p : V} : p ∈ mvU κ c ρ D ↔ ∃ α f, (α ∈ ρ ∧ f ∈ Fnd κ ∧ Cn Dg fun x => app f x ∈ app D (opair x α)) ∧ p = opair α (app c f) := by
+  rw [mvU, mem_sep]
+  refine and_iff_right_of_imp ?_
+  rintro ⟨α, f, ⟨hα, hf, -⟩, rfl⟩
+  exact opair_mem_prod.2 ⟨hα, mem_ran.2 ⟨f, (hc.1.mem_iff).2 ⟨f, hf, rfl⟩⟩⟩
+
+/-- The set of the finite sequences of moves for which `T` holds in the ultrapower: `T` holds on a cone for functions that represent the moves. -/
+noncomputable def asP (κ c U T : V) : V := sep (FinSeq U) fun m => ∃ s, s ∈ FinSeq (prod U (Fnd κ)) ∧ fsq s = m ∧ IsRepP c s ∧ Cn Dg fun x => opair x (evP s x) ∈ T
+
+@[defn] protected theorem DT.asP {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => asP (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by
+  unfold SetModel.asP; prove_def
+
+/-- The set of the positions `q` at `x` for which `T` holds at `x` if and only if it holds in the ultrapower. -/
+noncomputable def mtP (κ c U T : V) : V := sep (prod (Rl V) (FinSeq (prod U κ))) fun z => z ∈ T ↔ fsq (psnd z) ∈ asP κ c U T
+
+@[defn] protected theorem DT.mtP {f₁ f₂ f₃ f₄ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) : DT fun c => mtP (f₁ c) (f₂ c) (f₃ c) (f₄ c) := by
+  unfold SetModel.mtP; prove_def
+
+theorem opair_mem_mtP {x q : V} : opair x q ∈ mtP κ c U T ↔ (x ∈ Rl V ∧ q ∈ FinSeq (prod U κ)) ∧ (opair x q ∈ T ↔ fsq q ∈ asP κ c U T) := by
+  rw [mtP, mem_sep, opair_mem_prod, psnd_opair]
+
+/-- Two sequences of functions that represent the same moves have the same values on a cone. -/
+theorem AD.evP_eq (h : AD V) (hκ : IsOrd κ) (hc : IsUltRk κ c) {d : V} (hd : d ⊆ omega) (hs : IsFunc s d (prod U (Fnd κ))) (hs' : IsFunc s' d (prod U (Fnd κ))) (he : fsq s = fsq s')
+    (h1 : IsRepP c s) (h1' : IsRepP c s') : Cn Dg fun x => evP s x = evP s' x := by
+  have hdg := isDegree_Dg (V := V)
+  have h2 : ∀ i, i ∈ d → pfst (app s i) = pfst (app s' i) := fun i hi => by rw [← app_fsq hs hi, he, app_fsq hs' hi]
+  have h3 : ∀ i, i ∈ (omega : V) → Cn Dg fun x => i ∈ d → app (evP s x) i = app (evP s' x) i := fun i _ => by
+    by_cases hi : i ∈ d
+    · have hi1 : i ∈ dom s := hs.dom_eq.symm ▸ hi
+      have hi2 : i ∈ dom s' := hs'.dom_eq.symm ▸ hi
+      obtain ⟨a, f, ha, hf, h3⟩ := mem_prod.1 (hs.app_mem hi)
+      obtain ⟨a', f', ha', hf', h3'⟩ := mem_prod.1 (hs'.app_mem hi)
+      have h4 := h1 i hi1
+      have h4' := h1' i hi2
+      rw [h2 i hi, ← h4', h3, h3', psnd_opair, psnd_opair, hc.app_eq_iff h hκ hf hf'] at h4
+      refine Cn.mono h4 fun x hx h5 _ => ?_
+      rw [app_evP hi1, app_evP hi2, h2 i hi, h3, h3', psnd_opair, psnd_opair, h5]
+    · exact Cn.of_forall fun x _ h4 => (hi h4).elim
+  exact (Cn.all h hdg (P := fun i x => i ∈ d → app (evP s x) i = app (evP s' x) i) h3).mono fun x hx h4 =>
+    (isFunc_evP hs hx).ext (isFunc_evP hs' hx) fun i hi => h4 i (hd i hi) hi
+
+/-- **Positions that are given by representing functions agree with the ultrapower on a cone.** -/
+theorem AD.cn_mtP (h : AD V) (hκ : IsOrd κ) (hc : IsUltRk κ c) (hT : ∀ x y q, x ∈ Rl V → y ∈ Rl V → Dg x y → Dg y x → opair x q ∈ T → opair y q ∈ T)
+    (hs : s ∈ FinSeq (prod U (Fnd κ))) (h1 : IsRepP c s) : Cn Dg fun x => opair x (evP s x) ∈ mtP κ c U T := by
+  have hdg := isDegree_Dg (V := V)
+  obtain ⟨hd, hsf⟩ := mem_FinSeq_dom hs
+  have hm : fsq s ∈ FinSeq U := mem_FinSeq.2 ⟨_, hd, isFunc_fsq hsf⟩
+  have hi : ∀ x y, x ∈ Rl V → y ∈ Rl V → Dg x y → Dg y x → opair x (evP s x) ∈ T → opair y (evP s y) ∈ T := fun x y hx hy h2 h3 h4 => by
+    rw [← evP_congr hsf hx hy h2 h3]; exact hT x y _ hx hy h2 h3 h4
+  rcases Cn.dich h hdg (P := fun x => opair x (evP s x) ∈ T) hi with h2 | h2
+  · refine h2.mono fun x hx h3 => opair_mem_mtP.2 ⟨⟨hx, evP_mem hs hx⟩, iff_of_true h3 ?_⟩
+    rw [fsq_evP hsf hx]
+    exact (mem_sep).2 ⟨hm, s, hs, rfl, h1, h2⟩
+  · refine h2.mono fun x hx h3 => opair_mem_mtP.2 ⟨⟨hx, evP_mem hs hx⟩, iff_of_false h3 fun h4 => ?_⟩
+    rw [fsq_evP hsf hx] at h4
+    obtain ⟨-, s', hs', h5, h6, h7⟩ := (mem_sep).1 h4
+    obtain ⟨-, hsf'⟩ := mem_FinSeq_dom hs'
+    have hdd : dom s' = dom s := by rw [← (isFunc_fsq hsf').dom_eq, h5, (isFunc_fsq hsf).dom_eq]
+    rw [hdd] at hsf'
+    obtain ⟨z, hz, ⟨h8, h9⟩, h10⟩ := (((h.evP_eq hκ hc (mem_omega_subset hd) hsf' hsf h5 h6 h1).and hdg h7).and hdg h2).exists hdg
+    rw [h8] at h9
+    exact h10 h9
+
+/-- Positions that agree with the ultrapower at a real do so at the reals of the same degree. -/
+theorem mtP_congr (hT : ∀ x y q, x ∈ Rl V → y ∈ Rl V → Dg x y → Dg y x → opair x q ∈ T → opair y q ∈ T) (x y q : V) (hx : x ∈ Rl V) (hy : y ∈ Rl V) (h : Dg x y) (h' : Dg y x)
+    (h1 : opair x q ∈ mtP κ c U T) : opair y q ∈ mtP κ c U T := by
+  obtain ⟨⟨-, hq⟩, h2⟩ := opair_mem_mtP.1 h1
+  exact opair_mem_mtP.2 ⟨⟨hy, hq⟩, ⟨fun h3 => h2.1 (hT y x q hy hx h' h h3), fun h3 => hT x y q hx hy h h' (h2.2 h3)⟩⟩
+
+/-- The real that lists for which initial segments of the sequence `p` of moves `T` holds in the ultrapower. -/
+noncomputable def asR (B p : V) : V := lam omega fun k => bit (rst p k ∈ B)
+
+@[defn] protected theorem DT.asR {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => asR (f c) (g c) := by unfold SetModel.asR; prove_def
+
+theorem asR_mem (B p : V) : asR B p ∈ Rl V := mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact bit_mem _)
+
+theorem app_asR {B p k : V} (hk : k ∈ (omega : V)) : app (asR B p) k = bit (rst p k ∈ B) := app_lam hk
+
+theorem isCtsM_asR (U B : V) : IsCtsM U (lam (funcs omega U) (asR B)) := by
+  refine ⟨(isFn_lam _).isFunc fun p hp => by rw [app_lam hp]; exact asR_mem _ _, fun p k hp hk => ⟨k, hk, fun q hq h => ?_⟩⟩
+  rw [app_lam hp, app_lam hq, app_asR hk, app_asR hk, h]
+
+/-- The initial segments of a sequence of allowed positions: `T` holds at `x` for the same ones as in the ultrapower. -/
+theorem app_asR_fsq {x w k : V} (hw : IsFunc w omega (prod U κ)) (hk : k ∈ (omega : V)) (h : opair x (rst w k) ∈ mtP κ c U T) :
+    app (asR (asP κ c U T) (fsq w)) k = succ ∅ ↔ opair x (rst w k) ∈ T := by
+  rw [app_asR hk, bit_eq_one, rst_fsq hw (mem_omega_subset hk), (opair_mem_mtP.1 h).2]
+
+/-- Every sequence of moves is represented by a sequence of functions. -/
+theorem DC.exists_repP (hDC : DC V) (hU : ∀ p, p ∈ U ↔ ∃ α f, (α ∈ ρ ∧ f ∈ Fnd κ ∧ Cn Dg fun x => app f x ∈ app D (opair x α)) ∧ p = opair α (app c f)) {p : V} (hp : IsFunc p omega U) :
+    ∃ s, IsFunc s omega (prod U (Fnd κ)) ∧ fsq s = p ∧ IsRepP c s := by
+  obtain ⟨F, hF, h1⟩ := (hDC (prod omega (Fnd κ))).exists_omega (P := fun k f => app c f = psnd (app p k)) fun k hk => by
+    obtain ⟨α, f, ⟨-, hf, -⟩, h2⟩ := (hU _).1 (hp.app_mem hk)
+    exact ⟨f, hf, by rw [h2, psnd_opair]⟩
+  obtain ⟨s, hs, h2, h3⟩ := exists_zip hp hF
+  refine ⟨s, hs, h2, fun i hi => ?_⟩
+  rw [hs.dom_eq] at hi
+  rw [← app_snq hs hi, ← app_fsq hs hi, h2, h3]; exact h1 i hi
+
+end Mat
 
 end SetModel
