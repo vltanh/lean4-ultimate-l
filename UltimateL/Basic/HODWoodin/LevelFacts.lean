@@ -443,8 +443,15 @@ structure Dat (Θ S : V) : Prop where
   base : ∃ b, b ∈ prt S 1
   base_sub : prt S 1 ⊆ Rl V
   func : IsFunc (prt S 0) (prod Θ (Rl V)) Θ
+  zero : ∀ x, x ∈ Rl V → pv S ∅ x = ∅
   maps : ∀ α, α ∈ Θ → α ≠ ∅ → ∀ x, x ∈ Rl V → pv S α x ∈ α
   onto : ∀ α, α ∈ Θ → ∀ β, β ∈ α → ∃ x, x ∈ Rl V ∧ pv S α x = β
+
+/-- The level `V_γ` satisfies the statement with the code `z` about `l` and `d`. -/
+def Wt (S γ z l d : V) : Prop := IsStg γ ∧ z ∈ Rl V ∧ l ∈ Vs γ ∧ d ∈ Vs γ ∧ sq (env S (odd z) γ ![l, d]) ∈ Sat (Vs (nl γ)) (hfe (tg z))
+
+/-- The universal relation: some level below `Θ` satisfies the statement with the code `z` about `l` and `d`. -/
+def Tr (Θ S z l d : V) : Prop := ∃ γ, γ ∈ Θ ∧ Wt S γ z l d
 
 end Data
 
@@ -1191,12 +1198,6 @@ theorem sq {m : ℕ} {g : Fin m → (Fin k → V) → V} (hg : ∀ i, Fn Θ S M 
 
 end Fn
 
-/-- The level `V_γ` satisfies the statement with the code `z` about `l` and `d`. -/
-def Wt (S γ z l d : V) : Prop := IsStg γ ∧ z ∈ Rl V ∧ l ∈ Vs γ ∧ d ∈ Vs γ ∧ sq (env S (odd z) γ ![l, d]) ∈ Sat (Vs (nl γ)) (hfe (tg z))
-
-/-- The universal relation: some level below `Θ` satisfies the statement with the code `z` about `l` and `d`. -/
-def Tr (Θ S z l d : V) : Prop := ∃ γ, γ ∈ Θ ∧ Wt S γ z l d
-
 theorem Dl.wt {M : (Fin k → V) → Prop} {f g h i : (Fin k → V) → V} (D : Dat Θ S) (hf : Fn Θ S M f) (hg : Fn Θ S M g) (hh : Fn Θ S M h) (hi : Fn Θ S M i) :
     Dl Θ S M fun c => Wt S (f c) (g c) (h c) (i c) := by
   refine comp₄ D (P := Wt S) (N := fun _ _ _ _ => True) ?_ hf hg hh hi fun _ _ _ => trivial
@@ -1292,6 +1293,61 @@ theorem Sg.exists_code_ex (D : Dat Θ S) {N R : V → V → V → V → Prop} (h
   exact ⟨γ, (mem_Stg.1 hγ).1, (h2 x hx γ l d (mem_Stg.1 hγ).2 (h7 1) (h7 2)).1 ⟨y, h7 3, h6⟩⟩
 
 end Base
+
+/-! ### Definability -/
+
+section Definable
+
+section DP
+
+variable [IsZF V] {f₁ f₂ f₃ f₄ f₅ : (Fin n → V) → V}
+
+@[defn] theorem DT.sqEnv (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) : DT fun c => sq (env (f₁ c) (f₂ c) (f₃ c) ![f₄ c, f₅ c]) := by
+  change DT fun c => snoc (snoc (snoc (snoc (snoc (snoc (snoc ∅ (f₂ c)) (Vs (f₃ c))) (f₁ c ∩ Vs (f₃ c))) omega) (Vs omega)) (f₄ c)) (f₅ c)
+  prove_def
+
+@[defn] protected theorem DP.wt (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) : DP fun c => Wt (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by
+  unfold SetModel.Wt; prove_def
+
+@[defn] protected theorem DP.tr (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) : DP fun c => Tr (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) := by
+  unfold SetModel.Tr; prove_def
+
+end DP
+
+section UP
+
+variable {f₁ f₂ f₃ f₄ f₅ : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] theorem UT.sqEnv (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => sq (env (f₁ A c) (f₂ A c) (f₃ A c) ![f₄ A c, f₅ A c]) := by
+  change UT fun A c => snoc (snoc (snoc (snoc (snoc (snoc (snoc ∅ (f₂ A c)) (Vs (f₃ A c))) (f₁ A c ∩ Vs (f₃ A c))) omega) (Vs omega)) (f₄ A c)) (f₅ A c)
+  prove_up
+
+@[defnu] protected theorem UP.isStg (h₁ : UT f₁) : UP fun A c => IsStg (f₁ A c) := by unfold SetModel.IsStg; prove_up
+
+@[defnu] protected theorem UT.Stg (h₁ : UT f₁) : UT fun A c => Stg (f₁ A c) := by unfold SetModel.Stg; prove_up
+
+@[defnu] protected theorem UT.nl (h₁ : UT f₁) : UT fun A c => nl (f₁ A c) := by unfold SetModel.nl; prove_up
+
+@[defnu] protected theorem UT.prt (j : ℕ) (h₁ : UT f₁) : UT fun A c => prt (f₁ A c) j := by unfold SetModel.prt; prove_up
+
+@[defnu] protected theorem UT.pv (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) : UT fun A c => pv (f₁ A c) (f₂ A c) (f₃ A c) := by unfold SetModel.pv; prove_up
+
+@[defnu] protected theorem UT.tgs (j : ℕ) (h₁ : UT f₁) : UT fun A c => tgs j (f₁ A c) := by unfold SetModel.tgs; prove_up
+
+/-- The predicate is a uniform term of its parts. -/
+@[defnu] protected theorem UT.str (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UT fun A c => str (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.str rowG cfG UcG; prove_up
+
+@[defnu] protected theorem UP.wt (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => Wt (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.Wt; prove_up
+
+@[defnu] protected theorem UP.tr (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => Tr (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.Tr; prove_up
+
+end UP
+
+end Definable
 
 /-! ### The tactic -/
 
