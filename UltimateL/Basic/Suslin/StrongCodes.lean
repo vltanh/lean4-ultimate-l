@@ -21,6 +21,7 @@ Let `app S α`, for `α ∈ ρ`, be codes with the nodes `app R α` and the inde
   `asR (bbC κ c ρ S L R I) p` lists the answers for the sequence `p` of moves (`app_asR_bbC`).
 * `IsCodeSys.not_wins_second`: in the game with these moves in which the first player has to produce a list of answers that describe only elements of the union `ddC ρ S R` of the sets with the given
   codes, the second player has no winning strategy.
+* `IsCodeSys.exists_run_of_tru`: for a strategy of the first player, each element of this union is described by the list of answers of some run in which the first player follows the strategy.
 * `EndEmb.SusOfCodes`: a set of reals of a submodel that is a union of sets with codes in the larger model is Suslin in the submodel, with a bound for the ordinal of the tree. This is a
   proposition; the theorems that use it take it as a hypothesis.
 
@@ -446,7 +447,7 @@ noncomputable def wwC (E : V) : V := sep (Rl V) fun a => ∀ i, i ∈ (omega : V
 
 section Game
 
-variable {κ c ρ S L R g I x y z w α u j a i b t U q : V}
+variable {κ c ρ S L R g I x y z w α u j a i b t U q σ : V}
 
 theorem mem_ddC : y ∈ ddC ρ S R ↔ ∃ α, α ∈ ρ ∧ y ∈ Rl V ∧ Tru (app S α) y (app R α) := by
   rw [ddC, mem_bigU]; exact exists_congr fun α => and_congr_right fun _ => mem_cdA
@@ -471,6 +472,140 @@ theorem IsCodeSys.not_wins_second (hS : IsCodeSys κ ρ S L R g I) (h : AD V) (h
     obtain ⟨α, f, ⟨hα, -, -⟩, rfl⟩ := (mem_mvU hc).1 hp
     rwa [tgC, h3, pfst_opair, pfst_opair]
   exact mem_ddC.2 ⟨_, hα, hy, hS.tru_of_rlC hx (app_asR_bbC hx hw hM) hi hα (fun j hj => hex i _ hi ((mem_dmC hx hα).2 ⟨j, hj, rfl⟩)) h2⟩
+
+/-- A node of the code with the index `α` gives a move with the tag `α`, which is represented by the function of its numbers. -/
+theorem IsCodeSys.exists_move (hS : IsCodeSys κ ρ S L R g I) (h : AD V) (hκ : IsOmega1 κ) (hc : IsUltRk κ c) (hα : α ∈ ρ) (hj : j ∈ app L α) :
+    ∃ f, f ∈ Fnd κ ∧ opair α (app c f) ∈ uuC κ c ρ L I ∧ Cn Dg fun x => app f x = ixC I α x j := by
+  obtain ⟨f, hf, h1, h2⟩ := (hS.isConeSys h hκ hc ⟨α, hα⟩).exists_choice hα (Q := fun x u => u = ixC I α x j) (fun x y u hx hy h1 h2 h3 => h3.trans (hS.ixC_congr hx hy h1 h2 hα hj))
+    (Cn.of_forall fun x hx => ⟨_, (mem_dmC hx hα).2 ⟨j, hj, rfl⟩, rfl⟩)
+  exact ⟨f, hf, h1, h2.mono fun x _ h3 => h3.2⟩
+
+/-- A function whose values are, on a cone, numbers of nodes that are not atoms and not true at `y` has witnesses: a move that is represented by the numbers of successors that are true at `y`. -/
+theorem IsCodeSys.exists_witness (hS : IsCodeSys κ ρ S L R g I) (h : AD V) (hκ : IsOmega1 κ) (hc : IsUltRk κ c) (hα : α ∈ ρ) {f₀ : V} (hf₀ : f₀ ∈ Fnd κ)
+    (h1 : Cn Dg fun x => NrC L I x α (app f₀ x) ∧ ¬ VlC S L I x α (app f₀ x) y) :
+    ∃ f, f ∈ Fnd κ ∧ opair α (app c f) ∈ uuC κ c ρ L I ∧ Cn Dg fun x => MmC S L I x α (app f₀ x) (app f x) ∧ VlC S L I x α (app f x) y := by
+  obtain ⟨f, hf, h2, h3⟩ := (hS.isConeSys h hκ hc ⟨α, hα⟩).exists_choice hα (Q := fun x u => MmC S L I x α (app f₀ x) u ∧ VlC S L I x α u y) (fun x z u hx hz h2 h3 h4 => by
+      rwa [← (mem_Fnd.1 hf₀).2 x hx z hz h2 h3, ← hS.mmC_congr hx hz h2 h3 hα, ← hS.vlC_congr hx hz h2 h3 hα])
+    (h1.mono fun x hx ⟨⟨j, hj, hjo, h2⟩, h3⟩ => by
+      have hC := (hS α hα).1
+      have h4 : ¬ Tru (app S α) y j := fun h4 => h3 ⟨j, hj, h2, h4⟩
+      rw [hC.tru_iff hj hjo] at h4
+      push Not at h4
+      obtain ⟨d, hd, h5⟩ := h4
+      have hdL := hC.mem_of_mem hj hd
+      exact ⟨_, (mem_dmC hx hα).2 ⟨d, hdL, rfl⟩, ⟨j, d, d, ⟨hj, hjo, h2⟩, hd, ⟨hdL, rfl⟩, rfl⟩, d, hdL, rfl, h5⟩)
+  exact ⟨f, hf, h2, h3.mono fun x _ h4 => h4.2⟩
+
+/-- **Every element of the union is described in a run.** For a strategy `σ` of the first player and an element `y` of the union of the sets with the given codes there is a run in which the first
+player follows `σ` and whose list of answers describes `y` at the first move of the second player. -/
+theorem IsCodeSys.exists_run_of_tru (hS : IsCodeSys κ ρ S L R g I) (h : AD V) (hDC : DC V) (hκ : IsOmega1 κ) (hc : IsUltRk κ c) (hσ : IsFunc σ (FinSeq (uuC κ c ρ L I)) (uuC κ c ρ L I))
+    (hy : y ∈ ddC ρ S R) : ∃ p, IsFunc p omega (uuC κ c ρ L I) ∧ Follows σ evs p ∧ RlC (asR (bbC κ c ρ S L R I) p) (succ ∅) y := by
+  obtain ⟨α, hα, hyR, hyt⟩ := mem_ddC.1 hy
+  obtain ⟨hC, hR, hI⟩ := hS α hα
+  have hsys := hS.isConeSys h hκ hc ⟨α, hα⟩
+  have hdg := isDegree_Dg (V := V)
+  have ho := empty_mem_omega (V := V)
+  obtain ⟨U, hU⟩ : ∃ U, U = uuC κ c ρ L I := ⟨_, rfl⟩
+  rw [← hU] at hσ ⊢
+  -- the terms are pairs of a move and a function that represents it
+  let F : V → V → V := fun s i => psnd (app s i)
+  let N : V → V → Prop := fun f x => NrC L I x α (app f x) ∧ ¬ VlC S L I x α (app f x) y
+  let M : V → V → V → Prop := fun f f' x => MmC S L I x α (app f x) (app f' x) ∧ VlC S L I x α (app f' x) y
+  let Rt : V → V → Prop := fun s z => app c (psnd z) = psnd (pfst z) ∧ (dom s ∈ (evs : V) → pfst z = app σ (fsq s)) ∧ (dom s = succ ∅ → pfst (pfst z) = α ∧ Cn Dg fun x => app (psnd z) x = ixC I α x (app R α)) ∧
+    (∀ k, k ∈ (omega : V) → dom s = succ (dbl (pr ∅ k)) → pfst (pfst z) = α ∧ Cn Dg fun x => app (psnd z) x = ixC I α x k) ∧
+      ∀ i, i ∈ dom s → dom s = succ (dbl (pr (succ i) ∅)) → (Cn Dg fun x => N (F s i) x) → pfst (pfst z) = α ∧ Cn Dg fun x => M (F s i) (psnd z) x
+  obtain ⟨w, hw, h1⟩ := (hDC (FinSeq (prod U (Fnd κ)))).exists_run (P := fun _ => True) (R := Rt) trivial fun s hs _ => by
+    obtain ⟨hd, hsf⟩ := mem_FinSeq_dom hs
+    have h01 : succ (∅ : V) = succ (dbl ∅) := by rw [dbl_empty]
+    have hpr : ∀ m k : V, m ∈ (omega : V) → k ∈ (omega : V) → pr m k ≠ ∅ := fun m k hm hk h2 => notMem_empty m (h2 ▸ (mem_pr hm hk).1)
+    by_cases hE : dom s ∈ (evs : V)
+    · have h2 : app σ (fsq s) ∈ U := hσ.app_mem (mem_FinSeq.2 ⟨_, hd, isFunc_fsq hsf⟩)
+      obtain ⟨β, f, ⟨-, hf, -⟩, h3⟩ := (mem_mvU hc).1 (hU ▸ h2)
+      refine ⟨opair (app σ (fsq s)) f, opair_mem_prod.2 ⟨h2, hf⟩, trivial, by rw [pfst_opair, psnd_opair, h3, psnd_opair], fun _ => pfst_opair _ _, fun h4 => ?_, fun k hk h4 => ?_, fun i hi h4 => ?_⟩
+      · exact (succ_dbl_notMem_evs ho (h01 ▸ h4 ▸ hE)).elim
+      · exact (succ_dbl_notMem_evs (pr_mem ho hk) (h4 ▸ hE)).elim
+      · exact (succ_dbl_notMem_evs (pr_mem (succ_mem_omega (mem_omega_subset hd i hi)) ho) (h4 ▸ hE)).elim
+    · obtain ⟨m, hm, h2 | h2⟩ := dbl_cases hd
+      · exact (hE (h2 ▸ dbl_mem_evs hm)).elim
+      have hsd : ∀ {e e' : V}, e ∈ (omega : V) → e' ∈ (omega : V) → succ (dbl e) = succ (dbl e') → e = e' := fun he he' h3 => dbl_inj he he' (succ_inj h3)
+      have hmove : ∀ f, f ∈ Fnd κ → opair α (app c f) ∈ uuC κ c ρ L I → opair (opair α (app c f)) f ∈ prod U (Fnd κ) := fun f hf h3 => opair_mem_prod.2 ⟨hU ▸ h3, hf⟩
+      by_cases hm0 : m = ∅
+      · subst hm0
+        obtain ⟨f, hf, h3, h4⟩ := hS.exists_move h hκ hc hα hR
+        refine ⟨_, hmove f hf h3, trivial, by rw [pfst_opair, psnd_opair, psnd_opair], fun h5 => (hE h5).elim, fun _ => ⟨by rw [pfst_opair, pfst_opair], by rwa [psnd_opair]⟩, fun k hk h5 => ?_, fun i hi h5 => ?_⟩
+        · exact (hpr _ _ ho hk (hsd ho (pr_mem ho hk) (h2.symm.trans h5)).symm).elim
+        · have hi' := succ_mem_omega (mem_omega_subset hd i hi)
+          exact (hpr _ _ hi' ho (hsd ho (pr_mem hi' ho) (h2.symm.trans h5)).symm).elim
+      obtain ⟨a, b, ha, hb, rfl⟩ := exists_pr hm hm0
+      have h1' : dom s = succ ∅ → False := fun h5 => hm0 (hsd hm ho (h2.symm.trans (h5.trans h01)))
+      by_cases ha0 : a = ∅
+      · subst ha0
+        obtain ⟨f, hf, h3, h4⟩ := hS.exists_move h hκ hc hα (hC.omega_subset _ hb)
+        refine ⟨_, hmove f hf h3, trivial, by rw [pfst_opair, psnd_opair, psnd_opair], fun h5 => (hE h5).elim, fun h5 => (h1' h5).elim, fun k hk h5 => ?_, fun i hi h5 => ?_⟩
+        · obtain ⟨-, rfl⟩ := pr_inj ho hb ho hk (hsd hm (pr_mem ho hk) (h2.symm.trans h5))
+          exact ⟨by rw [pfst_opair, pfst_opair], by rwa [psnd_opair]⟩
+        · have hi' := succ_mem_omega (mem_omega_subset hd i hi)
+          exact (succ_ne_empty _ (pr_inj ho hb hi' ho (hsd hm (pr_mem hi' ho) (h2.symm.trans h5))).1.symm).elim
+      have h2' : ∀ k, k ∈ (omega : V) → dom s = succ (dbl (pr ∅ k)) → False := fun k hk h5 => ha0 (pr_inj ha hb ho hk (hsd hm (pr_mem ho hk) (h2.symm.trans h5))).1
+      by_cases h3 : ∃ i, i ∈ dom s ∧ a = succ i ∧ Cn Dg fun x => N (F s i) x
+      · obtain ⟨i, hi, rfl, h4⟩ := h3
+        obtain ⟨p₀, f₀, -, hf₀, h5⟩ := mem_prod.1 (hsf.app_mem hi)
+        have h6 : F s i = f₀ := by change psnd (app s i) = f₀; rw [h5, psnd_opair]
+        rw [h6] at h4
+        obtain ⟨f, hf, h7, h8⟩ := hS.exists_witness h hκ hc hα hf₀ h4
+        refine ⟨_, hmove f hf h7, trivial, by rw [pfst_opair, psnd_opair, psnd_opair], fun h5 => (hE h5).elim, fun h5 => (h1' h5).elim, fun k hk h5 => (h2' k hk h5).elim, fun i' hi' h5 _ => ?_⟩
+        have hi1 := succ_mem_omega (mem_omega_subset hd i' hi')
+        obtain rfl := succ_inj (pr_inj ha hb hi1 ho (hsd hm (pr_mem hi1 ho) (h2.symm.trans h5))).1
+        exact ⟨by rw [pfst_opair, pfst_opair], by rw [psnd_opair, h6]; exact h8⟩
+      · obtain ⟨f, hf, h4, -⟩ := hS.exists_move h hκ hc hα hR
+        refine ⟨_, hmove f hf h4, trivial, by rw [pfst_opair, psnd_opair, psnd_opair], fun h5 => (hE h5).elim, fun h5 => (h1' h5).elim, fun k hk h5 => (h2' k hk h5).elim, fun i hi h5 h6 => ?_⟩
+        have hi1 := succ_mem_omega (mem_omega_subset hd i hi)
+        exact (h3 ⟨i, hi, (pr_inj ha hb hi1 ho (hsd hm (pr_mem hi1 ho) (h2.symm.trans h5))).1, h6⟩).elim
+  have hdw : ∀ k, k ∈ (omega : V) → dom (rst w k) = k := fun k hk => (hw.rst (mem_omega_subset hk)).dom_eq
+  have hwm : ∀ i, i ∈ (omega : V) → ∃ p f, p ∈ U ∧ f ∈ Fnd κ ∧ app w i = opair p f := fun i hi => mem_prod.1 (hw.app_mem hi)
+  have hFw : ∀ i, i ∈ (omega : V) → F w i ∈ Fnd κ := fun i hi => by
+    obtain ⟨p, f, -, hf, h2⟩ := hwm i hi
+    change psnd (app w i) ∈ Fnd κ; rwa [h2, psnd_opair]
+  have hone := succ_mem_omega ho
+  have hpo := isFunc_fsq hw
+  -- the properties of the terms of the run
+  have c1 := (h1 _ hone).2.2.2.1 (hdw _ hone)
+  have c2 : ∀ k, k ∈ (omega : V) → _ := fun k hk => (h1 _ (succ_mem_omega (dbl_mem (pr_mem ho hk)))).2.2.2.2.1 k hk (hdw _ (succ_mem_omega (dbl_mem (pr_mem ho hk))))
+  have hBo : ∀ i, i ∈ (omega : V) → succ (dbl (pr (succ i) ∅)) ∈ (omega : V) := fun i hi => succ_mem_omega (dbl_mem (pr_mem (succ_mem_omega hi) ho))
+  have c3 : ∀ i, i ∈ (omega : V) → Cn Dg fun x => N (F w i) x → pfst (pfst (app w (succ (dbl (pr (succ i) ∅))))) = α ∧ M (F w i) (F w (succ (dbl (pr (succ i) ∅)))) x := fun i hi => by
+    have h2 := pr_mem (succ_mem_omega hi) ho
+    have hib : i ∈ succ (dbl (pr (succ i) ∅)) :=
+      mem_succ.2 (.inl (subset_dbl h2 _ ((isOrd_of_mem_omega h2).trans (mem_succ.2 (.inr rfl)) (mem_pr (succ_mem_omega hi) ho).1)))
+    have h3 := (h1 _ (hBo i hi)).2.2.2.2.2 i (by rw [hdw _ (hBo i hi)]; exact hib) (hdw _ (hBo i hi))
+    have h4 : F (rst w (succ (dbl (pr (succ i) ∅)))) i = F w i := congrArg psnd (hw.app_rst (mem_omega_subset (hBo i hi)) hib)
+    rw [h4] at h3
+    rcases Cn.dich h hdg (P := fun x => N (F w i) x) (fun x z hx hz h5 h6 h7 => by
+      have h8 := (mem_Fnd.1 (hFw i hi)).2 x hx z hz h5 h6
+      exact ⟨by rw [← h8, ← hS.nrC_congr hx hz h5 h6 hα]; exact h7.1, by rw [← h8, ← hS.vlC_congr hx hz h5 h6 hα]; exact h7.2⟩) with h5 | h5
+    · obtain ⟨h6, h7⟩ := h3 h5
+      exact h7.mono fun x _ h8 _ => ⟨h6, h8⟩
+    · exact h5.mono fun x _ h6 h7 => (h6 h7).elim
+  have hrep : ∀ k, k ∈ (omega : V) → IsRepP c (rst w k) := fun k hk i hi => by
+    rw [hdw k hk] at hi
+    rw [hw.app_rst (mem_omega_subset hk) hi]
+    exact (h1 i (mem_omega_subset hk i hi)).2.1
+  refine ⟨fsq w, hpo, fun n hn hnE => ?_, ?_⟩
+  · rw [app_fsq hw hn, (h1 n hn).2.2.1 (by rwa [hdw n hn]), rst_fsq hw (mem_omega_subset hn)]
+  -- a real at which all terms have their properties and from which `y` is computed
+  obtain ⟨x, hx, ⟨⟨⟨h2, h3⟩, h4⟩, h5⟩, h6⟩ := ((((cn_cone hyR).and hdg c1.2).and hdg (Cn.all h hdg fun k hk => (c2 k hk).2)).and hdg (Cn.all h hdg c3)).and hdg
+    (Cn.all h hdg (P := fun k x => opair x (evP (rst w k) x) ∈ mmC κ c ρ S L R I) fun k hk => hsys.rep _ (mem_FinSeq.2 ⟨k, hk, by have h7 := hw.rst (mem_omega_subset hk); rw [hU] at h7; exact h7⟩) (hrep k hk)) |>.exists hdg
+  have hev := isFunc_evP hw hx
+  have hea : ∀ i, i ∈ (omega : V) → tgC (evP w x) i = pfst (pfst (app w i)) ∧ psnd (app (evP w x) i) = app (F w i) x := fun i hi => by
+    rw [tgC, app_evP (by rwa [hw.dom_eq]), pfst_opair, psnd_opair]; exact ⟨rfl, rfl⟩
+  rw [← fsq_evP hw hx]
+  subst hU
+  have hans := app_asR_bbC hx hev fun k hk => by rw [rst_evP hw hx (mem_omega_subset hk)]; exact h6 k hk
+  refine hS.rlC_of_tru hα hx hans hone ((hea _ hone).1.trans c1.1) ((hea _ hone).2.trans h3) (mem_sgR.2 ⟨hyR, h2⟩) hyt (fun k hk => ?_) fun m hm hmt h7 h8 => ?_
+  · have h9 := succ_mem_omega (dbl_mem (pr_mem ho hk))
+    exact ⟨_, h9, (hea _ h9).1.trans (c2 k hk).1, (hea _ h9).2.trans (h4 k hk)⟩
+  · rw [(hea m hm).2] at h7 h8 ⊢
+    obtain ⟨h9, h10, h11⟩ := h5 m hm ⟨h7, h8⟩
+    exact ⟨_, hBo m hm, (hea _ (hBo m hm)).1.trans h9, by rw [(hea _ (hBo m hm)).2]; exact h10, by rw [(hea _ (hBo m hm)).2]; exact h11⟩
 
 end Game
 
