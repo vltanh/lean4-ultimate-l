@@ -150,4 +150,122 @@ theorem EndEmb.exists_seq_iff {W : Type u} {U : Type v} [L.Structure W] [L.Struc
   rw [← h3 _ (hfun h4) (by rw [← e.map_rst, ← e.map_rst, rst_eq_of_subset (fun z hz => mem_succ.2 (.inl hz)) h5])]
   exact (habs c y' hc h4).2 h6
 
+/-! ### Codes of countable ordinals -/
+
+section Codes
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {u u' β γ : V}
+
+/-- The real `u` codes the ordinal `β`: for a function `k` of `ω` onto `β + 1`, the digit of `u` at the pair `(i, j)` is `0` if and only if `k(i) ≤ k(j)`. -/
+def OrdCode (u β : V) : Prop := IsOrd β ∧ ∃ k, IsFunc k omega (succ β) ∧ (∀ ξ, ξ ∈ succ β → ∃ i, i ∈ (omega : V) ∧ app k i = ξ) ∧
+  ∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → (app u (pr i j) = ∅ ↔ app k i ⊆ app k j)
+
+@[defn] protected theorem DP.ordCode {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => OrdCode (f c) (g c) := by unfold SetModel.OrdCode; prove_def
+
+/-- The relations on `ω` coded by `u` and `u'` have the same length: there is an embedding `f` that meets every class, as witnessed by `f'`. -/
+def SameLen (u u' : V) : Prop := ∃ f f', f ∈ Rl V ∧ f' ∈ Rl V ∧
+  ∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → (app u (pr i j) = ∅ ↔ app u' (pr (app f i) (app f j)) = ∅) ∧
+    app u' (pr i (app f (app f' i))) = ∅ ∧ app u' (pr (app f (app f' i)) i) = ∅
+
+@[defn] protected theorem DP.sameLen {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DP fun c => SameLen (f c) (g c) := by unfold SetModel.SameLen; prove_def
+
+/-- Codes of the same ordinal have the same length. -/
+theorem OrdCode.sameLen (h : OrdCode u β) (h' : OrdCode u' β) : SameLen u u' := by
+  obtain ⟨-, k, hk, hs, h1⟩ := h
+  obtain ⟨-, k', hk', hs', h1'⟩ := h'
+  obtain ⟨f, hf, h2⟩ : ∃ f, IsFunc f omega omega ∧ ∀ i, i ∈ (omega : V) → app k' (app f i) = app k i := by
+    obtain ⟨f, hf, h⟩ := exists_fn_ord (R := fun i j => j ∈ (omega : V) ∧ app k' j = app k i) (omega : V) fun i hi =>
+      let ⟨j, hj, h⟩ := hs' _ (hk.app_mem hi); ⟨j, isOrd_of_mem_omega hj, hj, h⟩
+    exact ⟨f, hf.isFunc fun i hi => (h i hi).2.1.1, fun i hi => (h i hi).2.1.2⟩
+  obtain ⟨f', hf', h2'⟩ : ∃ f', IsFunc f' omega omega ∧ ∀ i, i ∈ (omega : V) → app k (app f' i) = app k' i := by
+    obtain ⟨f', hf', h⟩ := exists_fn_ord (R := fun i j => j ∈ (omega : V) ∧ app k j = app k' i) (omega : V) fun i hi =>
+      let ⟨j, hj, h⟩ := hs _ (hk'.app_mem hi); ⟨j, isOrd_of_mem_omega hj, hj, h⟩
+    exact ⟨f', hf'.isFunc fun i hi => (h i hi).2.1.1, fun i hi => (h i hi).2.1.2⟩
+  refine ⟨f, f', mem_Rl.2 hf, mem_Rl.2 hf', fun i j hi hj => ⟨?_, ?_, ?_⟩⟩
+  · rw [h1 i j hi hj, h1' _ _ (hf.app_mem hi) (hf.app_mem hj), h2 i hi, h2 j hj]
+  · rw [h1' _ _ hi (hf.app_mem (hf'.app_mem hi)), h2 _ (hf'.app_mem hi), h2' i hi]; exact Subset.refl _
+  · rw [h1' _ _ (hf.app_mem (hf'.app_mem hi)) hi, h2 _ (hf'.app_mem hi), h2' i hi]; exact Subset.refl _
+
+/-- A real of the same length as a code of `β` codes `β`. -/
+theorem OrdCode.of_sameLen (h : SameLen u u') (h' : OrdCode u' β) : OrdCode u β := by
+  obtain ⟨f, f', hf, hf', h⟩ := h
+  obtain ⟨hβ, k, hk, hs, h1⟩ := h'
+  have hf := mem_Rl.1 hf
+  have hf' := mem_Rl.1 hf'
+  have h2 : ∀ i, i ∈ (omega : V) → app (lam omega fun i => app k (app f i)) i = app k (app f i) := fun i hi => app_lam hi
+  refine ⟨hβ, lam omega fun i => app k (app f i), (isFn_lam _).isFunc fun i hi => by rw [h2 i hi]; exact hk.app_mem (hf.app_mem hi), fun ξ hξ => ?_, fun i j hi hj => ?_⟩
+  · obtain ⟨j, hj, rfl⟩ := hs ξ hξ
+    obtain ⟨-, h3, h4⟩ := h j j hj hj
+    have h5 := hf.app_mem (hf'.app_mem hj)
+    exact ⟨_, hf'.app_mem hj, by rw [h2 _ (hf'.app_mem hj)]; exact Subset.antisymm ((h1 _ _ h5 hj).1 h4) ((h1 _ _ hj h5).1 h3)⟩
+  · rw [(h i j hi hj).1, h1 _ _ (hf.app_mem hi) (hf.app_mem hj), h2 i hi, h2 j hj]
+
+/-- A real codes at most one ordinal. -/
+theorem OrdCode.unique (h : OrdCode u β) (h' : OrdCode u γ) : β = γ := by
+  obtain ⟨hβ, k, hk, hs, h1⟩ := h
+  obtain ⟨hγ, k', hk', hs', h1'⟩ := h'
+  have hko : ∀ i, i ∈ (omega : V) → IsOrd (app k i) := fun i hi => hβ.succ.mem (hk.app_mem hi)
+  have hko' : ∀ i, i ∈ (omega : V) → IsOrd (app k' i) := fun i hi => hγ.succ.mem (hk'.app_mem hi)
+  have hlt : ∀ i j, i ∈ (omega : V) → j ∈ (omega : V) → (app k j ∈ app k i ↔ app k' j ∈ app k' i) := fun i j hi hj => by
+    rw [← not_iff_not, (hko j hj).not_mem_iff (hko i hi), (hko' j hj).not_mem_iff (hko' i hi), ← h1 i j hi hj, h1' i j hi hj]
+  have key : ∀ ξ, ξ ∈ succ β → ∀ i, i ∈ (omega : V) → app k i = ξ → app k' i = ξ := fun ξ hξ => by
+    refine IsOrd.induction (P := fun ξ => ξ ∈ succ β → ∀ i, i ∈ (omega : V) → app k i = ξ → app k' i = ξ) (fun ξ _ ih hξ i hi h => ?_) (hβ.succ.mem hξ) (by prove_def) hξ
+    subst h
+    refine ext fun η => ⟨fun hη => ?_, fun hη => ?_⟩
+    · obtain ⟨j, hj, rfl⟩ := hs' η (hγ.succ.1 _ (hk'.app_mem hi) _ hη)
+      have h2 := (hlt i j hi hj).2 hη
+      rwa [ih _ h2 (hβ.succ.1 _ hξ _ h2) j hj rfl]
+    · obtain ⟨j, hj, rfl⟩ := hs η (hβ.succ.1 _ hξ _ hη)
+      have h2 := (hlt i j hi hj).1 hη
+      rwa [ih _ hη (hβ.succ.1 _ hξ _ hη) j hj rfl] at h2
+  have h2 : succ β = succ γ := ext fun ξ => by
+    constructor
+    · intro hξ
+      obtain ⟨i, hi, h⟩ := hs ξ hξ
+      rw [← key ξ hξ i hi h]; exact hk'.app_mem hi
+    · intro hξ
+      obtain ⟨i, hi, rfl⟩ := hs' ξ hξ
+      rw [key _ (hk.app_mem hi) i hi rfl]; exact hk.app_mem hi
+  rw [← sUnion_succ hβ.1, h2, sUnion_succ hγ.1]
+
+/-- A function of `ω` onto `β + 1` gives a code of `β`. -/
+theorem exists_ordCode (hβ : IsOrd β) {k : V} (hk : IsFunc k omega (succ β)) (hs : ∀ ξ, ξ ∈ succ β → ∃ i, i ∈ (omega : V) ∧ app k i = ξ) :
+    ∃ u, u ∈ Rl V ∧ OrdCode u β := by
+  obtain ⟨u, hu, h⟩ := exists_fn_of_unique (R := fun m v => ((∃ i j, i ∈ (omega : V) ∧ j ∈ (omega : V) ∧ m = pr i j ∧ app k i ⊆ app k j) ∧ v = ∅) ∨
+      (¬ (∃ i j, i ∈ (omega : V) ∧ j ∈ (omega : V) ∧ m = pr i j ∧ app k i ⊆ app k j) ∧ v = succ ∅)) (omega : V)
+    (fun m _ => by
+      by_cases h : ∃ i j, i ∈ (omega : V) ∧ j ∈ (omega : V) ∧ m = pr i j ∧ app k i ⊆ app k j
+      · exact ⟨_, .inl ⟨h, rfl⟩⟩
+      · exact ⟨_, .inr ⟨h, rfl⟩⟩)
+    (by
+      rintro j - v w (⟨h1, rfl⟩ | ⟨h1, rfl⟩) (⟨h2, rfl⟩ | ⟨h2, rfl⟩)
+      · rfl
+      · exact (h2 h1).elim
+      · exact (h1 h2).elim
+      · rfl)
+  refine ⟨u, mem_Rl.2 (hu.isFunc fun m hm => ?_), hβ, k, hk, hs, fun i j hi hj => ?_⟩
+  · rcases h m hm with ⟨-, h1⟩ | ⟨-, h1⟩ <;> rw [h1]
+    · exact empty_mem_omega
+    · exact succ_mem_omega empty_mem_omega
+  · rcases h _ (pr_mem hi hj) with ⟨⟨i', j', hi', hj', h1, h2⟩, h3⟩ | ⟨h1, h3⟩
+    · obtain ⟨rfl, rfl⟩ := pr_inj hi hj hi' hj' h1
+      exact iff_of_true h3 h2
+    · exact iff_of_false (h3 ▸ succ_ne_empty _) fun h2 => h1 ⟨i, j, hi, hj, rfl, h2⟩
+
+end Codes
+
+/-- A code of `β` is a code of `β` in every outer model. -/
+theorem EndEmb.ordCode {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) {u β : W} (h : OrdCode u β) :
+    OrdCode (e u) (e β) := by
+  obtain ⟨hβ, k, hk, hs, h⟩ := h
+  refine ⟨e.isOrd_iff.2 hβ, e k, by rw [← e.map_omega, ← e.map_succ]; exact e.isFunc_iff.2 hk, fun ξ hξ => ?_, fun i j hi hj => ?_⟩
+  · rw [← e.map_succ] at hξ
+    obtain ⟨ξ, hξ', rfl⟩ := e.mem_map.1 hξ
+    obtain ⟨i, hi, rfl⟩ := hs ξ hξ'
+    exact ⟨e i, e.mem_omega_iff.2 hi, (e.map_app k i).symm⟩
+  · obtain ⟨i, hi', rfl⟩ := e.exists_omega hi
+    obtain ⟨j, hj', rfl⟩ := e.exists_omega hj
+    rw [← e.map_pr, ← e.map_app, ← e.map_app, ← e.map_app, ← e.map_empty, e.eq_iff, e.subset_iff]
+    exact h i j hi' hj'
+
 end SetModel
