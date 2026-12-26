@@ -76,22 +76,8 @@ theorem exists_odc (h : IsODR A z) : ∃ r α β n, r ∈ Rl V ∧ IsOrd α ∧ 
   let ⟨r, hr, h⟩ := h; let ⟨α, β, n, hα, hβ, hn, h⟩ := h.exists_odc; ⟨r, α, β, n, hr, hα, hβ, hn, h⟩
 
 /-- Finite sequences of sets that are definable from a real and ordinals. -/
-theorem of_mem_FinSeq {M : V} (hM : ∀ x, x ∈ M → IsODR A x) (hs : s ∈ FinSeq M) : IsODR A s := by
-  obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
-  refine omega_induction (P := fun k => ∀ s, IsFunc s k M → IsODR A s) (by prove_def) (fun s hs => ?_) (fun k hk ih s hs => ?_) hk s hs
-  · rw [show s = ∅ from eq_empty_iff.2 fun p hp => by
-      obtain ⟨a, b, ha, -, -⟩ := mem_prod.1 (hs.1 p hp)
-      exact notMem_empty a ha]
-    exact of_isOD .empty
-  · have hk1 : k ∈ succ k := mem_succ.2 (.inr rfl)
-    have hsub : k ⊆ succ k := fun i hi => mem_succ.2 (.inl hi)
-    have h1 := hs.rst hsub
-    have h2 : snoc (rst s k) (app s k) = s := (isFunc_snoc h1 (hs.app_mem hk1)).ext hs fun i hi => by
-      rcases mem_succ.1 hi with hi | rfl
-      · rw [app_snoc_of_mem h1 (hs.app_mem hk1) hi, hs.app_rst hsub hi]
-      · rw [app_snoc_last h1 (hs.app_mem hk1)]
-    rw [← h2]
-    exact op₂ (F := fun _ s x => snoc s x) (by prove_up) (ih _ h1) (hM _ (hs.app_mem hk1))
+theorem of_mem_FinSeq {M : V} (hM : ∀ x, x ∈ M → IsODR A x) (hs : s ∈ FinSeq M) : IsODR A s :=
+  FinSeq_induction (of_isOD .empty) (fun _ _ hx ih => op₂ (F := fun _ s x => snoc s x) (by prove_up) ih (hM _ hx)) hs
 
 end IsODR
 
