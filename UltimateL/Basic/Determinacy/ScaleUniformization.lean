@@ -359,6 +359,83 @@ theorem eq (hf : IsCts f) (hg : IsCts g) : 𝒞 (sep (Rl V) fun v => app f v = a
   have h := h𝒞.not (h𝒞.opn _ (isOpenR_ne hf hg))
   simpa only [ne_eq, not_not] using h
 
+/-- **Closure under real formulas.** The set of the reals `v` such that a real formula holds at the values of continuous functions at `v`, for a predicate in the class, is in the class. -/
+theorem real_comp (hC : 𝒞 C) : ∀ {n : ℕ} (φ : RF n) (t : Fin n → V), (∀ i, IsCts (t i)) → 𝒞 (sep (Rl V) fun v => φ.Real C fun i => app (t i) v)
+  | _, .falsum, t, _ => by
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h𝒞.opn _ isOpenR_empty)
+    rw [mem_sep (DP.real .falsum (.const C) fun i => .app (.const (t i)) (.var 0))]
+    exact ⟨fun h => (notMem_empty _ h).elim, fun h => h.2.elim⟩
+  | _, .mem i, t, ht => h𝒞.pre C (t i) hC (ht i)
+  | _, .jn i j k, t, ht => by
+    have h1 := h𝒞.and (h𝒞.eq (isCts_evn.comp (ht i)) (ht j)) (h𝒞.eq (isCts_odd.comp (ht i)) (ht k))
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp h1
+    rw [mem_sep, mem_sep (DP.real (.jn i j k) (.const C) fun i => .app (.const (t i)) (.var 0))]
+    refine and_congr_right fun hv => ?_
+    rw [app_lam hv, app_lam hv, app_lam ((ht i).1.app_mem hv), app_lam ((ht i).1.app_mem hv)]; rfl
+  | _, .sec i j k, t, ht => by
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h𝒞.eq (ht i) (isCts_sc (ht j) (ht k)))
+    rw [mem_sep, mem_sep (DP.real (.sec i j k) (.const C) fun i => .app (.const (t i)) (.var 0))]
+    refine and_congr_right fun hv => ?_
+    rw [app_lam hv]; rfl
+  | _, .val i j k, t, ht => h𝒞.opn _ (isOpenR_sep (fun v hv h => by
+      have h1 : app (app (t j) v) ∅ ∈ (omega : V) := tg_mem ((ht j).1.app_mem hv)
+      refine (((ht i).nbd hv h1).and (((ht j).nbd hv empty_mem_omega).and ((ht k).nbd hv empty_mem_omega))).mono fun w hw h2 => ?_
+      exact (congrArg (app (app (t i) w)) h2.2.1).trans (h2.1.trans (Eq.trans h h2.2.2.symm)))
+      (DP.real (.val i j k) (.const C) fun i => .app (.const (t i)) (.var 0)))
+  | _, .suc i j, t, ht => h𝒞.opn _ (isOpenR_sep (fun v hv h => (((ht i).nbd hv empty_mem_omega).and ((ht j).nbd hv empty_mem_omega)).mono fun w hw h2 =>
+      h2.2.trans (Eq.trans h (congrArg succ h2.1.symm))) (DP.real (.suc i j) (.const C) fun i => .app (.const (t i)) (.var 0)))
+  | _, .imp φ ψ, t, ht => by
+    have hd := fun φ : RF _ => DP.real φ (m := 1) (.const C) (t := fun i c => app (t i) (c 0)) fun i => .app (.const (t i)) (.var 0)
+    have h1 := h𝒞.not (h𝒞.and (real_comp hC φ t ht) (h𝒞.not (real_comp hC ψ t ht) (hd ψ)) (hd φ) (hd ψ).not) ((hd φ).and (hd ψ).not)
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp h1
+    rw [mem_sep ((hd φ).and (hd ψ).not).not, mem_sep (hd (.imp φ ψ))]
+    refine and_congr_right fun _ => ?_
+    simp only [not_and, not_not]; rfl
+  | n, .all φ, t, ht => by
+    have hd := fun {n : ℕ} (φ : RF n) (t : Fin n → V) => DP.real φ (m := 1) (.const C) (t := fun i c => app (t i) (c 0)) fun i => .app (.const (t i)) (.var 0)
+    -- the functions of `jn v y` with the values `t i v` and `y`
+    let t' : Fin (n + 1) → V := Fin.snoc (fun i => lam (Rl V) fun w => app (t i) (app (lam (Rl V) fun x => evn x) w)) (lam (Rl V) fun x => odd x)
+    have ht' : ∀ i, IsCts (t' i) := Fin.lastCases (by simpa [t'] using isCts_odd) fun i => by simpa [t'] using (ht i).comp isCts_evn
+    have hq : ∀ v y, v ∈ Rl V → y ∈ Rl V → (fun i => app (t' i) (jn v y)) = Fin.snoc (fun i => app (t i) v) y := fun v y hv hy => funext fun i => by
+      have hj := jn_mem hv hy
+      refine Fin.lastCases ?_ (fun i => ?_) i
+      · simp only [t', Fin.snoc_last]; rw [app_lam hj, odd_jn hv hy]
+      · simp only [t', Fin.snoc_castSucc]; rw [app_lam hj, app_lam hj, evn_jn hv hy]
+    have h1 := h𝒞.not (h𝒞.ex _ (h𝒞.not (real_comp hC φ t' ht') (hd φ t')))
+    refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp h1
+    rw [mem_sep, mem_sep (hd (.all φ) t)]
+    refine and_congr_right fun hv => ?_
+    have h2 : ∀ y, y ∈ Rl V → (jn v y ∈ sep (Rl V) (fun w => ¬ φ.Real C fun i => app (t' i) w) ↔ ¬ φ.Real C (Fin.snoc (fun i => app (t i) v) y)) := fun y hy => by
+      rw [mem_sep (hd φ t').not, and_iff_right (jn_mem hv hy), hq v y hv hy]
+    constructor
+    · intro h3 y hy
+      by_contra h4; exact h3 ⟨y, hy, (h2 y hy).2 h4⟩
+    · rintro h3 ⟨y, hy, h4⟩; exact (h2 y hy).1 h4 (h3 y hy)
+
+/-- The set of the reals `v` such that a real formula holds at the sections of `v` is in the class. -/
+theorem real_sc (hC : 𝒞 C) {n : ℕ} (φ : RF n) : 𝒞 (sep (Rl V) fun v => φ.Real C fun i => sc v (num i)) := by
+  refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h𝒞.real_comp hC φ (fun i => lam (Rl V) fun x => row (num i) x) fun i => isCts_row (num_mem_omega i))
+  rw [mem_sep (DP.real φ (.const C) fun i => .app (.const _) (.var 0)), mem_sep (DP.real φ (.const C) fun i => .sc (.var 0) (.const _))]
+  refine and_congr_right fun hv => iff_of_eq (congrArg _ (funext fun i => ?_))
+  rw [app_lam hv, sc]
+
+/-- The set that a real formula with one variable defines is in the class. -/
+theorem real (hC : 𝒞 C) (φ : RF 1) : 𝒞 (sep (Rl V) fun y => φ.Real C ![y]) := by
+  refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h𝒞.real_comp hC φ (fun _ => lam (Rl V) fun x => x) fun _ => isCts_id)
+  rw [mem_sep (DP.real φ (.const C) fun i => .app (.const _) (.var 0)), mem_sep]
+  refine and_congr_right fun hv => iff_of_eq (congrArg _ (funext fun i => ?_))
+  fin_cases i; exact app_lam hv
+
+/-- The set that a real formula with real parameters defines is in the class. -/
+theorem ext_mem (hC : 𝒞 C) {n : ℕ} (φ : RF (n + 1)) {c : Fin n → V} (hc : ∀ i, c i ∈ Rl V) : 𝒞 (φ.ext C c) := by
+  refine (congrArg 𝒞 (SetModel.ext fun v => ?_)).mp (h𝒞.real_comp hC φ (Fin.snoc (fun i => lam (Rl V) fun _ => c i) (lam (Rl V) fun x => x))
+    (Fin.lastCases (by simpa using isCts_id) fun i => by simpa using isCts_const (hc i)))
+  rw [mem_sep (DP.real φ (.const C) fun i => .app (.const _) (.var 0)), RF.mem_ext]
+  refine and_congr_right fun hv => iff_of_eq (congrArg _ (funext fun i => ?_))
+  refine Fin.lastCases ?_ (fun i => ?_) i
+  · simp only [Fin.snoc_last]; rw [app_lam hv]
+  · simp only [Fin.snoc_castSucc]; rw [app_lam (F := fun _ => c i) hv]
+
 end IsRealClass
 
 end Open
