@@ -12,6 +12,12 @@ reals can be accepted, also for different codes of the same ordinal, then the ac
 * `EndEmb.exists_seq_iff`: the existence of an `ω`-sequence that satisfies a set of conditions, each of which depends on finitely many terms, is absolute between models of ZF. The terms are
   taken from a well-orderable set.
 * `OrdCode u β`: the real `u` codes the ordinal `β`, by a prewellorder of `ω` of length `β + 1`.
+* `Clash a S Y S' Y'`: at some real `x` and for codes `u`, `u'` of the same length, `S` and `S'` accept different reals. This is absolute between models of ZF (`EndEmb.clash_iff`), and it
+  fails for `S' = S` if the reals accepted by `S` are given by functions of the ordinal (`not_clash_of_seq`).
+* `Accepts.eq`: trees that do not clash accept the same real at `(x, β)`.
+* `Acc a S Y x β i m`: the forcing notion `Col(ω, β + 1)` of the finite sequences (`seqCol`) forces that some real accepted by `S` at `(x, β)` has the digit `m` at `i`.
+* `EndEmb.app_eq_iff_acc`, `EndEmb.exists_eq_of_accepts`: if `S` does not clash with itself, then a real that is accepted by `S` at `(x, β)` in an outer model belongs to the smaller model,
+  and `Acc` defines it there.
 
 ## References
 
@@ -25,6 +31,10 @@ open FirstOrder FirstOrder.Language
 namespace SetModel
 
 universe u v
+
+theorem WellOrderable.map {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] {Y : W} (hY : WellOrderable Y) (e : EndEmb W U) :
+    WellOrderable (e Y) :=
+  let ⟨α, hα, f, hf⟩ := hY; ⟨e α, e.isOrd_iff.2 hα, e f, e.isInj_iff.2 hf⟩
 
 /-! ### Sequences given by local conditions -/
 
@@ -673,5 +683,161 @@ theorem Generic.exists_pullEmb {ℙ : ForcingNotion W} (K : Generic (e.mapF ℙ)
     fun x => Generic.evEmb_chk (G := K.pull e) (K.chkEmb.comp e) _ x⟩
 
 end Outer
+
+/-! ### The digits of the accepted real -/
+
+section Uniform
+
+variable {n : ℕ} {f g h k f₁ f₂ f₃ f₄ f₅ f₆ : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UP.ordCode (hf : UT f) (hg : UT g) : UP fun A c => OrdCode (f A c) (g A c) := by unfold SetModel.OrdCode; prove_up
+
+@[defnu] protected theorem UP.sameLen (hf : UT f) (hg : UT g) : UP fun A c => SameLen (f A c) (g A c) := by unfold SetModel.SameLen; prove_up
+
+@[defnu] protected theorem UT.tp4 (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) : UT fun A c => tp4 (f A c) (g A c) (h A c) (k A c) := by
+  unfold SetModel.tp4; prove_up
+
+@[defnu] protected theorem UP.clash (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) :
+    UP fun A c => Clash (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) := by unfold SetModel.Clash Cmp neR; prove_up
+
+@[defnu] protected theorem UP.accepts (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅) (h₆ : UT f₆) :
+    UP fun A c => Accepts (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) := by unfold SetModel.Accepts; prove_up
+
+theorem UP.exists_accepts_digit : UP.{u} fun _ (c : Fin 7 → _) => ∃ z, Accepts (c 0) (c 1) (c 2) (c 3) (c 4) z ∧ app z (c 5) = c 6 := by prove_up
+
+/-- A formula that says that some accepted real has a given digit. -/
+noncomputable def accF : L.BoundedFormula Empty 7 := UP.exists_accepts_digit.{u}.choose
+
+end Uniform
+
+section Acc
+
+variable {V : Type u} [L.Structure V]
+
+section
+
+variable [IsZF V] {n : ℕ} {a S Y x β i m : V}
+
+/-- The condition `p` of `Col(ω, β + 1)` forces that some real accepted by `S` at `(x, β)` has the digit `m` at `i`. -/
+def AccAt (a S Y x β i m p : V) : Prop := Forces (FinSeq (succ β)) (sqR (succ β)) accF.{u} p ![chk a, chk S, chk Y, chk x, chk β, chk i, chk m]
+
+@[defn] protected theorem DP.accAt {f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) (h₈ : DT f₈) : DP fun c => AccAt (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) (f₈ c) := by
+  refine (DP.forces accF.{u} (v := ![fun c => chk (f₁ c), fun c => chk (f₂ c), fun c => chk (f₃ c), fun c => chk (f₄ c), fun c => chk (f₅ c), fun c => chk (f₆ c),
+    fun c => chk (f₇ c)]) (h₅.succ.FinSeq) h₅.succ.sqR h₈ ?_).congr fun c => iff_of_eq (congrArg (Forces _ _ accF.{u} (f₈ c)) ?_)
+  · intro i; fin_cases i
+    · exact h₁.chk
+    · exact h₂.chk
+    · exact h₃.chk
+    · exact h₄.chk
+    · exact h₅.chk
+    · exact h₆.chk
+    · exact h₇.chk
+  · ext i; fin_cases i <;> rfl
+
+@[defnu] protected theorem UP.accAt {n : ℕ} {f₁ f₂ f₃ f₄ f₅ f₆ f₇ f₈ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄)
+    (h₅ : UT f₅) (h₆ : UT f₆) (h₇ : UT f₇) (h₈ : UT f₈) :
+    UP fun A c => AccAt (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) (f₇ A c) (f₈ A c) := by
+  refine (UP.forces accF.{u} (v := ![fun A c => chk (f₁ A c), fun A c => chk (f₂ A c), fun A c => chk (f₃ A c), fun A c => chk (f₄ A c), fun A c => chk (f₅ A c),
+    fun A c => chk (f₆ A c), fun A c => chk (f₇ A c)]) (f := fun A c => FinSeq (succ (f₅ A c))) (g := fun A c => sqR (succ (f₅ A c))) (by prove_up)
+    (by unfold SetModel.sqR; prove_up) h₈ ?_).congr fun A c => iff_of_eq (congrArg (Forces _ _ accF.{u} (f₈ A c)) ?_)
+  · intro i; fin_cases i
+    · exact h₁.chk
+    · exact h₂.chk
+    · exact h₃.chk
+    · exact h₄.chk
+    · exact h₅.chk
+    · exact h₆.chk
+    · exact h₇.chk
+  · ext i; fin_cases i <;> rfl
+
+/-- The forcing notion `Col(ω, β + 1)` forces that some real accepted by `S` at `(x, β)` has the digit `m` at `i`. -/
+def Acc (a S Y x β i m : V) : Prop := ∀ p, p ∈ FinSeq (succ β) → AccAt a S Y x β i m p
+
+@[defn] protected theorem DP.acc {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆)
+    (h₇ : DT f₇) : DP fun c => Acc (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.Acc; prove_def
+
+/-- One formula defines `Acc` in all models of ZF. -/
+@[defnu] protected theorem UP.acc {n : ℕ} {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : ∀ A : ZModel.{u}, (Fin n → A) → A} (h₁ : UT f₁) (h₂ : UT f₂) (h₃ : UT f₃) (h₄ : UT f₄) (h₅ : UT f₅)
+    (h₆ : UT f₆) (h₇ : UT f₇) : UP fun A c => Acc (f₁ A c) (f₂ A c) (f₃ A c) (f₄ A c) (f₅ A c) (f₆ A c) (f₇ A c) := by unfold SetModel.Acc; prove_up
+
+/-- The truth lemma for the statement about the accepted reals. -/
+theorem exists_accepts_iff (G : Generic (seqCol (succ β))) :
+    (∃ z, Accepts (G.chkEmb a) (G.chkEmb S) (G.chkEmb Y) (G.chkEmb x) (G.chkEmb β) z ∧ app z (G.chkEmb i) = G.chkEmb m) ↔
+      ∃ p, p ∈ G ∧ AccAt a S Y x β i m p := by
+  have h1 := G.realize_iff accF.{u} ![chk a, chk S, chk Y, chk x, chk β, chk i, chk m]
+  rw [show (fun j => G.val ((![chk a, chk S, chk Y, chk x, chk β, chk i, chk m] : Fin 7 → V) j)) =
+      ![G.chkEmb a, G.chkEmb S, G.chkEmb Y, G.chkEmb x, G.chkEmb β, G.chkEmb i, G.chkEmb m] from by funext j; fin_cases j <;> rfl] at h1
+  exact (UP.exists_accepts_digit.{u}.choose_spec ⟨G.Ext⟩ ![G.chkEmb a, G.chkEmb S, G.chkEmb Y, G.chkEmb x, G.chkEmb β, G.chkEmb i, G.chkEmb m]).trans h1
+
+end
+
+end Acc
+
+namespace EndEmb
+
+variable {W U : Type u} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] [Countable U] (e : EndEmb W U) {a S Y x β : W}
+
+/-- **The digits of an accepted real are definable in the smaller model.** Let `S` be a tree that does not clash with itself. If the real `z` of an outer model is accepted by `S` at
+`(x, β)`, then its digits are given by the statement `Acc` of the smaller model. -/
+theorem app_eq_iff_acc (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hβ : IsOrd β) (hS : IsTreeOn S Y) (hY : WellOrderable Y) (hc : ¬ Clash a S Y S Y) {z : U}
+    (hz : Accepts (e a) (e S) (e Y) (e x) (e β) z) {i m : W} (hi : i ∈ (omega : W)) : app z (e i) = e m ↔ Acc a S Y x β i m := by
+  have hP := (seqCol (succ β)).isPoset
+  -- a filter that is generic over the larger model, and its restriction
+  have key : ∀ q, q ∈ FinSeq (succ β) → ∃ G : Generic (seqCol (succ β)), q ∈ G ∧ ∃ (U' : Type u) (_ : L.Structure U') (_ : IsZF U') (E : EndEmb G.Ext U') (E' : EndEmb U U'),
+      ∀ w, E (G.chkEmb w) = E' (e w) := fun q hq => by
+    obtain ⟨K, hK⟩ := exists_generic (e.mapF (seqCol (succ β))) (p := e q) (e.mem_iff.2 hq)
+    obtain ⟨E, hE⟩ := K.exists_pullEmb e
+    exact ⟨K.pull e, hK, K.Ext, inferInstance, inferInstance, E, K.chkEmb, hE⟩
+  have hz' : ∀ {U' : Type u} [L.Structure U'] [IsZF U'] (E' : EndEmb U U'), Accepts (E' (e a)) (E' (e S)) (E' (e Y)) (E' (e x)) (E' (e β)) (E' z) := fun E' =>
+    E'.accepts (e.mem_omega_iff.2 ha) (e.mem_Rl_iff.2 hx) (e.isTreeOn hS) (hY.map e) hz
+  constructor
+  · intro h p hp
+    refine Forces.of_dense hP hp fun q hq => ?_
+    obtain ⟨G, hG, U', _, _, E, E', hE⟩ := key q hq.1
+    obtain ⟨u₀, hu₀, h₀⟩ := G.exists_ordCode hβ
+    have h1 := hz' E'
+    simp only [← hE] at h1
+    obtain ⟨z₀, h2, h3⟩ := E.exists_accepts (G.chkEmb.mem_omega_iff.2 ha) (G.chkEmb.mem_Rl_iff.2 hx) (hY.map G.chkEmb) hu₀ h₀ (G.chkEmb.mem_omega_iff.2 hi) h1
+    rw [hE, ← E'.map_app, h, ← hE, E.eq_iff] at h3
+    obtain ⟨r, hr, h4⟩ := (exists_accepts_iff G).1 ⟨z₀, h2, h3⟩
+    obtain ⟨s, -, h5, h6⟩ := G.dir hG hr
+    exact ⟨s, h5, h4.mono hP h6⟩
+  · intro h
+    obtain ⟨G, -, U', _, _, E, E', hE⟩ := key ∅ (empty_mem_FinSeq _)
+    obtain ⟨p, hp⟩ := G.exists_mem
+    obtain ⟨z₀, h1, h2⟩ := (exists_accepts_iff G).2 ⟨p, hp, h p (G.mem_P hp)⟩
+    have h3 := E.accepts (G.chkEmb.mem_omega_iff.2 ha) (G.chkEmb.mem_Rl_iff.2 hx) (G.chkEmb.isTreeOn hS) (hY.map G.chkEmb) h1
+    simp only [hE] at h3
+    have h4 : ¬ Clash (E' (e a)) (E' (e S)) (E' (e Y)) (E' (e S)) (E' (e Y)) := by
+      rwa [E'.clash_iff (e.mem_omega_iff.2 ha) (hY.map e) (hY.map e), e.clash_iff ha hY hY]
+    have h5 := (hz' E').eq h4 (E'.mem_Rl_iff.2 (e.mem_Rl_iff.2 hx)) h3
+    refine E'.eq_iff.1 ?_
+    rw [E'.map_app, h5, ← hE, ← E.map_app, h2, hE]
+
+/-- **An accepted real belongs to the smaller model**, if the tree does not clash with itself. -/
+theorem exists_eq_of_accepts (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hβ : IsOrd β) (hS : IsTreeOn S Y) (hY : WellOrderable Y) (hc : ¬ Clash a S Y S Y) {z : U}
+    (hz : Accepts (e a) (e S) (e Y) (e x) (e β) z) : ∃ z₀, z₀ ∈ Rl W ∧ z = e z₀ ∧ ∀ i m, i ∈ (omega : W) → (app z₀ i = m ↔ Acc a S Y x β i m) := by
+  have h := fun {i m : W} (hi : i ∈ (omega : W)) => e.app_eq_iff_acc ha hx hβ hS hY hc hz (m := m) hi
+  have hzf := mem_Rl.1 hz.1
+  obtain ⟨z₀, hz₀, h1⟩ := exists_fn_of_unique (R := fun i m => Acc a S Y x β i m) (omega : W) (fun i hi => by
+    obtain ⟨m, -, hm⟩ := e.exists_omega (hzf.app_mem (e.mem_omega_iff.2 hi))
+    exact ⟨m, (h hi).1 hm⟩) fun i hi m m' hm hm' => e.eq_iff.1 (((h hi).2 hm).symm.trans ((h hi).2 hm'))
+  have h2 : ∀ i, i ∈ (omega : W) → app z (e i) = e (app z₀ i) := fun i hi => (h hi).2 (h1 i hi)
+  have hz₁ : z₀ ∈ Rl W := mem_Rl.2 (hz₀.isFunc fun i hi => e.mem_omega_iff.1 (h2 i hi ▸ hzf.app_mem (e.mem_omega_iff.2 hi)))
+  refine ⟨z₀, hz₁, Rl_ext hz.1 (e.mem_Rl_iff.2 hz₁) fun k hk => ?_, fun i m hi => by rw [← h hi, h2 i hi, e.eq_iff]⟩
+  obtain ⟨i, hi, rfl⟩ := e.exists_omega hk
+  rw [h2 i hi, e.map_app]
+
+omit [Countable U] in
+/-- A real that is accepted in an outer model is the only real accepted in any further outer model. -/
+theorem accepts_unique {U' : Type u} [L.Structure U'] [IsZF U'] (e' : EndEmb U U') (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hS : IsTreeOn S Y) (hY : WellOrderable Y)
+    (hc : ¬ Clash a S Y S Y) {z : U} (hz : Accepts (e a) (e S) (e Y) (e x) (e β) z) {z' : U'}
+    (hz' : Accepts (e' (e a)) (e' (e S)) (e' (e Y)) (e' (e x)) (e' (e β)) z') : z' = e' z := by
+  have h := e'.accepts (e.mem_omega_iff.2 ha) (e.mem_Rl_iff.2 hx) (e.isTreeOn hS) (hY.map e) hz
+  refine hz'.eq ?_ (e'.mem_Rl_iff.2 (e.mem_Rl_iff.2 hx)) h
+  rwa [e'.clash_iff (e.mem_omega_iff.2 ha) (hY.map e) (hY.map e), e.clash_iff ha hY hY]
+
+end EndEmb
 
 end SetModel
