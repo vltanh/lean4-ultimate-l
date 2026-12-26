@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.Determinacy.RepresentedOrdinals
+public import UltimateL.Basic.Determinacy.ScaleUniformization
 public import UltimateL.Basic.UniversallyBaire.HomogeneousTrees
 public import UltimateL.Basic.UniversallyBaire.SuslinSets
 
@@ -13,6 +14,7 @@ the system over a real `x` from level `n` on is a sequence of ordinals `α_i ∈
 * `oTree l j`: the tree of the attempts to build a real with a tail from level `0` on. Its projection is the set of the reals with such a tail, also in outer models (`EndEmb.mem_proj_oTree`,
   `mem_proj_oTree`).
 * `rhO l j x n`: the least ordinal at which a tail over `x` from level `n` on starts. `IsOrdSys.rhO_succ_mem`: the ordinals `rhO l j x n` form a tail.
+* `IsOrdSys.hasOTail_of_conv`: the functions `x ↦ rhO l j x n` form a semiscale on the set of the reals with tails.
 * `RankLe l j v`: the real `v` codes a triple `⟨n, x, y⟩` such that `x` and `y` have tails and `rhO l j x n ≤ rhO l j y n`. This is the same in all outer models (`EndEmb.rankLe_iff`), and in another
   system that extends `(l, j)` and has the same reals with tails (`IsOrdSys.rankLe_iff_of_le`).
 
@@ -21,6 +23,7 @@ Let `μ` be a homogeneity system for a tree `T` on `ω × Y`, with ultrafilters 
 * `olF Z χ μ`, `ojF Z χ μ`: the ordinal system with `l_s` the ordinal of the functions from `Z` to `χ` modulo `μ_s`, and `j_s` the map that is given by the restriction `u ↦ u ↾ n`
   (`IsHomSys.isOrdSys`).
 * `IsHomSys.isCompl_oTree`: the tree of this system and `T` project to complements in the generic extensions by all small forcing notions.
+* `IsUB.exists_isHomSys`: every universally Baire set is the set of the reals with tails of such a system, below two Woodin cardinals.
 
 ## References
 
@@ -269,6 +272,44 @@ theorem IsOrdSys.rankLe_iff_of_le (h : IsOrdSys l j) (h' : IsOrdSys l' j') (hl :
     exact ⟨⟨h3, h4⟩, h5⟩
   · rintro ⟨⟨h3, h4⟩, h5⟩
     exact ⟨⟨h1 hx h3, h1 hy h4⟩, by rwa [h2 hx hn h3, h2 hy hn h4]⟩
+
+/-! ### The semiscale of the ranks -/
+
+/-- The initial segments of the members of a convergent sequence of reals are eventually those of the limit. -/
+theorem ConvR.exists_rst (hsx : ConvR s x) (hs : ∀ i, i ∈ (omega : V) → IsFunc (app s i) omega omega) (hx : IsFunc x omega omega) (hn : n ∈ (omega : V)) :
+    ∃ N, N ∈ (omega : V) ∧ ∀ i, i ∈ (omega : V) → N ⊆ i → rst (app s i) n = rst x n := by
+  obtain ⟨N, hN, h1⟩ : ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ n → ∀ i, i ∈ (omega : V) → N ⊆ i → app (app s i) k = app x k := by
+    refine omega_induction (P := fun n => ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ n → ∀ i, i ∈ (omega : V) → N ⊆ i → app (app s i) k = app x k) (by prove_def)
+      ⟨∅, empty_mem_omega, fun k hk => (notMem_empty k hk).elim⟩ (fun n hn ⟨N, hN, ih⟩ => ?_) hn
+    obtain ⟨M, hM, h1⟩ := hsx n hn
+    obtain ⟨K, hK, h2, h3⟩ := exists_omega_max hN hM
+    refine ⟨K, hK, fun k hk i hi hKi => ?_⟩
+    rcases mem_succ.1 hk with h4 | rfl
+    · exact ih k h4 i hi (Subset.trans h2 hKi)
+    · exact h1 i hi (Subset.trans ((isOrd_of_mem_omega hK).1 _ h3) hKi)
+  have h2 := mem_omega_subset hn
+  exact ⟨N, hN, fun i hi hNi => ((hs i hi).rst h2).ext (hx.rst h2) fun k hk => by rw [(hs i hi).app_rst h2 hk, hx.app_rst h2 hk, h1 k hk i hi hNi]⟩
+
+/-- **The ranks form a semiscale.** Let the reals `x_i` with tails converge to `x`, and let the values `rhO l j x_i n` be eventually constant for each `n`. Then these constant values form a tail over
+`x`. -/
+theorem IsOrdSys.hasOTail_of_conv (h : IsOrdSys l j) (hs : ∀ i, i ∈ (omega : V) → IsFunc (app s i) omega omega) (hst : ∀ i, i ∈ (omega : V) → HasOTail l j (app s i))
+    (hx : IsFunc x omega omega) (hsx : ConvR s x)
+    (hc : ∀ n, n ∈ (omega : V) → ∃ N, N ∈ (omega : V) ∧ ∀ i, i ∈ (omega : V) → N ⊆ i → rhO l j (app s i) n = rhO l j (app s N) n) : HasOTail l j x := by
+  obtain ⟨a, ha, h1⟩ := exists_fn_of_unique (R := fun n β => ∃ N, N ∈ (omega : V) ∧ ∀ i, i ∈ (omega : V) → N ⊆ i → rhO l j (app s i) n = β) (omega : V)
+    (fun n hn => (hc n hn).elim fun N hN => ⟨_, N, hN⟩) fun n _ β γ ⟨N, hN, h1⟩ ⟨M, hM, h2⟩ => by
+      obtain ⟨K, hK, h3, h4⟩ := exists_omega_max hN hM
+      rw [← h1 K hK h3, ← h2 K hK ((isOrd_of_mem_omega hK).1 _ h4)]
+  refine ⟨a, ha, fun n hn _ => ?_⟩
+  have hn1 := succ_mem_omega hn
+  obtain ⟨N₁, hN₁, h2⟩ := h1 n hn
+  obtain ⟨N₂, hN₂, h3⟩ := h1 _ hn1
+  obtain ⟨N₃, hN₃, h4⟩ := hsx.exists_rst hs hx hn1
+  obtain ⟨M, hM, h5, h6⟩ := exists_omega_max hN₁ hN₂
+  obtain ⟨K, hK, h7, h8⟩ := exists_omega_max hM hN₃
+  have h9 := h4 K hK ((isOrd_of_mem_omega hK).1 _ h8)
+  have h10 : rst (app s K) n = rst x n := by rw [← rst_rst (subset_succ_self n), h9, rst_rst (subset_succ_self n)]
+  rw [← h2 K hK (Subset.trans h5 h7), ← h3 K hK (Subset.trans ((isOrd_of_mem_omega hM).1 _ h6) h7), ← h9, ← h10]
+  exact ⟨h.rhO_mem (hs K hK) hn (hst K hK), h.rhO_succ_mem (hs K hK) hn (hst K hK)⟩
 
 end ZF
 
@@ -586,6 +627,70 @@ theorem IsHomSys.hasOTail_chk {ℙ : ForcingNotion V} (G : Generic ℙ) (h : IsH
   refine ⟨(h.isUlp hκ hω hχ.isOrd (h6 i h2)).ur_mem_jO (hf i h2), ?_⟩
   have h9 := (h.ur_mem_ojF_iff hκ hω hZ hχ.isOrd hi' (hs.rst ((isOrd_of_mem_omega (succ_mem_omega hi1)).1 _ h3)) (hf i h2) (hf _ h3)).2 h8
   rwa [rst_rst (subset_succ_self i)] at h9
+
+/-- **The tree of the ordinals complements the homogeneous tree.** One tree `T₀`, with the projection of `T`, and the tree of the ordinals of the homogeneity system are complementing trees for all
+forcing notions in `V_κ`. -/
+theorem IsHomSys.isCompl_oTree [Countable V] (h : IsHomSys κ Z omega Y T μ) (hκ : IsLim κ) (hω : omega ∈ κ) (hZ : ∀ u k, u ∈ Z → k ∈ (omega : V) → rst u k ∈ Z)
+    (hχ : SmallCard χ) (hZχ : SizeLt Z χ) (hκχ : SizeLt (Vs κ) χ) :
+    ∃ T₀ α, olS (olF Z χ μ) ⊆ α ∧ ∀ ℙ : ForcingNotion V, ℙ.P ∈ Vs κ → IsCompl ℙ (Rl V \ proj T Y) (oTree (olF Z χ μ) (ojF Z χ μ)) T₀ α := by
+  -- the pairs in `T`
+  obtain ⟨T', hT', hT⟩ : ∃ T', (∀ s u, opair s u ∈ T' ↔ opair s u ∈ T) ∧ ∀ z, z ∈ T' → ∃ s u, z = opair s u :=
+    ⟨sep T fun z => ∃ s u, z = opair s u, fun s u => (mem_sep).trans (and_iff_left ⟨s, u, rfl⟩), fun z hz => ((mem_sep).1 hz).2⟩
+  have hpr : proj T Y = proj T' Y := ext fun x => by simp only [mem_proj, IsBranch, hT']
+  rw [hpr]
+  replace h := h.congr hT'
+  clear hT' hpr
+  have hTY := h.isTreeOn hT
+  obtain ⟨β, hβ, ⟨f, hf⟩, -⟩ := exists_card Y
+  have hsys := h.isOrdSys hκ hω hZ hχ.isOrd
+  have hL : olS (olF Z χ μ) ⊆ olS (olF Z χ μ) ∪ β := fun z hz => mem_union.2 (.inl hz)
+  have hR : β ⊆ olS (olF Z χ μ) ∪ β := fun z hz => mem_union.2 (.inr hz)
+  have hO := isTreeOn_oTree (olF Z χ μ) (ojF Z χ μ)
+  have hT₀ := isTreeOn_ordTree f T' Y β
+  refine ⟨ordTree f T' Y β, olS (olF Z χ μ) ∪ β, hL, fun ℙ hP => IsCompl.of_forall (fun x hx => (mem_sdiff.1 hx).1) (hsys.isOrd_olS.union hβ.1) (hO.mono hL) (hT₀.mono hR)
+    (fun x hx => ?_) (fun x hx => ?_) fun G x hx => ?_⟩
+  · rw [hO.proj_eq hL] at hx
+    obtain ⟨hx, h1⟩ := ((EndEmb.id V).mem_proj_oTree).1 hx
+    exact mem_sdiff.2 ⟨mem_Rl.2 hx, h.not_mem_proj hκ hω hZ hχ.isOrd hx h1⟩
+  · rw [hT₀.proj_eq hR] at hx
+    exact fun h1 => (mem_sdiff.1 h1).2 (((EndEmb.id V).proj_ordTree hTY hf) ▸ hx)
+  · rw [(G.chkEmb.isTreeOn hO).proj_eq (G.chkEmb.subset_iff.2 hL), (G.chkEmb.isTreeOn hT₀).proj_eq (G.chkEmb.subset_iff.2 hR), G.chkEmb.proj_ordTree hTY hf, G.chkEmb.mem_proj_oTree]
+    by_cases hxT : x ∈ proj (G.chkEmb T') (G.chkEmb Y)
+    · exact .inr hxT
+    · exact .inl ⟨hx, h.hasOTail_chk G hκ hω hZ hP hχ hZχ (SmallCard.subset (SetModel.isTrans_Vs hκ.1 _ hP) hκχ) hx hxT⟩
+
+/-- The forcing notion with one condition. -/
+noncomputable def oneF (V : Type u) [L.Structure V] [IsZF V] : ForcingNotion V where
+  P := upair ∅ ∅
+  R := upair (opair ∅ ∅) (opair ∅ ∅)
+  isPoset := by
+    have h1 : ∀ p : V, p ∈ upair (∅ : V) ∅ → p = ∅ := fun p hp => by rwa [mem_upair, or_self] at hp
+    have h2 : Le (upair (∅ : V) ∅) (upair (opair ∅ ∅) (opair ∅ ∅)) ∅ ∅ := ⟨by simp, by simp, by simp⟩
+    exact ⟨⟨∅, by simp⟩, fun p hp => by rw [h1 p hp]; exact h2, fun p q r hpq hqr => by rw [h1 p hpq.1, h1 r hqr.2.1]; exact h2⟩
+
+/-- The reals outside the projection of the homogeneous tree are the reals with a tail of the ordinals. -/
+theorem IsHomSys.hasOTail_iff [Countable V] (h : IsHomSys κ Z omega Y T μ) (hκ : IsLim κ) (hω : omega ∈ κ) (hZ : ∀ u k, u ∈ Z → k ∈ (omega : V) → rst u k ∈ Z)
+    (hχ : SmallCard χ) (hZχ : SizeLt Z χ) (hκχ : SizeLt (Vs κ) χ) (hx : IsFunc x omega omega) : HasOTail (olF Z χ μ) (ojF Z χ μ) x ↔ x ∉ proj T Y := by
+  have h0 : (∅ : V) ∈ Vs κ := ord_mem_Vs hκ (empty_mem_lim hκ)
+  obtain ⟨T₀, α, h1, h2⟩ := h.isCompl_oTree hκ hω hZ hχ hZχ hκχ
+  have h3 := (h2 (oneF V) (upair_mem_Vs hκ h0 h0)).proj₀
+  rw [(isTreeOn_oTree _ _).proj_eq h1] at h3
+  have h4 := (EndEmb.id V).mem_proj_oTree (l := olF Z χ μ) (j := ojF Z χ μ) (x := x)
+  simp only [EndEmb.id_apply] at h4
+  rw [h3, mem_sdiff, and_iff_right (mem_Rl.2 hx), and_iff_right hx] at h4
+  exact h4.symm
+
+/-- **The ordinal system of a universally Baire set.** Let `B` be universally Baire, `δ' < δ` Woodin cardinals and `κ < δ'` a limit ordinal. The complement of `B` is the projection of a tree with a
+homogeneity system `μ` for `κ`, and `B` is the set of the reals with a tail of the ordinals of `μ`. -/
+theorem IsUB.exists_isHomSys [Countable V] {δ δ' B : V} (hB : IsUB B) (hδ : HasStrongEmb δ) (hδ' : HasStrongEmb δ') (hδδ : δ' ∈ δ) (hκ : IsLim κ) (hω : omega ∈ κ)
+    (hκδ : κ ∈ δ') : ∃ Y T μ χ, IsHomSys κ (FinSeq Y) omega Y T μ ∧ proj T Y = Rl V \ B ∧ (SmallCard χ ∧ SizeLt (FinSeq Y) χ ∧ SizeLt (Vs κ) χ) ∧
+      IsOrdSys (olF (FinSeq Y) χ μ) (ojF (FinSeq Y) χ μ) ∧ ∀ x, IsFunc x omega omega → (HasOTail (olF (FinSeq Y) χ μ) (ojF (FinSeq Y) χ μ) x ↔ x ∈ B) := by
+  obtain ⟨Y, T, μ, h1, h2⟩ := hB.exists_homSys_compl hδ hδ' hδδ hκ.1 hω hκδ
+  rw [projM_omega] at h2
+  obtain ⟨χ, hχ, h3, h4⟩ := exists_smallCard_above (FinSeq Y) (Vs κ)
+  have hZ : ∀ u k, u ∈ FinSeq Y → k ∈ (omega : V) → rst u k ∈ FinSeq Y := fun _ _ hu hk => rst_mem_FinSeq_of_mem_omega hu hk
+  refine ⟨Y, T, μ, χ, h1, h2, ⟨hχ, h3, h4⟩, h1.isOrdSys hκ hω hZ hχ.isOrd, fun x hx => ?_⟩
+  rw [h1.hasOTail_iff hκ hω hZ hχ h3 h4 hx, h2, mem_sdiff, and_iff_right (mem_Rl.2 hx), not_not]
 
 end ZFC
 
