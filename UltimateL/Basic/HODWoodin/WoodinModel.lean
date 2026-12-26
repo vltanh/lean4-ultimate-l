@@ -116,7 +116,8 @@ theorem isFunc_stQ (h : AD V) (hl : IsOmega1 l) : IsFunc (cnF Y (StQ Y l)) (FinS
 variable {G : Generic (prikP h Y)} (hG : opair ∅ (cnF Y (StQ Y l)) ∈ G) (hl : IsOmega1 l)
 
 include hG in
-theorem IsSeg.stQ (hq : rst (prkSeq G.gen) (G.chkEmb i) = G.chkEmb q) (hi : i ∈ (omega : V)) (hd : app (prkSeq G.gen) (G.chkEmb i) = G.chkEmb d) : StQ Y l q d :=
+/-- The property holds for each entry of the generic sequence. -/
+theorem stQ_of_mem (hq : rst (prkSeq G.gen) (G.chkEmb i) = G.chkEmb q) (hi : i ∈ (omega : V)) (hd : app (prkSeq G.gen) (G.chkEmb i) = G.chkEmb d) : StQ Y l q d :=
   DegPrikry.of_empty (by prove_def) hG hi hq hd
 
 include hG in
@@ -124,14 +125,15 @@ include hG in
 theorem IsSeg.woodin (hp : IsSeg G i p) : relP (HD (opair Y p)) (fun _ (c : Fin 1 → _) => IsWoodinB (c 0)) ![dlP Y p] := by
   obtain ⟨q, d, hq, hd, rfl, h1, h2⟩ := hp.exists_pred
   rw [dlP, lstE_snoc hq hd]
-  exact (IsSeg.stQ hG h1 hp.om h2).1
+  exact (stQ_of_mem hG h1 hp.om h2).1
 
 include hG in
+/-- The next Woodin cardinal is above the height of an initial segment. -/
 theorem IsSeg.etP_mem (hp : IsSeg G i p) (hd : d ∈ 𝔻 Y) (hp' : IsSeg G (succ i) (snoc p d)) : etP Y p ∈ dlP Y (snoc p d) := by
   have h1 := hp'.app_eq
   rw [lstE_snoc hp.mem hd] at h1
   rw [dlP, lstE_snoc hp.mem hd]
-  refine (IsSeg.stQ hG hp.rst_eq hp'.om h1).2.1 fun h2 => ?_
+  refine (stQ_of_mem hG hp.rst_eq hp'.om h1).2.1 fun h2 => ?_
   have h3 := hp.dom_eq
   rw [h2, dom_empty] at h3
   exact succ_ne_empty _ h3.symm
