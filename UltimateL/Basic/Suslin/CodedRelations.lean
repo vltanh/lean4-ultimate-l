@@ -20,6 +20,8 @@ lemma every relation between elements of `l` is in `Γ` (`IsCdn.fixed₂`, `IsCd
   are built by the operations for which there are rules.
 * For a tree `T` on `ω × κ`, `κ ≼ᶜ l`: the projection (`IsCdn.mem_proj`), the comparison of the norms of its semiscale (`IsCdn.tsc_subset`) and the uniformizing set (`IsCdn.mem_unfT`) are in `Γ`.
   `AD.tree_mem` states this for sets.
+* `SimT T κ z r x t`: the tree over `z` above `r` is simulated in the tree over `x` above `t`. This is the comparison of ranks for reals outside the projection (`simT_iff`), and it is in `Γ`
+  (`IsCdn.simT`). So the comparison of ranks (`IsCdn.trk_subset`) and membership in the type of a finite sequence (`IsCdn.mem_typ`) are in `Γ`.
 
 ## References
 
@@ -614,5 +616,111 @@ theorem AD.tree_mem (hAD : AD V) (hΓ : IsSdPtCl Γ) (hg : IsNm (Rl V) g l) (hg�
   · exact (h.mem_unfT hg.1 (.refl l) hT hΓ'.inR_id).mem hΓ' fun x hx => ((mem_sep).1 ((mem_sep).1 hx).1).1
 
 end Trees
+
+/-! ### Comparison of ranks in the trees over two reals -/
+
+section Simulation
+
+/-- The tree over `z` above `r` is simulated in the tree over `x` above `t`: some relation `Z` between finite sequences contains `(r, t)`, and for all `(r₁, t₁)` in `Z` each one-point extension of
+`r₁` in the tree over `z` has a related one-point extension of `t₁` in the tree over `x`. -/
+def SimT (T κ z r x t : V) : Prop := ∃ Z, Z ⊆ prod (FinSeq κ) (FinSeq κ) ∧ opair r t ∈ Z ∧ ∀ r₁, r₁ ∈ FinSeq κ → ∀ t₁, t₁ ∈ FinSeq κ → opair r₁ t₁ ∈ Z → ∀ ξ, ξ ∈ κ →
+  opair (rst z (succ (dom r₁))) (snoc r₁ ξ) ∈ T → ∃ η, η ∈ κ ∧ opair (rst x (succ (dom t₁))) (snoc t₁ η) ∈ T ∧ opair (snoc r₁ ξ) (snoc t₁ η) ∈ Z
+
+@[defn] protected theorem DP.simT {f₁ f₂ f₃ f₄ f₅ f₆ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) :
+    DP fun c => SimT (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) := by unfold SetModel.SimT; prove_def
+
+variable {T κ z r x t t' ξ : V}
+
+/-- A one-point extension in the tree over `x` has a smaller rank. -/
+theorem trk_snoc_mem (hκ : IsOrd κ) (hT : IsTreeOn T κ) (hx : x ∈ Rl V) (h : x ∉ proj T κ) (ht : t ∈ FinSeq κ) (hξ : ξ ∈ κ)
+    (h1 : opair (rst x (succ (dom t))) (snoc t ξ) ∈ T) : app (trk T κ x) (snoc t ξ) ∈ app (trk T κ x) t := by
+  have h2 := isFunc_snoc (mem_FinSeq_dom ht).2 hξ
+  have h3 := trk_rst_mem hκ hT hx h (snoc_mem_FinSeq ht hξ) (m := dom t) (by rw [h2.dom_eq]; simp) (by rwa [h2.dom_eq])
+  rwa [(mem_FinSeq_dom ht).2.rst_snoc hξ] at h3
+
+/-- The rank of a sequence is reached by the ranks of its one-point extensions. -/
+theorem exists_snoc_of_mem_trk (hκ : IsOrd κ) (hT : IsTreeOn T κ) (hx : x ∈ Rl V) (h : x ∉ proj T κ) (ht : t ∈ FinSeq κ) {α : V} (hα : α ∈ app (trk T κ x) t) :
+    ∃ ξ, ξ ∈ κ ∧ opair (rst x (succ (dom t))) (snoc t ξ) ∈ T ∧ α ⊆ app (trk T κ x) (snoc t ξ) := by
+  obtain ⟨t', ht', h1, rfl⟩ := (mem_trk hκ hT hx h ht).1 hα
+  obtain ⟨-, h2, h3, h4⟩ := opair_mem_trR.1 h1
+  obtain ⟨h5, h6⟩ := mem_FinSeq_dom ht'
+  have hd := (mem_FinSeq_dom ht).1
+  have h7 : succ (dom t) ⊆ dom t' := succ_subset_of_mem h5 h2
+  have hξ := h6.app_mem h2
+  have h8 : snoc t (app t' (dom t)) = rst t' (succ (dom t)) := (isFunc_snoc (mem_FinSeq_dom ht).2 hξ).ext (h6.rst h7) fun i hi => by
+    rw [h6.app_rst h7 hi]
+    rcases mem_succ.1 hi with hi | rfl
+    · rw [app_snoc_of_mem (mem_FinSeq_dom ht).2 hξ hi]
+      conv_lhs => rw [h3]
+      exact h6.app_rst ((isOrd_of_mem_omega h5).1 _ h2) hi
+    · exact app_snoc_last (mem_FinSeq_dom ht).2 hξ
+  have h9 := hT.2 _ _ (succ (dom t)) h4 (succ_mem_omega hd)
+  rw [rst_rst h7] at h9
+  refine ⟨_, hξ, h8 ▸ h9, ?_⟩
+  rw [h8]
+  rcases mem_succ.1 (((isOrd_of_mem_omega (succ_mem_omega hd)).mem_succ_iff (isOrd_of_mem_omega h5)).2 h7) with h10 | h10
+  · exact (isOrd_trk hκ hT hx h (mem_FinSeq.2 ⟨_, succ_mem_omega hd, h6.rst h7⟩)).1 _ (trk_rst_mem hκ hT hx h ht' h10 h4)
+  · rw [h10, h6.rst_self]; exact Subset.refl _
+
+/-- **The comparison of ranks is a simulation**, for reals outside the projection. -/
+theorem simT_iff (hκ : IsOrd κ) (hT : IsTreeOn T κ) (hz : z ∈ Rl V) (hz' : z ∉ proj T κ) (hx : x ∈ Rl V) (hx' : x ∉ proj T κ) (hr : r ∈ FinSeq κ) (ht : t ∈ FinSeq κ) :
+    SimT T κ z r x t ↔ app (trk T κ z) r ⊆ app (trk T κ x) t := by
+  constructor
+  · rintro ⟨Z, hZ, hrt, h1⟩
+    have key : ∀ r, r ∈ FinSeq κ → ∀ t, t ∈ FinSeq κ → opair r t ∈ Z → app (trk T κ z) r ⊆ app (trk T κ x) t := fun r hr =>
+      (isWfT_trR hκ hT hz hz').induction (P := fun r => ∀ t, t ∈ FinSeq κ → opair r t ∈ Z → app (trk T κ z) r ⊆ app (trk T κ x) t) (fun r hr ih t ht hrt α hα => by
+        obtain ⟨ξ, hξ, h2, h3⟩ := exists_snoc_of_mem_trk hκ hT hz hz' hr hα
+        obtain ⟨η, hη, h4, h5⟩ := h1 r hr t ht hrt ξ hξ h2
+        have hd := isFunc_snoc (mem_FinSeq_dom hr).2 hξ
+        have h6 := ih (snoc r ξ) (snoc_mem_FinSeq hr hξ) (opair_mem_trR.2 ⟨⟨snoc_mem_FinSeq hr hξ, hr⟩, by rw [hd.dom_eq]; simp, ((mem_FinSeq_dom hr).2.rst_snoc hξ).symm,
+          by rwa [hd.dom_eq]⟩) _ (snoc_mem_FinSeq ht hη) h5
+        have h7 := isOrd_trk hκ hT hx hx' ht
+        exact ((isOrd_trk hκ hT hz hz' hr).mem hα).mem_of_subset_of_mem h7 (fun z hz => h6 z (h3 z hz)) (trk_snoc_mem hκ hT hx hx' ht hη h4)) hr
+    exact key r hr t ht hrt
+  · intro h1
+    have hm : ∀ p, p ∈ sep (prod (FinSeq κ) (FinSeq κ)) (fun p => app (trk T κ z) (pfst p) ⊆ app (trk T κ x) (psnd p)) ↔ p ∈ prod (FinSeq κ) (FinSeq κ) ∧ app (trk T κ z) (pfst p) ⊆ app (trk T κ x) (psnd p) :=
+      fun p => mem_sep
+    have hm' : ∀ r t, opair r t ∈ sep (prod (FinSeq κ) (FinSeq κ)) (fun p => app (trk T κ z) (pfst p) ⊆ app (trk T κ x) (psnd p)) ↔ (r ∈ FinSeq κ ∧ t ∈ FinSeq κ) ∧ app (trk T κ z) r ⊆ app (trk T κ x) t :=
+      fun r t => by rw [hm, opair_mem_prod, pfst_opair, psnd_opair]
+    refine ⟨_, fun p hp => ((hm p).1 hp).1, (hm' _ _).2 ⟨⟨hr, ht⟩, h1⟩, fun r₁ hr₁ t₁ ht₁ h2 ξ hξ h3 => ?_⟩
+    obtain ⟨η, hη, h4, h5⟩ := exists_snoc_of_mem_trk hκ hT hx hx' ht₁ (((hm' _ _).1 h2).2 _ (trk_snoc_mem hκ hT hz hz' hr₁ hξ h3))
+    exact ⟨η, hη, h4, (hm' _ _).2 ⟨⟨snoc_mem_FinSeq hr₁ hξ, snoc_mem_FinSeq ht₁ hη⟩, h5⟩⟩
+
+variable {Γ g l T κ : V} {x y z r t c s : V → V} (h : IsCdn Γ g l)
+
+namespace IsCdn
+
+include h
+
+/-- **Simulations between the trees over two reals are in the pointclass**, uniformly in the reals and the finite sequences. -/
+theorem simT (hκl : κ ≼ᶜ l) (T : V) (hz : InR Γ z) (hr : InW Γ g r) (hx : InR Γ x) (ht : InW Γ g t) : InP Γ fun v => SimT T κ (z v) (r v) (x v) (t v) := by
+  unfold SimT; prove_inp
+
+/-- **The comparison of ranks in the trees over two reals outside the projection is in the pointclass**, uniformly in the reals and the finite sequences. -/
+theorem trk_subset (hκ : IsOrd κ) (hκl : κ ≼ᶜ l) (hT : IsTreeOn T κ) (hx : InR Γ x) (hy : InR Γ y) (hr : InW Γ g r) (ht : InW Γ g t) :
+    InP Γ fun v => (x v ∉ proj T κ ∧ y v ∉ proj T κ ∧ r v ∈ FinSeq κ ∧ t v ∈ FinSeq κ) ∧ app (trk T κ (x v)) (r v) ⊆ app (trk T κ (y v)) (t v) := by
+  have h1 := h.mem_proj hκl T hx
+  have h2 := h.mem_proj hκl T hy
+  have h3 := h.simT hκl T hx hr hy ht
+  refine InP.congr (P := fun v => (x v ∉ proj T κ ∧ y v ∉ proj T κ ∧ r v ∈ FinSeq κ ∧ t v ∈ FinSeq κ) ∧ SimT T κ (x v) (r v) (y v) (t v)) (by prove_inp) fun v hv => ?_
+  exact and_congr_right fun ⟨h4, h5, h6, h7⟩ => (simT_iff hκ hT (hx.mem hv) h4 (hy.mem hv) h5 h6 h7).symm
+
+/-- **Membership in the type of a finite sequence is in the pointclass**, uniformly in the sequence. -/
+theorem mem_typ (hκ : IsOrd κ) (hκl : κ ≼ᶜ l) (hT : IsTreeOn T κ) (hc : InR Γ c) (hs : InW Γ g s) (hs' : ∀ v, v ∈ Rl V → s v ∈ FinSeq κ) : InP Γ fun v => c v ∈ typ T κ (s v) := by
+  have h1 : InN Γ fun v => cnL (c v) := by unfold cnL; prove_inp
+  have h2 : InN Γ fun v => cnR (c v) := by unfold cnR; prove_inp
+  have h3 : InR Γ fun v => crL (c v) := by unfold crL; prove_inp
+  have h4 : InR Γ fun v => crR (c v) := by unfold crR; prove_inp
+  have h6 := h.trk_subset hκ hκl hT h3 h4 (h.rstW hs (h.ofN h1)) (h.rstW hs (h.ofN h2))
+  refine InP.congr (P := fun v => (cnL (c v) ⊆ dom (s v) ∧ cnR (c v) ⊆ dom (s v)) ∧ (tg (c v) = num 0 ∨ (tg (c v) = num 1 ∧ opair (rst (crL (c v)) (cnL (c v))) (rst (s v) (cnL (c v))) ∈ T) ∨
+    (tg (c v) = num 2 ∧ (crL (c v) ∉ proj T κ ∧ crR (c v) ∉ proj T κ ∧ rst (s v) (cnL (c v)) ∈ FinSeq κ ∧ rst (s v) (cnR (c v)) ∈ FinSeq κ) ∧
+      app (trk T κ (crL (c v))) (rst (s v) (cnL (c v))) ⊆ app (trk T κ (crR (c v))) (rst (s v) (cnR (c v)))))) (by prove_inp) fun v hv => ?_
+  have h7 := rst_mem_FinSeq_num (hs' v hv) (h1.mem hv)
+  have h8 := rst_mem_FinSeq_num (hs' v hv) (h2.mem hv)
+  rw [SetModel.mem_typ, and_iff_right (hc.mem hv), TyC, and_iff_left h8, and_iff_left h7]
+
+end IsCdn
+
+end Simulation
 
 end SetModel
