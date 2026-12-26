@@ -390,4 +390,116 @@ theorem exists_norm_ult (hDC : DC V) {I Q W j γ : V} {U : V → V} (hI : I ⊆ 
   · rintro ⟨rfl, h⟩
     exact ⟨.inr ⟨rfl, (hU _ hk).ae_mono h fun q _ h4 => h4 ▸ Subset.refl _⟩, .inr ⟨rfl, (hU _ hk).ae_mono h fun q _ h4 => h4 ▸ Subset.refl _⟩⟩
 
+/-! ### Branches given by functions on finite sequences -/
+
+/-- The formula `v₀ ∈ v₁`. -/
+def elF : L.BoundedFormula Empty 2 := (Term.var (Sum.inr 0)) ∈' (Term.var (Sum.inr 1))
+
+omit [IsZF V] in
+theorem realize_elF {c : Fin 2 → V} : elF.Realize Empty.elim c ↔ c 0 ∈ c 1 := by simp [elF]
+
+/-- The finite sequences `q` such that a condition `(q, Ψ)` forces `(s, a(q)) ∈ τ`, where `a(q)` has the length of `s`. -/
+noncomputable def prkA (D μ τ s a : V) : V :=
+  sep (FinSeq D) fun q => dom (app a q) = dom s ∧ q ∈ prkS D μ elF ![chk (opair s (app a q)), τ]
+
+theorem dp_prkA {f g t s a q : (Fin n → V) → V} (hf : DT f) (hg : DT g) (ht : DT t) (hs : DT s) (ha : DT a) (hq : DT q) :
+    DP fun c => q c ∈ prkS (f c) (g c) elF ![chk (opair (s c) (app (a c) (q c))), t c] := by
+  have h := DP.mem hq (DT.prkS hf hg elF (v := fun i c => (![chk (opair (s c) (app (a c) (q c))), t c] : Fin 2 → V) i) fun i => by
+    fin_cases i
+    · exact DT.chk (.opair hs (.app ha hq))
+    · exact ht)
+  exact h
+
+@[defn] protected theorem DT.prkA {f g t s a : (Fin n → V) → V} (hf : DT f) (hg : DT g) (ht : DT t) (hs : DT s) (ha : DT a) :
+    DT fun c => prkA (f c) (g c) (t c) (s c) (a c) := by
+  unfold SetModel.prkA
+  exact DT.sep (by prove_def) (DP.and (by prove_def) (dp_prkA hf.comp_init hg.comp_init ht.comp_init hs.comp_init ha.comp_init (.var _)))
+
+theorem mem_prkA {D μ τ s a q : V} : q ∈ prkA D μ τ s a ↔ q ∈ FinSeq D ∧ dom (app a q) = dom s ∧ q ∈ prkS D μ elF ![chk (opair s (app a q)), τ] :=
+  mem_sep (DP.and (by prove_def) (dp_prkA (.const _) (.const _) (.const _) (.const _) (.const _) (.var _)))
+
+/-- The numbers `k(i)` and the functions `a_i` on the finite sequences give a branch over `y` in the tree with name `τ`: almost all `q` of length `k(i)` force that `(y ↾ (i+1), a_i(q))` is in the
+tree, and almost all `q` of length `k(i+1)` satisfy `a_i(q ↾ k(i)) ⊆ a_{i+1}(q)`. -/
+def IsPrkBr (D μ p θ τ y k a : V) : Prop := (∀ i, i ∈ (omega : V) → app k i ∈ (omega : V) ∧ dom p ⊆ app k i ∧ app k i ⊆ app k (succ i)) ∧
+  (∀ i, i ∈ (omega : V) → IsFunc (app a i) (FinSeq D) (FinSeq θ)) ∧
+  (∀ i, i ∈ (omega : V) → prkA D μ τ (rst y (succ i)) (app a i) ∈ prkN D μ p (app k i)) ∧
+  ∀ i, i ∈ (omega : V) → sep (FinSeq D) (fun q => app (app a i) (rst q (app k i)) ⊆ app (app a (succ i)) q) ∈ prkN D μ p (app k (succ i))
+
+@[defn] protected theorem DP.isPrkBr {f g h t s y k a : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) (ht : DT t) (hs : DT s) (hy : DT y) (hk : DT k) (ha : DT a) :
+    DP fun c => IsPrkBr (f c) (g c) (h c) (t c) (s c) (y c) (k c) (a c) := by unfold IsPrkBr; prove_def
+
+/-- The set of the reals with a branch of this kind is Suslin. -/
+theorem isSuslin_isPrkBr {D μ p θ : V} (hμ : IsUltOn D μ) (hc : CtblCompl D μ) (hDC : DC V) (hp : p ∈ FinSeq D) (hθ : IsOrd θ) (τ : V) :
+    IsSuslin (sep (Rl V) fun y => ∃ k a, IsPrkBr D μ p θ τ y k a) := by
+  obtain ⟨γ, hγ, j, hj⟩ := (WellOrderable.of_ord hθ).finSeq
+  have hI : ∀ k, k ∈ sep omega (fun k => dom p ⊆ k) ↔ k ∈ (omega : V) ∧ dom p ⊆ k := fun k => mem_sep
+  have hU : ∀ k, k ∈ sep omega (fun k => dom p ⊆ k) → IsUltOn (FinSeq D) (prkN D μ p k) := fun k hk => isUltOn_prkN hμ hp ((hI k).1 hk).1 ((hI k).1 hk).2
+  obtain ⟨g, α, hg, h1⟩ := exists_norm_ult hDC (I := sep omega fun k => dom p ⊆ k) (Q := FinSeq D) (U := prkN D μ p) (fun k hk => ((hI k).1 hk).1) hU
+    (fun k hk => ctblCompl_prkN hμ hp hc ((hI k).1 hk).1 ((hI k).1 hk).2) hγ hj
+  have hgm : ∀ {k a}, k ∈ (omega : V) → dom p ⊆ k → IsFunc a (FinSeq D) (FinSeq θ) → app g (opair k a) ∈ α := fun hk hpk ha =>
+    hg.2.1.app_mem (opair_mem_prod.2 ⟨(hI _).2 ⟨hk, hpk⟩, mem_funcs.2 ha⟩)
+  let C : V → V → V → Prop := fun i s t => ∃ k a, (k ∈ (omega : V) ∧ dom p ⊆ k ∧ IsFunc a (FinSeq D) (FinSeq θ)) ∧ app g (opair k a) = app t i ∧ prkA D μ τ s a ∈ prkN D μ p k ∧
+    ∀ i', i' ∈ (omega : V) → i = succ i' → ∃ k' a', (k' ∈ (omega : V) ∧ dom p ⊆ k' ∧ IsFunc a' (FinSeq D) (FinSeq θ)) ∧ app g (opair k' a') = app t i' ∧ k' ⊆ k ∧
+      sep (FinSeq D) (fun q => app a' (rst q k') ⊆ app a q) ∈ prkN D μ p k
+  have hC : DP fun c : Fin 3 → V => C (c 0) (c 1) (c 2) := by
+    change DP fun c : Fin 3 → V => ∃ k a, (k ∈ (omega : V) ∧ dom p ⊆ k ∧ IsFunc a (FinSeq D) (FinSeq θ)) ∧ app g (opair k a) = app (c 2) (c 0) ∧
+      prkA D μ τ (c 1) a ∈ prkN D μ p k ∧ ∀ i', i' ∈ (omega : V) → c 0 = succ i' → ∃ k' a', (k' ∈ (omega : V) ∧ dom p ⊆ k' ∧ IsFunc a' (FinSeq D) (FinSeq θ)) ∧
+        app g (opair k' a') = app (c 2) i' ∧ k' ⊆ k ∧ sep (FinSeq D) (fun q => app a' (rst q k') ⊆ app a q) ∈ prkN D μ p k
+    prove_def
+  refine ⟨iniTree α C, α, hg.1, isTreeOn_iniTree hC, SetModel.ext fun y => ?_⟩
+  rw [mem_sep, mem_proj_iniTree_iff hC, mem_Rl]
+  refine and_congr_right fun hy => ⟨fun ⟨k, a, hk, ha, h2, h3⟩ => ?_, fun ⟨η, hη, h2⟩ => ?_⟩
+  · have hη : IsFunc (lam omega fun i => app g (opair (app k i) (app a i))) omega α := (isFn_lam _).isFunc fun i hi => by
+      rw [app_lam hi]; exact hgm (hk i hi).1 (hk i hi).2.1 (ha i hi)
+    have h4 : ∀ i m, m ∈ (omega : V) → i ∈ succ m → app (rst (lam omega fun i => app g (opair (app k i) (app a i))) (succ m)) i = app g (opair (app k i) (app a i)) := fun i m hm hi => by
+      rw [hη.app_rst (mem_omega_subset (succ_mem_omega hm)) hi, app_lam (mem_omega_subset (succ_mem_omega hm) _ hi)]
+    refine ⟨_, hη, fun i hi => ⟨app k i, app a i, ⟨(hk i hi).1, (hk i hi).2.1, ha i hi⟩, (h4 i i hi (by simp)).symm, h2 i hi, ?_⟩⟩
+    rintro i' hi' rfl
+    exact ⟨app k i', app a i', ⟨(hk i' hi').1, (hk i' hi').2.1, ha i' hi'⟩, (h4 i' _ hi (by simp)).symm, (hk i' hi').2.2, h3 i' hi'⟩
+  · -- representatives of the values of the branch
+    have h3 : ∀ i m, m ∈ (omega : V) → i ∈ succ m → app (rst η (succ m)) i = app η i := fun i m hm hi => hη.app_rst (mem_omega_subset (succ_mem_omega hm)) hi
+    obtain ⟨f, hf, h4⟩ := hDC.exists_seq (S := prod (sep omega fun k => dom p ⊆ k) (funcs (FinSeq D) (FinSeq θ)))
+      (P := fun i z => app g z = app η i ∧ prkA D μ τ (rst y (succ i)) (psnd z) ∈ prkN D μ p (pfst z)) fun i hi => by
+        obtain ⟨k, a, ⟨hk, hpk, ha⟩, h5, h6, -⟩ := h2 i hi
+        exact ⟨opair k a, opair_mem_prod.2 ⟨(hI k).2 ⟨hk, hpk⟩, mem_funcs.2 ha⟩, h5.trans (h3 i i hi (by simp)), by rwa [pfst_opair, psnd_opair]⟩
+    have h5 : ∀ i, i ∈ (omega : V) → ∃ k a, app f i = opair k a ∧ (k ∈ (omega : V) ∧ dom p ⊆ k ∧ IsFunc a (FinSeq D) (FinSeq θ)) ∧ app g (opair k a) = app η i ∧
+        prkA D μ τ (rst y (succ i)) a ∈ prkN D μ p k := fun i hi => by
+      obtain ⟨k, a, hk, ha, h5⟩ := mem_prod.1 (hf.app_mem hi)
+      obtain ⟨h6, h7⟩ := h4 i hi
+      rw [h5] at h6 h7
+      rw [pfst_opair, psnd_opair] at h7
+      exact ⟨k, a, h5, ⟨((hI k).1 hk).1, ((hI k).1 hk).2, mem_funcs.1 ha⟩, h6, h7⟩
+    -- the condition for two successive values
+    have h6 : ∀ i k a k₁ a₁, i ∈ (omega : V) → app f i = opair k a → app f (succ i) = opair k₁ a₁ → k ⊆ k₁ ∧ sep (FinSeq D) (fun q => app a (rst q k) ⊆ app a₁ q) ∈ prkN D μ p k₁ := by
+      intro i k a k₁ a₁ hi hfi hfi'
+      obtain ⟨k', a', h7, ⟨hk, hpk, ha⟩, h8, -⟩ := h5 i hi
+      obtain ⟨rfl, rfl⟩ := opair_inj.1 (h7.symm.trans hfi)
+      obtain ⟨k₂, a₂, h7', ⟨hk₁, hpk₁, ha₁⟩, h8', -⟩ := h5 _ (succ_mem_omega hi)
+      obtain ⟨rfl, rfl⟩ := opair_inj.1 (h7'.symm.trans hfi')
+      obtain ⟨m, b, ⟨hm, hpm, hb⟩, h9, -, h10⟩ := h2 _ (succ_mem_omega hi)
+      obtain ⟨m', b', ⟨hm', hpm', hb'⟩, h11, h12, h13⟩ := h10 i hi rfl
+      rw [h3 _ _ (succ_mem_omega hi) (by simp), ← h8'] at h9
+      rw [h3 _ _ (succ_mem_omega hi) (by simp), ← h8] at h11
+      obtain ⟨rfl, h14⟩ := (h1 _ _ _ _ ((hI _).2 ⟨hm, hpm⟩) ((hI _).2 ⟨hk₁, hpk₁⟩) hb ha₁).1 h9
+      obtain ⟨rfl, h15⟩ := (h1 _ _ _ _ ((hI _).2 ⟨hm', hpm'⟩) ((hI _).2 ⟨hk, hpk⟩) hb' ha).1 h11
+      refine ⟨h12, ?_⟩
+      have h16 := prkN_rst hμ hp hm' hpm' hm h12 h15
+      have hUm := isUltOn_prkN hμ hp hm hpm
+      refine hUm.ae_and (hUm.ae_and h13 h14 (R := fun q => app b' (rst q m') ⊆ app a₂ q) fun q _ h h' => h' ▸ h) h16 fun q _ h h' => ?_
+      rwa [((mem_sep).1 h').2] at h
+    refine ⟨lam omega fun i => pfst (app f i), lam omega fun i => psnd (app f i), fun i hi => ?_, fun i hi => ?_, fun i hi => ?_, fun i hi => ?_⟩
+    · obtain ⟨k, a, h7, ⟨hk, hpk, ha⟩, -⟩ := h5 i hi
+      obtain ⟨k₁, a₁, h7', -⟩ := h5 _ (succ_mem_omega hi)
+      rw [app_lam hi, app_lam (succ_mem_omega hi), h7, h7', pfst_opair, pfst_opair]
+      exact ⟨hk, hpk, (h6 i k a k₁ a₁ hi h7 h7').1⟩
+    · obtain ⟨k, a, h7, ⟨hk, hpk, ha⟩, -⟩ := h5 i hi
+      rw [app_lam hi, h7, psnd_opair]; exact ha
+    · obtain ⟨k, a, h7, -, -, h8⟩ := h5 i hi
+      rw [app_lam hi, app_lam hi, h7, pfst_opair, psnd_opair]; exact h8
+    · obtain ⟨k, a, h7, ⟨hk, hpk, ha⟩, -⟩ := h5 i hi
+      obtain ⟨k₁, a₁, h7', -⟩ := h5 _ (succ_mem_omega hi)
+      rw [app_lam hi, app_lam hi, app_lam (succ_mem_omega hi), app_lam (succ_mem_omega hi), h7, h7']
+      simp only [pfst_opair, psnd_opair]
+      exact (h6 i k a k₁ a₁ hi h7 h7').2
+
 end SetModel
