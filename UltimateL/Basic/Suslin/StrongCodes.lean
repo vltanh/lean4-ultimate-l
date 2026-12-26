@@ -23,7 +23,7 @@ Let `app S α`, for `α ∈ ρ`, be codes with the nodes `app R α` and the inde
   codes, the second player has no winning strategy.
 * `IsCodeSys.exists_run_of_tru`: for a strategy of the first player, each element of this union is described by the list of answers of some run in which the first player follows the strategy.
 * `EndEmb.SusOfCodes`: a set of reals of a submodel that is a union of sets with codes in the larger model is Suslin in the submodel, with a bound for the ordinal of the tree. This is a
-  proposition; the theorems that use it take it as a hypothesis.
+  proposition; the theorems that use it take it as a hypothesis. `EndEmb.SusOfCodes.std` is the case of the standard indexings.
 
 ## References
 
@@ -621,6 +621,15 @@ tree on `κ` in `W`. -/
 def EndEmb.SusOfCodes (e : EndEmb W W') : Prop := ∀ {θ κ D : W} {κ₁ c ρ S l R G I : W'}, IsTheta θ → κ ∈ θ → omega ⊆ κ → D ⊆ Rl W → IsOmega1 κ₁ → IsUltRk κ₁ c → ρ ≼ᶜ e κ →
   (∀ α, α ∈ ρ → IsCode (app S α) (app l α) ∧ app R α ∈ app l α ∧ IsIndexing κ₁ (app S α) (app l α) (app G α) (app I α) ∧ app c (app G α) ⊆ e κ) →
     e D = bigU ρ (fun α => cdA (app S α) (app R α)) → IsSus κ D
+
+/-- The Suslin representation in a submodel for the standard indexings of the codes. -/
+theorem EndEmb.SusOfCodes.std {e : EndEmb W W'} (H : e.SusOfCodes) (h : AD W') {θ κ D : W} {κ₁ c ρ S l R : W'} (hθ : IsTheta θ) (hκ : κ ∈ θ) (hω : omega ⊆ κ) (hD : D ⊆ Rl W) (hκ₁ : IsOmega1 κ₁)
+    (hc : IsUltRk κ₁ c) (hρ : ρ ≼ᶜ e κ) (hS : ∀ α, α ∈ ρ → IsCode (app S α) (app l α) ∧ app R α ∈ app l α ∧ app c (gmN (app S α) (app l α)) ⊆ e κ)
+    (h1 : e D = bigU ρ fun α => cdA (app S α) (app R α)) : IsSus κ D :=
+  H (S := S) (l := l) (R := R) (G := lam ρ fun α => gmN (app S α) (app l α)) (I := lam ρ fun α => ixN (app S α) (app l α)) hθ hκ hω hD hκ₁ hc hρ (fun α hα => by
+    obtain ⟨h2, h3, h4⟩ := hS α hα
+    rw [app_lam hα, app_lam hα]
+    exact ⟨h2, h3, h.isIndexing_std hκ₁ h2, h4⟩) h1
 
 end Sub
 
