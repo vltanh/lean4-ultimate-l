@@ -14,7 +14,7 @@ public import UltimateL.External.Woodin.Sealing
 /-!
 # `V = Ultimate-L` implies that the universally Baire sets are not sealed
 
-The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed`), from two statements about the models `L(A, ℝ)`:
+The theorem of Woodin that `Γ^∞ ≠ L(ℝ, Γ^∞) ∩ P(ℝ)` if `V = Ultimate-L` (`notSealed`), from two statements:
 
 * `ReflectionTheorem`: if `A` is universally Baire, then `L(A, ℝ)` has a class of Suslin sets of reals that is closed under real formulas and uniformization and reflects the real formulas that hold for
   some set of reals.
@@ -311,7 +311,7 @@ open SetModel
 
 universe u
 
-/-! ### The two theorems about `L(A, ℝ)` -/
+/-! ### The reflection theorem and the basis theorem -/
 
 /-- **The reflection theorem for `L(A, ℝ)`.** Let `V` be a countable model of ZFC with arbitrarily large Woodin cardinals in which every set of reals of `L(ℝ, Γ^∞)` is universally Baire, and let `A` be
 universally Baire. Then `L(A, ℝ)` has a class of Suslin sets of reals that is closed under the operations of real formulas and has uniformizations, and that contains a set for which a real formula holds at
