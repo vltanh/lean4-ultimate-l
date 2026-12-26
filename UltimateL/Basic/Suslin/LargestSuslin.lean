@@ -364,7 +364,8 @@ theorem SmallCodes.isSus_lgE (h : SmallCodes δ Λ) (hS : IsCode S l) (hl : l �
     rw [mem_sdiff, mem_lgE, mem_union, mem_union, mem_fltU (by prove_def) (by prove_def), mem_fltU (by prove_def) (by prove_def), mem_fltU (by prove_def) (by prove_def), ← and_or_left, ← and_or_left]
     refine and_congr_right fun hw => ?_
     rw [and_iff_right hw]
-    have e1 : (∃ i, i ∈ upair (∅ : V) ∅ ∧ (∀ t k, t ∈ (num 5 : V) → k ∈ l → False → Tru S (cmR t w) k) ∧ ∀ t k, t ∈ (num 5 : V) → k ∈ l → t = num 0 ∧ k ∈ M → ¬ Tru S (cmR t w) k) ↔ ¬ TrQ S M (evn w) := by
+    have e1 : (∃ i, i ∈ upair (∅ : V) ∅ ∧ (∀ t k, t ∈ (num 5 : V) → k ∈ l → False → Tru S (cmR t w) k) ∧ ∀ t k, t ∈ (num 5 : V) → k ∈ l → t = num 0 ∧ k ∈ M → ¬ Tru S (cmR t w) k) ↔
+        ¬ TrQ S M (evn w) := by
       rw [lit_num (by decide), cmR_zero]
       constructor
       · rintro ⟨-, -, -, h4⟩ ⟨k, hk, h5⟩; exact h4 k (hMl k hk) hk h5
@@ -744,8 +745,8 @@ theorem IsCritNode.otp_eq (hc : IsCritNode δ S l i) (hR : IsReg δ) (hδ : IsCa
     · obtain ⟨t, ht, ha⟩ := (mem_bigU).1 ha
       exact mem_union.2 (.inr ((mem_bigU).2 ⟨t, ht, (hS.isPart_hlN _).2.2 a ha b hb⟩))
 
-/-- **A critical code gives a Suslin core.** The set `X` consists of the reals at which some successor of the critical node is true, and the norm sends a real to the position of the first such successor.
-The hypothesis `hN` is that the complement of the projection of a tree on `ω × δ` is not Suslin, if this projection gives a norm of length `δ` in each larger class. -/
+/-- **A critical code gives a Suslin core.** The set `X` consists of the reals at which some successor of the critical node is true, and the norm sends a real to the position of the first such
+successor. The hypothesis `hN` is that the complement of the projection of a tree on `ω × δ` is not Suslin, if this projection gives a norm of length `δ` in each larger class. -/
 theorem AD.exists_isSuslinCore (h : AD V) (hD : DCon (power (Rl V))) (hs : SmallCodes (supNm (gdM V)) (gdM V)) (hc : IsCritNode (supNm (gdM V)) S l i)
     (hN : ∀ T, IsTreeOn T (supNm (gdM V)) → proj T (supNm (gdM V)) ∉ gdM V → (∀ Γ, IsSdPtCl Γ → gdM V ⊆ Γ → proj T (supNm (gdM V)) ∈ Γ → supNm (gdM V) ∈ supNm Γ) →
       ¬ IsSuslin (Rl V \ proj T (supNm (gdM V)))) : ∃ X φ : V, IsSuslinCore X φ := by
@@ -896,7 +897,8 @@ theorem EndEmb.IsLarger.smallCodes (he : e.IsLarger) (h : AD W) (hD : DCon (powe
     let L := lam I fun i => col (H i) (H i)
     let R := lam I fun i => col (H i) (app ν i)
     have h2 : ∀ {i}, i ∈ I → app C i = cpC S (H i) ∧ app L i = col (H i) (H i) ∧ app R i = col (H i) (app ν i) := fun hi => ⟨app_lam hi, app_lam hi, app_lam hi⟩
-    refine EndEmb.SusOfCodes.std he.susOfCodes he.ad hθ (h.supNm_mem_theta hG.1 hθ hB hn) (hδ.1.1 _ hω) (fun x hx => ?_) hκ₁ hc (ρ := e I) (S := e C) (l := e L) (R := e R) ?_ (e.forall_mem.2 fun i hi => ?_) ?_
+    refine EndEmb.SusOfCodes.std he.susOfCodes he.ad hθ (h.supNm_mem_theta hG.1 hθ hB hn) (hδ.1.1 _ hω) (fun x hx => ?_) hκ₁ hc (ρ := e I) (S := e C) (l := e L) (R := e R) ?_
+      (e.forall_mem.2 fun i hi => ?_) ?_
     · obtain ⟨i, -, hx⟩ := (mem_bigU).1 hx; exact (mem_cdA.1 hx).1
     · obtain ⟨f, hf⟩ := hI; exact ⟨e f, e.isInj_iff.2 hf⟩
     · obtain ⟨h3, h4, h5, -⟩ := h0 hS (h1 i hi).1 (h1 i hi).2
@@ -908,14 +910,15 @@ theorem EndEmb.IsLarger.smallCodes (he : e.IsLarger) (h : AD W) (hD : DCon (powe
       obtain ⟨h6, -, h8⟩ := h2 hi
       rw [← e.map_app, ← e.map_app, h6, h8, ← e.map_cdA he.rl, h5]
 
-/-- **A Suslin set with a complement that is not Suslin and with a norm onto the length of the largest good class.** Let `W` be a model of AD and of dependent choice for sets of reals that has a larger
-model of AD and DC with the same reals and ordinals in which all sets of reals of `W` are Suslin and co-Suslin. If some set of reals is not in the largest good class of `W`, then `W` has a Suslin core. -/
+/-- **A Suslin set with a complement that is not Suslin and with a norm onto the length of the largest good class.** Let `W` be a model of AD and of dependent choice for sets of reals that has a
+larger model of AD and DC with the same reals and ordinals in which all sets of reals of `W` are Suslin and co-Suslin. If some set of reals is not in the largest good class of `W`, then `W` has a
+Suslin core. -/
 theorem EndEmb.IsLarger.exists_isSuslinCore (he : e.IsLarger) (h : AD W) (hD : DCon (power (Rl W))) {B : W} (hB : B ⊆ Rl W) (hn : B ∉ gdM W) : ∃ X φ : W, IsSuslinCore X φ :=
   let ⟨_, _, _, hc⟩ := he.exists_isCritNode h hD hB hn
   h.exists_isSuslinCore hD (he.smallCodes h hD hB hn) hc fun _ hT hY hL => he.not_isSuslin_compl h hD hT hY hL
 
-/-- **The largest class of Suslin sets.** Let `W` be a model of AD and DC in which some set of reals is not Suslin, with a larger model of AD and DC that has the same reals and ordinals and in which all
-sets of reals of `W` are Suslin and co-Suslin. Then the Suslin sets of `W` have the structure `SuslinTop`. -/
+/-- **The largest class of Suslin sets.** Let `W` be a model of AD and DC in which some set of reals is not Suslin, with a larger model of AD and DC that has the same reals and ordinals and in which
+all sets of reals of `W` are Suslin and co-Suslin. Then the Suslin sets of `W` have the structure `SuslinTop`. -/
 theorem AD.nonempty_suslinTop (h : AD W) (hDC : DC W) (hL : e.IsLarger) (hE : ∃ E : W, E ⊆ Rl W ∧ ¬ IsSuslin E) : Nonempty (SuslinTop W) := by
   have hD := hDC (power (Rl W))
   obtain ⟨E, hE, hn⟩ := hE
