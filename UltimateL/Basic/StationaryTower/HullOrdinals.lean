@@ -18,6 +18,11 @@ Let `U ∈ X` be an ultrafilter on `Z` that is closed under intersections of fam
 (`HullPair.Sim`) if they have the same values at the points `u ∈ X` of a set of `U`, after the collapses.
 
 * `HullPair.exists_sim`: every function of `X` from `Z` to an ordinal is similar to a function of `Y`.
+* `HullPair.exists_sim_of_le`: a function of `Y` that is bounded by a function similar to one of `X` is similar to a function of `X`.
+* `HullPair.Sim.mem_iff`, `HullPair.Sim.ur_eq`: similar functions have the same order modulo the ultrafilters, and represent the same ordinal in the two ultrapowers.
+* `HullPair.cY_jj_eq`: the maps between the ultrapowers in `Y` and in `X` agree on the ordinals of the ultrapower in `X`.
+* `HullPair.olF_subset`, `HullPair.rankLe_iff`: for a homogeneity system `μ ∈ X`, the ordinals and the maps of the system in `Y` extend those in `X`, and the comparison `RankLe` of the ranks has the
+  same truth value for the two systems at every real of the collapse of `Y`.
 
 ## References
 
@@ -595,6 +600,139 @@ theorem Sim.ur_eq (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : I
       rw [← ih _ (hz ▸ ht) f₁ h₁ hf₁ hh₁ hs₁ rfl, P.cY.mem_iff]
       exact (hmem hh₁ hh hf₁ hf hs₁ hs).2 hβ
   exact (hQ _).1 (key _) f h hf hh hs rfl
+
+theorem j_jO : P.j (jO Z χ U) = jO (P.j Z) (P.j χ) (P.j U) := UT.map_eq (f := fun _ c => jO (c 0) (c 1) (c 2)) (by prove_up) P.j ![Z, χ, U]
+
+theorem mem_j_iff_mem {a b : P.X} : P.j a ∈ P.j b ↔ a ∈ b := UP.map_iff (P := fun _ c => c 0 ∈ c 1) (by prove_up) P.j ![a, b]
+
+/-- Every ordinal `α` that is represented by functions of `X` modulo `U` is, after the collapse, represented by functions of `Y` modulo the image of `U`. -/
+theorem cX_jO_subset (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : IsLim κ) (hlκ : P.lX ∈ κ) (hU : IsCM κ Z U) (hχ : IsOrd χ) (hχ0 : ∅ ∈ χ) :
+    P.cX (jO Z χ U) ⊆ P.cY (P.j (jO Z χ U)) := fun t ht => by
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  obtain ⟨α, hα, rfl⟩ := P.cX.mem_map.1 ht
+  obtain ⟨f, hf, rfl⟩ := (hU.isUlp hκ hω hχ).mem_jO.1 hα
+  obtain ⟨h, hh, hs⟩ := P.exists_sim hn hnl hκ hlκ hU hχ hχ0 hf
+  rw [← Sim.ur_eq P hn hnl hκ hlκ hU hχ hχ0 hh hf hs, P.cY.mem_iff, P.j_jO]
+  exact ((P.isCM_j hU).isUlp (P.isLim_j hκ) (P.omega_mem_j hω) (P.isOrd_j hχ)).ur_mem_jO hh
+
+/-- **The maps between the represented ordinals agree.** Let the ultrafilter `U'` project to `U` by the restriction `u ↦ u ↾ k`. If the ordinal `α'` of `Y` and the ordinal `α` of `X`, which is
+represented modulo `U`, have the same collapse, then their images under the maps that are given by the restriction have the same collapse. -/
+theorem cY_jj_eq (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : IsLim κ) (hlκ : P.lX ∈ κ) (hU : IsCM κ Z U) (hχ : IsOrd χ) (hχ0 : ∅ ∈ χ) {U' k α : P.X} (hU' : IsCM κ Z U')
+    (hr : ∀ u, u ∈ Z → rst u k ∈ Z) (hc : ∀ B, B ∈ U → sep Z (fun u => rst u k ∈ B) ∈ U') (hα : α ∈ jO Z χ U) {α' : P.Y} (hα' : P.cY α' = P.cX α) :
+    P.cY (jj (P.j Z) (P.j χ) (P.j U) (P.j U') (P.j k) α') = P.cX (jj Z χ U U' k α) := by
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  have hu := hU.isUlp hκ hω hχ
+  have hu1 := hU'.isUlp hκ hω hχ
+  have hv := (P.isCM_j hU).isUlp (P.isLim_j hκ) (P.omega_mem_j hω) (P.isOrd_j hχ)
+  have hv1 := (P.isCM_j hU').isUlp (P.isLim_j hκ) (P.omega_mem_j hω) (P.isOrd_j hχ)
+  have hrY : ∀ u, u ∈ P.j Z → rst u (P.j k) ∈ P.j Z := (UP.map_iff (P := fun _ c => ∀ u, u ∈ c 0 → rst u (c 1) ∈ c 0) (by prove_up) P.j ![Z, k]).2 hr
+  have hcY : ∀ B, B ∈ P.j U → sep (P.j Z) (fun u => rst u (P.j k) ∈ B) ∈ P.j U' :=
+    (UP.map_iff (P := fun _ c => ∀ B, B ∈ c 0 → sep (c 1) (fun u => rst u (c 2) ∈ B) ∈ c 3) (by prove_up) P.j ![U, Z, k, U']).2 hc
+  obtain ⟨f, hf, rfl⟩ := hu.mem_jO.1 hα
+  obtain ⟨h, hh, hs⟩ := P.exists_sim hn hnl hκ hlκ hU hχ hχ0 hf
+  obtain rfl : α' = ur (P.j Z) (P.j χ) (P.j U) h := P.cY.inj (hα'.trans (Sim.ur_eq P hn hnl hκ hlκ hU hχ hχ0 hh hf hs).symm)
+  rw [hv.jj_ur hv1 hrY hcY hh, hu.jj_ur hu1 hr hc hf]
+  refine Sim.ur_eq P hn hnl hκ hlκ hU' hχ hχ0 (pull_mem hrY hh) (pull_mem hr hf) ?_
+  obtain ⟨D, hD, h1⟩ := hs
+  refine ⟨_, hc D hD, fun u hu => ?_⟩
+  obtain ⟨huZ, huD⟩ := (mem_sep).1 hu
+  have h2 : rst (P.j u) (P.j k) = P.j (rst u k) := (UT.map_eq (f := fun _ c => rst (c 0) (c 1)) (by prove_up) P.j ![u, k]).symm
+  rw [app_lam (P.mem_j_iff_mem.2 huZ), app_lam huZ, h2]
+  exact h1 _ huD
+
+/-! ### The ordinal system of a homogeneity system -/
+
+/-- The inclusion does not move the finite sequences of natural numbers. -/
+theorem cY_j_FinSeq {s : P.X} (hs : s ∈ FinSeq (omega : P.X)) : P.cY (P.j s) = P.cX s := by
+  obtain ⟨k, hk, hs⟩ := mem_FinSeq.1 hs
+  have h1 : IsFunc (P.cX s) (P.cX k) omega := by rw [← P.cX.map_omega, P.cX.isFunc_iff]; exact hs
+  have h2 : IsFunc (P.cY (P.j s)) (P.cX k) omega := by
+    rw [← P.cY_j_nat hk, ← P.cY.map_omega, P.cY.isFunc_iff]
+    exact (UP.map_iff (P := fun _ c => IsFunc (c 0) (c 1) omega) (by prove_up) P.j ![s, k]).2 hs
+  refine h2.ext h1 fun m hm => ?_
+  obtain ⟨m, hm', rfl⟩ := P.cX.mem_map.1 hm
+  have h3 := mem_omega_subset hk m hm'
+  rw [← P.cX.map_app, ← P.cY_j_nat h3, ← P.cY_j_nat (hs.app_mem hm'), ← P.cY.map_app]
+  exact congrArg _ (UT.map_eq (f := fun _ c => app (c 0) (c 1)) (by prove_up) P.j ![s, m]).symm
+
+section System
+
+variable {Y T μ : P.X} (h : IsHomSys κ Z omega Y T μ) (hn : n ∈ (omega : P.X)) (hnl : app δ (n : A) = l) (hκ : IsLim κ) (hlκ : P.lX ∈ κ)
+  (hZ : ∀ u k, u ∈ Z → k ∈ (omega : P.X) → rst u k ∈ Z) (hχ : SmallCard χ)
+
+include h hn hnl hκ hlκ hZ hχ
+
+/-- **The ordinal systems of `X` and of `Y`.** After the collapses, the ordinals of the homogeneity system in `Y` extend the ones in `X`, and the maps agree on the smaller ordinals. -/
+theorem olF_subset : (∀ s, s ∈ FinSeq (omega : V) → app (P.cX (olF Z χ μ)) s ⊆ app (P.cY (P.j (olF Z χ μ))) s) ∧
+    ∀ m s α, m ∈ (omega : V) → IsFunc s (succ m) omega → α ∈ app (P.cX (olF Z χ μ)) (rst s m) → app (app (P.cY (P.j (ojF Z χ μ))) s) α = app (app (P.cX (ojF Z χ μ)) s) α := by
+  have hχ0 : ∅ ∈ χ := hχ.isOrd.trans empty_mem_omega hχ.2.1
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  have happ : ∀ a b : P.X, P.j (app a b) = app (P.j a) (P.j b) := fun a b => UT.map_eq (f := fun _ c => app (c 0) (c 1)) (by prove_up) P.j ![a, b]
+  have hfin : ∀ s : V, s ∈ FinSeq (omega : V) → ∃ s' : P.X, s' ∈ FinSeq (omega : P.X) ∧ s = P.cX s' ∧ s = P.cY (P.j s') := fun s hs => by
+    rw [← P.cX.map_omega, ← P.cX.map_FinSeq] at hs
+    obtain ⟨s', hs', rfl⟩ := P.cX.mem_map.1 hs
+    exact ⟨s', hs', rfl, (P.cY_j_FinSeq hs').symm⟩
+  refine ⟨fun s hs => ?_, fun m s α hm hs hα => ?_⟩
+  · obtain ⟨s', hs', rfl, h1⟩ := hfin s hs
+    conv_rhs => rw [h1]
+    rw [← P.cX.map_app, ← P.cY.map_app, ← happ, app_olF hs']
+    exact P.cX_jO_subset hn hnl hκ hlκ (h.cm s' hs') hχ.isOrd hχ0
+  · obtain ⟨s', hs', rfl, h1⟩ := hfin s (mem_FinSeq.2 ⟨_, succ_mem_omega hm, hs⟩)
+    obtain ⟨m, hm', rfl⟩ := P.exists_nat hm
+    rw [← P.cX.map_succ, ← P.cX.map_omega, P.cX.isFunc_iff] at hs
+    have h2 := rst_mem_FinSeq_of_mem_omega hs' hm'
+    rw [← P.cX.map_rst, ← P.cX.map_app, app_olF h2] at hα
+    obtain ⟨α, hα', rfl⟩ := P.cX.mem_map.1 hα
+    obtain ⟨α', hα1, hα2⟩ := P.cY.mem_map.1 (P.cX_jO_subset hn hnl hκ hlκ (h.cm _ h2) hχ.isOrd hχ0 _ hα)
+    rw [P.j_jO] at hα1
+    have hsY : IsFunc (P.j s') (succ (P.j m)) omega := (UP.map_iff (P := fun _ c => IsFunc (c 0) (succ (c 1)) omega) (by prove_up) P.j ![s', m]).2 hs
+    have hmY : P.j m ∈ (omega : P.Y) := (UP.map_iff (P := fun _ c => c 0 ∈ omega) (by prove_up) P.j ![m]).2 hm'
+    have h3 : P.j (app μ (rst s' m)) = app (P.j μ) (rst (P.j s') (P.j m)) := UT.map_eq (f := fun _ c => app (c 0) (rst (c 1) (c 2))) (by prove_up) P.j ![μ, s', m]
+    have h4 : P.j (ojF Z χ μ) = ojF (P.j Z) (P.j χ) (P.j μ) := UT.map_eq (f := fun _ c => ojF (c 0) (c 1) (c 2)) (by prove_up) P.j ![Z, χ, μ]
+    rw [show app (app (P.cX (ojF Z χ μ)) (P.cX s')) (P.cX α) = P.cX (app (app (ojF Z χ μ) s') α) by rw [P.cX.map_app, P.cX.map_app], app_ojF hm' hs hα', h1, hα2,
+      ← P.cY.map_app, ← P.cY.map_app, h4, app_ojF hmY hsY (by rw [← h3]; exact hα1), ← h3, ← happ]
+    exact P.cY_jj_eq hn hnl hκ hlκ (h.cm _ h2) hχ.isOrd hχ0 (h.cm _ hs') (fun u hu => hZ u m hu hm') (h.coh s' hs' m (hs.dom_eq ▸ mem_succ.2 (.inr rfl))) hα' hα2.symm
+
+variable [Countable A] (hZχ : SizeLt Z χ) (hκχ : SizeLt (Vs κ) χ)
+
+include hZχ hκχ
+
+omit hn hnl in
+/-- A real of `Y` with a tail of the ordinals of the homogeneity system in `Y` has a tail of the ordinals of the system in `X`. -/
+theorem hasOTail_of_Y {x : P.Y} (hx : x ∈ Rl P.Y) (hxt : HasOTail (P.cY (P.j (olF Z χ μ))) (P.cY (P.j (ojF Z χ μ))) (P.cY x)) :
+    HasOTail (P.cX (olF Z χ μ)) (P.cX (ojF Z χ μ)) (P.cY x) := by
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  obtain ⟨T₀, α, h1, h2⟩ := h.isCompl_oTree hκ hω hZ hχ hZχ hκχ
+  have hB : Rl P.X \ proj T Y = sep (Rl P.X) (HasOTail (olF Z χ μ) (ojF Z χ μ)) := SetModel.ext fun y => by
+    rw [mem_sdiff, mem_sep]
+    exact and_congr_right fun hy => (h.hasOTail_iff hκ hω hZ hχ hZχ hκχ (mem_Rl.1 hy)).symm
+  have h3 : P.j (Rl P.X \ proj T Y) = sep (Rl P.Y) (HasOTail (P.j (olF Z χ μ)) (P.j (ojF Z χ μ))) := by
+    rw [hB]; exact UT.map_eq (f := fun A c => sep (Rl A) (HasOTail (c 0) (c 1))) (by prove_up) P.j ![olF Z χ μ, ojF Z χ μ]
+  have h4 : x ∈ P.j (Rl P.X \ proj T Y) := by
+    rw [h3, mem_sep]; exact ⟨hx, (P.cY.hasOTail_iff (mem_Rl.1 hx)).1 hxt⟩
+  have h5 := (P.mem_j_iff (S₀ := oTree (olF Z χ μ) (ojF Z χ μ)) (S₁ := T₀) (α := α) (fun m hm => h2 _ ?_) hx).1 h4
+  · rw [(P.cX.isTreeOn (isTreeOn_oTree _ _)).proj_eq (P.cX.subset_iff.2 h1)] at h5
+    exact (P.cX.mem_proj_oTree.1 h5).2
+  · have h6 := P.isLim_lX
+    refine isTrans_mem_Vs hκ (fun a ha => (mem_condQ.1 ha).1) (isTrans_mem_Vs hκ (Vs_mono (P.limX hm).1 h6.1 fun ξ hξ => ?_) (Vs_mem_Vs hκ hlκ))
+    rw [← Sub.coe_mem, P.coe_app_δX] at hξ
+    exact Sub.coe_mem.1 ((P.sup _).2 ⟨m, P.mem_omega_X.1 hm, hξ⟩)
+
+/-- **The comparison of the ranks in `X` and in `Y`.** For the reals of the collapse of `Y`, the statement `RankLe` has the same truth value for the ordinal system of `X` and for the one of `Y`. -/
+theorem rankLe_iff {v : P.Y} (hv : v ∈ Rl P.Y) :
+    RankLe (P.cY (P.j (olF Z χ μ))) (P.cY (P.j (ojF Z χ μ))) (P.cY v) ↔ RankLe (P.cX (olF Z χ μ)) (P.cX (ojF Z χ μ)) (P.cY v) := by
+  have hω := P.omega_mem_of_lX_mem hκ hlκ
+  have h1 := h.isOrdSys hκ hω hZ hχ.isOrd
+  have h2 : IsOrdSys (P.j (olF Z χ μ)) (P.j (ojF Z χ μ)) := (UP.map_iff (P := fun _ c => IsOrdSys (c 0) (c 1)) (by prove_up) P.j ![olF Z χ μ, ojF Z χ μ]).2 h1
+  obtain ⟨h3, h4⟩ := P.olF_subset h hn hnl hκ hlκ hZ hχ
+  refine (P.cX.isOrdSys_iff.2 h1).rankLe_iff_of_le (P.cY.isOrdSys_iff.2 h2) h3 h4 fun x hx hxt => ?_
+  rcases hx with rfl | rfl
+  · rw [← P.cY.map_odd, ← P.cY.map_evn] at hxt ⊢
+    exact P.hasOTail_of_Y h hκ hlκ hZ hχ hZχ hκχ (evn_mem (odd_mem hv)) hxt
+  · rw [← P.cY.map_odd, ← P.cY.map_odd] at hxt ⊢
+    exact P.hasOTail_of_Y h hκ hlκ hZ hχ hZχ hκχ (odd_mem (odd_mem hv)) hxt
+
+end System
 
 end ZFC
 
