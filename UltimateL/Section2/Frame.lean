@@ -1,8 +1,8 @@
 module
 
 public import UltimateL.Section2.Poset
-public import UltimateL.Basic.SetTheory.Magidor
-public import UltimateL.Basic.SetTheory.Lift
+public import SetModel.SetTheory.Magidor
+public import SetModel.SetTheory.Lift
 
 /-!
 # The two algebras and the projection

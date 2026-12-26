@@ -1,9 +1,9 @@
 module
 
 public import UltimateL.Section2.Theorem2_1
-public import UltimateL.Basic.UniversallyBaire.Preservation
-public import UltimateL.Basic.UniversallyBaire.Pi2
-public import UltimateL.Basic.StationaryTower.Transfer
+public import SetModel.UniversallyBaire.Preservation
+public import SetModel.UniversallyBaire.Pi2
+public import SetModel.StationaryTower.Transfer
 
 /-!
 # The image of the universally Baire sets under the tower embedding

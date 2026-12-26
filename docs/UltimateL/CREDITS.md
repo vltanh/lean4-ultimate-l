@@ -15,7 +15,7 @@ How it was made:
 
 - The main session read the TeX source, made the inventory of its claims and citations, and chose the setting: countable models of first-order ZFC, with generic filters over them, in a library that depends on Mathlib only.
 - Two sub-agents refereed the mathematics of Sections 2 and 3 on paper before the proofs were written. Most of the errors and gaps in the report's Section 3, with their repairs, come from these two reports.
-- The main session wrote the library [`UltimateL/Basic/`](../../UltimateL/Basic): definability with its tactics, ordinals, cardinals, recursion, reflection, measures, forcing and generic extensions, stationary towers, and universally Baire sets.
+- The main session wrote the library of set theory, which is the package [lean4-set-model](https://github.com/vltanh/lean4-set-model): definability with its tactics, ordinals, cardinals, recursion, reflection, measures, forcing and generic extensions, stationary towers, and universally Baire sets.
 - The main session wrote the statements and proofs of the paper's results, the four assumed results, the Challenge and the Solution.
 - One sub-agent compared the statement of Theorem 2.1 with the paper, and one the statements of Section 3 and the assumed results with the paper and its sources.
 - Two sub-agents compared the proofs with the paper's arguments. After their reports, the last step of Theorem 2.1 was rewritten to follow the paper, Lemma 2.17 was stated as in the paper, and the docstrings name each departure.

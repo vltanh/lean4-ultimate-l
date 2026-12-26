@@ -2,7 +2,7 @@ module
 
 public import UltimateL.Section2.Capturing
 public import UltimateL.Section2.Covering
-public import UltimateL.Basic.SetTheory.Club
+public import SetModel.SetTheory.Club
 
 /-!
 # Coding a set by the supremum of a countable model

@@ -1,7 +1,7 @@
 module
 
 public import UltimateL.Section3.Sealing2
-public import UltimateL.Basic.SetTheory.InnerMeasures
+public import SetModel.SetTheory.InnerMeasures
 
 /-!
 # The Ultimate-L Conjecture

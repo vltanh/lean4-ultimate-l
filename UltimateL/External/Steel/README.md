@@ -28,14 +28,14 @@ Of the proper class of Woodin cardinals the proof uses one above `δ`.
 
 The argument compares measures of `V` with their images under `j`, as Steel's does, with countable completeness of sequences of measures in place of homogeneity systems and their trees. Let `A` be a universally Baire set of `V[J]` and `δ₁ > δ` a Woodin cardinal.
 
-1. In a model with a Woodin cardinal, countably many values are enough for a universally Baire set: [`SetModel.exists_countable_system`](../../Basic/UniversallyBaire/CountableSystem.lean).
+1. In a model with a Woodin cardinal, countably many values are enough for a universally Baire set: [`SetModel.exists_countable_system`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/CountableSystem.lean#L222).
    This takes the place of Woodin's theorem that universally Baire sets have weakly homogeneous trees (Steel, Theorem 3.1).
 2. Hence `A` is given in `V[J]` by countably many `κ`-complete measures of `V`, for some `κ > δ`. A real `x` is in `A` if and only if one of certain sequences of
-   these measures is countably complete: [`SetModel.Generic.exists_measures`](../../Basic/UniversallyBaire/MeasureSystem.lean).
+   these measures is countably complete: [`SetModel.Generic.exists_measures`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/MeasureSystem.lean#L288).
 3. A sequence of these measures is countably complete if and only if the sequence of their images under `j` is, both in `V[J]` (compare Steel, Lemma 4.5):
-   [`SetModel.Generic.IsCollapse.cc_jmap`](../../Basic/StationaryTower/MeasureTransfer.lean), [`SetModel.Generic.IsCollapse.cc_of_jmap`](../../Basic/StationaryTower/MeasureTransfer.lean).
-4. `M` is closed under countable sequences in `V[J]` ([`SetModel.Generic.IsCollapse.exists_eq_of_isFn`](../../Basic/StationaryTower/OmegaClosed.lean)), so it contains the sequence of the images,
-   countable completeness is absolute between `M` and `V[J]` ([`SetModel.EndEmb.cc_iff`](../../Basic/UniversallyBaire/Threads.lean)), and `M` contains `A`:
-   [`SetModel.Generic.IsCollapse.exists_eq_of_isUB`](../../Basic/StationaryTower/MeasureTransfer.lean).
+   [`SetModel.Generic.IsCollapse.cc_jmap`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/MeasureTransfer.lean#L47), [`SetModel.Generic.IsCollapse.cc_of_jmap`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/MeasureTransfer.lean#L123).
+4. `M` is closed under countable sequences in `V[J]` ([`SetModel.Generic.IsCollapse.exists_eq_of_isFn`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/OmegaClosed.lean#L154)), so it contains the sequence of the images,
+   countable completeness is absolute between `M` and `V[J]` ([`SetModel.EndEmb.cc_iff`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/Threads.lean#L154)), and `M` contains `A`:
+   [`SetModel.Generic.IsCollapse.exists_eq_of_isUB`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/MeasureTransfer.lean#L300).
 
 It does not use the Martin–Steel theorem.

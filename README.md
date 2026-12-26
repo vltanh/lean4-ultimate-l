@@ -36,32 +36,32 @@ The cited results that the proofs use are proved too. Two of them are stated wit
 
 | Paper | Lean | Statement |
 | --- | --- | --- |
-| Theorem 2.1 ★ | [`UltimateLChallenge.theorem2_1`](palomar/UltimateL/Challenge.lean#L795) | Let `δ` be supercompact and `J` generic on one of the stationary towers at `δ`, with generic ultrapower `M`. If a `Π₂` formula holds of `a ∈ M` in every extension of `M` by an `ω₁`-directed-closed poset, it holds of `a` in `V[J]`. For the full tower, `δ`-directed-closed posets are enough |
+| Theorem 2.1 ★ | [`UltimateLChallenge.theorem2_1`](palomar/UltimateL/Challenge.lean#L818) | Let `δ` be supercompact and `J` generic on one of the stationary towers at `δ`, with generic ultrapower `M`. If a `Π₂` formula holds of `a ∈ M` in every extension of `M` by an `ω₁`-directed-closed poset, it holds of `a` in `V[J]`. For the full tower, `δ`-directed-closed posets are enough |
 | Equality (Υ) | [`UltimateL.Frame.equality`](UltimateL/Section2/Equality.lean#L401) | The extension of the self-generic model by its tower and the extension of `V` by a directed-closed poset have the same sets of small rank |
-| Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440) | A set of reals is universally Baire if and only if for every poset it has a pair of complementing trees |
-| Theorem 3.4 ★ | [`UltimateLChallenge.towerSealing_full`](palomar/UltimateL/Challenge.lean#L805) | Tower Sealing for the full tower |
-| Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L812) | Tower Sealing for both towers |
-| Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L820) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` |
+| Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/OfTrees.lean#L491) | A set of reals is universally Baire if and only if for every poset it has a pair of complementing trees |
+| Theorem 3.4 ★ | [`UltimateLChallenge.towerSealing_full`](palomar/UltimateL/Challenge.lean#L828) | Tower Sealing for the full tower |
+| Theorem 3.4 ★ | [`UltimateLChallenge.theorem3_4`](palomar/UltimateL/Challenge.lean#L835) | Tower Sealing for both towers |
+| Theorem 3.7 ★ | [`UltimateLChallenge.theorem3_7`](palomar/UltimateL/Challenge.lean#L843) | With a supercompact cardinal and a proper class of Woodin cardinals, the universally Baire sets are the sets of reals of `L(ℝ, Γ^∞)` |
 | The filter `H` | [`UltimateL.Larson.agreement`](UltimateL/External/Larson/Agreement.lean#L29) | If `δ` is a Woodin limit of Woodin cardinals and there is a proper class of Woodin cardinals, the extension by the countable tower at `δ` has the same reals and the same universally Baire sets as some extension by `Col(ω, <δ)` |
 | Weak Sealing | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L57) | The equality of Theorem 3.7 also holds in the extensions of `V` by `Col(ω, <δ)`, for a supercompact cardinal `δ` and a proper class of Woodin cardinals |
 | Woodin, Remark 4.4 | [`UltimateL.Woodin.notSealed`](UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78) | If `V = Ultimate-L`, some set of reals of `L(ℝ, Γ^∞)` is not universally Baire |
-| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L824) | If `V = Ultimate-L`, there is no supercompact cardinal |
-| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L829) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` |
-| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L835) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails |
+| Corollary 3.8 ★ | [`UltimateLChallenge.corollary3_8`](palomar/UltimateL/Challenge.lean#L847) | If `V = Ultimate-L`, there is no supercompact cardinal |
+| Corollary 3.9, main step ★ | [`UltimateLChallenge.not_isUltimateL_of_weakExtender`](palomar/UltimateL/Challenge.lean#L852) | No weak extender model for the supercompactness of a cardinal satisfies `V = Ultimate-L` |
+| Corollary 3.9 ★ | [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L858) | If ZFC with an extendible cardinal is consistent, the Ultimate-L Conjecture fails |
 
-The Challenge also states that generic extensions exist and are unique (★ [`UltimateLChallenge.exists_genExt`](palomar/UltimateL/Challenge.lean#L782), [`UltimateLChallenge.genExt_unique`](palomar/UltimateL/Challenge.lean#L787)), which ties its definition of `V[J]` to the usual one.
+The Challenge also states that generic extensions exist and are unique (★ [`UltimateLChallenge.exists_genExt`](palomar/UltimateL/Challenge.lean#L805), [`UltimateLChallenge.genExt_unique`](palomar/UltimateL/Challenge.lean#L810)), which ties its definition of `V[J]` to the usual one.
 
 ## The cited results
 
 | Result | Source | Lean |
 | --- | --- | --- |
-| Universally Baire sets and trees | Feng, Magidor and Woodin | [`SetModel.isUB_iff_isCompl`](UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440) |
+| Universally Baire sets and trees | Feng, Magidor and Woodin | [`SetModel.isUB_iff_isCompl`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/OfTrees.lean#L491) |
 | Corollary 4.6 on derived models, in the form that the paper uses | [Steel](UltimateL/External/Steel/README.md) | [`UltimateL.Steel.corollary4_6`](UltimateL/External/Steel/GenericEmbedding.lean#L30) |
 | `V[J]` agrees with an extension by a Levy collapse | [Larson](UltimateL/External/Larson/README.md), for the reals | [`UltimateL.Larson.agreement`](UltimateL/External/Larson/Agreement.lean#L29) |
 | Weak Sealing | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.weakSealing`](UltimateL/Section3/Sealing2.lean#L57) |
 | Remark 4.4 | [Woodin](UltimateL/External/Woodin/README.md), stated without proof | [`UltimateL.Woodin.notSealed`](UltimateL/External/Woodin/ReflectionTheoremProof.lean#L78) |
 
-The proof for Remark 4.4 is the largest part of the library. From arbitrarily large Woodin cardinals and the equality of Theorem 3.7 it proves determinacy in the models `L(A, ℝ)` for universally Baire `A`, develops Suslin sets under determinacy, and shows a reflection theorem for which the only written proof found is in lecture notes ([outline](UltimateL/External/Woodin/README.md)).
+The proof for Remark 4.4 is the largest part of the work, and most of it is in the package [lean4-set-model](https://github.com/vltanh/lean4-set-model). From arbitrarily large Woodin cardinals and the equality of Theorem 3.7 it proves determinacy in the models `L(A, ℝ)` for universally Baire `A`, develops Suslin sets under determinacy, and shows a reflection theorem for which the only written proof found is in lecture notes ([outline](UltimateL/External/Woodin/README.md)).
 
 ## What the audit found
 
@@ -98,34 +98,36 @@ Yes, with the consistency of an extendible cardinal as a hypothesis of the last 
 
 **Why the theorems are within reach.** `V = Ultimate-L` is an axiom, and the paper does not prove it: it derives a contradiction from the axiom together with a supercompact cardinal. That a theory proves something is a statement about finite derivations, however strong the theory is, and a derivation can be checked in a system far weaker than the theory. The formalization states each result about all countable models `V` of ZFC, with the large cardinals of `V` as hypotheses. By the completeness theorem, a sentence that holds in all countable models of a first-order theory is provable in the theory.
 
-**Where the strength matters.** The paper states Corollary 3.9 without a hypothesis: the conjecture fails. The conjecture says that ZFC with an extendible cardinal proves something, and an inconsistent theory proves everything, so the failure of the conjecture implies that ZFC with an extendible cardinal is consistent. This is not particular to Lean: by Gödel's theorem, not even ZFC with an extendible cardinal proves its own consistency, so a proof on paper also needs this hypothesis or a stronger theory. The consistency is therefore the hypothesis `hcon` of [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L835), visible in the statement, and not an `axiom`. The converse is Corollary 3.9 itself, so the hypothesis cannot be weakened.
+**Where the strength matters.** The paper states Corollary 3.9 without a hypothesis: the conjecture fails. The conjecture says that ZFC with an extendible cardinal proves something, and an inconsistent theory proves everything, so the failure of the conjecture implies that ZFC with an extendible cardinal is consistent. This is not particular to Lean: by Gödel's theorem, not even ZFC with an extendible cardinal proves its own consistency, so a proof on paper also needs this hypothesis or a stronger theory. The consistency is therefore the hypothesis `hcon` of [`UltimateLChallenge.corollary3_9`](palomar/UltimateL/Challenge.lean#L858), visible in the statement, and not an `axiom`. The converse is Corollary 3.9 itself, so the hypothesis cannot be weakened.
 
-**What this leaves open.** Lean proves that ZFC has a countable model ([`SetModel.exists_countable_isZFC`](UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L101)), but not that any model has a supercompact, extendible or Woodin cardinal. If these cardinals were inconsistent, the theorems about them would be true and say nothing. The same holds for the paper, and for every theorem of set theory that assumes a large cardinal.
+**What this leaves open.** Lean proves that ZFC has a countable model ([`SetModel.exists_countable_isZFC`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/ModelsOfZFC.lean#L112)), but not that any model has a supercompact, extendible or Woodin cardinal. If these cardinals were inconsistent, the theorems about them would be true and say nothing. The same holds for the paper, and for every theorem of set theory that assumes a large cardinal.
 
 ## Trust
 
 - `lake build` succeeds. The only `sorry`s are the proofs of the Challenge, by design, and there is no project `axiom`.
-- [`scripts/Audit.lean`](scripts/Audit.lean) checks that every declaration of the library uses only Lean's standard axioms, and lists the cited results that each theorem uses.
+- [`scripts/Audit.lean`](scripts/Audit.lean) checks that every declaration of the library and of the package `SetModel` uses only Lean's standard axioms, and lists the cited results that each theorem uses.
 - [`scripts/route_check.py`](scripts/route_check.py) checks that each proof uses the results that the paper's proof cites, except for the differences recorded with their reasons.
 - Comparator accepts the Solution, with Lean's kernel and with NanoDa.
 - AI agents wrote the proofs, and other AI agents compared the statements, the proofs of the paper's results and the report with the paper. The Lean proof for Remark 4.4 has had no independent review. No person has reviewed any of them.
 
 ## Building
 
-The project uses the Lean release in [`lean-toolchain`](lean-toolchain) and Mathlib, and no other library.
+The project uses the Lean release in [`lean-toolchain`](lean-toolchain), Mathlib, and the package [lean4-set-model](https://github.com/vltanh/lean4-set-model), which was written for it: set theory in models of ZF and ZFC, with definability, large cardinals, forcing, stationary towers, universally Baire sets, determinacy and Suslin sets of reals. The names that begin with `SetModel.` are in that package, and their links lead to the commit that [`lake-manifest.json`](lake-manifest.json) pins.
 
 ```sh
 lake exe cache get
 lake build
+lake build SetModel
 lake env lean scripts/Audit.lean
 lake env lake comparator --config=palomar/UltimateL/comparator.json
 ```
 
-The files for the [Palomar](https://palomar-registry.org) registry are in [`palomar/UltimateL/`](palomar/UltimateL). The definitions of the Challenge are copied from the library by [`scripts/make_challenge.py`](scripts/make_challenge.py).
+`lake build` compiles the modules of the package that the project imports. The audit reads all of them, so it needs `lake build SetModel`.
+
+The files for the [Palomar](https://palomar-registry.org) registry are in [`palomar/UltimateL/`](palomar/UltimateL). The definitions of the Challenge are copied from the library and the package by [`scripts/make_challenge.py`](scripts/make_challenge.py).
 
 | Directory | Contents |
 | --- | --- |
-| [`UltimateL/Basic/`](UltimateL/Basic) | set theory in a model of ZF, and of ZFC where choice is used: definability, ordinals and cardinals, large cardinals, forcing, stationary towers, universally Baire sets, determinacy, Suslin sets of reals |
 | [`UltimateL/External/`](UltimateL/External) | the cited results, by source |
 | [`UltimateL/Section2/`](UltimateL/Section2), [`UltimateL/Section3/`](UltimateL/Section3) | the paper |
 | [`palomar/UltimateL/`](palomar/UltimateL) | the Challenge, the Solution and their configuration |

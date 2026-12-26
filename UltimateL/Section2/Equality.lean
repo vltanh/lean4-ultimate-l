@@ -1,6 +1,6 @@
 module
 
-public import UltimateL.Basic.Forcing.NameRank
+public import SetModel.Forcing.NameRank
 public import UltimateL.Section2.KeyUltrapower
 
 /-!

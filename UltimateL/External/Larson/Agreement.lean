@@ -1,7 +1,7 @@
 module
 
-public import UltimateL.Basic.StationaryTower.SymmetricExtension
-public import UltimateL.Basic.UniversallyBaire.Agreement
+public import SetModel.StationaryTower.SymmetricExtension
+public import SetModel.UniversallyBaire.Agreement
 
 /-!
 # The countable tower and the Levy collapse

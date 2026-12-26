@@ -1,8 +1,8 @@
 module
 
-public import UltimateL.Basic.SetTheory.LevyLevels
-public import UltimateL.Basic.SetTheory.ModerateMeasures
-public import UltimateL.Basic.UniversallyBaire.Pi2
+public import SetModel.SetTheory.LevyLevels
+public import SetModel.SetTheory.ModerateMeasures
+public import SetModel.UniversallyBaire.Pi2
 public import UltimateL.External.Woodin.UncodedReal
 
 /-!

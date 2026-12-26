@@ -2,8 +2,8 @@ module
 
 public import UltimateL.Section3.Inclusion
 public import UltimateL.Section3.Closure
-public import UltimateL.Basic.StationaryTower.Ordinals
-public import UltimateL.Basic.UniversallyBaire.ClosedForcing
+public import SetModel.StationaryTower.Ordinals
+public import SetModel.UniversallyBaire.ClosedForcing
 
 /-!
 # Tower Sealing

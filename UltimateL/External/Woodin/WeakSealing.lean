@@ -1,12 +1,12 @@
 module
 
-public import UltimateL.Basic.Forcing.BoxExtension
-public import UltimateL.Basic.SetTheory.ConstructibleCodes
-public import UltimateL.Basic.StationaryTower.ImageOfTrees
-public import UltimateL.Basic.StationaryTower.SymmetricExtension
-public import UltimateL.Basic.UniversallyBaire.Agreement
-public import UltimateL.Basic.UniversallyBaire.CollapseReduction
-public import UltimateL.Basic.UniversallyBaire.GenericPoints
+public import SetModel.Forcing.BoxExtension
+public import SetModel.SetTheory.ConstructibleCodes
+public import SetModel.StationaryTower.ImageOfTrees
+public import SetModel.StationaryTower.SymmetricExtension
+public import SetModel.UniversallyBaire.Agreement
+public import SetModel.UniversallyBaire.CollapseReduction
+public import SetModel.UniversallyBaire.GenericPoints
 public import UltimateL.External.Woodin.Sealing
 
 /-!

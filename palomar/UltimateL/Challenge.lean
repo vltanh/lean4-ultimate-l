@@ -431,7 +431,8 @@ noncomputable def tc (x : V) : V := recV (fun x g => x ∪ bigU x (app g)) x
 
 /-- The set of the pairs of an element of `tc x` and its value. -/
 noncomputable def recU (H : V → V → V) (x : V) : V :=
-  bigU x (recV fun x g => bigU x (app g) ∪ upair (opair x (H x (bigU x (app g)))) (opair x (H x (bigU x (app g)))))
+  bigU x (recV fun x g =>
+    bigU x (app g) ∪ upair (opair x (H x (bigU x (app g)))) (opair x (H x (bigU x (app g)))))
 
 /-- The operation defined by recursion along the transitive closure from `H`. -/
 noncomputable def recT (H : V → V → V) (x : V) : V := H x (recU H x)
@@ -464,19 +465,22 @@ noncomputable def evStep (g t h : V) : V :=
 noncomputable def ev (g t : V) : V := recT (evStep g) t
 
 /-- The set of the finite sequences of elements of `M`. -/
-noncomputable def FinSeq (M : V) : V := sep (fins (prod omega M)) fun s => ∃ n, n ∈ (omega : V) ∧ IsFunc s n M
+noncomputable def FinSeq (M : V) : V :=
+  sep (fins (prod omega M)) fun s => ∃ n, n ∈ (omega : V) ∧ IsFunc s n M
 
 /-- The sequence `s` followed by `x`. -/
 noncomputable def snoc (s x : V) : V := s ∪ upair (opair (dom s) x) (opair (dom s) x)
 
-/-- `s` satisfies the formula coded by `c` in `(M, ∈)`; `g` gives the assignments that satisfy the parts of the formula. -/
+/-- `s` satisfies the formula coded by `c` in `(M, ∈)`; `g` gives the assignments that satisfy the
+parts of the formula. -/
 def SatStep (M c g s : V) : Prop :=
   (∃ i j, c = opair ∅ (opair i j) ∧ app s i = app s j) ∨
   (∃ i j, c = opair (succ ∅) (opair i j) ∧ app s i ∈ app s j) ∨
   (∃ a b, c = opair (succ (succ ∅)) (opair a b) ∧ (s ∈ app g a → s ∈ app g b)) ∨
   ∃ a, c = opair (succ (succ (succ ∅))) a ∧ ∀ x, x ∈ M → snoc s x ∈ app g a
 
-/-- The set of the finite sequences of elements of `M` that satisfy the formula coded by `c` in `(M, ∈)`. -/
+/-- The set of the finite sequences of elements of `M` that satisfy the formula coded by `c` in
+`(M, ∈)`. -/
 noncomputable def Sat (M c : V) : V := recT (fun c g => sep (FinSeq M) (SatStep M c g)) c
 
 end
@@ -496,13 +500,15 @@ structure IsGen [IsZF V] (P R : V) (G : Set V) : Prop where
   dir : ∀ p q, p ∈ G → q ∈ G → ∃ r, r ∈ G ∧ Le P R r p ∧ Le P R r q
   meets : ∀ D : V, (∀ p, p ∈ P → ∃ d, d ∈ D ∧ Le P R d p) → ∃ d, d ∈ D ∧ d ∈ G
 
-/-- The model `W`, with the embedding `i` of `V`, is the generic extension `V[G]`: `V` is a transitive class of `W`, the image of `G` is a set
-`g` of `W`, and `W` is the only transitive class of `W` that contains `V` and `g` and satisfies ZFC. -/
+/-- The model `W`, with the embedding `i` of `V`, is the generic extension `V[G]`: `V` is a
+transitive class of `W`, the image of `G` is a set `g` of `W`, and `W` is the only transitive class
+of `W` that contains `V` and `g` and satisfies ZFC. -/
 structure IsGenExt [IsZFC V] (G : Set V) (W : Type u) [L.Structure W] (i : V → W) : Prop where
   mem_iff : ∀ x y, i x ∈ i y ↔ x ∈ y
   trans : ∀ x w, w ∈ i x → ∃ y, w = i y
   minimal : ∃ g : W, (∀ w, w ∈ g ↔ ∃ p, p ∈ G ∧ w = i p) ∧
-    ∀ N : W → Prop, (∀ x y, N x → y ∈ x → N y) → (∀ x, N (i x)) → N g → IsZFC (classSub N) → ∀ w, N w
+    ∀ N : W → Prop, (∀ x y, N x → y ∈ x → N y) → (∀ x, N (i x)) → N g →
+      IsZFC (classSub N) → ∀ w, N w
 
 end
 
@@ -521,16 +527,21 @@ def IsElemEmb (j M N : V) : Prop :=
 /-- `κ` is the critical point of `j`. -/
 def IsCrit (j κ : V) : Prop := (∀ α, α ∈ κ → app j α = α) ∧ κ ∈ app j κ
 
-/-- `δ` is a **Woodin cardinal**: it is inaccessible, and for every `A ⊆ V_δ` there is `κ < δ` that is `l`-strong for `A` for
-all `l < δ`. This is witnessed by elementary embeddings `j : V_θ → N` with critical point `κ`, where `N` is transitive,
-`κ⁺ ≤ θ < δ`, `l < j(κ)`, `V_l ⊆ N` and `j(A ∩ V_κ) ∩ V_l = A ∩ V_l`. The domain `V_θ` contains the subsets of `V_κ` and the
-ordinals below `κ⁺`, so the extender derived from `j` gives an embedding of the universe with the same properties. -/
-def IsWoodin (δ : V) : Prop := IsInacc δ ∧ ∀ A, A ⊆ Vs δ → ∃ κ, κ ∈ δ ∧ ∀ l, l ∈ δ → ∃ θ, θ ∈ δ ∧ ¬ θ ≼ᶜ κ ∧
-  ∃ N, ∃ j, IsTrans N ∧ IsElemEmb j (Vs θ) N ∧ IsCrit j κ ∧ l ∈ app j κ ∧ Vs l ⊆ N ∧
-    app j (A ∩ Vs κ) ∩ Vs l = A ∩ Vs l
+/-- `δ` is a **Woodin cardinal**: it is inaccessible, and for every `A ⊆ V_δ` there is `κ < δ` that
+is `l`-strong for `A` for all `l < δ`. This is witnessed by elementary embeddings `j : V_θ → N` with
+critical point `κ`, where `N` is transitive, `κ⁺ ≤ θ < δ`, `l < j(κ)`, `V_l ⊆ N` and
+`j(A ∩ V_κ) ∩ V_l = A ∩ V_l`. The domain `V_θ` contains the subsets of `V_κ` and the ordinals below
+`κ⁺`, so the extender derived from `j` gives an embedding of the universe with the same properties.
+-/
+def IsWoodin (δ : V) : Prop :=
+  IsInacc δ ∧ ∀ A, A ⊆ Vs δ →
+    ∃ κ, κ ∈ δ ∧ ∀ l, l ∈ δ →
+      ∃ θ, θ ∈ δ ∧ ¬ θ ≼ᶜ κ ∧
+        ∃ N, ∃ j, IsTrans N ∧ IsElemEmb j (Vs θ) N ∧ IsCrit j κ ∧ l ∈ app j κ ∧ Vs l ⊆ N ∧
+          app j (A ∩ Vs κ) ∩ Vs l = A ∩ Vs l
 
-/-- `κ` is an **extendible cardinal**: it is regular and uncountable, and for every `l > κ` there is an elementary embedding
-`j : V_{l + 1} → V_{j(l) + 1}` with critical point `κ` and `l < j(κ)`. -/
+/-- `κ` is an **extendible cardinal**: it is regular and uncountable, and for every `l > κ` there is
+an elementary embedding `j : V_{l + 1} → V_{j(l) + 1}` with critical point `κ` and `l < j(κ)`. -/
 def IsExtendible (κ : V) : Prop := IsReg κ ∧ omega ∈ κ ∧ ∀ l, IsOrd l → κ ∈ l →
   ∃ j, IsElemEmb j (Vs (succ l)) (Vs (succ (app j l))) ∧ IsCrit j κ ∧ l ∈ app j κ
 
@@ -545,10 +556,12 @@ section
 open FirstOrder FirstOrder.Language
 variable {V : Type u} [L.Structure V] [IsZFC V] {n : ℕ}
 
-/-- `□^κ φ(a)`: the formula `φ(a)` is true in every generic extension of `V` by a `κ`-directed-closed poset of `V`. -/
+/-- `□^κ φ(a)`: the formula `φ(a)` is true in every generic extension of `V` by a
+`κ`-directed-closed poset of `V`. -/
 def BoxExt (κ : V) (φ : L.BoundedFormula Empty n) (a : Fin n → V) : Prop :=
   ∀ P R : V, IsPoset P R → DirClosed κ P R → ∀ G : Set V, IsGen P R G →
-    ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W), IsGenExt G W i → φ.Realize Empty.elim fun k => i (a k)
+    ∀ (W : Type u) [L.Structure W] [IsZFC W] (i : V → W),
+      IsGenExt G W i → φ.Realize Empty.elim fun k => i (a k)
 
 end
 
@@ -558,22 +571,27 @@ open FirstOrder FirstOrder.Language
 variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 
 /-- The set of the subsets of `M` that are definable with parameters in `(M, ∈)`. -/
-noncomputable def PDef (M : V) : V := sep (power M) fun y => ∃ c, c ∈ Vs (omega : V) ∧ ∃ s, s ∈ FinSeq M ∧
-  ∀ x, x ∈ M → (x ∈ y ↔ snoc s x ∈ Sat M c)
+noncomputable def PDef (M : V) : V :=
+  sep (power M) fun y =>
+    ∃ c, c ∈ Vs (omega : V) ∧ ∃ s, s ∈ FinSeq M ∧ ∀ x, x ∈ M → (x ∈ y ↔ snoc s x ∈ Sat M c)
 
 /-- The level `L_α(X)` of the constructible hierarchy over `X`. -/
-noncomputable def Lv (X α : V) : V := recV (fun α g => tc (upair X X) ∪ bigU α fun β => PDef (app g β)) α
+noncomputable def Lv (X α : V) : V :=
+  recV (fun α g => tc (upair X X) ∪ bigU α fun β => PDef (app g β)) α
 
 /-- The class `L(X)`. -/
 def InL (X x : V) : Prop := ∃ α, IsOrd α ∧ x ∈ Lv X α
 
-/-- The class of the ordinal definable sets of `L(X)`: the sets `z ∈ L(X)` that for some ordinal `α` are defined in the
-structure `(V_α ∩ L(X), ∈)` from finitely many ordinals below `α`. -/
-def IsODL (X z : V) : Prop := ∃ α, IsOrd α ∧ z ∈ sep (Vs α) (InL X) ∧ ∃ c, c ∈ Vs (omega : V) ∧ ∃ s, s ∈ FinSeq α ∧
-  ∀ y, y ∈ sep (Vs α) (InL X) → (y = z ↔ snoc s y ∈ Sat (sep (Vs α) (InL X)) c)
+/-- The class of the ordinal definable sets of `L(X)`: the sets `z ∈ L(X)` that for some ordinal `α`
+are defined in the structure `(V_α ∩ L(X), ∈)` from finitely many ordinals below `α`. -/
+def IsODL (X z : V) : Prop :=
+  ∃ α, IsOrd α ∧ z ∈ sep (Vs α) (InL X) ∧
+    ∃ c, c ∈ Vs (omega : V) ∧
+      ∃ s, s ∈ FinSeq α ∧ ∀ y,
+        y ∈ sep (Vs α) (InL X) → (y = z ↔ snoc s y ∈ Sat (sep (Vs α) (InL X)) c)
 
-/-- The class of the hereditarily ordinal definable sets of `L(X)`: every element of the transitive closure of `{x}` is ordinal
-definable in `L(X)`. -/
+/-- The class of the hereditarily ordinal definable sets of `L(X)`: every element of the transitive
+closure of `{x}` is ordinal definable in `L(X)`. -/
 def IsHODL (X x : V) : Prop := ∀ z, z ∈ tc (upair x x) → IsODL X z
 
 end
@@ -602,10 +620,12 @@ variable {V : Type u} [L.Structure V] [IsZF V]
 /-- `f` is a function of `V` with domain in the family `J`. -/
 def IsFnOn (J : Set V) (f : V) : Prop := ∃ a, a ∈ J ∧ IsFn f a
 
-/-- `π` is the Mostowski collapse of the ultrapower of `V` by the generic filter `J` of a stationary tower, onto a transitive class of `V[J] = W`, as a
-function of the representatives: `π f = [f]`. The functions `f` and `g` are compared at the elements of a common refinement `c ∈ J` of their domains. The last
-clause says that the restriction of `π` to any set of `V` belongs to `W`. -/
-structure IsUltMap {W : Type u} [L.Structure W] [IsZF W] (J : Set V) (i : V → W) (π : V → W) : Prop where
+/-- `π` is the Mostowski collapse of the ultrapower of `V` by the generic filter `J` of a stationary
+tower, onto a transitive class of `V[J] = W`, as a function of the representatives: `π f = [f]`. The
+functions `f` and `g` are compared at the elements of a common refinement `c ∈ J` of their domains.
+The last clause says that the restriction of `π` to any set of `V` belongs to `W`. -/
+structure IsUltMap {W : Type u} [L.Structure W] [IsZF W] (J : Set V) (i : V → W) (π : V → W) :
+    Prop where
   mem_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f ∈ π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
     ∀ x, x ∈ c → app f (x ∩ sUnion (dom f)) ∈ app g (x ∩ sUnion (dom g)))
   eq_iff : ∀ f g, IsFnOn J f → IsFnOn J g → (π f = π g ↔ ∃ c, c ∈ J ∧ Pr c (dom f) ∧ Pr c (dom g) ∧
@@ -614,7 +634,8 @@ structure IsUltMap {W : Type u} [L.Structure W] [IsZF W] (J : Set V) (i : V → 
   amenable : ∀ S : V, ∃ g : W, ∀ f, IsFnOn J f → f ∈ S → ∀ y, opair (i f) y ∈ g ↔ y = π f
 
 /-- The model `M`: the class of the values of `π`. -/
-def ultM {W : Type u} [L.Structure W] (J : Set V) (π : V → W) : L.Substructure W := classSub fun w => ∃ f, IsFnOn J f ∧ w = π f
+def ultM {W : Type u} [L.Structure W] (J : Set V) (π : V → W) : L.Substructure W :=
+  classSub fun w => ∃ f, IsFnOn J f ∧ w = π f
 
 end
 
@@ -643,8 +664,10 @@ variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
 def IsTop (X τ : V) : Prop :=
   (∀ U, U ∈ τ → U ⊆ X) ∧ X ∈ τ ∧ (∀ U W, U ∈ τ → W ∈ τ → U ∩ W ∈ τ) ∧ ∀ S, S ⊆ τ → sUnion S ∈ τ
 
-/-- `O` is an open set of reals: with each `x` it contains all reals that agree with `x` on some `n`. -/
-def IsOpenR (O : V) : Prop := O ⊆ Rl V ∧ ∀ x, x ∈ O → ∃ n, n ∈ (omega : V) ∧ ∀ y, y ∈ Rl V → rst y n = rst x n → y ∈ O
+/-- `O` is an open set of reals: with each `x` it contains all reals that agree with `x` on some
+`n`. -/
+def IsOpenR (O : V) : Prop :=
+  O ⊆ Rl V ∧ ∀ x, x ∈ O → ∃ n, n ∈ (omega : V) ∧ ∀ y, y ∈ Rl V → rst y n = rst x n → y ∈ O
 
 /-- The preimage of `A` under the function `f` with domain `X`. -/
 noncomputable def pre (X f A : V) : V := sep X fun x => app f x ∈ A
@@ -652,19 +675,19 @@ noncomputable def pre (X f A : V) : V := sep X fun x => app f x ∈ A
 /-- `f` is a continuous function from the space `(X, τ)` to the reals. -/
 def IsContR (X τ f : V) : Prop := IsFunc f X (Rl V) ∧ ∀ O, IsOpenR O → pre X f O ∈ τ
 
-/-- `N` is nowhere dense in the space with the topology `τ`: every nonempty open set has a nonempty open subset that is
-disjoint from `N`. -/
+/-- `N` is nowhere dense in the space with the topology `τ`: every nonempty open set has a nonempty
+open subset that is disjoint from `N`. -/
 def IsNwd (τ N : V) : Prop :=
   ∀ U, U ∈ τ → (∃ x, x ∈ U) → ∃ W, W ∈ τ ∧ (∃ x, x ∈ W) ∧ W ⊆ U ∧ ∀ x, x ∈ W → x ∉ N
 
-/-- The set `B` has the property of Baire in the space `(X, τ)`: for some open `U`, the symmetric difference of `B` and `U` is
-covered by countably many nowhere dense sets. -/
+/-- The set `B` has the property of Baire in the space `(X, τ)`: for some open `U`, the symmetric
+difference of `B` and `U` is covered by countably many nowhere dense sets. -/
 def HasBP (X τ B : V) : Prop :=
   ∃ U, U ∈ τ ∧ ∃ N, IsFn N omega ∧ (∀ k, k ∈ (omega : V) → IsNwd τ (app N k)) ∧
     ∀ x, x ∈ X → (∀ k, k ∈ (omega : V) → x ∉ app N k) → (x ∈ B ↔ x ∈ U)
 
-/-- **Definition 3.1** (`def:UB`). `A` is a universally Baire set of reals: its preimage under every continuous function from a topological space has the property of
-Baire. -/
+/-- **Definition 3.1** (`def:UB`). `A` is a universally Baire set of reals: its preimage under every
+continuous function from a topological space has the property of Baire. -/
 def IsUB (A : V) : Prop :=
   A ⊆ Rl V ∧ ∀ X τ f, IsTop X τ → IsContR X τ f → HasBP X τ (pre X f A)
 

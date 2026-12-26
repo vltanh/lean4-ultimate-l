@@ -1,10 +1,10 @@
 module
 
-public import UltimateL.Basic.SetTheory.ClassStructure
-public import UltimateL.Basic.SetTheory.Constructible
-public import UltimateL.Basic.SetTheory.LargeCardinals
-public import UltimateL.Basic.Forcing.Evaluate
-public import UltimateL.Basic.UniversallyBaire.Defs
+public import SetModel.SetTheory.ClassStructure
+public import SetModel.SetTheory.Constructible
+public import SetModel.SetTheory.LargeCardinals
+public import SetModel.Forcing.Evaluate
+public import SetModel.UniversallyBaire.Defs
 
 /-!
 # `V = Ultimate-L` and the Ultimate-L Conjecture

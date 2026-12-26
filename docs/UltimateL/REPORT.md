@@ -7,11 +7,11 @@ Status of the formalization:
 
 - **Proved:** Theorem 2.1, the main technical theorem, for both stationary towers, with all the lemmas of Section 2; Theorem 3.2 (Feng, Magidor and
   Woodin); Lemma 3.3; the inclusion `j(Γ^∞) ⊆ Γ^∞` of `V[J]`; Theorem 3.4, Tower Sealing, for both towers (for the full tower from a supercompact cardinal alone); Theorem 3.7, with
-  the existence of the filter `H` of its proof, which the paper asserts; and Corollaries 3.8 and 3.9, the second with a consistency hypothesis. No result of the literature is a hypothesis. The proofs of the cited results are in the library, among them
+  the existence of the filter `H` of its proof, which the paper asserts; and Corollaries 3.8 and 3.9, the second with a consistency hypothesis. No result of the literature is a hypothesis. The proofs of the cited results are in the library and in the package [lean4-set-model](https://github.com/vltanh/lean4-set-model), among them
   the Weak Sealing Theorem and the part of Remark 4.4 of Woodin's notes that the paper uses, which are stated there without proof (Section 2).
 - **Statements.** Three statements of the paper are corrected: Theorem 3.2, whose second clause is garbled, the theory in the sentence before Theorem 3.4, and Corollary 3.9, which needs a
   consistency hypothesis (Sections 3 and 4).
-- **Checks.** The build has no `sorry` outside the Challenge, and there is no project `axiom`. [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every declaration of the library depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
+- **Checks.** The build has no `sorry` outside the Challenge, and there is no project `axiom`. [`scripts/Audit.lean`](../../scripts/Audit.lean) checks that every declaration of the library and of the package depends only on [`propext`](https://leanprover-community.github.io/mathlib4_docs/Init/Core.html#propext),
   [`Classical.choice`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Classical.choice) and [`Quot.sound`](https://leanprover-community.github.io/mathlib4_docs/Init/Prelude.html#Quot.sound). Comparator accepts the Solution for every theorem of the Challenge, with the Lean kernel and with NanoDa.
 - **Proofs.** The proofs follow the paper's, except where Section 7 says otherwise.
 - **Review.** AI agents that did not write the proofs reviewed the statements, the proofs of the paper's results and this report. The Lean proof for Remark 4.4 has had no independent review. No person has reviewed any of them.
@@ -38,7 +38,7 @@ None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or the corol
 
 | Result | Where the paper uses it | Source | In Lean | Argument |
 | --- | --- | --- | --- | --- |
-| Theorem 3.2, universally Baire sets and trees | Lemma 3.3 | Feng, Magidor and Woodin, *Universally Baire sets of reals*, 1992 | [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440) | The formalization's own: trees that search for a real, a name for it and a descending sequence of conditions that decides it; for the converse, the forcing with the open sets of the space |
+| Theorem 3.2, universally Baire sets and trees | Lemma 3.3 | Feng, Magidor and Woodin, *Universally Baire sets of reals*, 1992 | [`SetModel.isUB_iff_isCompl`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/OfTrees.lean#L491) | The formalization's own: trees that search for a real, a name for it and a descending sequence of conditions that decides it; for the converse, the forcing with the open sets of the space |
 | The closure points of size less than `κ` of some function are good models | Lemma 2.8 | Larson, *The stationary tower*, Theorem 2.5.17 | [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | Woodin's, as the paper gives it, with Magidor's reflection in place of the embedding of the universe (Section 7) |
 | Universally Baire sets of `V[J]` belong to `j(Γ^∞)`, for the countable tower | Theorem 3.4 | [Steel, Corollary 4.6](../../UltimateL/External/Steel/README.md) | [`UltimateL.Steel.corollary4_6`](../../UltimateL/External/Steel/GenericEmbedding.lean#L30) | Steel's comparison of measures of `V` with their images in `M`, with countable completeness of sequences of measures in place of homogeneity systems and their trees |
 | `V[J]` and `V[H]` have the same reals and universally Baire sets, for some `H` on `Col(ω, <δ)` | Theorem 3.7 | [Larson, Theorem 6.2](../../UltimateL/External/Larson/README.md), for the reals; none for the universally Baire sets | [`UltimateL.Larson.agreement`](../../UltimateL/External/Larson/Agreement.lean#L29) | For the reals, Larson's construction, with other arguments for the restriction of the tower and for the absorption of small extensions. For the universally Baire sets, the formalization's own, with countably many measures of `V` and a form of the Martin–Solovay tree |
@@ -49,13 +49,13 @@ None of the errors affects Theorem 2.1, Theorem 3.4 or Theorem 3.7, or the corol
 
 | Fact | Where | In the formalization |
 | --- | --- | --- |
-| The forcing theorem, ZFC in generic extensions | throughout | [`SetModel.Generic.realize_iff`](../../UltimateL/Basic/Forcing/Extension.lean#L137), [`UltimateL.Basic.Forcing.ExtensionZFC`](../../UltimateL/Basic/Forcing/ExtensionZFC.lean) |
-| Łoś's theorem for generic ultrapowers | line 254 | [`SetModel.TowerUF.los`](../../UltimateL/Basic/Ultrapower/Los.lean#L259) |
+| The forcing theorem, ZFC in generic extensions | throughout | [`SetModel.Generic.realize_iff`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Extension.lean#L137), [`SetModel.Forcing.ExtensionZFC`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/ExtensionZFC.lean) |
+| Łoś's theorem for generic ultrapowers | line 254 | [`SetModel.TowerUF.los`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Ultrapower/Los.lean#L263) |
 | Well-foundedness of the generic ultrapower | the statement of Theorem 2.1 | [`UltimateL.existsUnique_isCollapse`](../../UltimateL/Section2/Theorem2_1.lean#L134) |
-| Splitting a stationary subset of `μ ∩ cof(ω)` | Lemma 2.17 | [`UltimateL.Basic.SetTheory.Stationary`](../../UltimateL/Basic/SetTheory/Stationary.lean) |
-| Magidor's characterization of supercompact cardinals | Lemma 2.8, in place of an ultrapower | [`UltimateL.Basic.SetTheory.Magidor`](../../UltimateL/Basic/SetTheory/Magidor.lean) |
-| `κ`-directed-closed forcing adds no sequences of length less than `κ` | Lemma 2.14, Theorem 3.4 | [`UltimateL.Basic.Forcing.Distributive`](../../UltimateL/Basic/Forcing/Distributive.lean) |
-| `Σ₂` formulas go up from `V_λ` to `V`, for a beth fixed point `λ` | lines 315 to 318 | [`SetModel.IsBeth.realize_of_pi2`](../../UltimateL/Basic/SetTheory/BethFixed.lean#L232) |
+| Splitting a stationary subset of `μ ∩ cof(ω)` | Lemma 2.17 | [`SetModel.SetTheory.Stationary`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/Stationary.lean) |
+| Magidor's characterization of supercompact cardinals | Lemma 2.8, in place of an ultrapower | [`SetModel.SetTheory.Magidor`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/Magidor.lean) |
+| `κ`-directed-closed forcing adds no sequences of length less than `κ` | Lemma 2.14, Theorem 3.4 | [`SetModel.Forcing.Distributive`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Distributive.lean) |
+| `Σ₂` formulas go up from `V_λ` to `V`, for a beth fixed point `λ` | lines 315 to 318 | [`SetModel.IsBeth.realize_of_pi2`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/BethFixed.lean#L267) |
 
 ### Does the paper use each cited result correctly?
 
@@ -137,7 +137,7 @@ The displayed inclusion `𝒳̄_{λ̄⁺⁺}[G] ⊆ V_{λ̄⁺⁺}[H]` is false.
 ### E11. Lines 882 to 894, Theorem 3.2
 
 Clause (2) defines when a pair of trees `ℚ`-complements `A` and does not assert that such a pair exists. It also introduces `A` a second time and has `ℙ` for `ℚ`. The intended clause is: for every poset `ℚ` there is a pair of trees that
-`ℚ`-complements `A`. In Lean: [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440).
+`ℚ`-complements `A`. In Lean: [`SetModel.isUB_iff_isCompl`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/OfTrees.lean#L491).
 
 ### E12. Lines 933 to 935, the theory
 
@@ -211,7 +211,7 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 | --- | --- | --- |
 | Theorem 3.4, full tower | the proper class of Woodin cardinals | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) omits it; [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L47), for both towers, keeps it |
 | Theorem 3.4, the inclusion `j(Γ^∞) ⊆ Γ^∞` | the proper class of Woodin cardinals (the paper says so, Remark 3.5) | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52) omits it |
-| Corollary 3.9 | the `δ`-genericity property of `N` | [`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L767) contains it, as Woodin's definition does; [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) omits it |
+| Corollary 3.9 | the `δ`-genericity property of `N` | [`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L790) contains it, as Woodin's definition does; [`UltimateL.not_isUltimateL_of_weakExtender`](../../UltimateL/Section3/Conjecture.lean#L67) omits it |
 | Lemma 2.8 | `A` is an antichain; predense is enough | [`UltimateL.Frame.capturing`](../../UltimateL/Section2/Capturing.lean#L268) is stated for predense sets |
 | Lemma 2.12 | the ultrafilter on `P_δ(V_Θ)` is normal; fine and `δ`-complete is enough, so this step needs only a strongly compact `δ` | not stated in Lean: [`UltimateL.Frame.ae_endExt`](../../UltimateL/Section2/Covering.lean#L32) takes the normal measure of the supercompact cardinal |
 
@@ -220,26 +220,26 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 **The setting.**
 
 - *Models.* Every theorem is about an arbitrary model `V` of first-order ZFC ([`SetModel.IsZFC`](../../palomar/UltimateL/Challenge.lean#L107)), well-founded or not. All notions of set theory are defined inside `V`. Theorems that mention generic filters take `V` countable, so that generic
-  filters exist, and so do Theorem 3.7, Corollary 3.8 and the main step of Corollary 3.9, whose proofs use them. By an elementary submodel these hold for every `V`. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A sentence that is true in all countable models of ZFC is a consequence of the theory ([`SetModel.models_of_countable`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L108)), so it is a theorem of ZFC, by the completeness theorem.
-- *Generic extensions.* `V[J]` is any model `W` with an embedding of `V` that is the least transitive model of ZFC containing `V` and `J` ([`SetModel.IsGenExt`](../../palomar/UltimateL/Challenge.lean#L501)). [`SetModel.exists_isGenExt`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L204) and [`SetModel.IsGenExt.exists_equiv_of`](../../UltimateL/Basic/Forcing/GenericExtension.lean#L211) give existence and
+  filters exist, and so do Theorem 3.7, Corollary 3.8 and the main step of Corollary 3.9, whose proofs use them. By an elementary submodel these hold for every `V`. The corollaries are about provability, so a theorem about one model, such as Lean's type of sets, would not be enough. A sentence that is true in all countable models of ZFC is a consequence of the theory ([`SetModel.models_of_countable`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/ModelsOfZFC.lean#L120)), so it is a theorem of ZFC, by the completeness theorem.
+- *Generic extensions.* `V[J]` is any model `W` with an embedding of `V` that is the least transitive model of ZFC containing `V` and `J` ([`SetModel.IsGenExt`](../../palomar/UltimateL/Challenge.lean#L506)). [`SetModel.exists_isGenExt`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/GenericExtension.lean#L221) and [`SetModel.IsGenExt.exists_equiv_of`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/GenericExtension.lean#L229) give existence and
   uniqueness.
-- *The generic ultrapower.* `M` is the range of a map `π` that sends each function of `V` with domain in `J` to the point that represents it in `V[J]` ([`SetModel.IsUltMap`](../../palomar/UltimateL/Challenge.lean#L608)). Theorem 2.1 includes the existence and the uniqueness of `π`.
+- *The generic ultrapower.* `M` is the range of a map `π` that sends each function of `V` with domain in `J` to the point that represents it in `V[J]` ([`SetModel.IsUltMap`](../../palomar/UltimateL/Challenge.lean#L627)). Theorem 2.1 includes the existence and the uniqueness of `π`.
 
 **Formulas and the box.**
 
 - `Π₂` formulas are a block of universal quantifiers before a block of existential quantifiers before a formula with bounded quantifiers ([`SetModel.IsPi2`](../../palomar/UltimateL/Challenge.lean#L408)). [`UltimateL.theorem2_1_of_iff`](../../UltimateL/Section2/Theorem2_1.lean#L65) gives the theorem for formulas that are equivalent to such a formula in all
   models of ZFC.
-- `□^κ φ(a)` is truth in all extensions by `κ`-directed-closed posets ([`SetModel.BoxExt`](../../palomar/UltimateL/Challenge.lean#L549)), where directed sets have size less than `κ`. The definable version, by forcing, is [`SetModel.Box`](../../UltimateL/Basic/Forcing/Closed.lean#L43), and [`SetModel.boxExt_iff`](../../UltimateL/Basic/Forcing/BoxExtension.lean#L34) proves that they agree over a countable model.
+- `□^κ φ(a)` is truth in all extensions by `κ`-directed-closed posets ([`SetModel.BoxExt`](../../palomar/UltimateL/Challenge.lean#L561)), where directed sets have size less than `κ`. The definable version, by forcing, is [`SetModel.Box`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Closed.lean#L43), and [`SetModel.boxExt_iff`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/BoxExtension.lean#L39) proves that they agree over a countable model.
 - In the first part of Theorem 2.1 `ω₁` is `ω₁` of `M`. In the second part `δ` is the element of `M` whose image in `V[J]` is `δ`.
 
 **The large cardinals and the inner models.**
 
 - `δ` is supercompact when for every ordinal `l ≥ δ` there is a normal fine `δ`-complete ultrafilter on `P_δ(l)` ([`SetModel.IsSupercompact`](../../palomar/UltimateL/Challenge.lean#L384)).
-- Woodin cardinals are defined by elementary embeddings `V_θ → N` between sets ([`SetModel.IsWoodin`](../../palomar/UltimateL/Challenge.lean#L528)). The docstring explains why this is equivalent to the definition by embeddings of the universe.
+- Woodin cardinals are defined by elementary embeddings `V_θ → N` between sets ([`SetModel.IsWoodin`](../../palomar/UltimateL/Challenge.lean#L536)). The docstring explains why this is equivalent to the definition by embeddings of the universe.
 - `ℝ` is `ω^ω`. Universally Baire sets are those of Definition 3.1, with all topological spaces of `V`.
 - `L(ℝ, Γ^∞)` and `HOD^{L(A, ℝ)}` are defined inside `V`, by satisfaction in sets.
 - In `V = Ultimate-L` the clause on `Σ₂` sentences is a schema over the sentences of the language. The [README of the Woodin directory](../../UltimateL/External/Woodin/README.md) says what this means for Remark 4.4.
-- An inner model is a class that is definable with parameters. In the Ultimate-L Conjecture, "ZFC with an extendible cardinal proves" is truth in all countable models of the theory ([`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L767)). The formula that defines the inner model may depend on the model, and the clause of `V = Ultimate-L` on `Σ₂` sentences is a schema.
+- An inner model is a class that is definable with parameters. In the Ultimate-L Conjecture, "ZFC with an extendible cardinal proves" is truth in all countable models of the theory ([`UltimateL.UltimateLConjecture`](../../palomar/UltimateL/Challenge.lean#L790)). The formula that defines the inner model may depend on the model, and the clause of `V = Ultimate-L` on `Σ₂` sentences is a schema.
   Both make the formal conjecture weaker than Definition 5.2 of Woodin's notes, so its failure implies the failure of that conjecture. The weaker version in Remark 6.47 of the notes, without a weak extender model, is not covered.
 
 **Statements that differ from the printed ones.**
@@ -249,7 +249,7 @@ The paper uses without argument that a weak extender model `N` for the supercomp
 - Theorem 3.7: `Γ^∞` is computed in `V`, and the filter `J` is not mentioned (E16).
 - Corollary 3.9 has the consistency hypothesis (E17).
 
-**Models.** ZFC as defined here has a countable model ([`SetModel.exists_countable_isZFC`](../../UltimateL/Basic/SetTheory/ModelsOfZFC.lean#L101)), obtained from Mathlib's type of sets.
+**Models.** ZFC as defined here has a countable model ([`SetModel.exists_countable_isZFC`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/ModelsOfZFC.lean#L112)), obtained from Mathlib's type of sets.
 
 **Hypotheses without an instance.** The project does not contain a model of ZFC with a supercompact, extendible or Woodin cardinal. Lean's logic has the strength of ZFC with inaccessible cardinals, so it does not prove that there is such a model, unless it is inconsistent.
 The theorems about these cardinals therefore say something only if such models exist, as in the paper.
@@ -261,11 +261,11 @@ nothing in the mathematics forces the choice. The docstring of the declaration, 
 
 | Result | The paper's argument | The formalization's | Reason | E-item |
 | --- | --- | --- | --- | --- |
-| Theorem 2.1, the height `Θ` | `Θ` is a large regular cardinal of `V` | `V_Θ` reflects every formula and contains its subsets of size less than `δ`. Such a `Θ` exists in an elementary extension of `V`, to which a counterexample is transferred: [`UltimateL.Frame`](../../UltimateL/Section2/Frame.lean#L57), [`SetModel.exists_reflecting_extension`](../../UltimateL/Basic/SetTheory/ReflectingExtension.lean#L168) | R: a regular `Θ` does not work. C for the reflection of every formula, where a beth fixed point of cofinality at least `δ` is enough: the library's lemmas about embeddings of extensions are stated for models of ZFC | E4 |
+| Theorem 2.1, the height `Θ` | `Θ` is a large regular cardinal of `V` | `V_Θ` reflects every formula and contains its subsets of size less than `δ`. Such a `Θ` exists in an elementary extension of `V`, to which a counterexample is transferred: [`UltimateL.Frame`](../../UltimateL/Section2/Frame.lean#L57), [`SetModel.exists_reflecting_extension`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/ReflectingExtension.lean#L174) | R: a regular `Θ` does not work. C for the reflection of every formula, where a beth fixed point of cofinality at least `δ` is enough: the library's lemmas about embeddings of extensions are stated for models of ZFC | E4 |
 | Theorem 2.1, the name of `π([f])` | `1` forces `τ_a = π([f])`, and the transitive set is `trcl({τ̄_a})` | A condition `p ≤ dom(f)` forces the equation, and the transitive set contains the values of `f`: [`UltimateL.Frame.ε_collapse_eq`](../../UltimateL/Section2/MainTheorem.lean#L107) | R | E2, E5 |
 | Theorem 2.1, the cardinal of the box | `□^δ φ` passes from `M` to `V`, which uses `j(δ) = δ` | The cardinal is the value of a function `h`, and is computed in the self-generic model: [`UltimateL.realize_of_box_ult`](../../UltimateL/Section2/Transfer.lean#L63) | R | E3 |
 | Lemma 2.8, good models | The good `M ≺ V_{δ+1}` contain a club in `P(V_{δ+1})` | The closure points of size less than `κ` of a function are good, where `κ` is `δ` or `ω₁`: [`UltimateL.Frame.exists_good`](../../UltimateL/Section2/Capturing.lean#L104) | R | E6 |
-| Lemma 2.8, the embedding | An embedding `k : V → M̂` that witnesses the `2^δ`-supercompactness of `δ` | Magidor's reflection: an embedding `V_θ → V_Θ` between sets that sends its critical point to `δ`. The bad set, the common extension of the two conditions and the model `N` are the paper's: [`SetModel.IsSupercompact.exists_reflection`](../../UltimateL/Basic/SetTheory/Magidor.lean#L142) | C: `k` is a proper class. The reflection is the same argument seen from below | |
+| Lemma 2.8, the embedding | An embedding `k : V → M̂` that witnesses the `2^δ`-supercompactness of `δ` | Magidor's reflection: an embedding `V_θ → V_Θ` between sets that sends its critical point to `δ`. The bad set, the common extension of the two conditions and the model `N` are the paper's: [`SetModel.IsSupercompact.exists_reflection`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/Magidor.lean#L150) | C: `k` is a proper class. The reflection is the same argument seen from below | |
 | Lemma 2.12 | The ultrapower `i : V → M_𝒰` by a normal measure, and the set `i[V_Θ]` | The same argument for almost all `y ∈ P_δ(V_Θ)`: [`UltimateL.Frame.ae_endExt`](../../UltimateL/Section2/Covering.lean#L32) | C: `i` is a proper class. By Łoś's theorem the two say the same | |
 | Lemma 2.14, full tower | `δ̄ = δ` because `𝒳 ∩ δ` is unbounded in `δ` | The paper's argument for the countable tower, for both towers: `𝕏^*` adds no short cofinal sequence in `δ`: [`UltimateL.Frame.exists_otp`](../../UltimateL/Section2/Collapse.lean#L210) | R | E7 |
 | Lemma 2.15 | `a, b ∈ G` are compatible | The lower bound of the paper's proof is in `G`: [`UltimateL.Frame.G`](../../UltimateL/Section2/SelfGeneric.lean#L226) | R | E8 |
@@ -273,15 +273,15 @@ nothing in the mathematics forces the choice. The docstring of the declaration, 
 | Equality (Υ), first inclusion | `H` is defined from `𝒳_*` by `Y ∩ V_{δ(Y)} = 𝒳_* ∩ V_{δ(Y)}` | The formula has the clause `Y ⊆ 𝒳_*`, and the closure of `𝕏^*` proves that it defines `H`: [`UltimateL.Frame.mem_H_iff`](../../UltimateL/Section2/Equality.lean#L166) | R | E9 |
 | Equality (Υ), second inclusion | `𝒳̄_{λ̄⁺⁺}[G] ⊆ V_{λ̄⁺⁺}[H]` | The values of the names of `𝒳` in `V_l` are in `V_Θ[H]`: [`UltimateL.Frame.exists_ηΘ_eq_ε`](../../UltimateL/Section2/Equality.lean#L320) | R | E10 |
 | Lemma 2.17, `E_x` is dense | A `μ`-complete ultrafilter on `μ`; there are measurable cardinals between `δ(Y)` and `δ`, without proof | A normal fine measure on `P_μ(μ)`, and Magidor's reflection for the limit: [`UltimateL.Frame.dense_E`](../../UltimateL/Section2/Cofinality.lean#L278) | C for the measure: large cardinals are given by the measures on `P_δ(l)`. R for the limit | |
-| Lemma 3.3 | `1` forces the second forcing notion to be a poset | The iteration below a condition that forces it. `V[G][H]` is embedded in the extension by the iteration: [`SetModel.Generic.exists_iteration`](../../UltimateL/Basic/Forcing/Iteration.lean#L251) | C | |
-| Theorem 3.4, first inclusion | The `Π₂` formula has `ℝ` as a parameter, and `ℝ^M = ℝ^{V[J]}` | The formula has no such parameter: [`SetModel.exists_pi2_isUB`](../../UltimateL/Basic/UniversallyBaire/Pi2.lean#L140) | C: the paper's step is sound once `ℝ^M = ℝ^{V[J]}` is proved | E13 |
+| Lemma 3.3 | `1` forces the second forcing notion to be a poset | The iteration below a condition that forces it. `V[G][H]` is embedded in the extension by the iteration: [`SetModel.Generic.exists_iteration`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Iteration.lean#L281) | C | |
+| Theorem 3.4, first inclusion | The `Π₂` formula has `ℝ` as a parameter, and `ℝ^M = ℝ^{V[J]}` | The formula has no such parameter: [`SetModel.exists_pi2_isUB`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/Pi2.lean#L157) | C: the paper's step is sound once `ℝ^M = ℝ^{V[J]}` is proved | E13 |
 | Theorem 3.4, second inclusion for the full tower | Steel's Corollary 4.6 | `M` contains every set of reals of `V[J]`, and Theorem 2.1 for a second `Π₂` formula shows that such a set is universally Baire in `M`: [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | R: Steel states and proves the corollary for the countable tower only | E14 |
 | Theorem 3.7, the filter `H` | Asserted, without an argument | Larson's construction of `H`, and for the universally Baire sets the measures of `V` that define them: [`UltimateL.Larson.agreement`](../../UltimateL/External/Larson/Agreement.lean#L29) | R | E16 |
 | Theorem 3.7 | `ℝ^M = ℝ^{V[J]}`, without an argument | Proved by the argument of Theorem 2.1, with a self-generic model: [`UltimateL.exists_π_eq_of_subset`](../../UltimateL/Section3/Closure.lean#L119), [`UltimateL.image_Rl`](../../UltimateL/Section3/Sealing2.lean#L30) | R | E13 |
 
 Some choices of form do not change an argument:
 
-- the paper takes `λ` with `V_λ ≺_{Σ₂} V` to reflect one statement, `p ⊩ ¬ φ(τ_a)`. The formalization takes a beth fixed point `λ` that reflects this statement: `V_λ` contains names for the witnesses of the `Σ₂` formula `¬ φ`, and bounding sets of names, from which [`SetModel.Generic.isBeth_chk`](../../UltimateL/Basic/Forcing/BethFixed.lean#L63) proves that `λ̄` stays a beth fixed point (the paper asserts it, line 316);
+- the paper takes `λ` with `V_λ ≺_{Σ₂} V` to reflect one statement, `p ⊩ ¬ φ(τ_a)`. The formalization takes a beth fixed point `λ` that reflects this statement: `V_λ` contains names for the witnesses of the `Σ₂` formula `¬ φ`, and bounding sets of names, from which [`SetModel.Generic.isBeth_chk`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/BethFixed.lean#L74) proves that `λ̄` stays a beth fixed point (the paper asserts it, line 316);
 - a regular `μ` with `λ, δ < μ < l` takes the place of `λ⁺⁺`, and limit ordinals `l` and `Λ > Θ` that of the heights `λ⁺⁺ + ω` and `Θ + ω`;
 - for `V_Θ ⊆ 𝒳̄[G]` (line 662) the transitive set is a `V_l` that contains a function with value `x`, not `trcl({ȳ})`;
 - one cardinal `κ`, equal to `δ` or `ω₁`, covers the two towers, and the proofs split into cases only where the paper's do so for a mathematical reason;
@@ -305,8 +305,8 @@ Generated by [`scripts/Audit.lean`](../../scripts/Audit.lean). Results that are 
 | Lemma 2.15 | [`UltimateL.Frame.G`](../../UltimateL/Section2/SelfGeneric.lean#L226) | none |
 | Lemma 2.17 | [`UltimateL.Frame.key_ultrapower`](../../UltimateL/Section2/KeyUltrapower.lean#L188) | none |
 | Equality (Υ) | [`UltimateL.Frame.equality`](../../UltimateL/Section2/Equality.lean#L401) | none |
-| Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](../../UltimateL/Basic/UniversallyBaire/OfTrees.lean#L440) | none |
-| Lemma 3.3 | [`SetModel.IsUB.chkEmb`](../../UltimateL/Basic/UniversallyBaire/Preservation.lean#L52) | Theorem 3.2 |
+| Theorem 3.2 | [`SetModel.isUB_iff_isCompl`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/OfTrees.lean#L491) | none |
+| Lemma 3.3 | [`SetModel.IsUB.chkEmb`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/Preservation.lean#L53) | Theorem 3.2 |
 | Theorem 3.4, first inclusion | [`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52) | Theorem 3.2 |
 | Theorem 3.4, full tower | [`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129) | Theorem 3.2 |
 | Theorem 3.4 | [`UltimateL.theorem3_4`](../../UltimateL/Section3/Sealing2.lean#L47) | Theorem 3.2, Steel's Corollary 4.6 |
@@ -398,7 +398,7 @@ Found while reading and proving, and checked on paper only, except where a Lean 
 - **The second inclusion of Theorem 3.4 without the Martin–Steel theorem.** If a set of `V` is not universally Baire, it is not so after `σ`-closed forcing. So by Theorem 2.1 every universally Baire set of `V[J]` that is in `M` belongs to `j(Γ^∞)`. This part is
   [`UltimateL.mem_image_uBs_iff`](../../UltimateL/Section3/Sealing.lean#L87) in Lean. It remains that the universally Baire sets of `V[J]` are in `M`: for the full tower by the closure of `M` ([`UltimateL.towerSealing_full`](../../UltimateL/Section3/Sealing.lean#L129)), and for the countable tower by [`UltimateL.Steel.corollary4_6`](../../UltimateL/External/Steel/GenericEmbedding.lean#L30).
 - **Corollary 3.8 from the first inclusion of Theorem 3.4 only.** This proof uses neither Steel's Corollary 4.6, nor Theorem 3.7 and the Weak Sealing Theorem, nor the claim that `V[J]` and `V[H]` have the same universally Baire sets. Suppose that `V = Ultimate-L` and that `δ` is
-  supercompact. Let `J` be generic on `ℚ_{<δ}`, with `j : V → M`, and let `H` be the filter on `Col(ω, <δ)` of Larson's Theorem 6.2 ([`SetModel.Generic.exists_levyCol`](../../UltimateL/Basic/StationaryTower/SymmetricExtension.lean)), so that `V[J]` and `V[H]` have the same reals `ℝ*` and the same countable sequences of ordinals.
+  supercompact. Let `J` be generic on `ℚ_{<δ}`, with `j : V → M`, and let `H` be the filter on `Col(ω, <δ)` of Larson's Theorem 6.2 ([`SetModel.Generic.exists_levyCol`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/SymmetricExtension.lean#L44)), so that `V[J]` and `V[H]` have the same reals `ℝ*` and the same countable sequences of ordinals.
   1. By the first inclusion ([`UltimateL.image_uBs_subset`](../../UltimateL/Section3/Inclusion.lean#L52)), `j(Γ^∞) ⊆ Γ^∞` of `V[J]`.
   2. Every `B ∈ j(Γ^∞)` belongs to `Hom*_H`, the pointclass of the derived model at `δ`. There is a Woodin cardinal above `δ`, so in `V[J]` both `B` and its complement are given by countable systems of `δ⁺`-complete measures (Steel, Theorem 3.1). These measures are
      generated by measures of `V` (Steel, Proposition 4.4), so the two systems belong to `V[H ∩ Col(ω, <α)]` for some `α < δ`. Their Martin–Solovay trees there show that `B ∈ Hom*_H`.
@@ -411,7 +411,7 @@ Found while reading and proving, and checked on paper only, except where a Lean 
 ### The formalization
 
 - **Reflection to Suslin co-Suslin sets.** The formalization proves it for the models `L(A, ℝ)` with `A` universally Baire, under the equality of Theorem 3.7 and with arbitrarily large Woodin cardinals ([outline](../../UltimateL/External/Woodin/README.md)). The general theorem, for models of AD⁺ (Steel and Trang), is not formalized.
-- **For other projects.** [`UltimateL/Basic/`](../../UltimateL/Basic) holds a library for models of ZF and ZFC that does not depend on the paper:
+- **For other projects.** The package [lean4-set-model](https://github.com/vltanh/lean4-set-model) is a library for models of ZF and ZFC that does not depend on the paper:
   - definability of predicates and terms, with tactics that prove it;
   - ordinals, cardinals, recursion, reflection, normal measures, and supercompact, Woodin and extendible cardinals;
   - forcing over models of Zermelo set theory, generic extensions, iterations and closed forcing;
@@ -421,4 +421,4 @@ Found while reading and proving, and checked on paper only, except where a Lean 
   - determinacy: Martin's theorem, the Wadge order, the cone measure, the coding lemma, Kunen's theorem on measures, and inner models with Woodin cardinals of models of determinacy;
   - Suslin sets under determinacy: scales, infinitary codes, and the largest Suslin cardinal of `L(A, ℝ)`.
 
-  A part that is of general use for Mathlib is the calculus of definable sets. The rest is a candidate for a package of its own.
+  A part that is of general use for Mathlib is the calculus of definable sets.

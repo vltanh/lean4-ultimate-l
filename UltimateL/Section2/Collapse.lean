@@ -2,10 +2,10 @@ module
 
 public import UltimateL.Section2.SelfGeneric
 public import UltimateL.Section2.Cofinality
-public import UltimateL.Basic.SetTheory.OrderType
-public import UltimateL.Basic.Forcing.Filter
-public import UltimateL.Basic.Forcing.Distributive
-public import UltimateL.Basic.StationaryTower.InternalCollapse
+public import SetModel.SetTheory.OrderType
+public import SetModel.Forcing.Filter
+public import SetModel.Forcing.Distributive
+public import SetModel.StationaryTower.InternalCollapse
 
 /-!
 # The collapse of the self-generic model

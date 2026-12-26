@@ -1,7 +1,7 @@
 module
 
 public import UltimateL.Section2.MainTheorem
-public import UltimateL.Basic.StationaryTower.ExistsCollapse
+public import SetModel.StationaryTower.ExistsCollapse
 
 /-!
 # From the generic ultrapower to a reflecting model

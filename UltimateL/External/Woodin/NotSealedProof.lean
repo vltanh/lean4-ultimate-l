@@ -1,14 +1,14 @@
 module
 
-public import UltimateL.Basic.Determinacy.CodingStep
-public import UltimateL.Basic.Determinacy.DependentChoice
-public import UltimateL.Basic.Determinacy.MeasureCoding
-public import UltimateL.Basic.Determinacy.ScaleUniformization
-public import UltimateL.Basic.OrdinalDefinability.BasisDefs
-public import UltimateL.Basic.OrdinalDefinability.BasisUB
-public import UltimateL.Basic.OrdinalDefinability.HODL
-public import UltimateL.Basic.OrdinalDefinability.MeasuresAboveTheta
-public import UltimateL.Basic.UniversallyBaire.SuslinSets
+public import SetModel.Determinacy.CodingStep
+public import SetModel.Determinacy.DependentChoice
+public import SetModel.Determinacy.MeasureCoding
+public import SetModel.Determinacy.ScaleUniformization
+public import SetModel.OrdinalDefinability.BasisDefs
+public import SetModel.OrdinalDefinability.BasisUB
+public import SetModel.OrdinalDefinability.HODL
+public import SetModel.OrdinalDefinability.MeasuresAboveTheta
+public import SetModel.UniversallyBaire.SuslinSets
 public import UltimateL.External.Woodin.ReflectedSentence
 public import UltimateL.External.Woodin.Sealing
 

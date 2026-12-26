@@ -2,7 +2,7 @@
 """Write the Challenge from its template and the library's definitions.
 
 The Challenge may not import the library, so it repeats every definition that its statements use. This script copies them word for word from the
-library, in dependency order, into the template `palomar/UltimateL/Challenge.lean.in`, at the line `-- DEFINITIONS`, and writes
+library and from the package `SetModel`, in dependency order, into the template `palomar/UltimateL/Challenge.lean.in`, at the line `-- DEFINITIONS`, and writes
 `palomar/UltimateL/Challenge.lean`. The list of definitions is `.lake/challenge_defs.tsv`, which `scripts/ChallengeDefs.lean` writes.
 
     python3 scripts/make_challenge.py           # write the Challenge
@@ -20,11 +20,14 @@ LIST = ROOT / '.lake/challenge_defs.tsv'
 
 DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable )?(def|structure|class|inductive|instance)\s+(\S+)')
 NOTATION = re.compile(r'^@\[inherit_doc\] scoped (?:infix|prefix|notation)\S* ".*" => (\S+)$')
+# The directory of the modules of each root.
+ROOTS = {'UltimateL': ROOT, 'SetModel': ROOT / '.lake/packages/SetModel'}
+
 SCOPE = re.compile(r'^(?:noncomputable )?(namespace|section)\b\s*(\S*)')
 
 
 def path_of(module: str) -> Path:
-    return ROOT / (module.replace('.', '/') + '.lean')
+    return ROOTS[module.split('.')[0]] / (module.replace('.', '/') + '.lean')
 
 
 def module_order(modules: set[str]) -> list[str]:
@@ -36,7 +39,7 @@ def module_order(modules: set[str]) -> list[str]:
             return
         state[m] = True
         for line in path_of(m).read_text().splitlines():
-            hit = re.match(r'^(?:public )?(?:meta )?import (UltimateL\.\S+)', line)
+            hit = re.match(r'^(?:public )?(?:meta )?import ((?:UltimateL|SetModel)\.\S+)', line)
             if hit:
                 visit(hit.group(1))
         order.append(m)
@@ -53,6 +56,12 @@ def declarations(module: str, wanted: set[str]):
     out, i = [], 0
     while i < len(lines):
         line = lines[i]
+        # A docstring or a comment: its lines may begin like commands.
+        if line.startswith('/-'):
+            while '-/' not in lines[i]:
+                i += 1
+            i += 1
+            continue
         scope = SCOPE.match(line)
         if scope:
             stack.append({'ns': scope.group(2) if scope.group(1) == 'namespace' else '', 'name': scope.group(2), 'ctx': []})
@@ -89,11 +98,12 @@ def declarations(module: str, wanted: set[str]):
 def notations() -> dict[str, str]:
     """The notations of the library, by the name of the definition that they abbreviate."""
     out = {}
-    for path in sorted((ROOT / 'UltimateL').rglob('*.lean')):
-        for line in path.read_text().splitlines():
-            hit = NOTATION.match(line)
-            if hit:
-                out[hit.group(1)] = line
+    for name, base in ROOTS.items():
+        for path in sorted((base / name).rglob('*.lean')):
+            for line in path.read_text().splitlines():
+                hit = NOTATION.match(line)
+                if hit:
+                    out[hit.group(1)] = line
     return out
 
 

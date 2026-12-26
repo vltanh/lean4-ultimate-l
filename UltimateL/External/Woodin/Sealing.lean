@@ -1,7 +1,7 @@
 module
 
-public import UltimateL.Basic.Forcing.GenericExtension
-public import UltimateL.Basic.Forcing.LevyCollapse
+public import SetModel.Forcing.GenericExtension
+public import SetModel.Forcing.LevyCollapse
 public import UltimateL.External.Woodin.Defs
 
 /-!

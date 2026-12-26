@@ -16,28 +16,28 @@ the same universally Baire sets, for a generic filter `J` on the countable tower
 | The filter `H` | generic on `Col(ω, <δ)`, in a forcing extension of `V[J]` | the same; the two models are compared in the extension `V[J][K]` to which `H` belongs |
 | Conclusion | `V[J]` and `V[H]` have the same countable sets of ordinals | they have the same reals and the same universally Baire sets |
 
-A supercompact cardinal is a Woodin limit of Woodin cardinals ([`SetModel.IsSupercompact.exists_isWoodin`](../../Basic/SetTheory/WoodinLimit.lean)). The clause on the universally Baire sets is not in the notes.
+A supercompact cardinal is a Woodin limit of Woodin cardinals ([`SetModel.IsSupercompact.exists_isWoodin`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/SetTheory/WoodinLimit.lean#L70)). The clause on the universally Baire sets is not in the notes.
 
 ## The proof
 
 The construction of `H` is Larson's. Steps 1 and 3 have arguments of their own.
 
 1. Every sequence `ω → V` of `V[J]` belongs to `V[J ∩ V_η]` for some `η < δ` such that `J ∩ V_η` is generic for the countable tower at `η`:
-   [`SetModel.Generic.exists_mem_restrict`](../../Basic/StationaryTower/SmallTowers.lean). Larson's Lemma 5.1 shows that the sets that capture the predense sets are stationary with a chain of countable models. Here the
+   [`SetModel.Generic.exists_mem_restrict`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/StationaryTower/SmallTowers.lean#L424). Larson's Lemma 5.1 shows that the sets that capture the predense sets are stationary with a chain of countable models. Here the
    generic embedding of the tower at `η` shows it.
 2. In `V[J]`, `δ` is `ω₁`. Force there with the `V`-generic filters on the collapses `Col(ω, <α)`, `α < δ`, ordered by extension. The union `H` of the generic filter
-   is `V`-generic on `Col(ω, <δ)`: [`SetModel.EndEmb.Caught.exists_symmetric`](../../Basic/Forcing/SymmetricCollapse.lean).
+   is `V`-generic on `Col(ω, <δ)`: [`SetModel.EndEmb.Caught.exists_symmetric`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/SymmetricCollapse.lean#L422).
 3. A sequence `ω → V` of `V[J]` belongs to `V[H]`. Given a generic filter `h` on `Col(ω, <α)` in `V[J]`, a small extension `V[g]` contains the sequence and `h`. It is an extension of `V[h]` by a
-   quotient ([`SetModel.Generic.exists_quotient`](../../Basic/Forcing/Quotient.lean)), and a larger collapse absorbs it
-   ([`SetModel.Generic.exists_absorb`](../../Basic/Forcing/Absorption.lean)). Larson uses that a poset that a collapse makes countable is absorbed by the collapse, up to equivalence of forcing notions. Here an
+   quotient ([`SetModel.Generic.exists_quotient`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Quotient.lean#L178)), and a larger collapse absorbs it
+   ([`SetModel.Generic.exists_absorb`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/Forcing/Absorption.lean#L173)). Larson uses that a poset that a collapse makes countable is absorbed by the collapse, up to equivalence of forcing notions. Here an
    explicit map from the collapse to the quotient, along one new coordinate, gives the larger filter.
 4. Conversely, a sequence `ω → V` of `V[H]` belongs to `V[H ∩ Col(ω, <α)]` for some `α < δ`, and so to `V[J]`.
 
 The clause on the universally Baire sets follows, for two extensions of `V` with the same `ω`-sequences of elements of `V`
-([`SetModel.Generic.map_uBs_eq`](../../Basic/UniversallyBaire/Agreement.lean)).
+([`SetModel.Generic.map_uBs_eq`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/Agreement.lean#L251)).
 
 1. For arbitrarily large `κ`, a universally Baire set `A` of the first extension is given by a sequence `σ` of measures of `V`, complete for families indexed by elements of `V_κ`, and a set `E`: a real `x` is in `A` if and
-   only if one of certain sequences of the measures is countably complete ([`SetModel.Generic.exists_measures`](../../Basic/UniversallyBaire/MeasureSystem.lean)).
+   only if one of certain sequences of the measures is countably complete ([`SetModel.Generic.exists_measures`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/MeasureSystem.lean#L288)).
 2. The second extension contains `σ` and `E`, and the same sequences are countably complete there. So `A` belongs to it.
 3. A set of reals that is given in this way for arbitrarily large `κ` is universally Baire: the measures define trees for `A` and for its complement, the second one a form of the Martin–Solovay tree, and the two
-   trees complement each other in every extension by a poset of size less than `κ` ([`SetModel.Generic.isUB_of_measures`](../../Basic/UniversallyBaire/MartinSolovay.lean)).
+   trees complement each other in every extension by a poset of size less than `κ` ([`SetModel.Generic.isUB_of_measures`](https://github.com/vltanh/lean4-set-model/blob/97f30e797e9c23e4ecc1b9fd7629b1ab41ae0296/SetModel/UniversallyBaire/MartinSolovay.lean#L311)).

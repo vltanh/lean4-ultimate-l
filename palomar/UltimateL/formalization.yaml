@@ -252,3 +252,6 @@ alignment:
 acknowledgements: >-
   Mathlib: first-order logic and model theory (definable sets, ultraproducts, elementary embeddings), order theory and
   the tactics.
+
+  The package lean4-set-model (https://github.com/vltanh/lean4-set-model), by the same maintainer: set theory in models
+  of ZF and ZFC, with most of the proofs of the cited results.

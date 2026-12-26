@@ -2,8 +2,8 @@ module
 
 public import UltimateL.Section2.Theorem2_1
 public import UltimateL.Section3.Conjecture
-public import UltimateL.Basic.Forcing.BoxExtension
-public import UltimateL.Basic.StationaryTower.GenericUltrapower
+public import SetModel.Forcing.BoxExtension
+public import SetModel.StationaryTower.GenericUltrapower
 
 /-!
 # The main results

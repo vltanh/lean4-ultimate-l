@@ -1,11 +1,11 @@
 module
 
-public import UltimateL.Basic.StationaryTower.EndExtension
+public import SetModel.StationaryTower.EndExtension
 
 /-!
 # The poset of small elementary submodels
 
-Section 2.2 of the paper. The poset `𝕏(𝒜)` is defined in `UltimateL.Basic.StationaryTower.EndExtension` (`xP`, `xR`). Here `κ` is `δ` for the
+Section 2.2 of the paper. The poset `𝕏(𝒜)` is defined in `SetModel.StationaryTower.EndExtension` (`xP`, `xR`). Here `κ` is `δ` for the
 full tower and `ω₁` for the countable one.
 -/
 

@@ -1,8 +1,8 @@
 module
 
-public import UltimateL.Basic.Determinacy.CodedModels
-public import UltimateL.Basic.OrdinalDefinability.InL
-public import UltimateL.Basic.UniversallyBaire.FlipOfChoice
+public import SetModel.Determinacy.CodedModels
+public import SetModel.OrdinalDefinability.InL
+public import SetModel.UniversallyBaire.FlipOfChoice
 public import UltimateL.External.Woodin.Defs
 
 /-!

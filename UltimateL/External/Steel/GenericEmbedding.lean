@@ -1,7 +1,7 @@
 module
 
-public import UltimateL.Basic.SetTheory.LargeCardinals
-public import UltimateL.Basic.StationaryTower.MeasureTransfer
+public import SetModel.SetTheory.LargeCardinals
+public import SetModel.StationaryTower.MeasureTransfer
 
 /-!
 # Universally Baire sets of the extension by the countable tower

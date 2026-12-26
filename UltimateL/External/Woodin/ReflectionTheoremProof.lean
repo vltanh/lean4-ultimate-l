@@ -1,10 +1,10 @@
 module
 
-public import UltimateL.Basic.Reflection.Setting
-public import UltimateL.Basic.Suslin.GoodTree
-public import UltimateL.Basic.Suslin.LargerModel
-public import UltimateL.Basic.Suslin.LargestSuslin
-public import UltimateL.Basic.Suslin.SecondPeriodicity
+public import SetModel.Reflection.Setting
+public import SetModel.Suslin.GoodTree
+public import SetModel.Suslin.LargerModel
+public import SetModel.Suslin.LargestSuslin
+public import SetModel.Suslin.SecondPeriodicity
 public import UltimateL.External.Woodin.NotSealedProof
 
 /-!

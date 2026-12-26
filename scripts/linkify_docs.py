@@ -52,7 +52,7 @@ NAMESPACES = ['UltimateL', 'UltimateLChallenge']
 NAMESPACES_BY_DIR = {}
 # Top-level module names of the project: a code span naming such a module links to its file. With
 # one paper, every module is under `UltimateL`: the library's (`UltimateL.Main`,
-# `UltimateL.Basic.…`) and the Challenge and the Solution (`UltimateL.Challenge`,
+# `UltimateL.Section2.…`) and the Challenge and the Solution (`UltimateL.Challenge`,
 # `UltimateL.Solution`). With several papers, the project's root and every paper's name (the root
 # of its Challenge and Solution): ('ProjectName', 'PaperA', 'PaperB').
 MODULE_ROOTS = ('UltimateL',)
@@ -83,7 +83,7 @@ PRIVATE = ('notes',)
 # address of its files on GitHub, up to the commit. Their names link to their lines at the commit
 # that the manifest pins, so build them in full first (`lake build <Library>`), in CI too. Example:
 # {'<Area>': 'https://github.com/<owner>/lean4-<area>/blob/'}.
-LIBRARIES = {}
+LIBRARIES = {'SetModel': 'https://github.com/vltanh/lean4-set-model/blob/'}
 # ---------------------------------------------------------------------------------------------
 
 # A configuration block without LIBRARIES links no library.
@@ -129,7 +129,7 @@ def module_file(module):
     """The file of `module`, relative to the repository root: in the source directory of its root
     (`SOURCE_DIRS`) when the file is there, otherwise at the repository root. Both hold modules of
     one root when the root is a paper's name (`UltimateL.Challenge` in `palomar/`,
-    `UltimateL.Basic.X` at the root)."""
+    `UltimateL.Section2.X` at the root)."""
     path = '/'.join(module.split('.')) + '.lean'
     base = SOURCE_DIRS.get(module.split('.')[0])
     if base and (ROOT / base / path).is_file():

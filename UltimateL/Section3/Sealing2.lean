@@ -3,7 +3,7 @@ module
 public import UltimateL.Section3.Sealing
 public import UltimateL.External.Steel.GenericEmbedding
 public import UltimateL.External.Larson.Agreement
-public import UltimateL.Basic.SetTheory.WoodinLimit
+public import SetModel.SetTheory.WoodinLimit
 public import UltimateL.External.Woodin.ReflectionTheoremProof
 public import UltimateL.External.Woodin.WeakSealing
 
