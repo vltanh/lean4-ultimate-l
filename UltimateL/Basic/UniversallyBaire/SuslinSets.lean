@@ -11,7 +11,8 @@ A set of reals is Suslin if it is the projection of a tree on `ω × α` for an 
 
 * the projection of a tree on `ω × Y` is Suslin if `Y` injects into an ordinal (`isSuslin_proj`);
 * the Suslin sets are closed under intersections, unions, continuous preimages and existential quantification over the reals (`IsSuslin.inter`, `IsSuslin.union`, `IsSuslin.pre`, `IsSuslin.ex`);
-* open sets are Suslin and co-Suslin (`IsOpenR.scs`), and `SCS` is closed under complements, intersections, unions and continuous preimages.
+* open sets are Suslin and co-Suslin (`IsOpenR.scs`), and `SCS` is closed under complements, intersections, unions and continuous preimages;
+* the sets with a code `r` relative to a Suslin and co-Suslin set are Suslin and co-Suslin, for every real `r` (`SCS.of_code`).
 
 The trees for the intersection, the union, the transfer to an ordinal and the quantifier define the same operations in every outer model (`EndEmb.proj_interTree`, `EndEmb.proj_unionTree`,
 `EndEmb.proj_ordTree`, `EndEmb.mem_proj_exTree`).
@@ -501,6 +502,139 @@ theorem SCS.pre (hE : SCS E) (hf : IsCts f) : SCS (pre (Rl V) f E) := by
   · exact hE.2.pre hf
   · rw [mem_sdiff, mem_pre, mem_pre, mem_sdiff]
     exact ⟨fun ⟨h1, h2⟩ => ⟨h1, hf.1.app_mem h1, fun h3 => h2 ⟨h1, h3⟩⟩, fun ⟨h1, _, h2⟩ => ⟨h1, fun h3 => h2 h3.2⟩⟩
+
+/-! ### Codes of continuous functions -/
+
+/-- The first `n` digits of the halves of a real depend on its first `dbl n` digits. -/
+theorem rst_halves_eq {x y n : V} (hx : x ∈ Rl V) (hy : y ∈ Rl V) (hn : n ∈ (omega : V)) (h : rst y (dbl n) = rst x (dbl n)) :
+    rst (evn y) n = rst (evn x) n ∧ rst (odd y) n = rst (odd x) n := by
+  have h1 := mem_omega_subset (dbl_mem hn)
+  have h2 := mem_omega_subset hn
+  have h3 : ∀ j, j ∈ dbl n → app y j = app x j := fun j hj => by rw [← (mem_Rl.1 hy).app_rst h1 hj, h, (mem_Rl.1 hx).app_rst h1 hj]
+  constructor
+  · refine ((mem_Rl.1 (evn_mem hy)).rst h2).ext ((mem_Rl.1 (evn_mem hx)).rst h2) fun j hj => ?_
+    rw [(mem_Rl.1 (evn_mem hy)).app_rst h2 hj, (mem_Rl.1 (evn_mem hx)).app_rst h2 hj, app_evn (h2 j hj), app_evn (h2 j hj), h3 _ (dbl_lt' hn hj)]
+  · refine ((mem_Rl.1 (odd_mem hy)).rst h2).ext ((mem_Rl.1 (odd_mem hx)).rst h2) fun j hj => ?_
+    rw [(mem_Rl.1 (odd_mem hy)).app_rst h2 hj, (mem_Rl.1 (odd_mem hx)).app_rst h2 hj, app_odd (h2 j hj), app_odd (h2 j hj), h3 _ (dbl_lt hn j hj)]
+
+/-- The preimage of a Suslin set under the function with the code `c` is Suslin. The function need not be continuous, since the code may leave digits undecided. -/
+theorem IsSuslin.cf_pre {c : V} (hE : IsSuslin E) (hc : c ∈ Rl V) : IsSuslin (sep (Rl V) fun x => cf c x ∈ E) := by
+  -- `N k n x`: the first `n` digits of `x` decide the digit `k` of the value
+  let N : V → V → V → Prop := fun k n x => app c (pr k (encn x n)) ≠ ∅
+  have hN : ∀ {k n x y}, x ∈ Rl V → y ∈ Rl V → n ∈ (omega : V) → rst y n = rst x n → (N k n y ↔ N k n x) := fun hx hy hn h => by
+    show app c _ ≠ ∅ ↔ app c _ ≠ ∅
+    rw [encn_congr hy hx hn h]
+  let Φ : V → V := fun w => lam omega fun k => sUnion (app c (pr k (encn (evn w) (sUnion (app (odd w) k)))))
+  have hp : ∀ {w k}, w ∈ Rl V → k ∈ (omega : V) → sUnion (app (odd w) k) ∈ (omega : V) := fun hw hk => sUnion_mem_omega ((mem_Rl.1 (odd_mem hw)).app_mem hk)
+  have hΦa : ∀ {w k}, k ∈ (omega : V) → app (Φ w) k = sUnion (app c (pr k (encn (evn w) (sUnion (app (odd w) k))))) := fun hk => app_lam hk
+  -- a bound for the digits of `w` on which the conditions depend
+  have hdig : ∀ w, w ∈ Rl V → ∀ k, k ∈ (omega : V) → ∀ n, n ∈ (omega : V) → ∃ m, m ∈ (omega : V) ∧ ∀ y, y ∈ Rl V → rst y m = rst w m →
+      app (odd y) k = app (odd w) k ∧ rst (evn y) n = rst (evn w) n ∧ rst (evn y) (sUnion (app (odd w) k)) = rst (evn w) (sUnion (app (odd w) k)) :=
+    fun w hw k hk n hn => by
+      obtain ⟨M, hM, h1, h2⟩ := exists_omega_max (hp hw hk) hk
+      obtain ⟨M', hM', h3, h4⟩ := exists_omega_max hn hM
+      have h5 := (isOrd_of_mem_omega hM').1 _ h4
+      refine ⟨dbl M', dbl_mem hM', fun y hy h => ?_⟩
+      obtain ⟨h6, h7⟩ := rst_halves_eq hw hy hM' h
+      refine ⟨?_, rst_eq_of_subset h3 h6, rst_eq_of_subset (fun z hz => h5 z (h1 z hz)) h6⟩
+      have h8 := mem_omega_subset hM'
+      rw [← (mem_Rl.1 (odd_mem hy)).app_rst h8 (h5 k h2), h7, (mem_Rl.1 (odd_mem hw)).app_rst h8 (h5 k h2)]
+  have hΦ : IsCts (lam (Rl V) Φ) := isCts_of_digits (fun w hw => mem_Rl.2 ((isFn_lam _).isFunc fun k hk => by
+      rw [app_lam hk]; exact sUnion_mem_omega ((mem_Rl.1 hc).app_mem (pr_mem hk (encn_mem (evn_mem hw) (hp hw hk)))))) fun w hw k hk => by
+    obtain ⟨m, hm, h⟩ := hdig w hw k hk k hk
+    refine ⟨m, hm, fun y hy hyw => ?_⟩
+    obtain ⟨h1, -, h2⟩ := h y hy hyw
+    rw [hΦa hk, hΦa hk, h1, encn_congr (evn_mem hy) (evn_mem hw) (hp hw hk) h2]
+  -- the open set of the pairs of a real `x` and a real that is not the sequence of the numbers of digits of `x` that are used
+  let B : V → V → V → Prop := fun k n w => (app (odd w) k = ∅ ∧ N k n (evn w)) ∨
+    (app (odd w) k ≠ ∅ ∧ (¬ N k (sUnion (app (odd w) k)) (evn w) ∨ n ∈ sUnion (app (odd w) k) ∧ N k n (evn w)))
+  let O : V := sep (Rl V) fun w => ∃ k, k ∈ (omega : V) ∧ ∃ n, n ∈ (omega : V) ∧ B k n w
+  have hO : IsOpenR O := by
+    refine ⟨fun w hw => ((mem_sep).1 hw).1, fun w hw => ?_⟩
+    obtain ⟨hw, k, hk, n, hn, hB⟩ := (mem_sep).1 hw
+    obtain ⟨m, hm, h⟩ := hdig w hw k hk n hn
+    refine ⟨m, hm, fun y hy hyw => (mem_sep).2 ⟨hy, k, hk, n, hn, ?_⟩⟩
+    obtain ⟨h1, h2, h3⟩ := h y hy hyw
+    show (_ ∧ _) ∨ _
+    rw [h1, hN (evn_mem hw) (evn_mem hy) hn h2, hN (evn_mem hw) (evn_mem hy) (hp hw hk) h3]
+    exact hB
+  have hBO : ∀ {w}, w ∈ Rl V \ O → ∀ k, k ∈ (omega : V) → ∀ n, n ∈ (omega : V) → ¬ B k n w := fun hw k hk n hn h =>
+    (mem_sdiff.1 hw).2 ((mem_sep).2 ⟨(mem_sdiff.1 hw).1, k, hk, n, hn, h⟩)
+  rw [show sep (Rl V) (fun x => cf c x ∈ E) = sep (Rl V) (fun x => ∃ m, m ∈ Rl V ∧ jn x m ∈ SetModel.pre (Rl V) (lam (Rl V) Φ) E ∩ (Rl V \ O)) from
+    SetModel.ext fun x => ?_]
+  · exact ((hE.pre hΦ).inter hO.isSuslin_compl).ex
+  rw [mem_sep, mem_sep]
+  refine and_congr_right fun hx => ?_
+  -- the value of `Φ` outside `O`
+  have key : ∀ m, m ∈ Rl V → jn x m ∈ Rl V \ O → Φ (jn x m) = cf c x := fun m hm h => by
+    have hw := jn_mem hx hm
+    have h1 : app (lam (Rl V) Φ) (jn x m) = Φ (jn x m) := app_lam hw
+    refine Rl_ext (h1 ▸ hΦ.1.app_mem hw) (cf_mem hc hx) fun k hk => ?_
+    have h2 := hBO h k hk
+    have h3 := hp hw hk
+    rw [hΦa hk, app_cf hk]
+    simp only [B, evn_jn hx hm, odd_jn hx hm] at h2 h3 ⊢
+    by_cases h4 : app m k = ∅
+    · have h5 : ∀ n, n ∈ (omega : V) → app c (pr k (encn x n)) = ∅ := fun n hn => by_contra fun h5 => h2 n hn (.inl ⟨h4, h5⟩)
+      rw [h5 _ h3, h5 _ (dcd_mem c x k)]
+    · rw [show dcd c x k = sUnion (app m k) from (lst_eq_iff.2 (.inl ⟨isOrd_of_mem_omega h3, ⟨h3, by_contra fun h5 => h2 _ h3 (.inr ⟨h4, .inl h5⟩)⟩,
+        fun n hn h5 => h2 n h5.1 (.inr ⟨h4, .inr ⟨hn, h5.2⟩⟩)⟩)).symm]
+  constructor
+  · intro h
+    obtain ⟨m, hm, h1⟩ := exists_fn_of_unique (R := fun k v => ((∀ n, n ∈ (omega : V) → app c (pr k (encn x n)) = ∅) ∧ v = ∅) ∨
+      ((∃ n, n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅) ∧ v = succ (dcd c x k))) (omega : V) (fun k _ => by
+        by_cases h1 : ∃ n, n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅
+        · exact ⟨_, .inr ⟨h1, rfl⟩⟩
+        · exact ⟨_, .inl ⟨fun n hn => by_contra fun h2 => h1 ⟨n, hn, h2⟩, rfl⟩⟩)
+      (by
+        rintro k - v w (⟨h1, rfl⟩ | ⟨h1, rfl⟩) (⟨h2, rfl⟩ | ⟨h2, rfl⟩)
+        · rfl
+        · obtain ⟨n, hn, h2⟩ := h2; exact (h2 (h1 n hn)).elim
+        · obtain ⟨n, hn, h1⟩ := h1; exact (h1 (h2 n hn)).elim
+        · rfl)
+    have hm' : m ∈ Rl V := mem_Rl.2 (hm.isFunc fun k hk => by
+      rcases h1 k hk with ⟨-, h2⟩ | ⟨-, h2⟩ <;> rw [h2]
+      · exact empty_mem_omega
+      · exact succ_mem_omega (dcd_mem c x k))
+    have hw := jn_mem hx hm'
+    have h2 : jn x m ∈ Rl V \ O := mem_sdiff.2 ⟨hw, fun h2 => by
+      obtain ⟨-, k, hk, n, hn, h3⟩ := (mem_sep).1 h2
+      simp only [B, evn_jn hx hm', odd_jn hx hm'] at h3
+      rcases h1 k hk with ⟨h4, h5⟩ | ⟨⟨n', hn', h4⟩, h5⟩
+      · rcases h3 with ⟨-, h3⟩ | ⟨h3, -⟩
+        · exact h3 (h4 n hn)
+        · exact h3 h5
+      · have h6 := lst_spec (P := fun n => n ∈ (omega : V) ∧ app c (pr k (encn x n)) ≠ ∅) (isOrd_of_mem_omega hn') ⟨hn', h4⟩
+        rw [h5, sUnion_succ (isOrd_of_mem_omega (dcd_mem c x k)).1] at h3
+        rcases h3 with ⟨h3, -⟩ | ⟨-, h3 | ⟨h3, h7⟩⟩
+        · exact succ_ne_empty _ h3
+        · exact h3 h6.2.1.2
+        · exact h6.2.2 n h3 ⟨hn, h7⟩⟩
+    refine ⟨m, hm', mem_inter.2 ⟨mem_pre.2 ⟨hw, ?_⟩, h2⟩⟩
+    rw [app_lam hw, key m hm' h2]; exact h
+  · rintro ⟨m, hm, h⟩
+    obtain ⟨h1, h2⟩ := mem_inter.1 h
+    have h3 := (mem_pre.1 h1).2
+    rwa [app_lam (jn_mem hx hm), key m hm h2] at h3
+
+/-- The preimage of a Suslin and co-Suslin set under the function with the code `c`. -/
+theorem SCS.cf_pre {c : V} (hE : SCS E) (hc : c ∈ Rl V) : SCS (sep (Rl V) fun x => cf c x ∈ E) := by
+  refine ⟨hE.1.cf_pre hc, ?_⟩
+  rw [show Rl V \ sep (Rl V) (fun x => cf c x ∈ E) = sep (Rl V) (fun x => cf c x ∈ Rl V \ E) from SetModel.ext fun x => ?_]
+  · exact hE.2.cf_pre hc
+  · rw [mem_sdiff, mem_sep, mem_sep, mem_sdiff]
+    exact ⟨fun ⟨h1, h2⟩ => ⟨h1, cf_mem hc h1, fun h3 => h2 ⟨h1, h3⟩⟩, fun ⟨h1, _, h2⟩ => ⟨h1, fun h3 => h2 h3.2⟩⟩
+
+/-- The set with the code `r` relative to a Suslin and co-Suslin set, for each real `r`. -/
+theorem SCS.of_code {r : V} (hE : SCS E) (hr : r ∈ Rl V) : SCS (sep (Rl V) fun x => tg r = ∅ ↔ cf (odd r) x ∈ E) := by
+  have h1 := hE.cf_pre (odd_mem hr)
+  by_cases h : tg r = ∅
+  · rwa [show sep (Rl V) (fun x => tg r = ∅ ↔ cf (odd r) x ∈ E) = sep (Rl V) (fun x => cf (odd r) x ∈ E) from SetModel.ext fun x => by
+      rw [mem_sep, mem_sep, iff_true_left h]]
+  · have h2 := h1.compl
+    rwa [show Rl V \ sep (Rl V) (fun x => cf (odd r) x ∈ E) = sep (Rl V) (fun x => tg r = ∅ ↔ cf (odd r) x ∈ E) from SetModel.ext fun x => by
+      rw [mem_sdiff, mem_sep, mem_sep, iff_false_left h]
+      exact ⟨fun ⟨h3, h4⟩ => ⟨h3, fun h5 => h4 ⟨h3, h5⟩⟩, fun ⟨h3, h4⟩ => ⟨h3, fun h5 => h4 h5.2⟩⟩] at h2
 
 end ZF
 
