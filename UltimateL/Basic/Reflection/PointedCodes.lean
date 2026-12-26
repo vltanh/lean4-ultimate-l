@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.Reflection.ConeBranches
+public import UltimateL.Basic.Suslin.Captured
 
 /-!
 # Codes of sets of reals at the generic real
@@ -254,5 +255,113 @@ theorem accepts_xgen {z : U} (hz : z ∈ Rl U) (hzd : ∀ m, m ∈ (omega : Q) �
   exact h12
 
 end Branch
+
+/-! ### The pointed trees in a set of reals -/
+
+section Relative
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ}
+
+/-- The branches in the set `R` of the perfect tree `p`. -/
+noncomputable def brR (R p : V) : V := sep R fun x => ∀ k, k ∈ (omega : V) → app p (encn x k) = succ ∅
+
+@[defn] protected theorem DT.brR {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => brR (f c) (g c) := by unfold SetModel.brR; prove_def
+
+/-- The branch of the tree `evn u` that is given by an element of `R` and is equal to `odd u`. -/
+noncomputable def decFR (R u : V) : V := sUnion (sep R fun w => odd u = perfB (evn u) w)
+
+@[defn] protected theorem DT.decFR {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => decFR (f c) (g c) := by unfold SetModel.decFR; prove_def
+
+/-- The real `cStar`, defined with the set `R` in place of the set of all reals. -/
+noncomputable def cStarR (R : V) : V := jn (pcd (sep R fun u => IsPerf (evn u) ∧ ∃ w, w ∈ R ∧ odd u = perfB (evn u) w) (decFR R))
+  (pcd (sep R fun u => IsPerf (evn u)) fun u => perfB (evn u) (odd u))
+
+@[defn] protected theorem DT.cStarR {f : (Fin n → V) → V} (hf : DT f) : DT fun c => cStarR (f c) := by unfold SetModel.cStarR; prove_def
+
+/-- The family of the pointed trees, defined with the set `R` in place of the set of all reals. -/
+noncomputable def ptR (R : V) : V := repl (sep R fun p => IsPerf p ∧ ∀ x, x ∈ brR R p → Dg (jn (cStarR R) p) x) (brR R)
+
+end Relative
+
+section RelativeMap
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+theorem EndEmb.map_br_rel (p : W) : e (br p) = brR (e (Rl W)) (e p) :=
+  e.map_sep fun x _ => by
+    rw [← e.map_omega, e.forall_mem]
+    exact forall₂_congr fun k _ => by rw [← e.map_encn, ← e.map_app, ← e.map_empty, ← e.map_succ, e.eq_iff]
+
+theorem EndEmb.map_cStar_rel : e (cStar : W) = cStarR (e (Rl W)) := by
+  have h1 : e (encS : W) = sep (e (Rl W)) fun u => IsPerf (evn u) := by
+    rw [encS]; exact e.map_sep fun u _ => by rw [← e.map_evn, e.isPerf_iff]
+  have h2 : e (decS : W) = sep (e (Rl W)) fun u => IsPerf (evn u) ∧ ∃ w, w ∈ e (Rl W) ∧ odd u = perfB (evn u) w := by
+    rw [decS]; exact e.map_sep fun u _ => by
+      rw [← e.map_evn, e.isPerf_iff, e.exists_mem]
+      exact and_congr_right fun _ => exists_congr fun w => by rw [← e.map_odd, ← e.map_perfB, e.eq_iff]
+  have h3 : ∀ u : W, e (decF u) = decFR (e (Rl W)) (e u) := fun u => by
+    have h4 : e (sep (Rl W) fun w => odd u = perfB (evn u) w) = sep (e (Rl W)) fun w => odd (e u) = perfB (evn (e u)) w :=
+      e.map_sep fun w _ => by rw [← e.map_evn, ← e.map_odd, ← e.map_perfB, e.eq_iff]
+    rw [decF, e.map_sUnion, h4]; rfl
+  rw [cStar, e.map_jn_all, decC, encC, e.map_pcd (F' := decFR (e (Rl W))) fun x _ => h3 x,
+    e.map_pcd (F' := fun u => perfB (evn u) (odd u)) fun x _ => by rw [e.map_perfB, e.map_evn, e.map_odd], h1, h2]; rfl
+
+theorem EndEmb.map_ptB_rel : e (ptB W) = ptR (e (Rl W)) := e.eq_of fun b => by
+  have h1 : ∀ p : W, IsPointed p ↔ IsPerf (e p) ∧ ∀ x, x ∈ brR (e (Rl W)) (e p) → Dg (jn (cStarR (e (Rl W))) (e p)) x := fun p => by
+    unfold IsPointed
+    rw [e.isPerf_iff, ← e.map_br_rel, e.forall_mem, ← e.map_cStar_rel, ← e.map_jn_all]
+    exact and_congr_right fun _ => forall₂_congr fun x _ => e.dg_iff.symm
+  rw [ptR, mem_repl]
+  constructor
+  · rintro ⟨p, hp, rfl⟩
+    obtain ⟨hp, h2⟩ := (mem_sep).1 hp
+    obtain ⟨p, -, rfl⟩ := e.mem_map.1 hp
+    exact ⟨br p, mem_ptB.2 ⟨p, (h1 p).2 h2, rfl⟩, (e.map_br_rel p).symm⟩
+  · rintro ⟨b, hb, rfl⟩
+    obtain ⟨p, hp, rfl⟩ := mem_ptB.1 hb
+    exact ⟨e p, (mem_sep).2 ⟨e.mem_iff.2 hp.1.mem, (h1 p).1 hp⟩, e.map_br_rel p⟩
+
+/-- **The family of the pointed trees is the same in two submodels with the same reals.** -/
+theorem EndEmb.map_ptB_eq {M : Type*} [L.Structure M] [IsZF M] (f : EndEmb M U) (hR : e (Rl W) = f (Rl M)) : e (ptB W) = f (ptB M) := by
+  rw [e.map_ptB_rel, f.map_ptB_rel, hR]
+
+end RelativeMap
+
+/-! ### A captured set as a set of codes -/
+
+section Captured
+
+variable {V : Type u} [L.Structure V] [IsZF V] {e : Fin 5 → ℕ} {κ T Ξ E : V}
+
+/-- For a captured set `E` there is a function `f` such that the member `f x` of the list `Ξ x` is the trace of `E` on `x`, for all branches `x` of a pointed tree. -/
+theorem AD.exists_isCodeFn (h : AD V) (hDC : DC V) (hT : IsGT e κ T Ξ) (hE : Cn Dg fun x => ∃ β, β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) :
+    ∃ c f b₀, IsCodeFn e κ T Ξ c f (ptB V) b₀ ∧ ∀ x, x ∈ b₀ → zsq Ξ f x = trE E x := by
+  have hB := h.isPFam_ptB
+  obtain ⟨c, hc, hcO⟩ := ulO_spec (exists_isUltRk h (hDC _)) hT.ord
+  obtain ⟨b, hb⟩ := hB.nonempty
+  obtain ⟨b₁, hb₁, -, h1⟩ := hB.exists_of_cn hb hE
+  have hR := hB.sub b₁ hb₁
+  -- the least ordinal of the trace in the list
+  let F := fun x => lst fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x
+  have hF : ∀ x, x ∈ b₁ → F x ∈ dom (app Ξ x) ∧ app (app Ξ x) (F x) = trE E x := fun x hx => by
+    obtain ⟨β, hβ, h2⟩ := h1 x hx
+    exact (lst_spec (P := fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) ((hT.list.isOrd x (hR x hx)).mem hβ) ⟨hβ, h2⟩ (by prove_def)).2.1
+  have hFκ : ∀ x, x ∈ b₁ → F x ∈ κ := fun x hx => by
+    have hO := hT.list.isOrd x (hR x hx)
+    rcases (hO.mem (hF x hx).1).mem_or_subset hT.ord with h2 | h2
+    · exact h2
+    · exact (hT.reg.isCard.2 _ hT.unc ((leC_of_subset (Subset.trans h2 (hO.1 _ (hF x hx).1))).trans (hT.list.ctbl x (hR x hx)))).elim
+  have hw : ∀ x, x ∈ b₁ → app (lam b₁ fun x => lst fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) x = F x := fun x hx => app_lam hx
+  obtain ⟨b₀, hb₀, hbb, h2⟩ := hB.inv b₁ (lam b₁ fun x => lst fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) hb₁ fun x hx => by
+    rw [hw x hx]; exact hT.ord.mem (hFκ x hx)
+  have hwκ : ∀ x, x ∈ b₀ → app (lam b₁ fun x => lst fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x) x ∈ κ := fun x hx => by
+    rw [hw x (hbb x hx)]; exact hFκ x (hbb x hx)
+  have h3 : ∀ x, x ∈ b₀ → app (extD κ b₀ (lam b₁ fun x => lst fun β => β ∈ dom (app Ξ x) ∧ app (app Ξ x) β = trE E x)) x = F x := fun x hx => by
+    rw [app_extD (hB.sub b₀ hb₀) hwκ h2 hx, hw x (hbb x hx)]
+  refine ⟨c, _, b₀, ⟨hT, hc, hcO, hB, extD_mem_Fnd (hT.inf _ empty_mem_omega) hwκ h2, hb₀, fun x hx => ?_⟩, fun x hx => ?_⟩
+  · rw [h3 x hx]; exact (hF x (hbb x hx)).1
+  · rw [zsq, h3 x hx]; exact (hF x (hbb x hx)).2
+
+end Captured
 
 end SetModel
