@@ -345,6 +345,66 @@ theorem NameSpace.exists_coh_rdn [Countable V] {ℙ : ForcingNotion V} (G : Gene
     obtain ⟨q, hq, h2⟩ := hτy k m hk' h1.symm
     exact opair_mem_rdn.2 ⟨⟨hk, hm⟩, i q, (hg q).2 hq, by rw [← i.map_opair, ← i.map_opair, i.mem_iff]; exact h2⟩
 
+/-- The union of an increasing sequence of finite sets: a finite subset is contained in one of the sets. -/
+theorem exists_mem_fins_app {A : V} (hA : ∀ k, k ∈ (omega : V) → app A k ⊆ app A (succ k)) {t : V} (ht : t ∈ fins (bigU omega (app A))) :
+    ∃ k, k ∈ (omega : V) ∧ t ∈ fins (app A k) := by
+  have hmono : ∀ k, k ∈ (omega : V) → ∀ j, j ∈ k → app A j ⊆ app A k := fun k hk =>
+    omega_induction (P := fun k => ∀ j, j ∈ k → app A j ⊆ app A k) (by prove_def) (fun j hj => (notMem_empty j hj).elim) (fun k hk ih j hj z hz => by
+      rcases mem_succ.1 hj with hj | rfl
+      · exact hA k hk z (ih j hj z hz)
+      · exact hA _ hk z hz) hk
+  refine fins_induction (P := fun t => ∃ k, k ∈ (omega : V) ∧ t ∈ fins (app A k)) ⟨∅, empty_mem_omega, empty_mem_fins _⟩ (fun t D _ hD ⟨k, hk, ih⟩ => ?_) ht
+  obtain ⟨j, hj, hD⟩ := (mem_bigU).1 hD
+  rcases (isOrd_of_mem_omega hk).trichotomy (isOrd_of_mem_omega hj) with h | rfl | h
+  · exact ⟨j, hj, insert_mem_fins (fins_mono (hmono j hj k h) t ih) hD⟩
+  · exact ⟨k, hk, insert_mem_fins ih hD⟩
+  · exact ⟨k, hk, insert_mem_fins ih (hmono k hk j h D hD)⟩
+
 end ZF
+
+section ZFC
+
+variable [IsZFC V] {T α I Φ : V}
+
+/-- The sets of a branch have a union that is a missed set and that is closed under the operation. -/
+theorem exists_missP_of_branch {x z : V} (hx : x ∈ proj T α) (h1 : ∀ k, k ∈ (omega : V) → MLoc T α I k (app x k) (app z k))
+    (h2 : ∀ k, k ∈ (omega : V) → MStp Φ (app z k) (app z (succ k))) : ∃ ρ, ρ ∈ I ∧ ∃ w, w ∈ missP T α ρ ∧ ClosedUnder (app Φ ρ) w := by
+  obtain ⟨ρ, P, R, τ, a₀, s₀, h0, hn, -⟩ := h1 ∅ empty_mem_omega
+  have key : ∀ k, k ∈ (omega : V) → ∃ a s, app z k = nd ρ P R τ a s := fun k hk =>
+    omega_induction (P := fun k => ∃ a s, app z k = nd ρ P R τ a s) (by prove_def) ⟨a₀, s₀, h0⟩ (fun k hk ⟨a, s, ih⟩ => by
+      obtain ⟨ρ', P', R', τ', a', s', a'', s'', h3, h4, -⟩ := h2 k hk
+      obtain ⟨rfl, rfl, rfl, rfl, -, -⟩ := nd_inj (ih.symm.trans h3)
+      exact ⟨a'', s'', h4⟩) hk
+  let A : V := lam omega fun k => pfst (psnd (app z k))
+  let s : V := lam omega fun k => psnd (psnd (app z k))
+  have hz : ∀ k, k ∈ (omega : V) → app z k = nd ρ P R τ (app A k) (app s k) := fun k hk => by
+    obtain ⟨a, b, h⟩ := key k hk
+    rw [show app A k = _ from app_lam hk, show app s k = _ from app_lam hk, h]; simp only [nd, pfst_opair, psnd_opair]
+  have h3 : ∀ k, k ∈ (omega : V) → MNode T α I ρ P R τ (app A k) (app s k) ∧ Dec P R τ k (app x k) (app s k) := fun k hk => by
+    obtain ⟨ρ', P', R', τ', a', s', h3, h4, h5⟩ := h1 k hk
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := nd_inj ((hz k hk).symm.trans h3)
+    exact ⟨h4, h5⟩
+  have h4 : ∀ k, k ∈ (omega : V) → MStep (app Φ ρ) P R (app A k) (app s k) (app A (succ k)) (app s (succ k)) := fun k hk => by
+    obtain ⟨ρ', P', R', τ', a', s', a'', s'', h5, h6, h7⟩ := h2 k hk
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := nd_inj ((hz k hk).symm.trans h5)
+    obtain ⟨-, -, -, -, rfl, rfl⟩ := nd_inj ((hz _ (succ_mem_omega hk)).symm.trans h6)
+    exact h7
+  have hw : ∀ k, k ∈ (omega : V) → app A k ⊆ bigU omega (app A) := fun k hk d hd => (mem_bigU).2 ⟨k, hk, hd⟩
+  have hw0 := hw ∅ empty_mem_omega
+  obtain ⟨h5, h6, h7, h8, h9, h10, -, -, h11⟩ := (h3 ∅ empty_mem_omega).1
+  refine ⟨ρ, h5, bigU omega (app A), mem_missP.2 ⟨fun d hd => ?_, ?_, P, R, τ, s, x, h6, ⟨hw0 _ h7.1, h7.2⟩, ⟨hw0 _ h8.1, h8.2⟩, hw0 _ h9, h10, h11,
+    (isFn_lam _).isFunc fun k hk => ?_, fun k hk => (h4 k hk).2.1, fun D hD hDd => ?_, fun k hk => ⟨k, hk, (h3 k hk).2⟩, hx⟩, fun t ht => ?_⟩
+  · obtain ⟨k, hk, hd⟩ := (mem_bigU).1 hd
+    exact fins_subset (h3 k hk).1.2.2.2.2.2.2.1 d hd
+  · exact (bigU_leC (by prove_def) fun k hk => fins_leC_omega (h3 k hk).1.2.2.2.2.2.2.1).trans omega_prod_leC
+  · have h := hw k hk _ (h3 k hk).1.2.2.2.2.2.2.2.1
+    exact (app_lam hk : app s k = _) ▸ h
+  · obtain ⟨k, hk, hD⟩ := (mem_bigU).1 hD
+    obtain ⟨d, hd, hd', h⟩ := (h4 k hk).2.2.2 D hD hDd
+    exact ⟨succ k, succ_mem_omega hk, d, hd, hw _ (succ_mem_omega hk) d hd', h⟩
+  · obtain ⟨k, hk, ht⟩ := exists_mem_fins_app (fun k hk => (h4 k hk).1) ht
+    exact fun d hd => hw _ (succ_mem_omega hk) d ((h4 k hk).2.2.1 t ht d hd)
+
+end ZFC
 
 end SetModel
