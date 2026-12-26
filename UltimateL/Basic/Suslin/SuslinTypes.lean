@@ -1,7 +1,7 @@
 module
 
 public import UltimateL.Basic.Suslin.CodesOfTypes
-public import UltimateL.Basic.Suslin.StrongCodes
+public import UltimateL.Basic.Suslin.SuslinOfCodes
 
 /-!
 # Types over a tree are Suslin
@@ -11,9 +11,9 @@ sequences of elements of `κ`, let `γ_x` be the number of the classes of its no
 
 * `IsIndexing.omega_subset_app`: the ordinal of the bound of an indexing is infinite, because the atoms have infinitely many classes at the reals of a cone.
 * `EndEmb.SusOfCodes.single`: the Suslin representation of a set of reals of `W` with one code in `W'`.
-* `EndEmb.isSus_type`: if `δ ≤ ν < Θ` in `W`, then every type over `T` that is in `W`, and its complement, are `ν`-Suslin in `W`. The ordinal `δ` depends on the tree `T`, but not on the type.
+* `EndEmb.IsLarger.isSus_type`: if `δ ≤ ν < Θ` in `W`, then every type over `T` that is in `W`, and its complement, are `ν`-Suslin in `W`. The ordinal `δ` depends on the tree `T`, but not on the type.
 
-The proof uses one code for all types over `T` (`AD.exists_code_type`) and the Suslin representation of sets of reals of `W` with codes in `W'`, which is a hypothesis (`EndEmb.SusOfCodes`).
+The proof uses one code for all types over `T` (`AD.exists_code_type`) and the Suslin representation of sets of reals of `W` with codes in `W'` (`EndEmb.IsLarger.susOfCodes`).
 
 ## References
 
@@ -94,5 +94,17 @@ theorem EndEmb.exists_isSus_type (hL : e.IsLarger) (H : e.SusOfCodes) {T κ θ :
   obtain ⟨ν, h1⟩ := hL.ord _ (hc₁.isOrd_app hκ₁.1 hI.bd)
   exact ⟨ν, e.isOrd_iff.1 (h1 ▸ hc₁.isOrd_app hκ₁.1 hI.bd), e.subset_iff.1 (by rw [e.map_omega, h1]; exact hI.omega_subset_app hL.ad hS hκ₁ hc₁), h1,
     fun h3 C hC => EndEmb.isSus_type hL H hκ hω hT hκ₁ hc₁ hθ h3 (h1 ▸ Subset.refl _) hC⟩
+
+/-- **Types are Suslin.** Every type over `T` in `W` and its complement are `ν`-Suslin in `W`, if `ν < Θ` in `W` bounds the ordinal of the standard indexing of the code of the types of finite
+sequences. -/
+theorem EndEmb.IsLarger.isSus_type (hL : e.IsLarger) {T κ θ ν C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+    (hθ : IsTheta θ) (hν : ν ∈ θ) (hle : app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ⊆ e ν) (hC : IsType T κ C) : IsSus ν C ∧ IsSus ν (Rl W \ C) :=
+  EndEmb.isSus_type hL hL.susOfCodes hκ hω hT hκ₁ hc₁ hθ hν hle hC
+
+/-- **The ordinal of the codes of types.** One ordinal `ν` of `W`, the ordinal of the standard indexing of the code of the types of finite sequences, is such that all types over `T` in `W` and their
+complements are `ν`-Suslin in `W`, provided that `ν < Θ` in `W`. -/
+theorem EndEmb.IsLarger.exists_isSus_type (hL : e.IsLarger) {T κ θ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+    (hθ : IsTheta θ) : ∃ ν, IsOrd ν ∧ omega ⊆ ν ∧ e ν = app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ∧ (ν ∈ θ → ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C)) :=
+  EndEmb.exists_isSus_type hL hL.susOfCodes hκ hω hT hκ₁ hc₁ hθ
 
 end SetModel
