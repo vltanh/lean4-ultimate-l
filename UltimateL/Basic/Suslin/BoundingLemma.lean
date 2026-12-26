@@ -370,4 +370,110 @@ theorem IsSdPtCl.bndR_mem_of_graph (hΓ : IsSdPtCl Γ) (hf : IsFunc f (Rl V) (Rl
 
 end Complexity
 
+/-! ### Uniform definitions and absoluteness -/
+
+section Uniform
+
+variable {f g h k : ∀ A : ZModel.{u}, (Fin n → A) → A}
+
+@[defnu] protected theorem UP.omLe (hf : UT f) (hg : UT g) (hh : UT h) : UP fun A c => OmLe (f A c) (g A c) (h A c) := by unfold SetModel.OmLe; prove_up
+
+@[defnu] protected theorem UP.isOmNm (hf : UT f) (hg : UT g) (hh : UT h) : UP fun A c => IsOmNm (f A c) (g A c) (h A c) := by unfold SetModel.IsOmNm; prove_up
+
+@[defnu] protected theorem UT.omRk (hf : UT f) (hg : UT g) : UT fun A c => omRk (f A c) (g A c) := by unfold SetModel.omRk; prove_up
+
+@[defnu] protected theorem UP.omCmp (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) : UP fun A c => OmCmp (f A c) (g A c) (h A c) (k A c) := by unfold SetModel.OmCmp; prove_up
+
+@[defnu] protected theorem UT.bndC (hf : UT f) : UT fun A c => bndC (f A c) := by unfold SetModel.bndC; prove_up
+
+@[defnu] protected theorem UT.bndR (hf : UT f) : UT fun A c => bndR (f A c) := by unfold SetModel.bndR; prove_up
+
+@[defnu] protected theorem UT.bndF (hf : UT f) (hg : UT g) (hh : UT h) : UT fun A c => bndF (f A c) (g A c) (h A c) := by unfold SetModel.bndF; prove_up
+
+end Uniform
+
+namespace EndEmb
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+theorem omLe_iff {x i j : W} : OmLe (e x) (e i) (e j) ↔ OmLe x i j := by unfold OmLe; rw [← e.map_pr, ← e.map_app, ← e.map_empty, Ne, e.eq_iff]
+
+variable (hR : e (Rl W) = Rl U)
+
+include hR
+
+theorem omCmp_iff {x k y m : W} : OmCmp (e x) (e k) (e y) (e m) ↔ OmCmp x k y m := by
+  unfold OmCmp
+  rw [← hR, e.exists_mem]
+  refine exists_congr fun h => and_congr_right fun _ => ?_
+  rw [← e.map_omega, e.forall_mem, e.forall_mem]
+  refine and_congr (forall₂_congr fun i _ => by rw [← e.map_app, e.omLe_iff, e.omLe_iff]) (forall₂_congr fun i _ => ?_)
+  rw [e.forall_mem]
+  exact forall₂_congr fun j _ => by rw [← e.map_app, ← e.map_app, e.omLe_iff, e.omLe_iff, e.omLe_iff, e.omLe_iff]
+
+/-- **The codes of the bounding lemma are absolute** between models with the same reals. -/
+theorem map_bndC (f : W) : e (bndC f) = bndC (e f) := by
+  rw [bndC, e.map_sep (P' := fun w => IsPt (odd w) ∧ ∀ x y, x ∈ rg (odd w) → y ∈ rg (odd w) → Dg x y → Dg y x → OmCmp (app (e f) x) (tg w) (app (e f) y) (tg w)) fun w _ => ?_, hR]
+  · rfl
+  · rw [← e.map_odd, e.isPt_iff hR, ← e.map_rg hR, ← e.map_tg]
+    refine and_congr_right fun _ => ⟨fun h x y hx hy hxy hyx => ?_, fun h x y hx hy hxy hyx => ?_⟩
+    · have := h (e x) (e y) (e.mem_iff.2 hx) (e.mem_iff.2 hy) (e.dg_iff.2 hxy) (e.dg_iff.2 hyx)
+      rwa [← e.map_app, ← e.map_app, e.omCmp_iff hR] at this
+    · obtain ⟨x', hx', rfl⟩ := e.mem_map.1 hx
+      obtain ⟨y', hy', rfl⟩ := e.mem_map.1 hy
+      rw [← e.map_app, ← e.map_app, e.omCmp_iff hR]
+      exact h x' y' hx' hy' (e.dg_iff.1 hxy) (e.dg_iff.1 hyx)
+
+/-- **The prewellorder of the bounding lemma is absolute** between models with the same reals. -/
+theorem map_bndR (f : W) : e (bndR f) = bndR (e f) := by
+  rw [bndR, e.map_sep (P' := fun w => (evn w ∈ bndC (e f) ∧ odd w ∈ bndC (e f)) ∧
+    Cn Dg fun y => OmCmp (app (e f) (cf (odd (evn w)) y)) (tg (evn w)) (app (e f) (cf (odd (odd w)) y)) (tg (odd w))) fun w _ => ?_, hR]
+  · rfl
+  · rw [← e.map_bndC hR, ← e.map_evn, ← e.map_odd, e.mem_iff, e.mem_iff, ← e.map_odd, ← e.map_odd, ← e.map_tg, ← e.map_tg]
+    refine and_congr_right fun _ => ?_
+    unfold Cn
+    rw [← hR, e.exists_mem]
+    refine exists_congr fun r => and_congr_right fun _ => ?_
+    rw [e.forall_mem]
+    exact forall₂_congr fun z _ => by
+      beta_reduce
+      rw [e.dg_iff, ← e.map_cf, ← e.map_cf, ← e.map_app, ← e.map_app, e.omCmp_iff hR]
+
+/-- **The bounding lemma for a function of a submodel.** Let `U` be a model of AD, and `W` a submodel
+with the same reals that contains `f`. The rank in `U` of a function `γ` of `U` with prewellorders
+coded by `f` is an ordinal of `W`, and it is the length of the prewellorder `bndR f` in `W`. -/
+theorem exists_isNm_bndC (h : AD U) {f : W} {l c γ : U} (hl : IsOrd l) (hc : IsUltRk l c) (hγ : γ ∈ Fnd l) (hf : ∀ x, x ∈ Rl U → ∃ g, IsOmNm (app (e f) x) g (app γ x)) :
+    ∃ g α, IsNm (bndC f) g α ∧ e α = app c γ ∧ ∀ w w', w ∈ bndC f → w' ∈ bndC f → (jn w w' ∈ bndR f ↔ app g w ⊆ app g w') := by
+  obtain ⟨g, hg, -, h1⟩ := AD.exists_isNm_bndC hl hγ hf h hc
+  rw [← e.map_bndC hR] at hg h1
+  have h2 : ∀ w w', w ∈ bndC f → w' ∈ bndC f → (jn w w' ∈ bndR f ↔ app g (e w) ⊆ app g (e w')) := fun w w' hw hw' => by
+    rw [← h1 _ _ (e.mem_iff.2 hw) (e.mem_iff.2 hw'), ← e.map_bndR hR, ← e.map_jn_all, e.mem_iff]
+  have hO : ∀ w, w ∈ bndC f → IsOrd (app g (e w)) := fun w hw => hg.isOrd_app (e.mem_iff.2 hw)
+  obtain ⟨g', α, hg', h3⟩ := exists_norm (X := bndC f) (R := fun w w' => jn w w' ∈ bndR f) (fun w w' hw hw' => by
+      rw [h2 w w' hw hw', h2 w' w hw' hw]
+      rcases (hO w hw).trichotomy (hO w' hw') with h3 | h3 | h3
+      · exact .inl ((hO w' hw').1 _ h3)
+      · exact .inl (h3 ▸ Subset.refl _)
+      · exact .inr ((hO w hw).1 _ h3))
+    (fun x y z hx hy hz h3 h4 => by
+      rw [h2 _ _ hx hy] at h3
+      rw [h2 _ _ hy hz] at h4
+      rw [h2 _ _ hx hz]; exact Subset.trans h3 h4) fun B hB ⟨x, hx⟩ => by
+      obtain ⟨β, hβ, ⟨w, hw, rfl⟩, h3⟩ := (hO x (hB x hx)).exists_least (P := fun β => ∃ w, w ∈ e B ∧ app g w = β) ⟨e x, e.mem_iff.2 hx, rfl⟩
+      obtain ⟨w', hw', rfl⟩ := e.mem_map.1 hw
+      refine ⟨w', hw', fun y hy => (h2 _ _ (hB w' hw') (hB y hy)).2 ?_⟩
+      rcases hβ.trichotomy (hO y (hB y hy)) with h4 | h4 | h4
+      · exact (hO y (hB y hy)).1 _ h4
+      · exact h4 ▸ Subset.refl _
+      · exact (h3 _ h4 ⟨_, e.mem_iff.2 hy, rfl⟩).elim
+  have h5 : IsNm (e (bndC f)) (e g') (e α) := ⟨e.isOrd_iff.2 hg'.1, e.isFunc_iff.2 hg'.2.1, e.forall_mem.2 fun β hβ => by
+    obtain ⟨x, hx, rfl⟩ := hg'.2.2 β hβ
+    exact ⟨e x, e.mem_iff.2 hx, (e.map_app ..).symm⟩⟩
+  refine ⟨g', α, hg', (h5.unique hg fun x y hx hy => ?_).2, h3⟩
+  obtain ⟨x, hx', rfl⟩ := e.mem_map.1 hx
+  obtain ⟨y, hy', rfl⟩ := e.mem_map.1 hy
+  rw [← e.map_app, ← e.map_app, e.subset_iff, ← h3 x y hx' hy', h2 x y hx' hy']
+
+end EndEmb
+
 end SetModel
