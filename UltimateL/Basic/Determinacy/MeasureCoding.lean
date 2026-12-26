@@ -2,7 +2,7 @@ module
 
 public import UltimateL.Basic.Determinacy.ConeMeasure
 public import UltimateL.Basic.Determinacy.FlipSets
-public import UltimateL.Basic.Determinacy.RealFormulas
+public import UltimateL.Basic.Determinacy.GoodClasses
 public import UltimateL.Basic.Determinacy.Systems
 public import UltimateL.Basic.Determinacy.Theta
 public import UltimateL.Basic.SetTheory.FinSeqOrder
@@ -20,10 +20,10 @@ Let `π` map the reals onto the ordinal `κ`. Under AD every subset of `κ` has 
 * `IsImR.ults_of_leC`: the same holds for each nonempty set that injects into `κ`.
 * `AD.leC_omega_of_leC_ord`: under AD, a set of reals that injects into an ordinal is countable. So a list as above exists for each `x`.
 * `mem_Un_iff_drvE`: the members of a universal set `Un A C` are the pairs of reals with a finite derivation. For the predicates in `cds κ π y` one real formula in the prewellorder of `π` says
-  this, so the coding of the subsets of `κ` belongs to every class that is closed under real formulas and contains this prewellorder (`mem_class_cds`).
+  this, so the coding of the subsets of `κ` belongs to every good class that contains this prewellorder (`IsGood.sep_cds`).
 * `IsNormed 𝒟 κ`: some map `π` of the reals onto the infinite ordinal `κ` has its prewellorder in the class `𝒟`.
-* `AD.isImR_ult`, `AD.isImR_ult_FinSeq`: under AD, the ultrafilters on a `𝒟`-normed ordinal `κ`, and those on the finite sequences of elements of `κ`, form an image of the reals, if `𝒟` is
-  good and closed under real formulas. The selector of the lists comes from a uniformization in `𝒟` (`AD.exists_selector`).
+* `AD.isImR_ult`, `AD.isImR_ult_FinSeq`: under AD, for a good class `𝒟`, the ultrafilters on a `𝒟`-normed ordinal `κ`, and those on the finite sequences of elements of `κ`, form an image of
+  the reals. The selector of the lists comes from a uniformization in `𝒟` (`AD.exists_selector`).
 
 ## References
 
@@ -377,14 +377,6 @@ theorem IsNormed.isOrd (h : IsNormed 𝒟 κ) : IsOrd κ := let ⟨_, _, h, _⟩
 
 theorem IsNormed.isImR (h : IsNormed 𝒟 κ) : IsImR κ := let ⟨_, _, h, _⟩ := h; h.isImR
 
-/-- A set that one real formula defines from a set in the class is in the class, if the class is closed under real formulas. -/
-theorem mem_class_of_UR (hcl : ∀ E, 𝒟 E → ∀ φ : RF 1, 𝒟 (sep (Rl V) fun y => φ.Real E ![y])) (hE : 𝒟 E) {P : ∀ A : ZModel.{u}, A → A → Prop}
-    (h : UR fun A E (c : Fin 1 → A) => P A E (c 0)) (hP : DP fun c : Fin 1 → V => P ⟨V⟩ E (c 0) := by prove_def) : 𝒟 (sep (Rl V) (P ⟨V⟩ E)) := by
-  obtain ⟨φ, h1⟩ := h
-  rw [show sep (Rl V) (P ⟨V⟩ E) = sep (Rl V) fun y => φ.Real E ![y] from SetModel.ext fun y => by
-    rw [mem_sep hP, mem_sep]; exact and_congr_right fun hy => h1 ⟨V⟩ E ![y] fun i => by fin_cases i; exact hy]
-  exact hcl E hE φ
-
 /-- **The relation `π(d) ∈ cds κ π y` in terms of derivations.** -/
 theorem mem_cds_iff_drvE (hπ : IsNm (Rl V) π κ) (hE : E = sep (Rl V) fun w => app π (evn w) ∈ app π (odd w)) (hd : d ∈ Rl V) (hy : y ∈ Rl V) :
     app π d ∈ cds κ π y ↔ ∃ p, p ∈ Rl V ∧ DrvE E d (jn y p) := by
@@ -402,10 +394,10 @@ theorem mem_cds_iff_drvE (hπ : IsNm (Rl V) π κ) (hE : E = sep (Rl V) fun w =>
     · exact fun h1 => (((ho hz).trichotomy (ho hd)).resolve_left h1.1).resolve_right h1.2
   · rw [mem_abv_of_mem (Subset.refl _) hz, hEm hd hz]
 
-/-- **The coding of the subsets of a normed ordinal is in the class**: the set of the reals `⟨d, y⟩` such that `π(d)` is in the subset of `κ` with the code `y`. -/
-theorem mem_class_cds (hcl : ∀ E, 𝒟 E → ∀ φ : RF 1, 𝒟 (sep (Rl V) fun y => φ.Real E ![y])) (hπ : IsNm (Rl V) π κ)
+/-- **The coding of the subsets of a normed ordinal is in the good class**: the set of the reals `⟨d, y⟩` such that `π(d)` is in the subset of `κ` with the code `y`. -/
+theorem IsGood.sep_cds (h𝒟 : IsGood 𝒟) (hπ : IsNm (Rl V) π κ)
     (h : 𝒟 (sep (Rl V) fun w => app π (evn w) ∈ app π (odd w))) : 𝒟 (sep (Rl V) fun w => app π (evn w) ∈ cds κ π (odd w)) := by
-  have h1 := mem_class_of_UR (P := fun A E w => ∃ p, p ∈ Rl A ∧ DrvE E (evn w) (jn (odd w) p)) hcl h UR.exists_drvE
+  have h1 := h𝒟.sep_UR (P := fun A E w => ∃ p, p ∈ Rl A ∧ DrvE E (evn w) (jn (odd w) p)) h UR.exists_drvE
   rwa [show sep (Rl V) (fun w => app π (evn w) ∈ cds κ π (odd w)) =
       sep (Rl V) fun w => ∃ p, p ∈ Rl V ∧ DrvE (sep (Rl V) fun w => app π (evn w) ∈ app π (odd w)) (evn w) (jn (odd w) p) from SetModel.ext fun w => by
     rw [mem_sep, mem_sep]; exact and_congr_right fun hw => mem_cds_iff_drvE hπ rfl (evn_mem hw) (odd_mem hw)]
@@ -426,11 +418,11 @@ theorem chrE_iff (hM : M = sep (Rl V) fun w => app π (evn w) ∈ cds κ π (odd
     · exact .inl ⟨h1, bit_eq_one.2 h1⟩
     · exact .inr ⟨h1, bit_eq_zero.2 h1⟩
 
-/-- **A list of the characteristic functions.** Under AD, let `κ` be `𝒟`-normed by `π` for a good class `𝒟` that is closed under real formulas. Then some function gives for each real `x` a real
+/-- **A list of the characteristic functions.** Under AD, let `κ` be `𝒟`-normed by `π` for a good class `𝒟`. Then some function gives for each real `x` a real
 whose sections contain all the reals `ach κ π x α`, `α ∈ κ`. For each `x` there are only countably many of these reals, so such a real exists, and the function comes from a uniformization. -/
-theorem AD.exists_selector (h : AD V) (h𝒟 : IsGood 𝒟) (hcl : ∀ E, 𝒟 E → ∀ φ : RF 1, 𝒟 (sep (Rl V) fun y => φ.Real E ![y])) (hπ : IsNm (Rl V) π κ)
+theorem AD.exists_selector (h : AD V) (h𝒟 : IsGood 𝒟) (hπ : IsNm (Rl V) π κ)
     (hE : 𝒟 (sep (Rl V) fun w => app π (evn w) ∈ app π (odd w))) : ∃ J : V, ∀ x, x ∈ Rl V → ∀ α, α ∈ κ → ∃ k, k ∈ (omega : V) ∧ sc (app J x) k = ach κ π x α := by
-  have h1 := mem_class_of_UR (P := fun A M v => ∀ d, d ∈ Rl A → ∃ k, k ∈ (omega : A) ∧ ChrE M (evn v) d (sc (odd v) k)) hcl (mem_class_cds hcl hπ hE) UR.forall_chrE
+  have h1 := h𝒟.sep_UR (P := fun A M v => ∀ d, d ∈ Rl A → ∃ k, k ∈ (omega : A) ∧ ChrE M (evn v) d (sc (odd v) k)) (h𝒟.sep_cds hπ hE) UR.forall_chrE
   obtain ⟨F, -, hF, h2⟩ := h𝒟.unif _ h1
   have hm : ∀ {x w}, x ∈ Rl V → w ∈ Rl V → (jn x w ∈ sep (Rl V) (fun v => ∀ d, d ∈ Rl V → ∃ k, k ∈ (omega : V) ∧
       ChrE (sep (Rl V) fun w => app π (evn w) ∈ cds κ π (odd w)) (evn v) d (sc (odd v) k)) ↔ ∀ α, α ∈ κ → ∃ k, k ∈ (omega : V) ∧ sc w k = ach κ π x α) := fun {x w} hx hw => by
@@ -465,15 +457,15 @@ theorem AD.exists_selector (h : AD V) (h𝒟 : IsGood 𝒟) (hcl : ∀ E, 𝒟 E
   exact ⟨J, fun x hx => (hm hx (hJ x hx).1).1 (hF _ (hJ x hx).2)⟩
 
 /-- **The ultrafilters on a normed ordinal form an image of the reals** under AD. -/
-theorem AD.isImR_ult (h : AD V) (h𝒟 : IsGood 𝒟) (hcl : ∀ E, 𝒟 E → ∀ φ : RF 1, 𝒟 (sep (Rl V) fun y => φ.Real E ![y])) (hκ : IsNormed 𝒟 κ) : IsImR (Ults κ) := by
+theorem AD.isImR_ult (h : AD V) (h𝒟 : IsGood 𝒟) (hκ : IsNormed 𝒟 κ) : IsImR (Ults κ) := by
   obtain ⟨hω, π, hπ, hE⟩ := hκ
-  obtain ⟨J, hJ⟩ := h.exists_selector h𝒟 hcl hπ hE
+  obtain ⟨J, hJ⟩ := h.exists_selector h𝒟 hπ hE
   exact h.isImR_Ults_of_selector hπ ⟨∅, hω _ empty_mem_omega⟩ hJ
 
 /-- **The ultrafilters on the finite sequences of elements of a normed ordinal form an image of the reals** under AD. -/
-theorem AD.isImR_ult_FinSeq (h : AD V) (h𝒟 : IsGood 𝒟) (hcl : ∀ E, 𝒟 E → ∀ φ : RF 1, 𝒟 (sep (Rl V) fun y => φ.Real E ![y])) (hκ : IsNormed 𝒟 κ) :
+theorem AD.isImR_ult_FinSeq (h : AD V) (h𝒟 : IsGood 𝒟) (hκ : IsNormed 𝒟 κ) :
     IsImR (Ults (FinSeq κ)) :=
-  (h.isImR_ult h𝒟 hcl hκ).ults_of_leC (FinSeq_leC_ord hκ.isOrd hκ.1) ⟨∅, empty_mem_FinSeq κ⟩
+  (h.isImR_ult h𝒟 hκ).ults_of_leC (FinSeq_leC_ord hκ.isOrd hκ.1) ⟨∅, empty_mem_FinSeq κ⟩
 
 end Normed
 
