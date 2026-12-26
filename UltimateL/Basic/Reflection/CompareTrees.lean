@@ -547,4 +547,131 @@ theorem exists_accepts (ha : a ∈ (omega : W)) (hx : x ∈ Rl W) (hY : WellOrde
 
 end EndEmb
 
+/-! ### The collapse by finite sequences -/
+
+section Collapse
+
+variable {V : Type u} [L.Structure V] [IsZF V] {n : ℕ} {Z : V}
+
+/-- The order of extension on the finite sequences of elements of `Z`. -/
+noncomputable def sqR (Z : V) : V := sep (prod (FinSeq Z) (FinSeq Z)) fun z => psnd z ⊆ pfst z
+
+@[defn] protected theorem DT.sqR {f : (Fin n → V) → V} (hf : DT f) : DT fun c => sqR (f c) := by unfold SetModel.sqR; prove_def
+
+theorem le_sqR {q p : V} : Le (FinSeq Z) (sqR Z) q p ↔ q ∈ FinSeq Z ∧ p ∈ FinSeq Z ∧ p ⊆ q := by
+  rw [Le, sqR, mem_sep, opair_mem_prod, pfst_opair, psnd_opair]
+  exact ⟨fun ⟨h1, h2, _, h3⟩ => ⟨h1, h2, h3⟩, fun ⟨h1, h2, h3⟩ => ⟨h1, h2, ⟨h1, h2⟩, h3⟩⟩
+
+/-- The forcing notion `Col(ω, Z)`: the finite sequences of elements of `Z`, ordered by extension. -/
+noncomputable def seqCol (Z : V) : ForcingNotion V where
+  P := FinSeq Z
+  R := sqR Z
+  isPoset := ⟨⟨∅, empty_mem_FinSeq Z⟩, fun p hp => le_sqR.2 ⟨hp, hp, Subset.refl _⟩, fun p q r h h' => by
+    obtain ⟨h1, -, h2⟩ := le_sqR.1 h
+    obtain ⟨-, h3, h4⟩ := le_sqR.1 h'
+    exact le_sqR.2 ⟨h1, h3, fun x hx => h2 x (h4 x hx)⟩⟩
+
+/-- A generic filter for `Col(ω, Z)` gives a function of `ω` onto `Z`, which extends the conditions in the filter. -/
+theorem Generic.exists_onto (G : Generic (seqCol Z)) (hZ : ∃ z, z ∈ Z) : ∃ k : G.Ext, IsFunc k omega (G.chkEmb Z) ∧
+    (∀ ξ, ξ ∈ G.chkEmb Z → ∃ i, i ∈ (omega : G.Ext) ∧ app k i = ξ) ∧ ∀ p, p ∈ G → ∀ i, i ∈ dom p → app k (G.chkEmb i) = G.chkEmb (app p i) := by
+  let i := G.chkEmb
+  have hG : ∀ {p}, p ∈ G → dom p ∈ (omega : V) ∧ IsFunc p (dom p) Z := fun hp => mem_FinSeq_dom (G.mem_P hp)
+  have hmem : ∀ {j z : G.Ext}, opair j z ∈ sUnion G.gen ↔ ∃ p, p ∈ G ∧ ∃ j' z', opair j' z' ∈ p ∧ j = i j' ∧ z = i z' := fun {j z} => by
+    rw [mem_sUnion]
+    constructor
+    · rintro ⟨w, hw, h⟩
+      obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 hw
+      exact ⟨p, hp, i.opair_mem.1 h⟩
+    · rintro ⟨p, hp, h⟩
+      exact ⟨i p, G.mem_gen.2 ⟨p, hp, rfl⟩, i.opair_mem.2 h⟩
+  -- two conditions agree
+  have hagree : ∀ {p q j a b}, p ∈ G → q ∈ G → opair j a ∈ p → opair j b ∈ q → a = b := fun hp hq h h' => by
+    obtain ⟨r, hr, h1, h2⟩ := G.dir hp hq
+    have h3 := (le_sqR.1 h1).2.2 _ h
+    have h4 := (le_sqR.1 h2).2.2 _ h'
+    have h5 := (opair_mem_prod.1 ((hG hr).2.1 _ h3)).1
+    exact (((hG hr).2.opair_mem_iff h5).1 h3).trans (((hG hr).2.opair_mem_iff h5).1 h4).symm
+  -- the numbers in the domains of the conditions
+  have hdom : ∀ j, j ∈ (omega : V) → ∃ p, p ∈ G ∧ j ∈ dom p := fun j hj => by
+    refine omega_induction (P := fun j => ∀ q, q ∈ FinSeq Z → ∃ r, r ∈ FinSeq Z ∧ q ⊆ r ∧ j ∈ dom r) (by prove_def) (fun q hq => ?_) (fun j hj ih q hq => ?_) hj |>
+      fun h => (G.meets' (D := fun p => j ∈ dom p) (by prove_def) fun q hq => let ⟨r, h1, h2, h3⟩ := h q hq; ⟨r, le_sqR.2 ⟨h1, hq, h2⟩, h3⟩).imp fun p h => h
+    · obtain ⟨z, hz⟩ := hZ
+      obtain ⟨h1, h2⟩ := mem_FinSeq_dom hq
+      refine ⟨snoc q z, snoc_mem_FinSeq hq hz, fun w hw => mem_union.2 (.inl hw), ?_⟩
+      rw [(isFunc_snoc h2 hz).dom_eq]; exact empty_mem_succ h1
+    · obtain ⟨z, hz⟩ := hZ
+      obtain ⟨r, h1, h2, h3⟩ := ih q hq
+      obtain ⟨h4, h5⟩ := mem_FinSeq_dom h1
+      refine ⟨snoc r z, snoc_mem_FinSeq h1 hz, fun w hw => mem_union.2 (.inl (h2 w hw)), ?_⟩
+      rw [(isFunc_snoc h5 hz).dom_eq, (isOrd_of_mem_omega (succ_mem_omega hj)).mem_succ_iff (isOrd_of_mem_omega h4)]
+      exact succ_subset_of_mem h4 h3
+  have hk : IsFunc (sUnion G.gen) omega (i Z) := by
+    refine ⟨fun w hw => ?_, fun a ha => ?_⟩
+    · obtain ⟨t, ht, hwt⟩ := mem_sUnion.1 hw
+      obtain ⟨p, hp, rfl⟩ := G.mem_gen.1 ht
+      obtain ⟨w, hw', rfl⟩ := i.mem_map.1 hwt
+      obtain ⟨h1, h2⟩ := hG hp
+      obtain ⟨j, z, hj, hz, rfl⟩ := mem_prod.1 (h2.1 w hw')
+      rw [i.map_opair]
+      exact opair_mem_prod.2 ⟨i.mem_omega_iff.2 (mem_omega_subset h1 j hj), i.mem_iff.2 hz⟩
+    · obtain ⟨j, hj, rfl⟩ := i.exists_omega ha
+      obtain ⟨p, hp, hjp⟩ := hdom j hj
+      refine ⟨i (app p j), hmem.2 ⟨p, hp, j, _, (hG hp).2.opair_app_mem hjp, rfl, rfl⟩, fun b hb => ?_⟩
+      obtain ⟨q, hq, j', z', h1, h2, rfl⟩ := hmem.1 hb
+      obtain rfl := i.eq_iff.1 h2
+      exact i.eq_iff.2 (hagree hq hp h1 ((hG hp).2.opair_app_mem hjp))
+  refine ⟨sUnion G.gen, hk, fun ξ hξ => ?_, fun p hp j hj => ?_⟩
+  · obtain ⟨ξ, hξ', rfl⟩ := i.mem_map.1 hξ
+    obtain ⟨p, hp, j, hj⟩ := G.meets' (D := fun p => ∃ j, opair j ξ ∈ p) (by prove_def) fun q hq => by
+      obtain ⟨h1, h2⟩ := mem_FinSeq_dom hq
+      exact ⟨snoc q ξ, le_sqR.2 ⟨snoc_mem_FinSeq hq hξ', hq, fun w hw => mem_union.2 (.inl hw)⟩, dom q, (opair_mem_snoc h2).2 (.inr ⟨rfl, rfl⟩)⟩
+    have h1 := i.mem_omega_iff.2 (mem_omega_subset (hG hp).1 j (mem_dom.2 ⟨ξ, hj⟩))
+    exact ⟨i j, h1, ((hk.opair_mem_iff h1).1 (hmem.2 ⟨p, hp, j, ξ, hj, rfl, rfl⟩)).symm⟩
+  · have h1 := i.mem_omega_iff.2 (mem_omega_subset (hG hp).1 j hj)
+    exact ((hk.opair_mem_iff h1).1 (hmem.2 ⟨p, hp, j, _, (hG hp).2.opair_app_mem hj, rfl, rfl⟩)).symm
+
+/-- The ordinal `β` has a code in the extension by `Col(ω, β + 1)`. -/
+theorem Generic.exists_ordCode {β : V} (hβ : IsOrd β) (G : Generic (seqCol (succ β))) : ∃ u : G.Ext, u ∈ Rl G.Ext ∧ OrdCode u (G.chkEmb β) := by
+  obtain ⟨k, hk, hs, -⟩ := G.exists_onto ⟨β, mem_succ.2 (.inr rfl)⟩
+  rw [G.chkEmb.map_succ] at hk hs
+  exact SetModel.exists_ordCode (G.chkEmb.isOrd_iff.2 hβ) hk hs
+
+end Collapse
+
+/-! ### Generic filters over an outer model -/
+
+section Outer
+
+variable {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+
+/-- A forcing notion of the smaller model is a forcing notion of the larger one. -/
+def EndEmb.mapF (ℙ : ForcingNotion W) : ForcingNotion U := ⟨e ℙ.P, e ℙ.R, e.isPoset_iff.2 ℙ.isPoset⟩
+
+/-- A filter that is generic over the larger model gives a filter that is generic over the smaller model. -/
+def Generic.pull {ℙ : ForcingNotion W} (K : Generic (e.mapF ℙ)) : Generic ℙ where
+  carrier := {p | e p ∈ K}
+  mem_P h := e.mem_iff.1 (K.mem_P h)
+  up h h' := K.up h (e.le_iff.2 h')
+  dir h h' := by
+    obtain ⟨r, hr, h1, h2⟩ := K.dir h h'
+    obtain ⟨r, -, rfl⟩ := e.mem_map.1 (K.mem_P hr)
+    exact ⟨r, hr, e.le_iff.1 h1, e.le_iff.1 h2⟩
+  meets D hD := by
+    obtain ⟨d, hd, h⟩ := K.meets (e D) fun p hp => by
+      obtain ⟨p, hp', rfl⟩ := e.mem_map.1 hp
+      obtain ⟨d, hd, h⟩ := hD p hp'
+      exact ⟨e d, e.mem_iff.2 hd, e.le_iff.2 h⟩
+    obtain ⟨d, hd', rfl⟩ := e.mem_map.1 hd
+    exact ⟨d, hd', h⟩
+
+theorem Generic.mem_pull {ℙ : ForcingNotion W} {K : Generic (e.mapF ℙ)} {p : W} : p ∈ K.pull e ↔ e p ∈ K := Iff.rfl
+
+/-- The extension of the smaller model is contained in the extension of the larger one. -/
+theorem Generic.exists_pullEmb {ℙ : ForcingNotion W} (K : Generic (e.mapF ℙ)) :
+    ∃ E : EndEmb (K.pull e).Ext K.Ext, ∀ x, E ((K.pull e).chkEmb x) = K.chkEmb (e x) :=
+  ⟨Generic.evEmb (G := K.pull e) (K.chkEmb.comp e) (g := K.gen) fun q => by rw [EndEmb.comp_apply]; exact K.chk_mem_gen,
+    fun x => Generic.evEmb_chk (G := K.pull e) (K.chkEmb.comp e) _ x⟩
+
+end Outer
+
 end SetModel
