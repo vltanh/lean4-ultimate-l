@@ -9,8 +9,8 @@ public import UltimateL.Basic.Suslin.LargerModel
 Let `W` be a transitive class of a larger model `W'` (`EndEmb.IsLarger`), and let `T ∈ W` be a tree on `ω × κ`. In `W'` let `S_T` be the code `tcS T κ`, whose nodes code the types of the finite
 sequences of elements of `κ`, let `γ_x` be the number of the classes of its nodes at the real `x`, and let `δ` be the ordinal of the function `x ↦ γ_x` in the ultrapower of `ω₁` by the cone measure.
 
-* `EndEmb.isSus_type`: if `δ ≤ λ` and `λ` is an image of the reals in `W`, then every type over `T` that is in `W`, and its complement, are `λ`-Suslin in `W`. The ordinal `δ` depends on the tree `T`,
-  but not on the type.
+* `IsIndexing.omega_subset_app`: the ordinal of the bound of an indexing is infinite, because the atoms have infinitely many classes at the reals of a cone.
+* `EndEmb.isSus_type`: if `δ ≤ ν < Θ` in `W`, then every type over `T` that is in `W`, and its complement, are `ν`-Suslin in `W`. The ordinal `δ` depends on the tree `T`, but not on the type.
 
 The proof uses one code for all types over `T` (`AD.exists_code_type`) and the Suslin representation of a set of reals of `W` with a code in `W'`, which is a hypothesis (`EndEmb.SusOfCode`).
 
@@ -25,27 +25,60 @@ namespace SetModel
 
 universe u v
 
+/-! ### The ordinal of an indexing -/
+
+section Indexing
+
+variable {V : Type u} [L.Structure V] [IsZF V] {κ₁ c S l g I x : V}
+
+/-- If all constant reals are computed from `x`, then an indexing has infinitely many values at `x`. -/
+theorem IsIndexing.omega_subset (hS : IsCode S l) (hκ₁ : IsOrd κ₁) (hI : IsIndexing κ₁ S l g I) (hx : x ∈ Rl V) (h : ∀ m, m ∈ (omega : V) → Dg (cstR m) x) : omega ⊆ app g x := by
+  have h1 : IsOrd (app g x) := hκ₁.mem ((mem_Fnd.1 hI.bd).1.app_mem hx)
+  refine (h1.mem_or_subset isOrd_omega).elim (fun h2 => ?_) id
+  refine absurd (leC_of (F := fun m => app I (opair x (pr ∅ m))) (fun m hm => ?_) fun a b ha hb h3 => ?_) (not_omega_leC_of_mem_fins (self_mem_fins h2))
+  · exact hI.val _ _ hx (hS.omega_subset _ (pr_mem empty_mem_omega hm))
+  · have ho := empty_mem_omega (V := V)
+    have h4 := (opair_inj.1 (hI.cls x _ _ hx (hS.omega_subset _ (pr_mem ho ha)) (hS.omega_subset _ (pr_mem ho hb)) h3)).1
+    have h5 : cstR a ∈ trN S x (pr ∅ a) := mem_trN.2 ⟨mem_sgR.2 ⟨cstR_mem ha, h a ha⟩, by rw [tru_omega (pr_mem ho ha), atm_pr (cstR_mem ha) ho ha, app_cstR ho]⟩
+    rw [h4, mem_trN, tru_omega (pr_mem ho hb), atm_pr (cstR_mem ha) ho hb, app_cstR ho] at h5
+    exact h5.2
+
+/-- **The ordinal of an indexing is infinite.** -/
+theorem IsIndexing.omega_subset_app (h : AD V) (hS : IsCode S l) (hκ₁ : IsOmega1 κ₁) (hc : IsUltRk κ₁ c) (hI : IsIndexing κ₁ S l g I) : omega ⊆ app c g := fun k hk => by
+  have hω : (omega : V) ⊆ κ₁ := hκ₁.1.1 _ ((hκ₁.2 _).2 ⟨isOrd_omega, .refl _⟩)
+  have hS' : IsCode (lam κ₁ fun _ => (∅ : V)) κ₁ := ⟨hκ₁.1, hω, isFn_lam _, fun i hi => by rw [app_lam (F := fun _ => (∅ : V)) hi]; exact fun z hz => (notMem_empty z hz).elim⟩
+  have h1 : Cn Dg fun x => ∀ m, m ∈ (omega : V) → Dg (cstR m) x := Cn.all h isDegree_Dg (P := fun m x => Dg (cstR m) x) fun m hm => cn_cone (D := Dg) (cstR_mem hm)
+  refine (hc.mem_iff hI.bd).2 ⟨_, cst_mem_Fnd (hω k hk), h1.mono fun x hx h2 => ?_, (app_const_omega h hS' hc hk).symm⟩
+  rw [app_lam (F := fun _ => k) hx]
+  exact hI.omega_subset hS hκ₁.1 hx h2 k hk
+
+end Indexing
+
+/-! ### Types -/
+
 variable {W : Type u} {W' : Type v} [L.Structure W] [L.Structure W'] [IsZF W] [IsZF W'] {e : EndEmb W W'}
 
-/-- A set of reals `D` of `W` that is coded in `W'` by the node `i` of the code `S` is `λ`-Suslin in `W` if `λ` is an image of the reals in `W` and bounds the ordinal of the function `g` for an
-indexing of `S` with the bound `g`. -/
-def EndEmb.SusOfCode (e : EndEmb W W') : Prop := ∀ {κ₁ c₁ S l g I i : W'} {lam D : W}, IsOmega1 κ₁ → IsUltRk κ₁ c₁ → IsCode S l → IsIndexing κ₁ S l g I → i ∈ l →
-  IsOrd lam → IsImR lam → app c₁ g ⊆ e lam → e D = cdA S i → IsSus lam D
+/-- A set of reals `D` of `W` that is coded in `W'` by a node of a code is `ν`-Suslin in `W`, if `ν < Θ` in `W` is infinite and bounds the ordinal of an indexing of the code. -/
+def EndEmb.SusOfCode (e : EndEmb W W') : Prop := ∀ {θ ν D : W} {κ₁ c S l i g I : W'}, IsTheta θ → ν ∈ θ → omega ⊆ ν → D ⊆ Rl W → IsOmega1 κ₁ → IsUltRk κ₁ c →
+  IsCode S l → i ∈ l → IsIndexing κ₁ S l g I → app c g ⊆ e ν → e D = cdA S i → IsSus ν D
 
-/-- **Types are Suslin.** -/
-theorem EndEmb.isSus_type (hL : e.IsLarger) (H : e.SusOfCode) {T κ lam C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
-    (hl : IsOrd lam) (hlR : IsImR lam) (hle : app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ⊆ e lam) (hC : IsType T κ C) : IsSus lam C ∧ IsSus lam (Rl W \ C) := by
+/-- **Types are Suslin.** Every type over `T` in `W` and its complement are `ν`-Suslin in `W`, if `ν < Θ` in `W` bounds the ordinal of the standard indexing of the code of the types of finite
+sequences. -/
+theorem EndEmb.isSus_type (hL : e.IsLarger) (H : e.SusOfCode) {T κ θ ν C : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+    (hθ : IsTheta θ) (hν : ν ∈ θ) (hle : app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ⊆ e ν) (hC : IsType T κ C) : IsSus ν C ∧ IsSus ν (Rl W \ C) := by
   obtain ⟨S, l, I, hS, hI, h1⟩ := hL.ad.exists_code_type (e.isOrd_iff.2 hκ) (by rw [← e.map_omega, e.subset_iff]; exact hω) (e.isTreeOn_iff.2 hT) hκ₁ (hL.dc _)
   obtain ⟨⟨i, hi, h2⟩, j, hj, h3⟩ := h1 (e C) ((e.isType_iff hL.rl hκ hT).2 hC)
-  exact ⟨H hκ₁ hc₁ hS hI hi hl hlR hle h2.symm, H hκ₁ hc₁ hS hI hj hl hlR hle (by rw [h3, e.map_sdiff, hL.rl])⟩
+  have h4 : omega ⊆ ν := e.subset_iff.1 (by rw [e.map_omega]; exact fun z hz => hle z (hI.omega_subset_app hL.ad hS hκ₁ hc₁ z hz))
+  exact ⟨H hθ hν h4 (SetModel.isType_iff.1 hC).1 hκ₁ hc₁ hS hi hI hle h2.symm, H hθ hν h4 (fun x hx => (mem_sdiff.1 hx).1) hκ₁ hc₁ hS hj hI hle (by rw [h3, e.map_sdiff, hL.rl])⟩
 
-/-- **The ordinal of the codes of types.** There is one ordinal `lam` of `W`, which depends on the tree only, such that all types over `T` in `W` and their complements are `lam`-Suslin in `W`,
-provided that `lam` is an image of the reals in `W`. -/
-theorem EndEmb.exists_isSus_type (hL : e.IsLarger) (H : e.SusOfCode) {T κ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁) :
-    ∃ lam, IsOrd lam ∧ e lam = app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ∧ (IsImR lam → ∀ C, IsType T κ C → IsSus lam C ∧ IsSus lam (Rl W \ C)) := by
-  have hI := hL.ad.isIndexing_std hκ₁ (isCode_tcS (e.isOrd_iff.2 hκ) (e.isTreeOn_iff.2 hT))
-  obtain ⟨lam, h1⟩ := hL.ord _ (hc₁.isOrd_app hκ₁.1 hI.bd)
-  have h2 : IsOrd lam := e.isOrd_iff.1 (h1 ▸ hc₁.isOrd_app hκ₁.1 hI.bd)
-  exact ⟨lam, h2, h1, fun h3 C hC => EndEmb.isSus_type hL H hκ hω hT hκ₁ hc₁ h2 h3 (h1 ▸ Subset.refl _) hC⟩
+/-- **The ordinal of the codes of types.** One ordinal `ν` of `W`, the ordinal of the standard indexing of the code of the types of finite sequences, is such that all types over `T` in `W` and their
+complements are `ν`-Suslin in `W`, provided that `ν < Θ` in `W`. -/
+theorem EndEmb.exists_isSus_type (hL : e.IsLarger) (H : e.SusOfCode) {T κ θ : W} {κ₁ c₁ : W'} (hκ : IsOrd κ) (hω : omega ⊆ κ) (hT : IsTreeOn T κ) (hκ₁ : IsOmega1 κ₁) (hc₁ : IsUltRk κ₁ c₁)
+    (hθ : IsTheta θ) : ∃ ν, IsOrd ν ∧ omega ⊆ ν ∧ e ν = app c₁ (gmN (tcS (e T) (e κ)) (tcL (e T) (e κ))) ∧ (ν ∈ θ → ∀ C, IsType T κ C → IsSus ν C ∧ IsSus ν (Rl W \ C)) := by
+  have hS := isCode_tcS (e.isOrd_iff.2 hκ) (e.isTreeOn_iff.2 hT)
+  have hI := hL.ad.isIndexing_std hκ₁ hS
+  obtain ⟨ν, h1⟩ := hL.ord _ (hc₁.isOrd_app hκ₁.1 hI.bd)
+  exact ⟨ν, e.isOrd_iff.1 (h1 ▸ hc₁.isOrd_app hκ₁.1 hI.bd), e.subset_iff.1 (by rw [e.map_omega, h1]; exact hI.omega_subset_app hL.ad hS hκ₁ hc₁), h1,
+    fun h3 C hC => EndEmb.isSus_type hL H hκ hω hT hκ₁ hc₁ hθ h3 (h1 ▸ Subset.refl _) hC⟩
 
 end SetModel
