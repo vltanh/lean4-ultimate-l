@@ -42,29 +42,29 @@ theorem fcl_flp {n z : V} (hn : n ∈ (omega : V)) (hz : IsFunc z omega omega) :
 
 open Classical in
 /-- The parity of the number of the places below `k` at which one of `m`, `z` has the digit `0` and the other not. -/
-noncomputable def par (m z k : V) : V := natRec ∅ (fun i r => if app z i = ∅ ↔ app m i = ∅ then r else swp r) k
+noncomputable def parC (m z k : V) : V := natRec ∅ (fun i r => if app z i = ∅ ↔ app m i = ∅ then r else swp r) k
 
 open Classical in
-@[defn] protected theorem DT.par {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => par (f c) (g c) (h c) := by
-  unfold SetModel.par
+@[defn] protected theorem DT.parC {n : ℕ} {f g h : (Fin n → V) → V} (hf : DT f) (hg : DT g) (hh : DT h) : DT fun c => parC (f c) (g c) (h c) := by
+  unfold SetModel.parC
   exact .natRec (by prove_def) (.ite (by prove_def) (by prove_def) (by prove_def)) hh
 
 section
 
 variable {m z : V}
 
-theorem par_empty : par m z ∅ = ∅ := by
+theorem parC_empty : parC m z ∅ = ∅ := by
   classical
   exact natRec_empty (.ite (by prove_def) (by prove_def) (by prove_def))
 
 open Classical in
-theorem par_succ {k : V} (hk : k ∈ (omega : V)) : par m z (succ k) = if app z k = ∅ ↔ app m k = ∅ then par m z k else swp (par m z k) :=
+theorem parC_succ {k : V} (hk : k ∈ (omega : V)) : parC m z (succ k) = if app z k = ∅ ↔ app m k = ∅ then parC m z k else swp (parC m z k) :=
   natRec_succ (H := fun i r => if app z i = ∅ ↔ app m i = ∅ then r else swp r) (.ite (by prove_def) (by prove_def) (by prove_def)) hk
 
-theorem par_cases {k : V} (hk : k ∈ (omega : V)) : par m z k = ∅ ∨ par m z k = succ ∅ := by
+theorem parC_cases {k : V} (hk : k ∈ (omega : V)) : parC m z k = ∅ ∨ parC m z k = succ ∅ := by
   classical
-  refine omega_induction (P := fun k => par m z k = ∅ ∨ par m z k = succ ∅) (by prove_def) (.inl par_empty) (fun k hk ih => ?_) hk
-  rw [par_succ hk]
+  refine omega_induction (P := fun k => parC m z k = ∅ ∨ parC m z k = succ ∅) (by prove_def) (.inl parC_empty) (fun k hk ih => ?_) hk
+  rw [parC_succ hk]
   split
   · exact ih
   · rcases ih with h | h
@@ -72,28 +72,28 @@ theorem par_cases {k : V} (hk : k ∈ (omega : V)) : par m z k = ∅ ∨ par m z
     · rw [h, swp_one]; exact .inl rfl
 
 /-- The parity is constant above the last difference. -/
-theorem par_eq {N k : V} (hN : N ∈ (omega : V)) (hk : k ∈ (omega : V)) (h : ∀ i, i ∈ (omega : V) → N ⊆ i → app z i = app m i) (hNk : N ⊆ k) : par m z k = par m z N := by
+theorem parC_eq {N k : V} (hN : N ∈ (omega : V)) (hk : k ∈ (omega : V)) (h : ∀ i, i ∈ (omega : V) → N ⊆ i → app z i = app m i) (hNk : N ⊆ k) : parC m z k = parC m z N := by
   classical
-  refine omega_induction (P := fun k => N ⊆ k → par m z k = par m z N) (by prove_def) (fun h1 => ?_) (fun k hk ih h1 => ?_) hk hNk
+  refine omega_induction (P := fun k => N ⊆ k → parC m z k = parC m z N) (by prove_def) (fun h1 => ?_) (fun k hk ih h1 => ?_) hk hNk
   · rw [show N = ∅ from SetModel.ext fun x => iff_of_false (fun hx => notMem_empty x (h1 x hx)) (notMem_empty x)]
   · rcases ((isOrd_of_mem_omega hN).subset_iff (isOrd_of_mem_omega (succ_mem_omega hk))).1 h1 with h2 | rfl
     · have h3 : N ⊆ k := (mem_succ.1 h2).elim (fun h4 => (isOrd_of_mem_omega hk).1 N h4) fun h4 => h4 ▸ Subset.refl N
-      rw [par_succ hk, ite_eq_left (by rw [h k hk h3]), ih h3]
+      rw [parC_succ hk, ite_eq_left (by rw [h k hk h3]), ih h3]
     · rfl
 
 /-- The change of the digit `n` of `z` from `0` to `1` changes the parities above `n`. -/
-theorem par_flp {n k : V} (hz : IsFunc z omega omega) (h0 : app z n = ∅) (hk : k ∈ (omega : V)) :
-    (k ⊆ n → par m (flp n z) k = par m z k) ∧ (n ∈ k → par m (flp n z) k = swp (par m z k)) := by
+theorem parC_flp {n k : V} (hz : IsFunc z omega omega) (h0 : app z n = ∅) (hk : k ∈ (omega : V)) :
+    (k ⊆ n → parC m (flp n z) k = parC m z k) ∧ (n ∈ k → parC m (flp n z) k = swp (parC m z k)) := by
   classical
   have hne : ∀ i, i ∈ (omega : V) → i ≠ n → app (flp n z) i = app z i := fun i hi h => app_flp_ne (by rwa [hz.dom_eq]) h
-  refine omega_induction (P := fun k => (k ⊆ n → par m (flp n z) k = par m z k) ∧ (n ∈ k → par m (flp n z) k = swp (par m z k))) (by prove_def)
-    ⟨fun _ => by rw [par_empty, par_empty], fun h => (notMem_empty _ h).elim⟩ (fun k hk ih => ⟨fun h => ?_, fun h => ?_⟩) hk
+  refine omega_induction (P := fun k => (k ⊆ n → parC m (flp n z) k = parC m z k) ∧ (n ∈ k → parC m (flp n z) k = swp (parC m z k))) (by prove_def)
+    ⟨fun _ => by rw [parC_empty, parC_empty], fun h => (notMem_empty _ h).elim⟩ (fun k hk ih => ⟨fun h => ?_, fun h => ?_⟩) hk
   · have h1 : k ∈ n := h k (mem_succ.2 (.inr rfl))
-    rw [par_succ hk, par_succ hk, hne k hk fun h2 => mem_irrefl k (by rwa [← h2] at h1), ih.1 fun x hx => h x (mem_succ.2 (.inl hx))]
+    rw [parC_succ hk, parC_succ hk, hne k hk fun h2 => mem_irrefl k (by rwa [← h2] at h1), ih.1 fun x hx => h x (mem_succ.2 (.inl hx))]
   · rcases mem_succ.1 h with h1 | rfl
-    · rw [par_succ hk, par_succ hk, hne k hk fun h2 => mem_irrefl k (by rwa [← h2] at h1), ih.2 h1]
+    · rw [parC_succ hk, parC_succ hk, hne k hk fun h2 => mem_irrefl k (by rwa [← h2] at h1), ih.2 h1]
       split <;> rfl
-    · rw [par_succ hk, par_succ hk, ih.1 (Subset.refl _), app_flp_self (by rwa [hz.dom_eq]), h0, swp_empty]
+    · rw [parC_succ hk, parC_succ hk, ih.1 (Subset.refl _), app_flp_self (by rwa [hz.dom_eq]), h0, swp_empty]
       by_cases h1 : app m n = ∅
       · rw [ite_eq_right fun h2 => succ_empty_ne (h2.2 h1), ite_eq_left (iff_of_true rfl h1)]
       · rw [ite_eq_left (iff_of_false succ_empty_ne h1), ite_eq_right fun h2 => h1 (h2.1 rfl), swp_swp]
@@ -104,8 +104,8 @@ end
 theorem exists_flip_of_pick {G : V → V} (h : ∀ C, C ⊆ Rl V → (∃ x, x ∈ C) → G C ∈ C) (hG : DT fun c : Fin 1 → V => G (c 0) := by prove_def) :
     ∃ S, S ⊆ Rl V ∧ ∀ n, n ∈ (omega : V) → ∀ z, IsFunc z omega omega → app z n = ∅ → (z ∈ S ↔ flp n z ∉ S) := by
   have hG' : ∀ {n : ℕ} {f : (Fin n → V) → V}, DT f → DT fun c => G (f c) := fun hf => hG.subst (t := fun _ => _) fun _ => hf
-  have hS : ∀ z, z ∈ sep (Rl V) (fun z => ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → par (G (fcl z)) z k = ∅) ↔
-      z ∈ Rl V ∧ ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → par (G (fcl z)) z k = ∅ := fun z => mem_sep
+  have hS : ∀ z, z ∈ sep (Rl V) (fun z => ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → parC (G (fcl z)) z k = ∅) ↔
+      z ∈ Rl V ∧ ∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → parC (G (fcl z)) z k = ∅ := fun z => mem_sep
   refine ⟨_, fun z hz => ((hS z).1 hz).1, fun n hn z hz h0 => ?_⟩
   have hz' := isFunc_flp (n := n) hz
   rw [hS, hS, and_iff_right (mem_Rl.2 hz), and_iff_right (mem_Rl.2 hz'), fcl_flp hn hz]
@@ -115,14 +115,14 @@ theorem exists_flip_of_pick {G : V → V} (h : ∀ C, C ⊆ Rl V → (∃ x, x �
   have h2 : ∀ i, i ∈ (omega : V) → N ⊆ i → app z i = app m i := fun i hi hNi => (h1 i hi fun x hx => hNi x (hMN x hx)).symm
   have h3 : ∀ i, i ∈ (omega : V) → N ⊆ i → app (flp n z) i = app m i := fun i hi hNi => by
     rw [app_flp_ne (i := i) (n := n) (by rwa [hz.dom_eq]) fun h4 => mem_irrefl i (by have h5 := hNi n hnN; rwa [← h4] at h5), h2 i hi hNi]
-  have key : ∀ y, (∀ i, i ∈ (omega : V) → N ⊆ i → app y i = app m i) → ((∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → par m y k = ∅) ↔ par m y N = ∅) := fun y hy => by
+  have key : ∀ y, (∀ i, i ∈ (omega : V) → N ⊆ i → app y i = app m i) → ((∃ N, N ∈ (omega : V) ∧ ∀ k, k ∈ (omega : V) → N ⊆ k → parC m y k = ∅) ↔ parC m y N = ∅) := fun y hy => by
     constructor
     · rintro ⟨N', hN', h4⟩
       obtain ⟨k, hk, h5, h6⟩ := exists_omega_max hN' hN
-      rw [← par_eq hN hk hy ((isOrd_of_mem_omega hk).1 N h6)]; exact h4 k hk h5
-    · exact fun h4 => ⟨N, hN, fun k hk hNk => by rw [par_eq hN hk hy hNk, h4]⟩
-  rw [key z h2, key _ h3, (par_flp hz h0 hN).2 hnN]
-  rcases par_cases (m := m) (z := z) hN with h4 | h4
+      rw [← parC_eq hN hk hy ((isOrd_of_mem_omega hk).1 N h6)]; exact h4 k hk h5
+    · exact fun h4 => ⟨N, hN, fun k hk hNk => by rw [parC_eq hN hk hy hNk, h4]⟩
+  rw [key z h2, key _ h3, (parC_flp hz h0 hN).2 hnN]
+  rcases parC_cases (m := m) (z := z) hN with h4 | h4
   · rw [h4, swp_empty]; exact iff_of_true rfl succ_empty_ne
   · rw [h4, swp_one]; exact iff_of_false succ_empty_ne (not_not.2 rfl)
 
