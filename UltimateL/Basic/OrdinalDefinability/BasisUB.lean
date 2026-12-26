@@ -1,14 +1,16 @@
 module
 
-public import UltimateL.Basic.Determinacy.PartitionMeasures
-public import UltimateL.Basic.Determinacy.Systems
+public import UltimateL.Basic.Determinacy.DefinableWitness
+public import UltimateL.Basic.Determinacy.ExistsPartitionCardinals
+public import UltimateL.Basic.Determinacy.NormedTrees
+public import UltimateL.Basic.Determinacy.WeakHomogeneity
 public import UltimateL.Basic.OrdinalDefinability.BasisDefs
 public import UltimateL.Basic.OrdinalDefinability.HODL
 public import UltimateL.Basic.UniversallyBaire.HomogeneousTrees
 public import UltimateL.Basic.UniversallyBaire.SuslinSets
 
 /-!
-# Homogeneous trees in `HOD`
+# Homogeneous trees in `HOD`, and the basis property
 
 Let `W` be a model of ZF, and `H` a transitive inner model of ZFC.
 
@@ -17,6 +19,9 @@ Let `W` be a model of ZF, and `H` a transitive inner model of ZFC.
   measures such that the reals in its projection are in the set of the system. If `S` and the traces of the measures of `N` on `H` are in `H`, then `H` satisfies that `S` is `δ`-homogeneous.
 * `isHomSys_hod`: this holds for `HOD` if `S` and `N` are ordinal definable. `hasBP_hod`: then the preimages of the complement of the projection of `S` under continuous functions have the
   property of Baire in `HOD`, for the spaces in `V_δ`.
+* `AD.hasBP_hod_of_isSys`: under AD and dependent choice, this gives the property of Baire in `HOD`, for all spaces in `V_Θ`, for the set of the reals `fd z` with `z` in the set of an ordinal
+  definable system.
+* `basisUB_of`: the basis property `BasisUB 𝒟` for a good class of Suslin sets that reflects real formulas, if real formulas are represented by operations on systems.
 
 ## References
 
@@ -192,6 +197,72 @@ theorem hasBP_hod [Countable W] {E : W} {δ ρ : HM P} (hδ : IsPC (δ : W)) (h�
     exact ⟨fun h => by_contra fun h' => h.2 ⟨h.1, h'⟩, fun h => ⟨hE _ h, fun h' => h'.2 h⟩⟩
   exact h4 ▸ h3.symm.hasBP hf
 
+theorem IsOD.op₄ {F : ∀ A : ZModel.{u}, A → A → A → A → A} (hF : UT fun A (c : Fin 4 → A) => F A (c 0) (c 1) (c 2) (c 3)) {x y z w : W} (hx : IsOD P x) (hy : IsOD P y)
+    (hz : IsOD P z) (hw : IsOD P w) : IsOD P (F ⟨W⟩ x y z w) := .of_UT hF (c := ![x, y, z, w]) fun i => by fin_cases i <;> assumption
+
+/-- **The homogeneous tree of a system in `HOD`.** Let `ν` be an ordinal definable system with support `κ ∈ Θ`, and let `E` be the set of the reals `fd z` for `z` in the set of `ν`. In `HOD`, the
+preimages of `E ∩ HOD` under continuous functions from the spaces in `V_Θ` have the property of Baire. -/
+theorem AD.hasBP_hod_of_isSys [Countable W] (h : AD W) (hdc : DC W) {κ ν E : W} {θ : HM P} (hθ : IsTheta (θ : W)) (hκ : κ ∈ (θ : W)) (hω : omega ⊆ κ)
+    (hν : IsSys κ ν) (hνo : IsOD P ν) (hE : ∀ x, x ∈ E ↔ ∃ z, z ∈ SS ν ∧ fd z = x) {a X τ f : HM P} (ha : ∀ y : HM P, y ∈ a ↔ (y : W) ∈ E) (hτ : τ ∈ Vs θ)
+    (hX : IsTop X τ) (hf : IsContR X τ f) : HasBP X τ (pre X f a) := by
+  let e := HM.emb P
+  have hθ' : IsOrd θ := e.isOrd_iff.1 hθ.isOrd
+  have hκO := hθ.isOrd.mem hκ
+  have hr : ((rk τ : HM P) : W) ∈ (θ : W) := e.mem_iff.2 ((mem_Vs hθ').1 hτ)
+  obtain ⟨l, hl, hm, hpc, -⟩ := h.exists_isPC hθ (hθ.isOrd.union_mem hκ hr)
+  have hlO := hpc.smallCard.isOrd
+  have hκl : κ ∈ l := hκO.mem_of_subset_of_mem hlO (fun z hz => mem_union.2 (.inl hz)) hm
+  have hτl : ((rk τ : HM P) : W) ∈ l := (hθ.isOrd.mem hr).mem_of_subset_of_mem hlO (fun z hz => mem_union.2 (.inr hz)) hm
+  have hN := h.nexHyp hdc hpc hν hω hκl fun u hu => mem_Ults.2 (hν.ult u hu).1
+  have hρ : IsOrd (jS (FinSeq κ) l (Ults (FinSeq κ))) := isOrd_jS fun U hU => h.isUlp (mem_Ults.1 hU) hlO (hdc _)
+  generalize jS (FinSeq κ) l (Ults (FinSeq κ)) = ρ at hN hρ
+  have hER : E ⊆ Rl W := fun x hx => let ⟨z, _, h1⟩ := (hE x).1 hx; h1 ▸ fd_mem z
+  have hP := h.proj_ms hdc hθ hκ hN isPairTree_fdT
+  have hP' : proj (ms κ l ρ fdT ν) ρ ⊆ SS (nex κ l ρ fdT ν) := by rw [hP, h.SS_nex hdc hθ hκ hN isPairTree_fdT]; exact Subset.refl _
+  have hPE : proj (ms κ l ρ fdT ν) ρ = Rl W \ E := hP.trans (SetModel.ext fun x => by
+    rw [mem_nexR, mem_sdiff, hE]
+    exact and_congr_right fun hx => not_congr (exists_congr fun z => and_congr_right fun hz => forall_mem_fdT_iff hx (mem_SS.1 hz).1))
+  have hNo : IsOD P (nex κ l ρ fdT ν) := .op₄ (F := fun _ κ l ρ ν => nex κ l ρ fdT ν) (by prove_up) (.ord hκO) (.ord hlO) (.ord hρ) hνo
+  have hSo : IsOD P (ms κ l ρ fdT ν) := .op₄ (F := fun _ κ l ρ ν => ms κ l ρ fdT ν) (by prove_up) (.ord hκO) (.ord hlO) (.ord hρ) hνo
+  have hc : ∀ s, s ∈ FinSeq (omega : W) → ∀ I F, SizeLt I l → (∀ i, i ∈ I → app F i ∈ app (nex κ l ρ fdT ν) s) →
+      sep (FinSeq ρ) (fun a => ∀ i, i ∈ I → a ∈ app F i) ∈ app (nex κ l ρ fdT ν) s := fun s hs I F hI' hF => hN.complete hs hI' (by prove_def) hF
+  exact hasBP_hod (δ := ⟨l, .ord hlO⟩) (ρ := ⟨ρ, .ord hρ⟩) hpc hρ hN.isSys dom_nex hc hN.isTreeOn_ms (fun s hs => hN.ms_mem hs) hP' hNo hSo hER hPE ha
+    ((mem_Vs (e.isOrd_iff.1 (show IsOrd (e ⟨l, .ord hlO⟩) from hlO))).2 (e.mem_iff.1 hτl)) hX hf
+
 end HOD
+
+/-! ### The basis property -/
+
+section Basis
+
+variable {W : Type u} [L.Structure W] [IsZF W]
+
+/-- **The basis property from a representation of real formulas by systems.** Let `𝒟` be a good class of Suslin sets that reflects real formulas. Suppose that for each real formula `ψ` there is an
+ordinal definable function `G` from systems to systems, with values that depend on finitely many values of the argument, such that the set of `G(ν)` consists of the reals `y` for which `ψ` fails at
+the first section of `y` and the set of the reals `fd z` with `z` in the set of `ν`. Then `𝒟` has the basis property. -/
+theorem basisUB_of [Countable W] (h : AD W) (hdc : DC W) {𝒟 : W → Prop} (h𝒟 : IsGood 𝒟) (hR : ReflectsGood 𝒟) (hS : ∀ E, 𝒟 E → IsSuslin E)
+    (hOp : ∀ (ψ : RF 1) (θ κ : W), IsTheta θ → κ ∈ θ → omega ⊆ κ → IsImR (Ults (FinSeq κ)) → ∃ ρ G, IsOrd ρ ∧ omega ⊆ ρ ∧ IsLocOp κ ρ G ∧ IsOD ∅ G ∧
+      ∀ ν, IsSys κ ν → ∀ y, y ∈ Rl W → (y ∈ SS (app G ν) ↔ ¬ ψ.Real (sep (Rl W) fun x => ∃ z, z ∈ SS ν ∧ fd z = x) ![sc y ∅])) : BasisUB 𝒟 := by
+  intro ψ x hx hxo ⟨E₀, hE₀, h1⟩
+  obtain ⟨κ, T, hκ, hT, h2⟩ := hR.exists_normed_tree h𝒟 (hdc _) hx (hS E₀ hE₀) h1
+  obtain ⟨θ, hθ⟩ := exists_isTheta (V := W)
+  have hκθ := hθ.mem_of_isImR hκ.isOrd hκ.isImR
+  have hI := h.isImR_ult_FinSeq h𝒟 hκ
+  have h0 : κ ≠ ∅ := fun h3 => notMem_empty _ (h3 ▸ hκ.1 _ empty_mem_omega)
+  obtain ⟨ν, hν, h3⟩ := h.exists_sys_of_tree hdc hθ hκθ hκ.1 hI hT
+  obtain ⟨ρ, G, hρ, hρω, hG, hGo, h4⟩ := hOp ψ θ κ hθ hκθ hκ.1 hI
+  have hy := jn_mem hx hx
+  have hys : sc (jn x x) ∅ = x := by rw [sc_empty, evn_jn hx hx]
+  obtain ⟨ν', hν', hνo, h5⟩ := h.exists_isOD_sys (P := ∅) hdc hθ hκθ h0 hρ hρω hG hGo hy (.op₁ (F := fun _ x => jn x x) (by prove_up) hxo.isOD) hν fun h5 => (h4 ν hν _ hy).1 h5 (by
+    rw [hys]
+    refine (RF.real_congr (fun y hy => ?_) ψ fun i => by fin_cases i; exact hx).1 h2
+    rw [h3, mem_sep]; exact (and_iff_right hy).symm)
+  rw [h4 ν' hν' _ hy, not_not, hys] at h5
+  refine ⟨_, .op₁ (F := fun _ ν => sep (Rl _) fun x => ∃ z, z ∈ SS ν ∧ fd z = x) (by prove_up) hνo, fun y hy => ((mem_sep).1 hy).1, h5, fun e X τ f θ' he hθ' _ hτ _ hX hf => ?_⟩
+  refine h.hasBP_hod_of_isSys hdc hθ' (hθ'.mem_of_isImR hκ.isOrd hκ.isImR) hκ.1 hν' hνo (fun y => ?_) he hτ hX hf
+  rw [mem_sep]
+  exact and_iff_right_of_imp fun ⟨z, _, h6⟩ => h6 ▸ fd_mem z
+
+end Basis
 
 end SetModel
