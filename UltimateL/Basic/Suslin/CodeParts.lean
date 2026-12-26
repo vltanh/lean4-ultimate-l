@@ -13,7 +13,7 @@ public import UltimateL.Basic.SetTheory.Hessenberg
 * `IsCode.exists_layer`: a code with a new node for each element of a well-ordered set, which is true if none of a given set of old nodes is true.
 * `IsCode.exists_copies`: a code that contains copies of `S` for the reals `trD D t w`, whose digits are digits of `w`.
 * `IsCode.exists_flat`: a code that contains, for each `i ∈ I`, a node that is true at `w` if given sets of literals of the copies are true.
-* `Ird S Q`: each node in `Q` is true at some real at which no smaller node in `Q` is true. `IsCrit δ S l i`: an irredundant code of size at most `δ` with a node `i` such that the set of the
+* `Ird S Q`: each node in `Q` is true at some real at which no smaller node in `Q` is true. `IsCritNode δ S l i`: an irredundant code of size at most `δ` with a node `i` such that the set of the
   successors of `i` is not in a part of size less than `δ`, but its proper initial segments and the single successors are.
 
 Everything is proved in ZF.
@@ -211,7 +211,7 @@ def Ird (S Q : V) : Prop := ∀ k, k ∈ Q → ∃ x, x ∈ Rl V ∧ Tru S x k �
 
 /-- The code `S` on `l` has size at most `δ` and is irredundant, and `i` is a node for which the set of the successors is not contained in a part of size less than `δ`, but each proper initial segment
 of this set and each single successor is. -/
-structure IsCrit (δ S l i : V) : Prop where
+structure IsCritNode (δ S l i : V) : Prop where
   code : IsCode S l
   size : l ≼ᶜ δ
   mem : i ∈ l
