@@ -1,6 +1,7 @@
 module
 
 public import UltimateL.Basic.OrdinalDefinability.Defs
+public import UltimateL.Basic.Forcing.UniformRelation
 
 /-!
 # The hereditarily ordinal definable sets are a model of ZFC
@@ -27,15 +28,6 @@ universe u v
 variable {V : Type u} [L.Structure V] {n : ℕ}
 
 /-! ### Truth in a class, uniformly -/
-
-theorem UT.tv {m n : ℕ} {w : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A} (hw : ∀ i, UT (w i)) (t : L.Term (Empty ⊕ Fin n)) :
-    UT fun A c => SetModel.tv t fun i => w i A c := by
-  cases t with
-  | var x =>
-    cases x with
-    | inl e => exact e.elim
-    | inr i => exact hw i
-  | func f _ => exact f.elim
 
 /-- Truth in a uniformly definable class is uniformly definable. -/
 theorem UP.rC {N : ∀ A : ZModel.{u}, A → A → Prop} (hN : UP fun A (c : Fin 2 → A) => N A (c 0) (c 1)) {n : ℕ} (φ : L.BoundedFormula Empty n) :

@@ -2,6 +2,7 @@ module
 
 public import UltimateL.Basic.StationaryTower.WoodinCapturing
 public import UltimateL.Basic.UniversallyBaire.CollapseReduction
+public import UltimateL.Basic.Forcing.UniformRelation
 
 /-!
 # The missed sets of a tree
@@ -10,7 +11,6 @@ Let `T` be a tree on `ω × α` and `ρ` a limit ordinal. `missP T α ρ` is the
 condition that forces `τ ∉ p[T]`, together with a descending sequence of conditions that meets the dense sets in `x` and decides `τ` to be a real in `p[T]`. So the real `τ` of a filter
 that is generic over the collapse of `x` is in `p[T]`, although the collapse of `x` misses it.
 
-* `UP.forces`: one formula defines the forcing relation of a formula in all models of ZF.
 * `AvP P R τ T α p`: the condition `p` forces that the real given by the coherent name `τ` is not in `p[T]` (`avP_iff`).
 * `exists_complTree`: if `missP T α ρ` is not stationary, then there is a tree `S` with `p[S] ∩ p[T] = ∅` such that each real of an extension by a poset in `V_ρ` is in `p[S]` or in `p[T]`.
 * `exists_complTree_sup`: the same for all posets in `V_l`, when `l` is a limit of limit ordinals `ρ` for which `missP T α ρ` is not stationary.
@@ -30,60 +30,6 @@ open FirstOrder FirstOrder.Language
 namespace SetModel
 
 universe u
-
-/-! ### The forcing relation in all models -/
-
-section Uniform
-
-variable {n : ℕ} {f g h k l : ∀ A : ZModel.{u}, (Fin n → A) → A}
-
-@[defnu] protected theorem UP.fEq (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) (hl : UT l) :
-    UP fun A c => FEq (f A c) (g A c) (h A c) (k A c) (l A c) := by unfold FEq Bisim Match; prove_up
-
-@[defnu] protected theorem UP.fMem (hf : UT f) (hg : UT g) (hh : UT h) (hk : UT k) (hl : UT l) :
-    UP fun A c => FMem (f A c) (g A c) (h A c) (k A c) (l A c) := by unfold FMem; prove_up
-
-@[defnu] protected theorem UT.chk (hf : UT f) : UT fun A c => chk (f A c) := by unfold SetModel.chk; prove_up
-
-@[defnu] protected theorem UT.genN (hf : UT f) : UT fun A c => genN (f A c) := by unfold SetModel.genN SetModel.selN SetModel.nm; prove_up
-
-theorem UT.tv {m : ℕ} {v : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A} (hv : ∀ i, UT (v i)) (t : L.Term (Empty ⊕ Fin n)) :
-    UT fun A c => SetModel.tv t fun i => v i A c := by
-  cases t with
-  | var x =>
-    cases x with
-    | inl e => exact e.elim
-    | inr i => exact hv i
-  | func f _ => exact f.elim
-
-/-- One formula defines the forcing relation for `φ` in all models of ZF. -/
-theorem UP.forces (φ : L.BoundedFormula Empty n) : ∀ {m : ℕ} {f g h : ∀ A : ZModel.{u}, (Fin m → A) → A} {v : Fin n → ∀ A : ZModel.{u}, (Fin m → A) → A},
-    UT f → UT g → UT h → (∀ i, UT (v i)) → UP fun A c => Forces (f A c) (g A c) φ (h A c) fun i => v i A c := by
-  induction φ with
-  | falsum => exact fun _ _ _ _ => UP.false
-  | equal t₁ t₂ => exact fun hf hg hh hv => UP.fEq hf hg hh (UT.tv hv t₁) (UT.tv hv t₂)
-  | rel r ts =>
-    cases r
-    exact fun hf hg hh hv => UP.fMem hf hg hh (UT.tv hv (ts 0)) (UT.tv hv (ts 1))
-  | imp φ ψ ih₁ ih₂ =>
-    intro m f g h v hf hg hh hv
-    refine (UP.mem hh hf).and (UP.all (UP.imp ?_ ((ih₁ hf.comp_init hg.comp_init (.var _) fun i => (hv i).comp_init).imp
-      (ih₂ hf.comp_init hg.comp_init (.var _) fun i => (hv i).comp_init))))
-    unfold Le; prove_up
-  | @all k φ ih =>
-    intro m f g h v hf hg hh hv
-    refine (UP.mem hh hf).and (UP.all ?_)
-    let w : Fin (k + 1) → ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A :=
-      Fin.snoc (α := fun _ => ∀ A : ZModel.{u}, (Fin (m + 1) → A) → A) (fun i A c => v i A (Fin.init c)) fun _ c => c (Fin.last m)
-    have hw : ∀ i, UT (w i) := by
-      refine Fin.lastCases ?_ fun i => ?_
-      · simpa [w] using UT.var (Fin.last m)
-      · simpa [w] using (hv i).comp_init
-    refine (ih hf.comp_init hg.comp_init hh.comp_init hw).congr fun A c => iff_of_eq (congrArg _ ?_)
-    ext i
-    refine Fin.lastCases ?_ (fun i => ?_) i <;> simp [w]
-
-end Uniform
 
 namespace NameSpace
 
