@@ -683,16 +683,7 @@ theorem app_nex_mem_nexY (hν : IsSys κ ν) (hY : ∀ u, u ∈ dom ν → app �
 /-- **The ultrafilters of the systems `nex κ l ρ D ν` form an image of the reals**, if `Y` is an image of the reals: the ultrafilter at `s` is given by `s` and the finite sequence of the
 values of `ν` at the sequences with a code below the length of `s`. -/
 theorem isImR_nexY (hY : IsImR Y) (h0 : ∃ ν, IsSys κ ν ∧ ∀ u, u ∈ dom ν → app ν u ∈ Y) : IsImR (nexY κ l ρ D Y) := by
-  have hE : IsImR (Y ∪ succ ∅) := by
-    refine (isImR_omega.prod hY).of_cover (F := fun p => sep (psnd p) fun _ => pfst p ≠ ∅) ⟨∅, mem_union.2 (.inr (mem_succ.2 (.inr rfl)))⟩ fun U hU => ?_
-    rcases mem_union.1 hU with hU | hU
-    · refine ⟨opair (succ ∅) U, opair_mem_prod.2 ⟨succ_mem_omega empty_mem_omega, hU⟩, ?_⟩
-      rw [pfst_opair, psnd_opair]
-      exact SetModel.ext fun z => (mem_sep).trans (and_iff_left (succ_ne_empty _))
-    · obtain ⟨U₀, hU₀⟩ := hY.nonempty
-      refine ⟨opair ∅ U₀, opair_mem_prod.2 ⟨empty_mem_omega, hU₀⟩, ?_⟩
-      rw [pfst_opair, psnd_opair, (mem_succ.1 hU).resolve_left (notMem_empty U)]
-      exact eq_empty_iff.2 fun z hz => ((mem_sep).1 hz).2 rfl
+  have hE : IsImR (Y ∪ upair ∅ ∅) := hY.union (isImR_singleton ∅)
   obtain ⟨ν₀, h1, h2⟩ := h0
   refine (hE.FinSeq.prod isImR_omega.FinSeq).of_cover (F := fun p => app (nex κ l ρ D (lam (sep (FinSeq omega) fun u => app (pfst p) (cod u) ≠ ∅) fun u => app (pfst p) (cod u))) (psnd p))
     ⟨_, app_nex_mem_nexY h1 h2 (empty_mem_FinSeq _)⟩ fun U hU => ?_
@@ -704,13 +695,13 @@ theorem isImR_nexY (hY : IsImR Y) (h0 : ∃ ν, IsSys κ ν ∧ ∀ u, u ∈ dom
     · obtain ⟨h4, h5⟩ := (mem_sep).1 hv
       rwa [cod_inj (hν.mem_FinSeq h4) hu h5] at hz
     · rw [app_eq_empty_of_notMem h4] at hz; exact notMem_empty _ hz
-  have h4 : IsFunc (lam (dom s) fun i => bigU (sep (dom ν) fun u => cod u = i) fun u => app ν u) (dom s) (Y ∪ succ ∅) := (isFn_lam _).isFunc fun i hi => by
+  have h4 : IsFunc (lam (dom s) fun i => bigU (sep (dom ν) fun u => cod u = i) fun u => app ν u) (dom s) (Y ∪ upair ∅ ∅) := (isFn_lam _).isFunc fun i hi => by
     by_cases h5 : ∃ u, u ∈ dom ν ∧ cod u = i
     · obtain ⟨u, hu, rfl⟩ := h5
       rw [h3 (hν.mem_FinSeq hu) hi]; exact mem_union.2 (.inl (hνY u hu))
     · push Not at h5
       rw [app_lam hi]
-      refine mem_union.2 (.inr (mem_succ.2 (.inr (eq_empty_iff.2 fun z hz => ?_))))
+      refine mem_union.2 (.inr (mem_upair.2 (.inl (eq_empty_iff.2 fun z hz => ?_))))
       obtain ⟨u, hu, -⟩ := (mem_bigU).1 hz
       exact h5 u ((mem_sep).1 hu).1 ((mem_sep).1 hu).2
   generalize lam (dom s) (fun i => bigU (sep (dom ν) fun u => cod u = i) fun u => app ν u) = c at h3 h4
