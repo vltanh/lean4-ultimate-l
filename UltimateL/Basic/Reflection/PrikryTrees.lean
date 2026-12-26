@@ -10,19 +10,32 @@ public import UltimateL.Basic.UniversallyBaire.Threads
 /-!
 # Trees in Prikry extensions
 
-Let `μ` be an ultrafilter on a set `D` in a model of ZF, and let `p` be a finite sequence of elements of `D`.
+Let `V` be a countable model of ZF and dependent choice, and let `μ` be a countably complete ultrafilter on a set `D`. If a set of reals of `V` is the trace on `V` of the projection of a tree in an
+extension by the Prikry forcing of `μ`, then it is Suslin in `V` (`isSuslin_of_prikry`).
 
-* `DC.exists_seq`: countable choice follows from dependent choice.
+## The proof
+
+Let `p` be a finite sequence of elements of `D`, and let `τ` be a name of a tree on `ω × θ`.
+
 * `prkN D μ p k`: the iterated ultrafilter on the finite sequences. A set `E` is in it if almost all extensions of `p` of length `k` are in `E`, where the elements are chosen one after the other
   and "almost all" refers to `μ` at each step. It is an ultrafilter (`isUltOn_prkN`), and it is countably complete if `μ` is (`ctblCompl_prkN`).
 * `prkN_lift`: a relation that passes to almost all one-step extensions passes to almost all longer sequences.
-* `exists_prkTr_seq`: for countably many sets in these ultrafilters there is one function `Φ` as in a condition of the Prikry forcing, such that the sequences below the condition `(p, Φ)` are in all
-  the sets.
+* `exists_prkTr_seq`: for countably many sets in these ultrafilters there is one function `Φ` such that the finite sequences of all conditions below `(p, Φ)` have their initial segments in the sets.
+* `exists_norm_ult`: the functions from the finite sequences to a well-orderable set, modulo countably complete ultrafilters, are well-ordered under dependent choice.
+* `IsPrkBr D μ p θ τ y k a`: the functions `a_i` on the finite sequences of length `k(i)` give initial segments of a branch over the real `y`. The value `a_i(q)` is a finite sequence of length
+  `i + 1`, so the conditions on a branch relate only two successive functions. The reals with such a branch form a Suslin set (`isSuslin_isPrkBr`): a node of the tree is a sequence of ordinals
+  that stand for the pairs `(k(i), a_i)`.
+* `exists_isPrkBr`: if a condition forces that `y` is in the projection of the tree, then there are such functions, because for each `i` some length decides the initial segment of length `i + 1` of
+  the leftmost branch over `y`.
+* `IsPrkBr.exists_generic`: if there are such functions, then `y` is in the projection of the tree in some generic extension. The finite sequence `q` decides the statements `(y ↾ (i+1), a_i(q)) ∈ τ`
+  (`prk_decide`), and the functions for all `i` have a common lower bound by countable completeness.
+
+Dependent choice is used in the form `DC V`. It is needed for the well-order of the functions modulo an ultrafilter and for the choice of representatives. `DC.exists_seq` is countable choice.
 
 ## References
 
 * K. Prikry, *Changing measurable into accessible cardinals*, Dissertationes Mathematicae 68 (1970).
-* W. H. Woodin, *Suitable extender models I*, Journal of Mathematical Logic 10 (2010).
+* P. Koellner, W. H. Woodin, *Large cardinals from determinacy*, Handbook of Set Theory (2010), Section 6.
 -/
 
 @[expose] public section
@@ -613,5 +626,150 @@ theorem IsPrkBr.exists_generic [Countable V] {D μ p θ τ y k a Φ₀ : V} (hμ
   have h11 := h3 _ hi
   rw [hTd n hn, h4, ← H.chkEmb.map_dom, h8] at h11
   rwa [← H.chkEmb.map_succ, ← H.chkEmb.map_rst, ← h11, ← H.chkEmb.map_opair]
+
+/-- **The leftmost branch is decided on large sets.** If a condition `(p, Φ₀)` forces that `y` is in the projection of the tree with name `τ`, then there is a branch over `y` that is given by
+functions on finite sequences. -/
+theorem exists_isPrkBr [Countable V] {D μ p θ τ y Φ₀ : V} (hμ : IsUltOn D μ) (hc : CtblCompl D μ) (hDC : DC V) (hp : p ∈ FinSeq D) (hΦ₀ : IsFunc Φ₀ (FinSeq D) μ) (hθ : IsOrd θ)
+    (hy : y ∈ Rl V) (h : ∀ H : Generic (prikry hμ), opair p Φ₀ ∈ H → H.chkEmb y ∈ proj (H.val τ) (H.chkEmb θ)) : ∃ k a, IsPrkBr D μ p θ τ y k a := by
+  rw [mem_Rl] at hy
+  obtain ⟨χ, hχ⟩ : UP.{u} fun A (c : Fin 4 → A) => IsBranch (c 0) (c 1) (c 2) (lmb (c 0) (c 1) (c 2)) ∧ c 3 ⊆ lmb (c 0) (c 1) (c 2) := by unfold IsBranch; prove_up
+  have hv : ∀ (H : Generic (prikry hμ)) t, (χ.Realize Empty.elim fun i => H.val ((![τ, chk θ, chk y, chk t] : Fin 4 → V) i)) ↔
+      IsBranch (H.val τ) (H.chkEmb θ) (H.chkEmb y) (lmb (H.val τ) (H.chkEmb θ) (H.chkEmb y)) ∧ H.chkEmb t ⊆ lmb (H.val τ) (H.chkEmb θ) (H.chkEmb y) := fun H t => (hχ ⟨H.Ext⟩ _).symm
+  -- `st q t`: a condition with the finite sequence `q` forces that `t` is an initial segment of the leftmost branch
+  obtain ⟨st, hst, hstd⟩ : ∃ st : V → V → Prop, (∀ q t, st q t ↔ q ∈ prkS D μ χ ![τ, chk θ, chk y, chk t]) ∧ DP fun c : Fin 2 → V => st (c 0) (c 1) :=
+    ⟨_, fun _ _ => Iff.rfl, DP.mem (.var 0) (DT.prkS (.const _) (.const _) χ (v := fun i c => (![τ, chk θ, chk y, chk (c 1)] : Fin 4 → V) i) fun i => by
+      fin_cases i
+      · exact .const _
+      · exact .const _
+      · exact .const _
+      · exact DT.chk (.var 1))⟩
+  have hstd' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => st (f c) (g c) := fun hf hg => DP.comp₂ hstd hf hg
+  have hmono : ∀ q t t', st q t → t' ⊆ t → st q t' := fun q t t' h1 h2 => (hst _ _).2 (prkS_mono hμ ((hst _ _).1 h1) fun H h3 => by
+    obtain ⟨h4, h5⟩ := (hv H t).1 h3
+    exact (hv H t').2 ⟨h4, fun z hz => h5 z (H.chkEmb.subset_iff.2 h2 z hz)⟩)
+  have hsub : ∀ q t t', st q t → st q t' → t ∈ FinSeq θ → t' ∈ FinSeq θ → dom t ⊆ dom t' → t ⊆ t' := fun q t t' h1 h2 ht ht' hd z hz => by
+    obtain ⟨H, -, h3, h4⟩ := exists_generic_star hμ hΦ₀ ((hst _ _).1 h1) ((hst _ _).1 h2)
+    obtain ⟨h5, h6⟩ := (hv H t).1 h3
+    obtain ⟨-, h7⟩ := (hv H t').1 h4
+    have ht := (mem_FinSeq_dom ht).2
+    have ht' := (mem_FinSeq_dom ht').2
+    obtain ⟨i, x, hi, -, rfl⟩ := mem_prod.1 (ht.1 _ hz)
+    have h8 := h6 _ (H.chkEmb.mem_iff.2 hz)
+    have h9 := h7 _ (H.chkEmb.mem_iff.2 (ht'.opair_app_mem (hd i hi)))
+    rw [H.chkEmb.map_opair] at h8 h9
+    have hi' := (opair_mem_prod.1 (h5.1.1 _ h8)).1
+    rw [H.chkEmb.inj (((h5.1.opair_mem_iff hi').1 h8).trans ((h5.1.opair_mem_iff hi').1 h9).symm)]
+    exact ht'.opair_app_mem (hd i hi)
+  have hE : ∀ i q, q ∈ sep (FinSeq D) (fun q => ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t) ↔ q ∈ FinSeq D ∧ ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t := fun i q => mem_sep
+  -- some length decides the initial segment of length `i + 1`
+  have h1 : ∀ i, i ∈ (omega : V) → ∃ k, k ∈ (omega : V) ∧ dom p ⊆ k ∧ sep (FinSeq D) (fun q => ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t) ∈ prkN D μ p k := fun i hi => by
+    by_contra hcon
+    push Not at hcon
+    have hdp := (mem_FinSeq_dom hp).1
+    have hun : ∀ x : V, dom p ⊆ x → x ∪ dom p = x := fun x hx => SetModel.ext fun z => mem_union.trans (or_iff_left_of_imp (hx z))
+    have hK : ∀ n, n ∈ (omega : V) → n ∪ dom p ∈ (omega : V) ∧ dom p ⊆ n ∪ dom p := fun n hn => ⟨by
+      rcases (isOrd_of_mem_omega hn).mem_or_subset (isOrd_of_mem_omega hdp) with h2 | h2
+      · rwa [show n ∪ dom p = dom p from SetModel.ext fun z => mem_union.trans (or_iff_right_of_imp ((isOrd_of_mem_omega hdp).1 n h2 z))]
+      · rwa [hun n h2], fun z hz => mem_union.2 (.inr hz)⟩
+    obtain ⟨Φ₁, hΦ₁, h2⟩ := exists_prkTr_seq hμ hp hDC hc (K := fun n => n ∪ dom p) (E := fun _ => sep (FinSeq D) fun q => ¬ ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t)
+      fun n hn => ⟨(hK n hn).1, (hK n hn).2, (isUltOn_prkN hμ hp (hK n hn).1 (hK n hn).2).ae_not (hcon _ (hK n hn).1 (hK n hn).2)⟩
+    obtain ⟨H, hH⟩ := exists_generic (prikry hμ) (opair_mem_prkP.2 ⟨hp, isFunc_prkI hμ hΦ₀ hΦ₁⟩)
+    have h3 := isLeftmost_lmb (H.chkEmb.isOrd_iff.2 hθ) (h H (H.up hH (le_prkI hμ hp hΦ₀ hΦ₁).1))
+    obtain ⟨t, ht, h4⟩ := H.chkEmb.exists_rst h3.1.1 hi
+    obtain ⟨x, hx, h5⟩ := (H.realize_iff χ _).1 ((hv H t).2 ⟨h3.1, h4 ▸ rst_subset⟩)
+    obtain ⟨z, -, h6, h7⟩ := H.dir hH hx
+    obtain ⟨q, Ψ, -, -, rfl⟩ := mem_prod.1 h6.1
+    obtain ⟨⟨hq, -⟩, -, hpq, htr, -⟩ := le_prkR.1 h6
+    have h8 := dom_subset hpq
+    have h9 := hun _ h8
+    have h10 := h2 q hq hpq (PrkTr.mono htr hq fun s hs z hz => by rw [app_prkI hs] at hz; exact (mem_inter.1 hz).2) _ (mem_FinSeq_dom hq).1 (by rw [h9]; exact Subset.refl _)
+    rw [h9, (mem_FinSeq_dom hq).2.rst_self] at h10
+    exact ((mem_sep).1 h10).2 ⟨t, mem_FinSeq.2 ⟨_, succ_mem_omega hi, ht⟩, ht.dom_eq, (hst _ _).2 (mem_prkS.2 ⟨Ψ, h5.mono (prikry hμ).isPoset h7⟩)⟩
+  -- the least such length
+  obtain ⟨k, hk, hk1⟩ := hDC.exists_seq (S := omega) (P := fun i k => (dom p ⊆ k ∧ sep (FinSeq D) (fun q => ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t) ∈ prkN D μ p k) ∧
+      ∀ k', k' ∈ k → ¬ (dom p ⊆ k' ∧ sep (FinSeq D) (fun q => ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t) ∈ prkN D μ p k')) fun i hi => by
+    obtain ⟨k₀, hk₀, h2⟩ := h1 i hi
+    obtain ⟨k, -, ⟨hk, h3⟩, hmin⟩ := (isOrd_of_mem_omega hk₀).exists_least
+      (P := fun k => k ∈ (omega : V) ∧ dom p ⊆ k ∧ sep (FinSeq D) (fun q => ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t) ∈ prkN D μ p k) ⟨hk₀, h2⟩
+    exact ⟨k, hk, h3, fun k' hk' h4 => hmin k' hk' ⟨isOrd_omega.trans hk' hk, h4⟩⟩
+  -- the initial segment of the leftmost branch that `q` decides
+  let a : V := lam omega fun i => lam (FinSeq D) fun q => sUnion (sep (FinSeq θ) fun t => dom t = succ i ∧ st q t)
+  have ha : ∀ i q, i ∈ (omega : V) → q ∈ FinSeq D → app (app a i) q = sUnion (sep (FinSeq θ) fun t => dom t = succ i ∧ st q t) := fun i q hi hq => by
+    change app (app (lam omega _) i) q = _
+    rw [app_lam hi, app_lam hq]
+  have ha1 : ∀ i q t, i ∈ (omega : V) → q ∈ FinSeq D → t ∈ FinSeq θ → dom t = succ i → st q t → app (app a i) q = t := fun i q t hi hq ht hd hs => by
+    rw [ha i q hi hq]
+    refine SetModel.ext fun z => ⟨fun hz => ?_, fun hz => mem_sUnion.2 ⟨t, (mem_sep).2 ⟨ht, hd, hs⟩, hz⟩⟩
+    obtain ⟨t', ht', hz⟩ := mem_sUnion.1 hz
+    obtain ⟨h2, h3, h4⟩ := (mem_sep).1 ht'
+    exact hsub q t' t h4 hs h2 ht (by rw [h3, hd]; exact Subset.refl _) z hz
+  have ha2 : ∀ i, i ∈ (omega : V) → IsFunc (app a i) (FinSeq D) (FinSeq θ) := fun i hi => by
+    have h2 : IsFn (app a i) (FinSeq D) := by change IsFn (app (lam omega _) i) _; rw [app_lam hi]; exact isFn_lam _
+    refine h2.isFunc fun q hq => ?_
+    by_cases h3 : ∃ t, t ∈ FinSeq θ ∧ dom t = succ i ∧ st q t
+    · obtain ⟨t, ht, hd, hs⟩ := h3
+      rwa [ha1 i q t hi hq ht hd hs]
+    · rw [ha i q hi hq, show sUnion (sep (FinSeq θ) fun t => dom t = succ i ∧ st q t) = ∅ from eq_empty_iff.2 fun z hz => by
+        obtain ⟨t, ht, -⟩ := mem_sUnion.1 hz
+        exact h3 ⟨t, ((mem_sep).1 ht).1, ((mem_sep).1 ht).2⟩]
+      exact empty_mem_FinSeq θ
+  have hU := fun i (hi : i ∈ (omega : V)) => isUltOn_prkN hμ hp (hk.app_mem hi) (hk1 i hi).1.1
+  have hkk : ∀ i, i ∈ (omega : V) → app k i ⊆ app k (succ i) := fun i hi => by
+    have hi' := succ_mem_omega hi
+    refine ((isOrd_of_mem_omega (hk.app_mem hi')).not_mem_iff (isOrd_of_mem_omega (hk.app_mem hi))).1 fun h2 => (hk1 i hi).2 _ h2 ⟨(hk1 _ hi').1.1, ?_⟩
+    refine (hU _ hi').ae_mono (hk1 _ hi').1.2 fun q hq ⟨t, ht, hd, hs⟩ => ?_
+    have h3 : succ i ⊆ dom t := by rw [hd]; exact fun z hz => mem_succ.2 (.inl hz)
+    exact ⟨rst t (succ i), (rst_mem_FinSeq_of_subset ht hi' h3).1, (rst_mem_FinSeq_of_subset ht hi' h3).2, hmono q t _ hs rst_subset⟩
+  refine ⟨k, a, fun i hi => ⟨hk.app_mem hi, (hk1 i hi).1.1, hkk i hi⟩, ha2, fun i hi => ?_, fun i hi => ?_⟩
+  · refine (hU i hi).up _ _ (hk1 i hi).1.2 (fun q hq => ?_) fun q hq => (mem_prkA.1 hq).1
+    obtain ⟨hqD, t, ht, hd, hs⟩ := (hE i q).1 hq
+    have hi' := succ_mem_omega hi
+    refine mem_prkA.2 ⟨hqD, ?_, ?_⟩
+    · rw [ha1 i q t hi hqD ht hd hs, hd, (hy.rst (mem_omega_subset hi')).dom_eq]
+    · rw [ha1 i q t hi hqD ht hd hs]
+      refine prkS_mono hμ ((hst _ _).1 hs) fun H h2 => realize_elF.2 ?_
+      obtain ⟨h3, h4⟩ := (hv H t).1 h2
+      have h5 := h3.2 _ (H.chkEmb.mem_omega_iff.2 hi')
+      have h6 := (H.chkEmb.isFunc_iff.2 (mem_FinSeq_dom ht).2).isFn.eq_rst h3.1.isFn (mem_omega_subset (H.chkEmb.mem_omega_iff.2 (mem_FinSeq_dom ht).1)) h4
+      rw [hd] at h6
+      rw [← h6, ← H.chkEmb.map_rst, ← H.chkEmb.map_opair] at h5
+      exact h5
+  · have hi' := succ_mem_omega hi
+    have h2 := prkN_lift hμ hp (hk.app_mem hi) (hk1 i hi).1.1 (hk.app_mem hi') (hkk i hi)
+      (R := fun r q => (app (app a i) r ∈ FinSeq θ ∧ dom (app (app a i) r) = succ i) ∧ st q (app (app a i) r))
+      ((hU i hi).ae_mono (hk1 i hi).1.2 fun q hq ⟨t, ht, hd, hs⟩ => by rw [ha1 i q t hi hq ht hd hs]; exact ⟨⟨ht, hd⟩, hs⟩)
+      fun r q hq ⟨h3, h4⟩ => hμ.up _ _ (prkUp_prkS hμ χ _ q ((hst _ _).1 h4)) (fun d hd => by
+        have h7 : DP fun c : Fin 1 → V => snoc q (c 0) ∈ prkS D μ χ ![τ, chk θ, chk y, chk (app (app a i) r)] := DP.mem (by prove_def) (.const _)
+        obtain ⟨h5, h6⟩ := (mem_sep h7).1 hd
+        exact (mem_sep).2 ⟨h5, h3, (hst _ _).2 h6⟩) fun d hd => ((mem_sep).1 hd).1
+    refine (hU _ hi').ae_and h2 (hk1 _ hi').1.2 fun q hq ⟨⟨h3, h4⟩, h5⟩ ⟨t, ht, hd, hs⟩ => ?_
+    rw [ha1 _ q t hi' hq ht hd hs]
+    exact hsub q _ t h5 hs h3 ht (by rw [h4, hd]; exact fun z hz => mem_succ.2 (.inl hz))
+
+/-- **Trees in Prikry extensions.** Let `V` be a countable model of ZF and dependent choice, `μ` a countably complete ultrafilter on a set `D`, and `G` a generic filter for the Prikry forcing of
+`μ`. Let `B` be a set of reals of `V`, and let `S ∈ V[G]` be a tree on `ω × θ`, `θ` an ordinal, such that the reals of `V` in the projection of `S` are the elements of `B`. Then `B` is Suslin
+in `V`. -/
+theorem isSuslin_of_prikry [Countable V] (hDC : DC V) {D μ : V} {hμ : IsUltOn D μ} (hc : CtblCompl D μ) (G : Generic (prikry hμ)) {S : G.Ext} {θ B : V} (hθ : IsOrd θ)
+    (hB : B ⊆ Rl V) (hS : IsTreeOn S (G.chkEmb θ)) (h : ∀ x, x ∈ Rl V → (x ∈ B ↔ G.chkEmb x ∈ proj S (G.chkEmb θ))) : IsSuslin B := by
+  obtain ⟨τ, rfl⟩ := G.val_surjective S
+  obtain ⟨χ, hχ⟩ : UP.{u} fun A (c : Fin 4 → A) => IsTreeOn (c 0) (c 1) ∧ ∀ x, x ∈ c 2 → (x ∈ c 3 ↔ x ∈ proj (c 0) (c 1)) := by unfold IsTreeOn; prove_up
+  have hv : ∀ H : Generic (prikry hμ), (χ.Realize Empty.elim fun i => H.val ((![τ, chk θ, chk (Rl V), chk B] : Fin 4 → V) i)) ↔
+      IsTreeOn (H.val τ) (H.chkEmb θ) ∧ ∀ x, x ∈ H.chkEmb (Rl V) → (x ∈ H.chkEmb B ↔ x ∈ proj (H.val τ) (H.chkEmb θ)) := fun H => (hχ ⟨H.Ext⟩ _).symm
+  obtain ⟨c, hc', h1⟩ := (G.realize_iff χ _).1 ((hv G).2 ⟨hS, fun x hx => by
+    obtain ⟨x, hx', rfl⟩ := G.chkEmb.mem_map.1 hx
+    rw [G.chkEmb.mem_iff]; exact h x hx'⟩)
+  obtain ⟨p, Φ₀, -, -, rfl⟩ := mem_prod.1 (G.mem_P hc')
+  obtain ⟨hp, hΦ₀⟩ := Prikry.mem_FinSeq_of_mem hc'
+  have h2 : ∀ H : Generic (prikry hμ), opair p Φ₀ ∈ H → IsTreeOn (H.val τ) (H.chkEmb θ) ∧ ∀ x, x ∈ Rl V → (x ∈ B ↔ H.chkEmb x ∈ proj (H.val τ) (H.chkEmb θ)) := fun H hH => by
+    obtain ⟨h3, h4⟩ := (hv H).1 ((H.realize_iff χ _).2 ⟨_, hH, h1⟩)
+    exact ⟨h3, fun x hx => by rw [← h4 _ (H.chkEmb.mem_iff.2 hx), H.chkEmb.mem_iff]⟩
+  have h3 := isSuslin_isPrkBr hμ hc hDC hp hθ τ
+  rwa [show sep (Rl V) (fun y => ∃ k a, IsPrkBr D μ p θ τ y k a) = B from SetModel.ext fun y => ?_] at h3
+  rw [mem_sep]
+  constructor
+  · rintro ⟨hy, k, a, h4⟩
+    obtain ⟨H, hH, h5⟩ := h4.exists_generic hμ hc hDC hp hΦ₀ hy fun H hH => (h2 H hH).1
+    exact ((h2 H hH).2 y hy).2 h5
+  · exact fun hy => ⟨hB y hy, exists_isPrkBr hμ hc hDC hp hΦ₀ hθ (hB y hy) fun H hH => ((h2 H hH).2 y (hB y hy)).1 hy⟩
 
 end SetModel
