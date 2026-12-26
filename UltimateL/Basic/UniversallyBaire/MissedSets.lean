@@ -12,6 +12,11 @@ that is generic over the collapse of `x` is in `p[T]`, although the collapse of 
 
 * `UP.forces`: one formula defines the forcing relation of a formula in all models of ZF.
 * `AvP P R τ T α p`: the condition `p` forces that the real given by the coherent name `τ` is not in `p[T]` (`avP_iff`).
+* `exists_complTree`: if `missP T α ρ` is not stationary, then there is a tree `S` with `p[S] ∩ p[T] = ∅` such that each real of an extension by a poset in `V_ρ` is in `p[S]` or in `p[T]`.
+* `exists_complTree_sup`: the same for all posets in `V_l`, when `l` is a limit of limit ordinals `ρ` for which `missP T α ρ` is not stationary.
+
+A node of the tree `S` consists of a poset, a name `τ`, a finite set `a` and a condition that forces `τ ∉ p[T]`. Along a branch the finite sets grow to a missed set that is closed under a
+function on finite sets, and the function is chosen so that no missed set is closed under it.
 
 ## References
 
@@ -404,6 +409,144 @@ theorem exists_missP_of_branch {x z : V} (hx : x ∈ proj T α) (h1 : ∀ k, k �
     exact ⟨succ k, succ_mem_omega hk, d, hd, hw _ (succ_mem_omega hk) d hd', h⟩
   · obtain ⟨k, hk, ht⟩ := exists_mem_fins_app (fun k hk => (h4 k hk).1) ht
     exact fun d hd => hw _ (succ_mem_omega hk) d ((h4 k hk).2.2.1 t ht d hd)
+
+/-- In an extension by a poset in `V_ρ`, each real outside `p[T]` is in the projection of the tree of the nodes, for an enumeration `e` of a set that contains the nodes. -/
+theorem mem_proj_nodes [Countable V] {ℙ : ForcingNotion V} (G : Generic ℙ) {ρ β e : V} (hρI : ρ ∈ I) (hρ : IsLim ρ)
+    (hF : IsFunc (app Φ ρ) (fins (Vs (succ ρ))) (fins (Vs (succ ρ)))) (hPρ : ℙ.P ∈ Vs ρ) (hRρ : ℙ.R ∈ Vs ρ) (he : IsFn e β)
+    (hran : ∀ P R τ a s, MNode T α I ρ P R τ a s → nd ρ P R τ a s ∈ ran e) {x : G.Ext} (hx : x ∈ Rl G.Ext) (hxT : x ∉ proj (G.chkEmb T) (G.chkEmb α)) :
+    x ∈ proj (G.chkEmb (mkTree β (fun k m ξ => MLoc T α I k m (app e ξ)) fun ξ ξ' => MStp Φ (app e ξ) (app e ξ'))) (G.chkEmb β) := by
+  have hP := ℙ.isPoset
+  let i := G.chkEmb
+  have hx' : IsFunc x omega omega := mem_Rl.1 hx
+  obtain ⟨τ, hτ, hτx, hτ'⟩ := exists_coh_rdn G hx'
+  rw [← hτx] at hxT
+  obtain ⟨p₀, hp₀, h1⟩ := (notMem_proj_rdn_iff G).1 hxT
+  have hsub : Vs ρ ⊆ Vs (succ ρ) := Vs_mono hρ.1 hρ.1.succ fun w hw => mem_succ.2 (.inl hw)
+  -- the first node
+  have h0 : MNode T α I ρ ℙ.P ℙ.R τ ((((∅ ∪ upair ℙ.P ℙ.P) ∪ upair ℙ.R ℙ.R) ∪ upair τ τ) ∪ upair p₀ p₀) p₀ :=
+    ⟨hρI, hP, ⟨by simp, hPρ⟩, ⟨by simp, hRρ⟩, by simp, hτ, insert_mem_fins (insert_mem_fins (insert_mem_fins (insert_mem_fins (empty_mem_fins _)
+      (hsub _ hPρ)) (hsub _ hRρ)) (hτ.mem_Vs hρ hPρ)) (hsub _ (isTrans_Vs hρ.1 _ hPρ _ (G.mem_P hp₀))), by simp, h1⟩
+  -- the nodes for the given poset and name
+  let N : V := sep (ran e) fun z => ∃ a s, z = nd ρ ℙ.P ℙ.R τ a s ∧ MNode T α I ρ ℙ.P ℙ.R τ a s
+  have hN : ∀ z, z ∈ N ↔ ∃ a s, z = nd ρ ℙ.P ℙ.R τ a s ∧ MNode T α I ρ ℙ.P ℙ.R τ a s := fun z => by
+    rw [mem_sep]
+    refine and_iff_right_of_imp ?_
+    rintro ⟨a, s, rfl, h⟩
+    exact hran _ _ _ _ _ h
+  let E₁ : V := sep (prod N N) fun z => MStp Φ (pfst z) (psnd z)
+  let E₂ : V := sep (prod (prod omega omega) N) fun z => MLoc T α I (pfst (pfst z)) (psnd (pfst z)) (psnd z)
+  have hE₁ : ∀ z z', opair z z' ∈ E₁ ↔ (z ∈ N ∧ z' ∈ N) ∧ MStp Φ z z' := fun z z' => by
+    rw [mem_sep, opair_mem_prod]; simp only [pfst_opair, psnd_opair]
+  have hE₂ : ∀ k m z, opair (opair k m) z ∈ E₂ ↔ ((k ∈ (omega : V) ∧ m ∈ (omega : V)) ∧ z ∈ N) ∧ MLoc T α I k m z := fun k m z => by
+    rw [mem_sep, opair_mem_prod, opair_mem_prod]; simp only [pfst_opair, psnd_opair]
+  let S : G.Ext := sep (i N) fun w => psnd (psnd w) ∈ G.gen
+  have hpsnd : ∀ a s, psnd (psnd (i (nd ρ ℙ.P ℙ.R τ a s))) = i s := fun a s => by simp only [nd, i.map_opair, psnd_opair]
+  have hS : ∀ w, w ∈ S ↔ ∃ a s, w = i (nd ρ ℙ.P ℙ.R τ a s) ∧ MNode T α I ρ ℙ.P ℙ.R τ a s ∧ s ∈ G := fun w => by
+    rw [mem_sep]
+    constructor
+    · rintro ⟨hw, hw'⟩
+      obtain ⟨z, hz, rfl⟩ := i.mem_map.1 hw
+      obtain ⟨a, s, rfl, h⟩ := (hN z).1 hz
+      rw [hpsnd] at hw'
+      exact ⟨a, s, rfl, h, G.chk_mem_gen.1 hw'⟩
+    · rintro ⟨a, s, rfl, h, hs⟩
+      exact ⟨i.mem_iff.2 ((hN _).2 ⟨a, s, rfl, h⟩), by rw [hpsnd]; exact G.chk_mem_gen.2 hs⟩
+  obtain ⟨f, hf, -, hf'⟩ := exists_dc (S := S) (R := fun k w w' => opair w w' ∈ i E₁ ∧ opair (opair k (app x k)) w' ∈ i E₂) (by prove_def)
+    ((hS _).2 ⟨_, _, rfl, h0, hp₀⟩) fun k hk w hw => by
+      obtain ⟨a, s, rfl, h2, hs⟩ := (hS w).1 hw
+      obtain ⟨k, hk, rfl⟩ := i.exists_omega hk
+      have hkω := i.mem_omega_iff.1 hk
+      obtain ⟨m, hm, hkm⟩ := i.exists_omega (hx'.app_mem hk)
+      obtain ⟨q, hq, h3⟩ := hτ' k m hkω hkm
+      obtain ⟨a', s', h4, hs', h5, h6⟩ := exists_mStep G hρ hF h2 hs hq
+      refine ⟨i (nd ρ ℙ.P ℙ.R τ a' s'), (hS _).2 ⟨a', s', rfl, h4, hs'⟩, ?_, ?_⟩
+      · rw [← i.map_opair, i.mem_iff]
+        exact (hE₁ _ _).2 ⟨⟨(hN _).2 ⟨a, s, rfl, h2⟩, (hN _).2 ⟨a', s', rfl, h4⟩⟩, ρ, ℙ.P, ℙ.R, τ, a, s, a', s', rfl, rfl, h6⟩
+      · rw [hkm, ← i.map_opair, ← i.map_opair, i.mem_iff]
+        exact (hE₂ _ _ _).2 ⟨⟨⟨hkω, hm⟩, (hN _).2 ⟨a', s', rfl, h4⟩⟩, ρ, ℙ.P, ℙ.R, τ, a', s', rfl, h4, q, h5, h3⟩
+  -- the branch
+  obtain ⟨j, -, hj⟩ := exists_fn (R := fun z ξ => ξ ∈ β ∧ app e ξ = z) (ran e) fun z hz => by
+    obtain ⟨ξ, hξ⟩ := mem_ran.1 hz
+    have hξβ : ξ ∈ β := he.dom_eq ▸ mem_dom.2 ⟨z, hξ⟩
+    exact ⟨ξ, hξβ, ((he.opair_mem_iff hξβ).1 hξ).symm⟩
+  let y : G.Ext := lam omega fun k => app (i j) (app f (succ k))
+  have key : ∀ k, k ∈ (omega : V) → ∃ z ξ, ξ ∈ β ∧ app f (succ (i k)) = i z ∧ app y (i k) = i ξ ∧ app e ξ = z := fun k hk => by
+    have hk' := i.mem_omega_iff.2 hk
+    obtain ⟨a, s, h2, h3, -⟩ := (hS _).1 (hf.app_mem (succ_mem_omega hk'))
+    obtain ⟨h4, h5⟩ := hj _ (hran _ _ _ _ _ h3)
+    refine ⟨_, _, h4, h2, ?_, h5⟩
+    rw [show app y (i k) = _ from app_lam hk', h2, i.map_app]
+  refine i.mem_proj_mkTree (y := y) (by prove_def) (by prove_def) hx' ((isFn_lam _).isFunc fun k hk => ?_)
+    (fun k m ξ hk hkm hξ => ?_) fun k ξ ξ' hk hξ hξ' => ?_
+  · obtain ⟨k, hk, rfl⟩ := i.exists_omega hk
+    obtain ⟨z, ξ, h2, -, h3, -⟩ := key k (by assumption)
+    exact h3 ▸ i.mem_iff.2 h2
+  · obtain ⟨z, ξ₁, -, h2, h3, rfl⟩ := key k hk
+    obtain rfl := i.eq_iff.1 (hξ.symm.trans h3)
+    obtain ⟨-, h4⟩ := hf' (i k) (i.mem_omega_iff.2 hk)
+    rw [h2, hkm, ← i.map_opair, ← i.map_opair, i.mem_iff] at h4
+    exact ((hE₂ _ _ _).1 h4).2
+  · obtain ⟨z, ξ₁, -, h2, h3, rfl⟩ := key k hk
+    obtain rfl := i.eq_iff.1 (hξ.symm.trans h3)
+    obtain ⟨z', ξ₂, -, h4, h5, rfl⟩ := key (succ k) (succ_mem_omega hk)
+    obtain rfl := i.eq_iff.1 (hξ'.symm.trans h5)
+    obtain ⟨h6, -⟩ := hf' (i (succ k)) (i.mem_omega_iff.2 (succ_mem_omega hk))
+    rw [h4, i.map_succ, h2, ← i.map_opair, i.mem_iff] at h6
+    exact ((hE₁ _ _).1 h6).2
+
+/-- One tree for a set `I` of limit ordinals: if the missed sets are not stationary for all `ρ ∈ I`, then there is a tree whose projection is disjoint from `p[T]`, and that contains each
+real outside `p[T]` of each extension by a poset in `V_ρ` with `ρ ∈ I`. -/
+theorem exists_complTree_of [Countable V] (hI : ∀ ρ, ρ ∈ I → IsLim ρ)
+    (h : ∀ ρ, ρ ∈ I → ¬ (IsStat (missP T α ρ) ∧ sUnion (missP T α ρ) = Vs (succ ρ))) :
+    ∃ S β, IsOrd β ∧ IsTreeOn S β ∧ (∀ x, ¬ (x ∈ proj S β ∧ x ∈ proj T α)) ∧
+      ∀ ρ, ρ ∈ I → ∀ ℙ : ForcingNotion V, ℙ.P ∈ Vs ρ → ℙ.R ∈ Vs ρ → ∀ (G : Generic ℙ) (x : G.Ext), x ∈ Rl G.Ext →
+        x ∉ proj (G.chkEmb T) (G.chkEmb α) → x ∈ proj (G.chkEmb S) (G.chkEmb β) := by
+  obtain ⟨Φ, -, hΦ⟩ := exists_fn (R := fun ρ F => IsFunc F (fins (Vs (succ ρ))) (fins (Vs (succ ρ))) ∧ ∀ x, x ⊆ Vs (succ ρ) → x ≼ᶜ omega →
+    (∃ P R τ s y, IsMiss T α ρ x P R τ s y) → ¬ ClosedUnder F x) I fun ρ hρ => exists_avoid_countable _ (by prove_def) (h ρ hρ)
+  let B : V := bigU I fun ρ => Vs (succ ρ)
+  have hB : ∀ ρ, ρ ∈ I → Vs (succ ρ) ⊆ B := fun ρ hρ z hz => (mem_bigU).2 ⟨ρ, hρ, hz⟩
+  obtain ⟨β, e, hβ, he, hran, -⟩ := exists_ordinal_enum (prod (prod I (prod B (prod B B))) (prod (fins B) B))
+  have hran' : ∀ ρ P R τ a s, MNode T α I ρ P R τ a s → nd ρ P R τ a s ∈ ran e := fun ρ P R τ a s ⟨h1, _, h3, h4, h5, _, h7, h8, _⟩ => by
+    have h9 : a ⊆ B := fun z hz => hB ρ h1 z (fins_subset h7 z hz)
+    rw [hran, nd]; simp only [opair_mem_prod]
+    exact ⟨⟨h1, h9 _ h3.1, h9 _ h4.1, h9 _ h5⟩, fins_mono (hB ρ h1) a h7, h9 _ h8⟩
+  refine ⟨mkTree β (fun k m ξ => MLoc T α I k m (app e ξ)) fun ξ ξ' => MStp Φ (app e ξ) (app e ξ'), β, hβ, isTreeOn_mkTree (by prove_def) (by prove_def),
+    fun x ⟨hx, hxT⟩ => ?_, fun ρ hρ ℙ hP hR G x hx hxT => mem_proj_nodes G hρ (hI ρ hρ) (hΦ ρ hρ).1 hP hR he (hran' ρ) hx hxT⟩
+  obtain ⟨y, -, h1, h2⟩ := exists_of_mem_proj_mkTree (by prove_def) (by prove_def) hx
+  have hz : ∀ k, k ∈ (omega : V) → app (lam omega fun k => app e (app y k)) k = app e (app y k) := fun k hk => app_lam hk
+  obtain ⟨ρ, hρ, w, hw, hw'⟩ := exists_missP_of_branch (z := lam omega fun k => app e (app y k)) hxT (fun k hk => (hz k hk).symm ▸ h1 k hk) fun k hk => by
+    rw [hz k hk, hz _ (succ_mem_omega hk)]; exact h2 k hk
+  obtain ⟨h3, h4, h5⟩ := mem_missP.1 hw
+  exact (hΦ ρ hρ).2 w h3 h4 h5 hw'
+
+/-- **Missed sets**: if the set of the countable subsets of `V_{ρ+1}` missed by `T` is not stationary, then there is a tree whose projection is disjoint from `p[T]`, and that contains
+each real outside `p[T]` of each extension by a poset in `V_ρ`. -/
+theorem exists_complTree [Countable V] {ρ : V} (hρ : IsLim ρ) (h : ¬ (IsStat (missP T α ρ) ∧ sUnion (missP T α ρ) = Vs (succ ρ))) :
+    ∃ S β, IsOrd β ∧ IsTreeOn S β ∧ (∀ x, ¬ (x ∈ proj S β ∧ x ∈ proj T α)) ∧
+      ∀ ℙ : ForcingNotion V, ℙ.P ∈ Vs ρ → ℙ.R ∈ Vs ρ → ∀ (G : Generic ℙ) (x : G.Ext), x ∈ Rl G.Ext →
+        x ∉ proj (G.chkEmb T) (G.chkEmb α) → x ∈ proj (G.chkEmb S) (G.chkEmb β) := by
+  have hI : ∀ σ, σ ∈ upair ρ ρ → σ = ρ := fun σ hσ => by rwa [mem_upair, or_self] at hσ
+  obtain ⟨S, β, h1, h2, h3, h4⟩ := exists_complTree_of (I := upair ρ ρ) (fun σ hσ => hI σ hσ ▸ hρ) fun σ hσ => hI σ hσ ▸ h
+  exact ⟨S, β, h1, h2, h3, h4 ρ (by simp)⟩
+
+/-- **Missed sets** for a limit `l` of limit ordinals: if the missed sets are not stationary for all limit ordinals `ρ ∈ l`, then one tree works for all posets in `V_l`. -/
+theorem exists_complTree_sup [Countable V] {l : V} (hl : IsLim l) (hl' : ∀ ξ, ξ ∈ l → ∃ ρ, ρ ∈ l ∧ IsLim ρ ∧ ξ ∈ ρ)
+    (h : ∀ ρ, ρ ∈ l → IsLim ρ → ¬ (IsStat (missP T α ρ) ∧ sUnion (missP T α ρ) = Vs (succ ρ))) :
+    ∃ S β, IsOrd β ∧ IsTreeOn S β ∧ (∀ x, ¬ (x ∈ proj S β ∧ x ∈ proj T α)) ∧
+      ∀ ℙ : ForcingNotion V, ℙ.P ∈ Vs l → ℙ.R ∈ Vs l → ∀ (G : Generic ℙ) (x : G.Ext), x ∈ Rl G.Ext →
+        x ∉ proj (G.chkEmb T) (G.chkEmb α) → x ∈ proj (G.chkEmb S) (G.chkEmb β) := by
+  have hI : ∀ ρ, ρ ∈ sep l IsLim ↔ ρ ∈ l ∧ IsLim ρ := fun ρ => by rw [mem_sep]
+  obtain ⟨S, β, h1, h2, h3, h4⟩ := exists_complTree_of (I := sep l IsLim) (fun σ hσ => ((hI σ).1 hσ).2) fun σ hσ => h σ ((hI σ).1 hσ).1 ((hI σ).1 hσ).2
+  refine ⟨S, β, h1, h2, h3, fun ℙ hP hR => ?_⟩
+  -- a limit ordinal below `l` above the ranks of the poset and of the order
+  obtain ⟨ρ, hρ, hρl, hPρ, hRρ⟩ : ∃ ρ, ρ ∈ l ∧ IsLim ρ ∧ ℙ.P ∈ Vs ρ ∧ ℙ.R ∈ Vs ρ := by
+    obtain ⟨ρ₁, h5, h6, h7⟩ := hl' _ ((SetModel.mem_Vs hl.1).1 hP)
+    obtain ⟨ρ₂, h8, h9, h10⟩ := hl' _ ((SetModel.mem_Vs hl.1).1 hR)
+    rcases h6.1.trichotomy h9.1 with h11 | rfl | h11
+    · exact ⟨ρ₂, h8, h9, (SetModel.mem_Vs h9.1).2 (h9.1.1 _ h11 _ h7), (SetModel.mem_Vs h9.1).2 h10⟩
+    · exact ⟨ρ₁, h5, h6, (SetModel.mem_Vs h6.1).2 h7, (SetModel.mem_Vs h6.1).2 h10⟩
+    · exact ⟨ρ₁, h5, h6, (SetModel.mem_Vs h6.1).2 h7, (SetModel.mem_Vs h6.1).2 (h6.1.1 _ h11 _ h10)⟩
+  exact h4 ρ ((hI ρ).2 ⟨hρ, hρl⟩) ℙ hPρ hRρ
 
 end ZFC
 
