@@ -63,33 +63,11 @@ theorem UT.mem_sub {f : ∀ A : ZModel.{u}, (Fin n → A) → A} (hf : UT f) (M 
 
 end Sub
 
-/-! ### Names for selected sets -/
+/-! ### Countable sets and functions -/
 
-section Names
+section Countable
 
 variable {V : Type u} [L.Structure V] [IsZF V]
-
-theorem mem_ev_selN {g τ u : V} : u ∈ ev g (selN τ) ↔ ∃ p, p ∈ g ∧ opair u p ∈ τ := by
-  rw [selN, mem_ev_nm]
-  constructor
-  · rintro ⟨c, s, hs, h, rfl⟩
-    obtain ⟨z, hz, h⟩ := (mem_repl).1 h
-    obtain ⟨rfl, rfl⟩ := opair_inj.1 h
-    obtain ⟨hz, a, b, rfl⟩ := (mem_sep).1 hz
-    rw [psnd_opair] at hs
-    exact ⟨b, hs, by simpa using hz⟩
-  · rintro ⟨p, hp, h⟩
-    exact ⟨chk u, p, hp, (mem_repl).2 ⟨_, (mem_sep).2 ⟨h, u, p, rfl⟩, by simp⟩, by simp⟩
-
-@[simp] theorem EndEmb.map_selN {W U : Type*} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U) (τ : W) : e (selN τ) = selN (e τ) := by
-  have h1 : ∀ w, w ∈ τ → ((∃ a, ∃ b, e w = opair a b) ↔ ∃ a, ∃ b, w = opair a b) := fun w _ => by
-    constructor
-    · rintro ⟨a, b, h⟩
-      obtain ⟨y, z, h, -⟩ := e.opair_eq h
-      exact ⟨y, z, h⟩
-    · rintro ⟨a, b, rfl⟩; exact ⟨e a, e b, by simp⟩
-  rw [selN, e.map_nm, e.map_repl (F' := fun z => opair (chk (pfst z)) (psnd z)) fun w _ => by simp,
-    e.map_sep (P' := fun z => ∃ a, ∃ b, z = opair a b) h1, selN]
 
 /-- The function `f` maps `ω` onto `S`. -/
 def IsOnto (f S : V) : Prop := IsFunc f omega S ∧ ∀ z, z ∈ S → ∃ k, k ∈ (omega : V) ∧ app f k = z
@@ -126,7 +104,7 @@ theorem app_eq_of {f a b : V} (h : opair a b ∈ f) (h' : ∀ c, opair a c ∈ f
   rw [mem_app]
   exact ⟨fun ⟨y, hy, hz⟩ => h' y hy ▸ hz, fun hz => ⟨b, h, hz⟩⟩
 
-end Names
+end Countable
 
 /-! ### The pair of submodels -/
 
