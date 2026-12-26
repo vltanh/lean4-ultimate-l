@@ -14,7 +14,7 @@ the earlier ones gives a semiscale `pnm φ Q` on `allR Q`.
 * `PLe φ m x w`: the second player has a winning strategy in the game in which the players choose reals `α` and `β`, and the second player wins if
   `φ_m(x, ctn m α) ≤ φ_m(w, ctn m β)`. The strategy is given by the code of a Lipschitz function.
 * `AD.not_pLe_descending`: there is no sequence in `allR Q` in which no member is below the next one for `PLe φ m`. So `PLe φ m` is a prewellorder of `allR Q`, and `app (pnm φ Q) m` is its norm
-  (`AD.isNm_pnm`, `AD.pnm_subset_iff`).
+  (`AD.exists_isNm_pnm`, `AD.pnm_subset_iff`).
 * `AD.isSemiscale_pnm`: these norms form a semiscale.
 * `AD.isSuslin_all`: the Suslin sets are closed under universal quantification over the reals. `AD.scs_ex`, `AD.scs_all`, `AD.isRealClass_SCS`: the Suslin and co-Suslin sets are closed under
   both quantifiers over the reals and under real formulas.
