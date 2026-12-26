@@ -101,6 +101,14 @@ def IsCodeSys (κ ρ S L R g I : V) : Prop := ∀ α, α ∈ ρ → IsCode (app 
 @[defn] protected theorem DP.isCodeSys {f₁ f₂ f₃ f₄ f₅ f₆ f₇ : (Fin n → V) → V} (h₁ : DT f₁) (h₂ : DT f₂) (h₃ : DT f₃) (h₄ : DT f₄) (h₅ : DT f₅) (h₆ : DT f₆) (h₇ : DT f₇) :
     DP fun c => IsCodeSys (f₁ c) (f₂ c) (f₃ c) (f₄ c) (f₅ c) (f₆ c) (f₇ c) := by unfold SetModel.IsCodeSys; prove_def
 
+/-- A function on `ω` that chooses witnesses in `ω`. -/
+theorem exists_least_fn {P : V → V → Prop} (h : ∀ t, t ∈ (omega : V) → ∃ m, m ∈ (omega : V) ∧ P t m) (hP : DP fun c : Fin 2 → V => P (c 0) (c 1) := by prove_def) :
+    ∃ f, f ∈ Rl V ∧ ∀ t, t ∈ (omega : V) → P t (app f t) := by
+  have hP' : ∀ {n : ℕ} {f g : (Fin n → V) → V}, DT f → DT g → DP fun c => P (f c) (g c) := fun hf hg => DP.comp₂ hP hf hg
+  obtain ⟨f, hf, h1⟩ := exists_fn_ord (R := fun t m => m ∈ (omega : V) ∧ P t m) (omega : V) (fun t ht => by
+    obtain ⟨m, hm, h1⟩ := h t ht; exact ⟨m, isOrd_of_mem_omega hm, hm, h1⟩) (by prove_def)
+  exact ⟨f, mem_Rl.2 (hf.isFunc fun t ht => (h1 t ht).2.1.1), fun t ht => (h1 t ht).2.1.2⟩
+
 section Real
 
 variable {κ ρ S L R g I x y z w α u j k a i G h h' : V}
@@ -216,6 +224,49 @@ theorem IsCodeSys.tru_of_rlC (ha : ∀ k i b, k ∈ (omega : V) → i ∈ (omega
         rw [h15, hS.vlC_iff hα hx hdL hz] at h6
         exact (hC.tru_iff hj hjo).1 (h5.1 h2) d hd (h6.1 h4)
   exact (main _ hR i hi rfl hroot.1).2 hroot.2
+
+/-- **Elements are described.** Suppose that `y` is computed from `x`, that the first term of `w` with the tag `α` is the number of the root, which is true at `y`, that the numbers of all atoms occur with
+this tag, and that a number that is not the one of an atom and not true at `y` has a successor among the terms that is true at `y`. Then `y` is described by the answers. -/
+theorem IsCodeSys.rlC_of_tru (ha : ∀ k i b, k ∈ (omega : V) → i ∈ (omega : V) → b ∈ (omega : V) → (app a (pr k (pr i b)) = succ ∅ ↔ QsC S L R I x w k i b)) (hi : i ∈ (omega : V))
+    (hiα : tgC w i = α) (hroot : psnd (app w i) = ixC I α x (app R α)) (hy : y ∈ sgR x) (hyR : Tru (app S α) y (app R α))
+    (hatom : ∀ k, k ∈ (omega : V) → ∃ m, m ∈ (omega : V) ∧ tgC w m = α ∧ psnd (app w m) = ixC I α x k)
+    (hwit : ∀ m, m ∈ (omega : V) → tgC w m = α → NrC L I x α (psnd (app w m)) → ¬ VlC S L I x α (psnd (app w m)) y →
+      ∃ m', m' ∈ (omega : V) ∧ tgC w m' = α ∧ MmC S L I x α (psnd (app w m)) (psnd (app w m')) ∧ VlC S L I x α (psnd (app w m')) y) : RlC a i y := by
+  subst hiα
+  have ho := empty_mem_omega (V := V)
+  have hq : ∀ (k : ℕ) {i b : V}, i ∈ (omega : V) → b ∈ (omega : V) → (app a (pr (num k) (pr i b)) = succ ∅ ↔ QsC S L R I x w (num k) i b) := fun k _ _ hi hb => ha _ _ _ (num_mem_omega k) hi hb
+  obtain ⟨hC, hR, hI⟩ := hS _ hα
+  obtain ⟨h, hh, h1⟩ := exists_least_fn (P := fun m m' => tgC w m = tgC w i → NrC L I x (tgC w i) (psnd (app w m)) → ¬ VlC S L I x (tgC w i) (psnd (app w m)) y →
+    tgC w m' = tgC w i ∧ MmC S L I x (tgC w i) (psnd (app w m)) (psnd (app w m')) ∧ VlC S L I x (tgC w i) (psnd (app w m')) y) fun m hm => by
+      by_cases h : tgC w m = tgC w i ∧ NrC L I x (tgC w i) (psnd (app w m)) ∧ ¬ VlC S L I x (tgC w i) (psnd (app w m)) y
+      · obtain ⟨m', hm', h1⟩ := hwit m hm h.1 h.2.1 h.2.2
+        exact ⟨m', hm', fun _ _ _ => h1⟩
+      · exact ⟨∅, ho, fun h1 h2 h3 => (h ⟨h1, h2, h3⟩).elim⟩
+  obtain ⟨h', hh', h2⟩ := exists_least_fn (P := fun k m => tgC w m = tgC w i ∧ psnd (app w m) = ixC I (tgC w i) x k) hatom
+  obtain ⟨G, hG⟩ : ∃ G, G = lam omega fun m => bit (V := V) (tgC w m = tgC w i ∧ VlC S L I x (tgC w i) (psnd (app w m)) y) := ⟨_, rfl⟩
+  have hGR : G ∈ Rl V := mem_Rl.2 (hG ▸ (isFn_lam _).isFunc fun k hk => by rw [app_lam hk]; exact bit_mem _)
+  have hGa : ∀ m, m ∈ (omega : V) → (app G m = succ ∅ ↔ tgC w m = tgC w i ∧ VlC S L I x (tgC w i) (psnd (app w m)) y) := fun m hm => by rw [hG, app_lam hm]; exact bit_eq_one
+  refine ⟨G, h, h', hGR, hh, hh', fun t ht => ⟨?_, fun h3 h4 h5 => ?_, ⟨?_, ?_, ?_⟩, ?_, ?_⟩⟩
+  · rw [hq 5 hi (encn_mem hGR ht), qsC_iff]
+    refine .inr (.inr (.inr (.inr (.inr ⟨rfl, (cnC_encn hGR ht).2 ⟨y, hy, fun j hj hji => ?_⟩⟩))))
+    rw [hGa j (mem_omega_subset ht j hj), hji]; exact and_iff_right rfl
+  · rw [hq 0 hi ht, qsC_iff] at h3
+    rw [hq 3 ht ho, qsC_iff] at h4
+    simp only [OfNat.zero_ne_ofNat, zero_ne_one, false_and, true_and, or_false] at h3
+    simp only [OfNat.ofNat_ne_zero, OfNat.ofNat_ne_one, false_and, Nat.reduceEqDiff, true_and, false_or, or_false] at h4
+    rw [Ne, hGa t ht, not_and] at h5
+    rw [← h3] at h4
+    obtain ⟨h6, h7, h8⟩ := h1 t ht h3.symm h4 (h5 h3.symm)
+    have h9 := (mem_Rl.1 hh).app_mem ht
+    refine ⟨?_, (hGa _ h9).2 ⟨h6, h8⟩⟩
+    rw [hq 4 ht h9, qsC_iff]
+    exact .inr (.inr (.inr (.inr (.inl ⟨rfl, h3.symm.trans h6.symm, h3 ▸ h7⟩))))
+  · rw [hq 0 hi ((mem_Rl.1 hh').app_mem ht), qsC_iff]; exact .inl ⟨rfl, (h2 t ht).1.symm⟩
+  · rw [hq 1 ((mem_Rl.1 hh').app_mem ht) ht, qsC_iff]; exact .inr (.inl ⟨rfl, by rw [(h2 t ht).1]; exact (h2 t ht).2⟩)
+  · rw [hGa _ ((mem_Rl.1 hh').app_mem ht), and_iff_right (h2 t ht).1, (h2 t ht).2, hS.vlC_iff hα hx (hC.omega_subset _ ht) hy]; exact tru_omega ht
+  · rw [hq 2 hi ho, qsC_iff]; exact .inr (.inr (.inl ⟨rfl, hroot⟩))
+  · rw [hGa i hi, and_iff_right rfl, hroot, hS.vlC_iff hα hx hR hy]; exact hyR
+
 
 end Real
 
