@@ -1,11 +1,19 @@
 module
 
 public import UltimateL.Basic.Determinacy.AxiomOfDeterminacy
+public import UltimateL.Basic.OrdinalDefinability.Defs
 
 /-!
-# Ultrafilters under the axiom of determinacy
+# Flip sets and ultrafilters under the axiom of determinacy
+
+A flip set is a set `S` of reals such that the change of one digit from `0` to `1` always changes the membership in `S`. Under AD there is no flip set (`AD.false_of_flip`). The proof is one game:
+the first player wins the play `x` if the characteristic function `Zb x` of the breakpoints of `x` is in `S`. Two plays `c` and `x` against a winning strategy copy the answers of the strategy from
+each other, so that `c` has the breakpoints of `x` and one more (`exists_flip_plays`).
 
 * `IsUltOn X U`: `U` is an ultrafilter on the set `X`.
+* `AD.exists_bounded`, `AD.exists_singleton`: under AD, every ultrafilter on `ω` is principal. Otherwise the reals `z` for which the set of the `n` with an even number of nonzero digits of `z`
+  below `n` is in the ultrafilter form a flip set.
+* `AD.ult_countable`, `AD.ult_inter`, `AD.ult_union`, `AD.isCM`: under AD, every ultrafilter is countably complete.
 
 ## References
 
@@ -250,5 +258,161 @@ theorem AD.false_of_flip (h : AD V) {S : V}
           exact (mem_sdiff.1 hm').2 (dbl_mem_evs (succ_mem_omega hj))
     have h6 : ∀ w, w ∈ Rl V → Follows σ (omega \ evs) w → Zb w ∉ S := fun w hw h6 h7 => (mem_sdiff.1 (h1 w (mem_Rl.1 hw) h6)).2 ((hm w).2 ⟨hw, h7⟩)
     exact h6 x hx h3 ((hS k hk _ (isFunc_Zb x) h4).2 (by rw [← h5]; exact h6 c hc h2))
+
+/-! ### Ultrafilters on `ω` -/
+
+open Classical in
+/-- The parity of the number of the `i < k` with `z(i) ≠ 0`. -/
+noncomputable def par (z k : V) : V := natRec ∅ (fun i p => if app z i = ∅ then p else swp p) k
+
+open Classical in
+@[defn] protected theorem DT.par {f g : (Fin n → V) → V} (hf : DT f) (hg : DT g) : DT fun c => par (f c) (g c) := by unfold SetModel.par; prove_def
+
+theorem par_empty (z : V) : par z ∅ = ∅ := by
+  classical
+  exact natRec_empty (by prove_def)
+
+open Classical in
+theorem par_succ (z : V) {k : V} (hk : k ∈ (omega : V)) : par z (succ k) = if app z k = ∅ then par z k else swp (par z k) :=
+  natRec_succ (H := fun i p => if app z i = ∅ then p else swp p) (by prove_def) hk
+
+theorem par_cases (z : V) {k : V} (hk : k ∈ (omega : V)) : par z k = ∅ ∨ par z k = succ ∅ := by
+  classical
+  refine omega_induction (P := fun k => par z k = ∅ ∨ par z k = succ ∅) (by prove_def) (.inl (par_empty z)) (fun k hk ih => ?_) hk
+  rw [par_succ z hk]
+  split
+  · exact ih
+  · rcases ih with h | h
+    · exact .inr (by rw [h, swp_empty])
+    · exact .inl (by rw [h, swp_one])
+
+theorem swp_par_eq_empty (z : V) {k : V} (hk : k ∈ (omega : V)) : swp (par z k) = ∅ ↔ par z k ≠ ∅ := by
+  rcases par_cases z hk with h | h
+  · rw [h, swp_empty]; exact iff_of_false (succ_ne_empty _) fun h => h rfl
+  · rw [h, swp_one]; exact iff_of_true rfl (succ_ne_empty _)
+
+/-- The change of the digit `i` from `0` to `1` changes the parities above `i`. -/
+theorem par_flp {z i k : V} (hz : IsFunc z omega omega) (h0 : app z i = ∅) (hk : k ∈ (omega : V)) :
+    (k ⊆ i → par (flp i z) k = par z k) ∧ (i ∈ k → par (flp i z) k = swp (par z k)) := by
+  classical
+  refine omega_induction (P := fun k => (k ⊆ i → par (flp i z) k = par z k) ∧ (i ∈ k → par (flp i z) k = swp (par z k))) (by prove_def)
+    ⟨fun _ => by rw [par_empty, par_empty], fun h => (notMem_empty _ h).elim⟩ (fun k hk ih => ⟨fun h => ?_, fun h => ?_⟩) hk
+  all_goals have hd : k ∈ dom z := by rwa [hz.dom_eq]
+  · have hki : k ∈ i := h k (mem_succ.2 (.inr rfl))
+    rw [par_succ _ hk, par_succ _ hk, app_flp_ne hd fun h1 : k = i => mem_irrefl i (h1 ▸ hki), ih.1 fun z hz => h z (mem_succ.2 (.inl hz))]
+  · rcases mem_succ.1 h with h1 | rfl
+    · rw [par_succ _ hk, par_succ _ hk, app_flp_ne hd fun h2 : k = i => mem_irrefl i (h2 ▸ h1), ih.2 h1]
+      split <;> rfl
+    · rw [par_succ _ hk, par_succ _ hk, app_flp_self hd, h0, swp_empty, ite_eq_right (succ_ne_empty _), ite_eq_left rfl, ih.1 (Subset.refl i)]
+
+/-- An ultrafilter on `ω` has a bounded element under AD. -/
+theorem AD.exists_bounded (h : AD V) {U : V} (hU : IsUltOn omega U) : ∃ k, k ∈ (omega : V) ∧ k ∈ U := by
+  by_contra hcon
+  have hE : ∀ z k, k ∈ sep omega (fun k => par z k = ∅) ↔ k ∈ (omega : V) ∧ par z k = ∅ := fun z k => mem_sep
+  have hEs : ∀ z, sep omega (fun k => par z k = ∅) ⊆ (omega : V) := fun z k hk => ((hE z k).1 hk).1
+  have hm : ∀ z, z ∈ sep (Rl V) (fun z => sep omega (fun k => par z k = ∅) ∈ U) ↔ z ∈ Rl V ∧ sep omega (fun k => par z k = ∅) ∈ U := fun z => mem_sep
+  refine h.false_of_flip (S := sep (Rl V) fun z => sep omega (fun k => par z k = ∅) ∈ U) fun i hi z hz h0 => ?_
+  have h1 : omega \ succ i ∈ U := (hU.sdiff_mem_iff (mem_omega_subset (succ_mem_omega hi))).2 fun h1 => hcon ⟨_, succ_mem_omega hi, h1⟩
+  have h2 : ∀ k, k ∈ omega \ succ i → (par (flp i z) k = ∅ ↔ par z k ≠ ∅) := fun k hk => by
+    obtain ⟨hk, h2⟩ := mem_sdiff.1 hk
+    rw [(par_flp hz h0 hk).2 (((isOrd_of_mem_omega hi).mem_or_subset (isOrd_of_mem_omega hk)).resolve_right fun h3 =>
+      h2 (((isOrd_of_mem_omega hk).mem_succ_iff (isOrd_of_mem_omega hi)).2 h3)), swp_par_eq_empty z hk]
+  rw [hm, hm, and_iff_right (mem_Rl.2 hz), and_iff_right (mem_Rl.2 (isFunc_flp hz))]
+  constructor
+  · intro h3 h4
+    exact hU.disjoint (hU.inter _ _ h1 h3) h4 fun k hk hk' => by
+      obtain ⟨h5, h6⟩ := mem_inter.1 hk
+      exact (h2 k h5).1 ((hE _ _).1 hk').2 ((hE _ _).1 h6).2
+  · intro h3
+    refine (hU.of_cover h1 (hEs z) (hEs (flp i z)) fun k hk => ?_).resolve_right h3
+    by_cases h4 : par z k = ∅
+    · exact .inl ((hE _ _).2 ⟨(mem_sdiff.1 hk).1, h4⟩)
+    · exact .inr ((hE _ _).2 ⟨(mem_sdiff.1 hk).1, (h2 k hk).2 h4⟩)
+
+/-- **Every ultrafilter on `ω` is principal** under AD. -/
+theorem AD.exists_singleton (h : AD V) {U : V} (hU : IsUltOn omega U) : ∃ k, k ∈ (omega : V) ∧ upair k k ∈ U := by
+  obtain ⟨m, hm, h1⟩ := h.exists_bounded hU
+  refine omega_induction (P := fun m => m ∈ U → ∃ k, k ∈ (omega : V) ∧ upair k k ∈ U) (by prove_def) (fun h1 => (hU.ne h1).elim) (fun m hm ih h1 => ?_) hm h1
+  rcases hU.of_cover h1 (mem_omega_subset hm) (Z' := upair m m) (fun z hz => by rw [mem_upair, or_self] at hz; exact hz ▸ hm) (fun z hz => by
+    rw [mem_upair, or_self]; exact mem_succ.1 hz) with h2 | h2
+  · exact ih h2
+  · exact ⟨m, hm, h2⟩
+
+/-! ### Countable completeness -/
+
+/-- **Every ultrafilter is countably complete** under AD. -/
+theorem AD.ult_countable (h : AD V) {X U B : V} (hU : IsUltOn X U) (hB : ∀ k, k ∈ (omega : V) → app B k ∈ U) :
+    sep X (fun y => ∀ k, k ∈ (omega : V) → y ∈ app B k) ∈ U := by
+  by_contra hcon
+  have hD : ∀ y, y ∈ X \ sep X (fun y => ∀ k, k ∈ (omega : V) → y ∈ app B k) → y ∈ X ∧ ∃ k, k ∈ (omega : V) ∧ y ∉ app B k := fun y hy => by
+    obtain ⟨h1, h2⟩ := mem_sdiff.1 hy
+    refine ⟨h1, ?_⟩
+    by_contra h3
+    push Not at h3
+    exact h2 ((mem_sep).2 ⟨h1, h3⟩)
+  have hDU := (hU.sdiff_mem_iff (Z := sep X fun y => ∀ k, k ∈ (omega : V) → y ∈ app B k) fun y hy => ((mem_sep).1 hy).1).2 hcon
+  generalize X \ sep X (fun y => ∀ k, k ∈ (omega : V) → y ∈ app B k) = D at hD hDU
+  -- the least number of a set that omits the point
+  have hl : ∀ y, y ∈ D → lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ (omega : V) ∧ y ∉ app B (lst fun k => k ∈ (omega : V) ∧ y ∉ app B k) := fun y hy => by
+    obtain ⟨-, k, hk⟩ := hD y hy
+    exact (lst_spec (P := fun k => k ∈ (omega : V) ∧ y ∉ app B k) (isOrd_of_mem_omega hk.1) hk).2.1
+  have hY : ∀ s y, y ∈ sep D (fun y => lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s) ↔ y ∈ D ∧ lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s := fun s y => mem_sep
+  have hYX : ∀ s, sep D (fun y => lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s) ⊆ X := fun s y hy => (hD y ((hY s y).1 hy).1).1
+  have hW : ∀ s, s ∈ sep (power omega) (fun s => sep D (fun y => lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s) ∈ U) ↔
+      s ⊆ (omega : V) ∧ sep D (fun y => lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s) ∈ U := fun s => by rw [mem_sep, mem_power]
+  obtain ⟨k, hk, h1⟩ := h.exists_singleton (U := sep (power omega) fun s => sep D (fun y => lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s) ∈ U) {
+    sub := fun s hs => ((hW s).1 hs).1
+    up := fun s t hs hst ht => (hW t).2 ⟨ht, hU.up _ _ ((hW s).1 hs).2 (fun y hy => (hY t y).2 ⟨((hY s y).1 hy).1, hst _ ((hY s y).1 hy).2⟩) (hYX t)⟩
+    inter := fun s t hs ht => (hW _).2 ⟨fun z hz => ((hW s).1 hs).1 z (mem_inter.1 hz).1, hU.up _ _ (hU.inter _ _ ((hW s).1 hs).2 ((hW t).1 ht).2) (fun y hy => by
+      obtain ⟨h1, h2⟩ := mem_inter.1 hy
+      exact (hY _ y).2 ⟨((hY s y).1 h1).1, mem_inter.2 ⟨((hY s y).1 h1).2, ((hY t y).1 h2).2⟩⟩) (hYX _)⟩
+    dich := fun s hs => (hU.of_cover hDU (hYX s) (hYX (omega \ s)) fun y hy => by
+      by_cases h1 : lst (fun k => k ∈ (omega : V) ∧ y ∉ app B k) ∈ s
+      · exact .inl ((hY s y).2 ⟨hy, h1⟩)
+      · exact .inr ((hY _ y).2 ⟨hy, mem_sdiff.2 ⟨(hl y hy).1, h1⟩⟩)).imp (fun h1 => (hW s).2 ⟨hs, h1⟩) fun h1 => (hW _).2 ⟨fun z hz => (mem_sdiff.1 hz).1, h1⟩
+    ne := fun h1 => by
+      obtain ⟨y, hy⟩ := hU.nonempty ((hW ∅).1 h1).2
+      exact notMem_empty _ ((hY ∅ y).1 hy).2 }
+  refine hU.disjoint ((hW _).1 h1).2 (hB k hk) fun y hy => ?_
+  obtain ⟨h2, h3⟩ := (hY _ y).1 hy
+  rw [mem_upair, or_self] at h3
+  have h4 := (hl y h2).2
+  rwa [h3] at h4
+
+/-- The intersection of a family that is indexed by a countable set. -/
+theorem AD.ult_inter (h : AD V) {X U I F : V} (hU : IsUltOn X U) (hI : I ≼ᶜ omega) (hF : ∀ i, i ∈ I → app F i ∈ U) :
+    sep X (fun y => ∀ i, i ∈ I → y ∈ app F i) ∈ U := by
+  classical
+  obtain ⟨f, -, -, hf⟩ := exists_enum_omega ∅ hI
+  have h1 : ∀ k, k ∈ (omega : V) → app (lam omega fun k => if app f k ∈ I then app F (app f k) else X) k = if app f k ∈ I then app F (app f k) else X := fun k hk => app_lam hk
+  refine hU.up _ _ (h.ult_countable (B := lam omega fun k => if app f k ∈ I then app F (app f k) else X) hU fun k hk => ?_) (fun y hy => ?_) fun y hy => ((mem_sep).1 hy).1
+  · rw [h1 k hk]
+    split
+    · exact hF _ ‹_›
+    · exact hU.top_mem
+  · obtain ⟨hy, h2⟩ := (mem_sep).1 hy
+    refine (mem_sep).2 ⟨hy, fun i hi => ?_⟩
+    obtain ⟨k, hk, rfl⟩ := hf i hi
+    have h3 := h2 k hk
+    rwa [h1 k hk, ite_eq_left hi] at h3
+
+/-- If a set of an ultrafilter is covered by a countable family, a member of the family is in the ultrafilter. -/
+theorem AD.ult_union (h : AD V) {X U I F : V} (hU : IsUltOn X U) (hI : I ≼ᶜ omega) (hF : ∀ i, i ∈ I → app F i ⊆ X)
+    (hc : sep X (fun y => ∃ i, i ∈ I ∧ y ∈ app F i) ∈ U) : ∃ i, i ∈ I ∧ app F i ∈ U := by
+  by_contra hcon
+  have h1 := h.ult_inter (F := lam I fun i => X \ app F i) hU hI fun i hi => by
+    rw [app_lam hi]; exact (hU.sdiff_mem_iff (hF i hi)).2 fun h1 => hcon ⟨i, hi, h1⟩
+  refine hU.disjoint hc h1 fun y hy hy' => ?_
+  obtain ⟨-, i, hi, h2⟩ := (mem_sep).1 hy
+  have h3 := ((mem_sep).1 hy').2 i hi
+  rw [app_lam hi] at h3
+  exact (mem_sdiff.1 h3).2 h2
+
+/-- Under AD, ultrafilters have the closure properties of `ω₁`-complete ultrafilters, for families that are indexed by sets of hereditarily finite sets. -/
+theorem AD.isCM (h : AD V) {X U : V} (hU : IsUltOn X U) : IsCM (succ omega) X U := by
+  have h1 : ∀ I : V, I ∈ Vs (succ omega) → I ≼ᶜ (omega : V) := fun I hI => by
+    have hI : I ⊆ Vs omega := mem_power.1 (Vs_succ (V := V) isOrd_omega ▸ hI)
+    exact (leC_of_subset hI).trans (leC_of_surj_ord isOrd_omega (F := hfe) fun x hx => exists_hfe hx)
+  exact ⟨hU.sub, hU.up, fun I F hI hF => h.ult_inter hU (h1 I hI) hF, fun I F hI hF hc => h.ult_union hU (h1 I hI) hF hc⟩
 
 end SetModel
