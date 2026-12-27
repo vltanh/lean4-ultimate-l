@@ -123,7 +123,7 @@ theorem exists_π_eq_of_subset_Rl (hP : ℙ.P = condP δ) {A : J.Ext} (hA : A �
 /-- **Theorem 3.4** (`thm:sealing`), for the full tower. If `δ` is a supercompact cardinal and `J` is a generic filter on the full
 stationary tower at `δ`, then `j(Γ^∞) = Γ^∞` of `V[J]`.
 
-Departure from the paper: for the reverse inclusion the paper cites Steel's Corollary 4.6 for both towers, but Steel states and proves it for the countable
+Departure from the paper: for the reverse inclusion the paper cites Steel's Corollary 5.6(2), as Corollary 4.6, for both towers, but Steel states and proves it for the countable
 tower only. Here `M` contains every set of reals of `V[J]` (`exists_π_eq_of_subset_Rl`), and such a set is universally Baire in `M` if it is so in `V[J]`
 (`isUB_of_isUB_image`), by Theorem 2.1 for the `Π₂` formula that says that a preimage of the set does not have the property of Baire. No Woodin cardinal is used. -/
 theorem towerSealing_full (hP : ℙ.P = condP δ) : π ((J.uf hℙ).j (uBs V)) = uBs J.Ext :=

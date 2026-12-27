@@ -103,3 +103,21 @@ Figures, from the commit before the work (2026-12-23 16:52 PST) to the commit th
 | Tokens of the sub-agents | 9.07M output, 36.4M input, 594M cache reads |
 | Tokens of the main sessions | 2.37M output, 6.82M input, 125M cache reads |
 | Model calls | Claude Opus 5.6: 3,546; Claude Haiku 5.5: 2 |
+
+## Packages for the cited works (2026-12-26)
+
+The-Anh Vu-Le asked that a project use the formalizations of the works that its source cites, and that no project depend on the formalization of a later work. The main session:
+
+- moved the definitions of Woodin's notes and the proof for Remark 4.4 to [lean4-woodin2019](https://github.com/vltanh/lean4-woodin2019), the formalization of the notes, and required that package;
+- replaced the proof of the Weak Sealing Theorem from Tower Sealing by the theorem of that package, whose proof uses Steel's derived model theorem;
+- took Steel's Corollary 5.6(2) from [lean4-steel2009](https://github.com/vltanh/lean4-steel2009);
+- wrote [`UltimateL/WoodinNotes.lean`](../../UltimateL/WoodinNotes.lean), with the theorems of the notes that follow from Theorem 3.4.
+
+No independent agent compared the documents and the new module with the paper and the notes after this round. The work was done together with the corresponding change of lean4-woodin2019, whose credits have the figures up to 22:05 PST. The figures below are for the main session after that time, for both projects.
+
+| | |
+| --- | --- |
+| Elapsed time, from 22:05 to 22:23 PST | 0.3 h |
+| Tool calls | 103 |
+| Tokens | 0.10M output, 0.69M input, 15M cache reads |
+| Model calls | Claude Opus 5.6: 69 |

@@ -83,7 +83,10 @@ PRIVATE = ('notes',)
 # address of its files on GitHub, up to the commit. Their names link to their lines at the commit
 # that the manifest pins, so build them in full first (`lake build <Library>`), in CI too. Example:
 # {'<Area>': 'https://github.com/<owner>/lean4-<area>/blob/'}.
-LIBRARIES = {'SetModel': 'https://github.com/vltanh/lean4-set-model/blob/'}
+LIBRARIES = {'SetModel': 'https://github.com/vltanh/lean4-set-model/blob/',
+             'DerivedModel': 'https://github.com/vltanh/lean4-steel2009/blob/',
+             'Larson2012': 'https://github.com/vltanh/lean4-larson2012/blob/',
+             'Woodin2019': 'https://github.com/vltanh/lean4-woodin2019/blob/'}
 # ---------------------------------------------------------------------------------------------
 
 # A configuration block without LIBRARIES links no library.

@@ -4,8 +4,7 @@ public import UltimateL.Section3.Sealing
 public import UltimateL.External.Steel.GenericEmbedding
 public import UltimateL.External.Larson.Agreement
 public import SetModel.SetTheory.WoodinLimit
-public import UltimateL.External.Woodin.ReflectionTheoremProof
-public import UltimateL.External.Woodin.WeakSealing
+public import Woodin2019.Section4.Sealing
 
 /-!
 # Sealing in the universe
@@ -21,8 +20,9 @@ open FirstOrder FirstOrder.Language
 namespace UltimateL
 
 open SetModel
+open Woodin2019 (Sealed IsUltimateL)
 
-universe u
+universe u v
 
 variable {V : Type u} [L.Structure V] [Countable V] [IsZFC V] {δ : V}
 
@@ -40,7 +40,7 @@ theorem image_Rl (hδ : IsSupercompact δ) {ℙ : ForcingNotion V} (hℙ : IsTow
 
 /-- **Theorem 3.4** (`thm:sealing`), **Tower Sealing**, for both towers. Let `δ` be a supercompact cardinal, let there be a proper class of
 Woodin cardinals, and let `J` be a generic filter on one of the stationary towers at `δ`. Then `j(Γ^∞) = Γ^∞` of `V[J]`. The reverse inclusion
-for the countable tower is Steel's Corollary 4.6 (`Steel.corollary4_6`).
+for the countable tower is Steel's Corollary 5.6(2), which the paper cites as Corollary 4.6 (`Steel.corollary5_6_2`).
 
 Departure from the paper: the paper cites Steel's corollary also for the full tower, for which Steel does not state it. The proof for the full tower is
 `towerSealing_full`. -/
@@ -50,16 +50,41 @@ theorem theorem3_4 (hδ : IsSupercompact δ) (hW : ManyWoodin V) {ℙ : ForcingN
   cases hℙ with
   | full h => exact towerSealing_full hδ _ J hπ rfl
   | countable h =>
-    exact (towerSealing_iff hδ _ J hπ).2 fun A hA => Steel.corollary4_6 hδ.isWoodin hW h J hπ hA
+    exact (towerSealing_iff hδ _ J hπ).2 fun A hA => Steel.corollary5_6_2 hδ.isWoodin hW h J hπ hA
 
-/-- **The Weak Sealing Theorem** (Woodin, Theorem 4.9(2); `woodin:weak-sealing`), which the paper cites. Woodin's notes give no proof. The argument is that of
-`Woodin.weakSealing_of_towerSealing`, with Theorem 3.4 for the countable tower. -/
-theorem weakSealing : Woodin.WeakSealing.{u} := Woodin.weakSealing_of_towerSealing fun _ _ _ _ _ hl hδ hW J _ hπ => theorem3_4 hδ hW (.countable hl) J hπ
+/-! ### The equality `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)` in models with the same ordinals -/
+
+/-- `Γ` is the set of the sets of reals of `L(R, Γ)`, where `R` is taken as the set of the reals. -/
+def SealedAt {V : Type u} [L.Structure V] [IsZF V] (R Γ : V) : Prop := ∀ A, A ∈ Γ ↔ InL (opair R Γ) A ∧ A ⊆ R
+
+theorem sealed_iff {V : Type u} [L.Structure V] [IsZF V] : Sealed V ↔ SealedAt (Rl V) (uBs V) :=
+  forall_congr' fun A => by rw [mem_uBs]
+
+/-- The equality `Γ = L(R, Γ) ∩ P(R)` is absolute between transitive models with the same ordinals. -/
+theorem sealedAt_iff {W : Type u} {U : Type v} [L.Structure W] [L.Structure U] [IsZF W] [IsZF U] (e : EndEmb W U)
+    (he : ∀ α : U, IsOrd α → ∃ β, e β = α) {R Γ : W} : SealedAt (e R) (e Γ) ↔ SealedAt R Γ := by
+  unfold SealedAt
+  rw [← e.map_opair]
+  constructor
+  · intro h A
+    have := h (e A)
+    rwa [e.mem_iff, e.inL_iff he, e.subset_iff] at this
+  · intro h A
+    constructor
+    · intro hA
+      obtain ⟨A, hA', rfl⟩ := e.mem_map.1 hA
+      rw [e.inL_iff he, e.subset_iff]; exact (h A).1 hA'
+    · rintro ⟨h1, h2⟩
+      obtain ⟨A, rfl⟩ := e.exists_of_inL he h1
+      rw [e.inL_iff he] at h1
+      rw [e.mem_iff]; exact (h A).2 ⟨h1, e.subset_iff.1 h2⟩
+
+/-! ### Sealing in the universe -/
 
 /-- **Theorem 3.7** (`thm:sealing2`). If there are a supercompact cardinal and a proper class of Woodin cardinals, then
 `Γ^∞ = L(ℝ, Γ^∞) ∩ P(ℝ)`.
 
-The proof is that of the paper, from Woodin's Weak Sealing Theorem (`weakSealing`). The equality in `V` is also `Woodin.sealed_of_towerSealing`, from which `weakSealing` is derived. The filter `H` of the proof, which the paper takes without an argument, is that of `Larson.agreement`.
+The proof is that of the paper, from the Weak Sealing Theorem of Woodin's notes (`Woodin2019.theorem4_9_2`). The filter `H` of the proof, which the paper takes without an argument, is that of `Larson.agreement`.
 The printed theorem also mentions a filter `J` that has no role in the conclusion, and does not say where `Γ^∞` is computed. It is computed in `V`, as in the last line of the paper's
 proof. -/
 theorem theorem3_7 (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := by
@@ -74,22 +99,22 @@ theorem theorem3_7 (hδ : IsSupercompact δ) (hW : ManyWoodin V) : Sealed V := b
     obtain ⟨γ, rfl⟩ := J.exists_eq_chk_of_isOrd (K.chkEmb.isOrd_iff.1 hα)
     exact ⟨_, hE γ⟩
   -- Weak Sealing in `V[H]`, then in `V[J]`
-  have h1 := Woodin.sealed_iff.1 (weakSealing V δ hδ hW H.carrier H.isGen H.Ext H.chkEmb H.isGenExt)
-  rw [← Woodin.sealedAt_iff E hEO, hR, hΓ, Woodin.sealedAt_iff K.chkEmb hKO] at h1
+  have h1 := sealed_iff.1 (Woodin2019.theorem4_9_2 hW hδ H)
+  rw [← sealedAt_iff E hEO, hR, hΓ, sealedAt_iff K.chkEmb hKO] at h1
   -- Tower Sealing gives the equality in `M`
   rw [← theorem3_4 hδ hW (.countable hl) J hπ, ← image_Rl hδ (.countable hl) J hπ, ← hπ.emb_apply, ← hπ.emb_apply,
-    Woodin.sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd] at h1
+    sealedAt_iff hπ.emb hπ.exists_eq_of_isOrd] at h1
   -- elementarity
   have h2 : (J.uf (.countable hl)).j (uBs V) = uBs _ :=
     (up_j_iff (P := fun _ c => c 0 = uBs _) (by prove_up) (J.uf (.countable hl)) ![uBs V]).2 rfl
   have h3 : (J.uf (.countable hl)).j (Rl V) = Rl _ :=
     (up_j_iff (P := fun _ c => c 0 = Rl _) (by prove_up) (J.uf (.countable hl)) ![Rl V]).2 rfl
-  rw [h2, h3, ← Woodin.sealed_iff] at h1
-  exact (up_j_iff Woodin.UP.sealed (J.uf (.countable hl)) ![]).1 h1
+  rw [h2, h3, ← sealed_iff] at h1
+  exact (up_j_iff Woodin2019.Seal.UP.sealed (J.uf (.countable hl)) ![]).1 h1
 
 /-- **Corollary 3.8** (`cor:UltimateL`). If `V = Ultimate-L`, there is no supercompact cardinal. The proof is that of the paper, from Theorem 3.7 and
-Woodin's Remark 4.4 (`Woodin.notSealed`). -/
+Remark 4.4 of Woodin's notes (`Woodin2019.Seal.notSealed`). -/
 theorem corollary3_8 (hU : IsUltimateL V) : ¬ ∃ δ : V, IsSupercompact δ := fun ⟨_, hδ⟩ =>
-  Woodin.notSealed V hU (theorem3_7 hδ hU.manyWoodin)
+  Woodin2019.Seal.notSealed V hU (theorem3_7 hδ hU.manyWoodin)
 
 end UltimateL

@@ -17,6 +17,7 @@ universe u
 namespace UltimateLChallenge
 
 open SetModel UltimateL
+open Woodin2019 (Sealed IsUltimateL IsWeakExtenderModel UltimateLConjecture)
 
 /-- Over a countable model every condition `p` of a poset belongs to a generic filter `G`, and the extension `V[G]` exists. -/
 theorem exists_genExt {V : Type u} [L.Structure V] [IsZFC V] [Countable V] {P R p : V} (hP : IsPoset P R) (hp : p ∈ P) :

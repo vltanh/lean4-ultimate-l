@@ -2,7 +2,7 @@
 """Write the Challenge from its template and the library's definitions.
 
 The Challenge may not import the library, so it repeats every definition that its statements use. This script copies them word for word from the
-library and from the package `SetModel`, in dependency order, into the template `palomar/UltimateL/Challenge.lean.in`, at the line `-- DEFINITIONS`, and writes
+library and from the packages that it uses, in dependency order, into the template `palomar/UltimateL/Challenge.lean.in`, at the line `-- DEFINITIONS`, and writes
 `palomar/UltimateL/Challenge.lean`. The list of definitions is `.lake/challenge_defs.tsv`, which `scripts/ChallengeDefs.lean` writes.
 
     python3 scripts/make_challenge.py           # write the Challenge
@@ -21,7 +21,14 @@ LIST = ROOT / '.lake/challenge_defs.tsv'
 DECL = re.compile(r'^(?:@\[[^\]]*\]\s*)?(?:noncomputable )?(def|structure|class|inductive|instance)\s+(\S+)')
 NOTATION = re.compile(r'^@\[inherit_doc\] scoped (?:infix|prefix|notation)\S* ".*" => (\S+)$')
 # The directory of the modules of each root.
-ROOTS = {'UltimateL': ROOT, 'SetModel': ROOT / '.lake/packages/SetModel'}
+ROOTS = {'UltimateL': ROOT, 'SetModel': ROOT / '.lake/packages/SetModel',
+         'DerivedModel': ROOT / '.lake/packages/DerivedModel',
+         'Larson2012': ROOT / '.lake/packages/Larson2012',
+         'Woodin2019': ROOT / '.lake/packages/Woodin2019'}
+
+# In the docstrings of the package `Woodin2019`, a number is that of Woodin's notes.
+DOCS = [('(Definition 2.5)', "(Definition 3.6, and Definition 2.5 of Woodin's notes)"), ('(Definition 5.2)', "(before Corollary 3.9, and Definition 5.2 of Woodin's notes)"),
+        ('than the formulation in the notes', "than the formulation in Woodin's notes")]
 
 SCOPE = re.compile(r'^(?:noncomputable )?(namespace|section)\b\s*(\S*)')
 
@@ -39,7 +46,7 @@ def module_order(modules: set[str]) -> list[str]:
             return
         state[m] = True
         for line in path_of(m).read_text().splitlines():
-            hit = re.match(r'^(?:public )?(?:meta )?import ((?:UltimateL|SetModel)\.\S+)', line)
+            hit = re.match(r'^(?:public )?(?:meta )?import ((?:' + '|'.join(ROOTS) + r')\.\S+)', line)
             if hit:
                 visit(hit.group(1))
         order.append(m)
@@ -128,6 +135,8 @@ def definitions() -> str:
                     out += ['end', ''] if last[0] == ns else ['end', '', f'end {last[0]}', '']
                 out += ([] if last is not None and last[0] == ns else [f'namespace {ns}', '']) + ['section', '', *ctx, '']
                 last = head
+            for old, new in DOCS if module.startswith('Woodin2019.') else []:
+                text = text.replace(old, new)
             out += [text, '']
             symbol = symbols.get(full.removeprefix(f'{ns}.'))
             if symbol:
