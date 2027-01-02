@@ -15,11 +15,11 @@ permissions:
 
 jobs:
   palomar-preflight:
-    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@da3848c7ad9afbcc0b500209447885d2578bd38a
+    uses: PalomarRegistry/PalomarSubmission/.github/workflows/submission.yml@e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
     with:
       repository: ${{ github.repository }}
       commit: ${{ github.sha }}
-      pipeline_commit: da3848c7ad9afbcc0b500209447885d2578bd38a
+      pipeline_commit: e6254aed82dfc3bace3b4a7109c2c29a1cca56e8
       request_id: ultimatel001
       mode: full
       execution_profile: palomar-standard-v1

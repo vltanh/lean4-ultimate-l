@@ -2,7 +2,7 @@
 
 **Source.** W. H. Woodin, *Notes for the IMS Summer School in Mathematical Logic*, Institute for Mathematical Sciences, Singapore, 2019:
 <https://imsarchives.nus.edu.sg/oldwww2/events/2019/logicss/files/woodin.pdf>. The definitions and results come from the formalization of the notes,
-the package [lean4-woodin2019](https://github.com/vltanh/lean4-woodin2019).
+the package [lean4-woodin2019](https://github.com/formal-set-theory/lean4-woodin2019).
 
 **What the paper uses.**
 
@@ -10,31 +10,31 @@ the package [lean4-woodin2019](https://github.com/vltanh/lean4-woodin2019).
 | --- | --- | --- | --- |
 | Definition 2.5, the axiom `V = Ultimate-L` | Definition 3.6 | [`Woodin2019.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L738) | definition |
 | Definition 5.2, the Ultimate-L Conjecture | before Corollary 3.9 | [`Woodin2019.UltimateLConjecture`](../../../palomar/UltimateL/Challenge.lean#L795) | definition |
-| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`Woodin2019.theorem4_9_2`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/Sealing.lean#L217) | proved |
-| Remark 4.4 | Corollary 3.8 | [`Woodin2019.Seal.notSealed`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/NotSealed.lean#L85) | the second statement of the remark, which the paper uses, is proved |
+| Theorem 4.9(2), Weak Sealing | Theorem 3.7 | [`Woodin2019.theorem4_9_2`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/Sealing.lean#L217) | proved |
+| Remark 4.4 | Corollary 3.8 | [`Woodin2019.Seal.notSealed`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/NotSealed.lean#L85) | the second statement of the remark, which the paper uses, is proved |
 
 The notes state both results without proof.
 
 ## The Lean statements and the source
 
-- **Weak Sealing.** [`Woodin2019.theorem4_9_2`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/Sealing.lean#L217) is clause (2) of Theorem 4.9 for the extension by `Col(ω, <δ)`, with the hypotheses of the notes: `δ` is supercompact and there
+- **Weak Sealing.** [`Woodin2019.theorem4_9_2`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/Sealing.lean#L217) is clause (2) of Theorem 4.9 for the extension by `Col(ω, <δ)`, with the hypotheses of the notes: `δ` is supercompact and there
   is a proper class of Woodin cardinals. Clauses (1) and (3) are not used.
-- **Remark 4.4.** The remark says that `V = Ultimate-L` implies that `L(Γ^∞, ℝ)` satisfies the axiom of choice, "and so" `P(ℝ) ∩ L(Γ^∞, ℝ) ≠ Γ^∞`. [`Woodin2019.Seal.notSealed`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/NotSealed.lean#L85) is
-  this second statement. The first is [`Woodin2019.remark4_4_ac`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/Sealing.lean#L126), which the paper quotes and does not use.
+- **Remark 4.4.** The remark says that `V = Ultimate-L` implies that `L(Γ^∞, ℝ)` satisfies the axiom of choice, "and so" `P(ℝ) ∩ L(Γ^∞, ℝ) ≠ Γ^∞`. [`Woodin2019.Seal.notSealed`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/NotSealed.lean#L85) is
+  this second statement. The first is [`Woodin2019.remark4_4_ac`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/Sealing.lean#L126), which the paper quotes and does not use.
 - **The schema.** The second clause of `V = Ultimate-L` ranges over the `Σ₂` sentences. In [`Woodin2019.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L738) it ranges over the sentences of the
   language. In a model with nonstandard natural numbers the formulation inside the theory also covers nonstandard sentences, so it implies the clause of
-  [`Woodin2019.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L738). Therefore [`Woodin2019.Seal.notSealed`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/NotSealed.lean#L85) is at least as strong as the remark for that formulation. Its proof applies the clause to one sentence.
+  [`Woodin2019.IsUltimateL`](../../../palomar/UltimateL/Challenge.lean#L738). Therefore [`Woodin2019.Seal.notSealed`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/NotSealed.lean#L85) is at least as strong as the remark for that formulation. Its proof applies the clause to one sentence.
 
 ## The proofs
 
 Both proofs are in lean4-woodin2019, and neither uses a result of the paper.
 
-- **Weak Sealing.** `L(Γ^∞, ℝ)` of `V[H]` is the derived model at `δ`, and its sets of reals are universally Baire by Theorem 9.3 of Steel, *The derived model theorem* ([`Woodin2019.ws_sealed`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/WeakSealingCollapse.lean#L179)).
+- **Weak Sealing.** `L(Γ^∞, ℝ)` of `V[H]` is the derived model at `δ`, and its sets of reals are universally Baire by Theorem 9.3 of Steel, *The derived model theorem* ([`Woodin2019.ws_sealed`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/WeakSealingCollapse.lean#L179)).
 - **Remark 4.4.** The outline is that of Goldberg and Hathaway ([arXiv:2505.01393](https://arxiv.org/abs/2505.01393), Section 9): a real that no universally Baire set codes reflects to a model `HOD^{L(A, ℝ)}`, which contradicts a basis theorem in `L(A, ℝ)`.
 
 ## What the paper gives for the notes
 
-The package proves several theorems of the notes from the hypothesis that Tower Sealing holds at every supercompact cardinal ([`Woodin2019.TowerSealingAtSupercompacts`](https://github.com/vltanh/lean4-woodin2019/blob/baa334b3f5783eadd9afcbadf64618d513ec0785/Woodin2019/Section4/TowerSealing.lean#L46)), because the notes state them without proof
+The package proves several theorems of the notes from the hypothesis that Tower Sealing holds at every supercompact cardinal ([`Woodin2019.TowerSealingAtSupercompacts`](https://github.com/formal-set-theory/lean4-woodin2019/blob/2a0e9aee74ff28c964edc79d2e3c88ae63893bd5/Woodin2019/Section4/TowerSealing.lean#L46)), because the notes state them without proof
 and no source older than the notes was available for this hypothesis. It is Theorem 3.4 of the paper: [`UltimateL.WoodinNotes.towerSealingAtSupercompacts`](../../WoodinNotes.lean). The module [`WoodinNotes.lean`](../../WoodinNotes.lean) states these theorems without the hypothesis.
 
 | Notes | Statement | In Lean |

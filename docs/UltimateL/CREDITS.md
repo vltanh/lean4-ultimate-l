@@ -15,7 +15,7 @@ How it was made:
 
 - The main session read the TeX source, made the inventory of its claims and citations, and chose the setting: countable models of first-order ZFC, with generic filters over them, in a library that depends on Mathlib only.
 - Two sub-agents refereed the mathematics of Sections 2 and 3 on paper before the proofs were written. Most of the errors and gaps in the report's Section 3, with their repairs, come from these two reports.
-- The main session wrote the library of set theory, which is the package [lean4-set-model](https://github.com/vltanh/lean4-set-model): definability with its tactics, ordinals, cardinals, recursion, reflection, measures, forcing and generic extensions, stationary towers, and universally Baire sets.
+- The main session wrote the library of set theory, which is the package [lean4-set-model](https://github.com/formal-set-theory/lean4-set-model): definability with its tactics, ordinals, cardinals, recursion, reflection, measures, forcing and generic extensions, stationary towers, and universally Baire sets.
 - The main session wrote the statements and proofs of the paper's results, the four assumed results, the Challenge and the Solution.
 - One sub-agent compared the statement of Theorem 2.1 with the paper, and one the statements of Section 3 and the assumed results with the paper and its sources.
 - Two sub-agents compared the proofs with the paper's arguments. After their reports, the last step of Theorem 2.1 was rewritten to follow the paper, Lemma 2.17 was stated as in the paper, and the docstrings name each departure.
@@ -108,9 +108,9 @@ Figures, from the commit before the work (2026-12-23 16:52 PST) to the commit th
 
 The-Anh Vu-Le asked that a project use the formalizations of the works that its source cites, and that no project depend on the formalization of a later work. The main session:
 
-- moved the definitions of Woodin's notes and the proof for Remark 4.4 to [lean4-woodin2019](https://github.com/vltanh/lean4-woodin2019), the formalization of the notes, and required that package;
+- moved the definitions of Woodin's notes and the proof for Remark 4.4 to [lean4-woodin2019](https://github.com/formal-set-theory/lean4-woodin2019), the formalization of the notes, and required that package;
 - replaced the proof of the Weak Sealing Theorem from Tower Sealing by the theorem of that package, whose proof uses Steel's derived model theorem;
-- took Steel's Corollary 5.6(2) from [lean4-steel2009](https://github.com/vltanh/lean4-steel2009);
+- took Steel's Corollary 5.6(2) from [lean4-steel2009](https://github.com/formal-set-theory/lean4-steel2009);
 - wrote [`UltimateL/WoodinNotes.lean`](../../UltimateL/WoodinNotes.lean), with the theorems of the notes that follow from Theorem 3.4.
 
 No independent agent compared the documents and the new module with the paper and the notes after this round. The work was done together with the corresponding change of lean4-woodin2019, whose credits have the figures up to 22:05 PST. The figures below are for the main session after that time, for both projects.

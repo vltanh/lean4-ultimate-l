@@ -11,18 +11,18 @@ maxSynthPendingDepth = 3
 
 [[require]]
 name = "SetModel"
-git = "https://github.com/vltanh/lean4-set-model"
-rev = "4bc5e18c9cf44e5aa6e29ccebf4f2b4224d47f30"
+git = "https://github.com/formal-set-theory/lean4-set-model"
+rev = "f46f814c3b65accba58410957fda9ee517261196"
 
 [[require]]
 name = "DerivedModel"
-git = "https://github.com/vltanh/lean4-steel2009"
-rev = "ccfb972cc40da8130a08e8a6a4b03bd5ccec3346"
+git = "https://github.com/formal-set-theory/lean4-steel2009"
+rev = "4b837ba55efed7baf71b91a954a2db45138e0bbd"
 
 [[require]]
 name = "Woodin2019"
-git = "https://github.com/vltanh/lean4-woodin2019"
-rev = "baa334b3f5783eadd9afcbadf64618d513ec0785"
+git = "https://github.com/formal-set-theory/lean4-woodin2019"
+rev = "2a0e9aee74ff28c964edc79d2e3c88ae63893bd5"
 
 [[require]]
 name = "mathlib"
